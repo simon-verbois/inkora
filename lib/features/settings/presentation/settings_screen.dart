@@ -1,3 +1,4 @@
+import '../../../app/widgets/ink_dropdown.dart';
 import '../domain/metadata_visibility.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/ink_slider.dart';
@@ -238,20 +239,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    DropdownButtonFormField<bool>(
+                    InkDropdown<bool>(
                       key: const Key('catalogue-layout'),
-                      initialValue: preferences.catalogueListView,
+                      value: preferences.catalogueListView,
                       decoration: InputDecoration(
                         labelText: context.tr('Layout'),
                       ),
-                      isExpanded: true,
-                      itemHeight: null,
                       items: const [
-                        DropdownMenuItem(
+                        InkDropdownOption(
                           value: false,
                           child: LText('Show grid'),
                         ),
-                        DropdownMenuItem(
+                        InkDropdownOption(
                           value: true,
                           child: LText('Show list'),
                         ),
@@ -259,8 +258,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onChanged: _saving || !data.hasValue
                           ? null
                           : (value) {
-                              if (value != null &&
-                                  value != preferences.catalogueListView) {
+                              if (value != preferences.catalogueListView) {
                                 _save(
                                   (p) => p.copyWith(catalogueListView: value),
                                 );
@@ -413,20 +411,17 @@ class _HomeCoverCount extends StatelessWidget {
   final ValueChanged<int>? onChanged;
 
   @override
-  Widget build(BuildContext context) => DropdownButtonFormField<int>(
-    key: ValueKey(('home-cover-count', label, selected)),
-    initialValue: selected,
-    isExpanded: true,
-    itemHeight: null,
+  Widget build(BuildContext context) => InkDropdown<int>(
+    value: selected,
     decoration: InputDecoration(labelText: context.tr(label)),
     items: [
       for (final value in choices)
-        DropdownMenuItem(value: value, child: Text('$value')),
+        InkDropdownOption(value: value, child: Text('$value')),
     ],
     onChanged: onChanged == null
         ? null
         : (value) {
-            if (value != null && value != selected) onChanged!(value);
+            if (value != selected) onChanged!(value);
           },
   );
 }

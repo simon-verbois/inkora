@@ -1,3 +1,4 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -80,7 +81,7 @@ void main() {
             );
             await tester.pumpAndSettle();
             expect(
-              tester.state<FormFieldState<ReadingMode>>(selector).value,
+              tester.widget<InkDropdown<ReadingMode>>(selector).value,
               mode,
             );
             final saved = await tester.runAsync(

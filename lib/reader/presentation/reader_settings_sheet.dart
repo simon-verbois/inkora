@@ -1,3 +1,4 @@
+import '../../app/widgets/ink_dropdown.dart';
 import '../../app/widgets/ink_settings_section.dart';
 import 'reader_settings_scope_selector.dart';
 import '../../app/icons/inkora_icons.dart';
@@ -772,13 +773,10 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
       if (!widget.qualityOnly) ...[
         if (widget.manifest?.isDocument != true) ...[
           _sectionHeading('Reading mode', first: true),
-          DropdownButtonFormField<ReadingMode>(
+          InkDropdown<ReadingMode>(
             key: const Key('reader-mode-selector'),
-            initialValue: _effective.mode,
+            value: _effective.mode,
             decoration: InputDecoration(labelText: context.tr('Mode')),
-            icon: const Icon(InkIcons.caretDown, size: 20),
-            isExpanded: true,
-            itemHeight: null,
             items: [
               for (final entry in {
                 ReadingMode.manga: 'Manga',
@@ -788,7 +786,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
                     _effective.mode == ReadingMode.ebook)
                   ReadingMode.ebook: 'Ebooks',
               }.entries)
-                DropdownMenuItem(
+                InkDropdownOption(
                   key: ValueKey('reader-mode-option-${entry.key.name}'),
                   value: entry.key,
                   child: LText(entry.value),
@@ -797,7 +795,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
             onChanged: _loading
                 ? null
                 : (mode) {
-                    if (mode != null && mode != _effective.mode) {
+                    if (mode != _effective.mode) {
                       _change('mode', mode.name);
                     }
                   },

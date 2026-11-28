@@ -186,7 +186,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final wide = useWideSettings(context, bounds.maxWidth);
-      return ScrollConfiguration(
+      final layout = ScrollConfiguration(
         behavior: wide
             ? ScrollConfiguration.of(context).copyWith(scrollbars: false)
             : ScrollConfiguration.of(context),
@@ -217,6 +217,11 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
             ),
           ],
         ),
+      );
+      // Paint both panes on one surface so Back reveals Home around Settings.
+      return ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: layout,
       );
     },
   );

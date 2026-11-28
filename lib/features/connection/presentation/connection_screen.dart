@@ -1,5 +1,6 @@
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/icons/inkora_icons.dart';
+import '../../../app/theme/inkora_theme.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -108,11 +109,63 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
     }
   }
 
+  void _selectAuthenticationMethod(AuthenticationMethod method) {
+    TextInput.finishAutofillContext(shouldSave: false);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _method = method;
+      _secret.clear();
+      _showSecret = false;
+    });
+  }
+
+  Widget _authenticationChoices(BuildContext context, {required bool busy}) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    ChoiceChip choice(AuthenticationMethod method, String label) {
+      final selected = _method == method;
+      final foreground = selected
+          ? colors.onPrimaryContainer
+          : colors.onSurface;
+      return ChoiceChip(
+        label: LText(label),
+        selected: selected,
+        onSelected: busy
+            ? null
+            : (active) {
+                if (active) _selectAuthenticationMethod(method);
+              },
+        showCheckmark: true,
+        shape: const RoundedRectangleBorder(borderRadius: InkRadius.medium),
+        side: selected ? BorderSide.none : BorderSide(color: colors.outline),
+        backgroundColor: Colors.transparent,
+        selectedColor: colors.primaryContainer,
+        checkmarkColor: colors.onPrimaryContainer,
+        labelStyle: theme.textTheme.labelLarge?.copyWith(
+          color: busy ? colors.onSurface.withValues(alpha: .38) : foreground,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        ),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+      );
+    }
+
+    return Wrap(
+      key: const Key('authentication-methods'),
+      spacing: InkSpace.sm,
+      runSpacing: InkSpace.xs,
+      children: [
+        choice(AuthenticationMethod.apiKey, 'API key'),
+        choice(AuthenticationMethod.basic, 'Username / email'),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final busy = _saving || session.phase == SessionPhase.authenticating;
     return Scaffold(
+      backgroundColor: widget.modal ? Colors.transparent : null,
       appBar: widget.addServer && !widget.modal
           ? const InkScreenHeader(title: LText('Add server'))
           : null,
@@ -177,49 +230,7 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                         },
                       ),
                       const SizedBox(height: 20),
-                      // Bound labels before intrinsic sizing, including large text.
-                      LayoutBuilder(
-                        builder: (context, bounds) =>
-                            SegmentedButton<AuthenticationMethod>(
-                              direction: Axis.vertical,
-                              segments: [
-                                ButtonSegment(
-                                  value: AuthenticationMethod.apiKey,
-                                  label: SizedBox(
-                                    width: bounds.maxWidth - 72,
-                                    child: const LText(
-                                      'API key',
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                                ButtonSegment(
-                                  value: AuthenticationMethod.basic,
-                                  label: SizedBox(
-                                    width: bounds.maxWidth - 72,
-                                    child: const LText(
-                                      'Username / email',
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              selected: {_method},
-                              onSelectionChanged: busy
-                                  ? null
-                                  : (selection) {
-                                      TextInput.finishAutofillContext(
-                                        shouldSave: false,
-                                      );
-                                      FocusScope.of(context).unfocus();
-                                      setState(() {
-                                        _method = selection.single;
-                                        _secret.clear();
-                                        _showSecret = false;
-                                      });
-                                    },
-                            ),
-                      ),
+                      _authenticationChoices(context, busy: busy),
                       if (_method == AuthenticationMethod.basic) ...[
                         const SizedBox(height: 16),
                         TextFormField(

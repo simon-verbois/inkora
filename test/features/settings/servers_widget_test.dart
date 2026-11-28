@@ -17,7 +17,59 @@ import 'package:inkora/features/connection/presentation/connection_screen.dart';
 
 import '../../support/ui_harness.dart';
 
+void expectCenteredDialog(WidgetTester tester, Finder dialog) {
+  expect(dialog, findsOneWidget);
+  final screen = tester.element(find.byType(ServersScreen));
+  final media = MediaQuery.of(
+    Navigator.of(screen, rootNavigator: true).context,
+  );
+  final safeArea = media.padding.deflateRect(Offset.zero & media.size);
+  expect(
+    tester.getCenter(dialog),
+    within(distance: .01, from: safeArea.center),
+  );
+  expect(find.byType(BottomSheet), findsNothing);
+}
+
 void main() {
+  testWidgets(
+    'server actions and Add server align to the right on phone and tablet',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final harness = await UiHarness.create(tester);
+      addTearDown(() => harness.close(tester));
+      await harness.mount(tester);
+      harness.container.read(routerProvider).go('/settings/servers');
+      await tester.pumpAndSettle();
+      final account = harness.container
+          .read(sessionProvider)
+          .session!
+          .accountId;
+      final card = find.byKey(ValueKey(('saved-server', account)));
+      final identity = find.byKey(ValueKey(account));
+      final actions = find.byKey(ValueKey('server-actions-$account'));
+      final add = find.byKey(const Key('add-server'));
+      for (final size in [const Size(390, 844), const Size(1280, 800)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(tester.getCenter(actions).dy, tester.getCenter(identity).dy);
+        expect(tester.getRect(actions).left, tester.getRect(identity).right);
+        expect(tester.getRect(actions).right, tester.getRect(card).right - 12);
+        expect(tester.getRect(add).right, tester.getRect(card).right);
+        final buttons = find.descendant(
+          of: actions,
+          matching: find.byType(IconButton),
+        );
+        expect(buttons.hitTestable(), findsNWidgets(3));
+        expect(tester.takeException(), isNull);
+      }
+      await harness.close(tester);
+    },
+  );
+
   testWidgets('classic settings drill into pages and add/switch a saved server', (
     tester,
   ) async {
@@ -124,6 +176,11 @@ void main() {
   testWidgets(
     'server edit popup cancels without writes and saves verified replacement credentials',
     (tester) async {
+      tester.view.physicalSize = const Size(390, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
       final harness = await UiHarness.create(tester);
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
@@ -134,6 +191,8 @@ void main() {
       await tester.tap(find.byTooltip('Edit connection'));
       await tester.pumpAndSettle();
       expect(find.byType(ConnectionScreen), findsOneWidget);
+      final dialog = find.byType(Dialog);
+      expectCenteredDialog(tester, dialog);
       expect(
         tester
             .widget<EditableText>(
@@ -149,8 +208,13 @@ void main() {
         find.byKey(const Key('secret')),
         'replacement-fixture',
       );
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancel').hitTestable(), findsOneWidget);
       await tester.tap(find.text('Cancel'));
+      tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       expect(
         harness.container.read(sessionProvider).session!.credentials.secret,
@@ -181,6 +245,10 @@ void main() {
   testWidgets('inactive server library popup edits only its own account', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final harness = await UiHarness.create(tester);
     addTearDown(() => harness.close(tester));
     await harness.mount(tester);
@@ -211,6 +279,8 @@ void main() {
       find.byKey(ValueKey('server-libraries-${second.accountId}')),
     );
     await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    expectCenteredDialog(tester, dialog);
     expect(find.text('Other account shelf'), findsOneWidget);
     expect(find.text('Manga shelf'), findsNothing);
     await tester.tap(
@@ -239,6 +309,10 @@ void main() {
       ),
       '[]',
     );
+    await tester.tap(find.widgetWithText(TextButton, 'Close'));
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(find.byType(ServersScreen), findsOneWidget);
     await harness.close(tester);
   });
 

@@ -20,8 +20,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.readium.r2.navigator.OverflowableNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.input.DragEvent
@@ -31,10 +33,10 @@ import org.readium.r2.navigator.input.KeyEvent
 import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.navigator.util.DirectionalNavigationAdapter
 import org.readium.r2.navigator.preferences.ColumnCount
+import org.readium.r2.shared.publication.Layout
 import org.json.JSONObject
 import org.json.JSONTokener
 import kotlin.math.abs
-import kotlin.math.min
 
 /** UI-only extension of the pinned navigator, using its public input/CSS APIs. */
 class EbookPresentation(private val activity: FlutterFragmentActivity, messenger: BinaryMessenger) {
@@ -79,7 +81,16 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
                 override fun onTap(event: TapEvent) =
                     !tapToTurnPages || (if (animations) animated else instant).onTap(event)
                 override fun onKey(event: KeyEvent) = (if (animations) animated else instant).onKey(event)
-                override fun onDrag(event: DragEvent) = dragCurl(fragment, event)
+                private var ownsDrag = false
+
+                override fun onDrag(event: DragEvent): Boolean = when (event.type) {
+                    DragEvent.Type.Start -> dragCurl(fragment, event).also { ownsDrag = it }
+                    DragEvent.Type.Move -> ownsDrag.also { if (it) dragCurl(fragment, event) }
+                    DragEvent.Type.End -> ownsDrag.also {
+                        ownsDrag = false
+                        if (it) dragCurl(fragment, event)
+                    }
+                }
             })
         }
 
@@ -396,7 +407,8 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
 
     private fun canCurl(navigator: EpubNavigatorFragment): Boolean =
         EbookPageCurl.supported && animations && navigator.isResumed && navigator !in coveredNavigators &&
-            !navigator.settings.value.scroll && !navigator.settings.value.verticalText
+            !navigator.settings.value.scroll && !navigator.settings.value.verticalText &&
+            ReadiumReader.currentPublication?.metadata?.layout != Layout.FIXED
 
     private fun warmCurlPreview(navigator: EpubNavigatorFragment) {
         val preview = curlPreviews[navigator] ?: return
@@ -426,16 +438,20 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
         return when (event.type) {
             DragEvent.Type.Start -> {
                 val dx = event.offset.x
+                if (abs(dx) <= abs(event.offset.y)) return false
+                if (curl.busy && !curl.dragging) return true
                 val edge = maxOf(frame.width * .28f, frame.left.toFloat(), (frame.width - frame.left - frame.contentWidth).toFloat())
                 val x = frame.left + event.start.x
                 val side = if (dx < 0) 1 else -1
                 val fromEdge = if (side > 0) x >= frame.width - edge else x <= edge
-                if (!fromEdge || abs(dx) <= abs(event.offset.y)) return false
                 if (curl.dragging) curl.cancel()
+                if (!fromEdge) return false
                 val rtl = navigator.settings.value.readingProgression == ReadingProgression.RTL
                 val forward = (side > 0) != rtl
-                if (!startCurl(navigator, curl, side, frame.top + event.start.y, forward)) return false
-                curl.move(dx, event.offset.y)
+                val grab = PointF(x, frame.top + event.start.y)
+                if (startCurl(navigator, curl, side, grab, forward)) {
+                    curl.move(dx, event.offset.y)
+                }
                 true
             }
             DragEvent.Type.Move -> {
@@ -445,8 +461,7 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
             }
             DragEvent.Type.End -> {
                 if (!curl.dragging) return false
-                val threshold = min(80 * curl.host.resources.displayMetrics.density, frame.width * .15f)
-                curl.releaseDrag(event.offset.x, event.offset.y, threshold)
+                curl.releaseDrag(event.offset.x, event.offset.y)
                 true
             }
         }
@@ -456,20 +471,29 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
         navigator: EpubNavigatorFragment,
         curl: EbookPageCurl,
         side: Int,
-        grabY: Float?,
+        grab: PointF?,
         forward: Boolean,
     ): Boolean {
         val paper = navigator.settings.value.backgroundColor?.int ?: 0xfff3eee3.toInt()
         val preview = curlPreviews[navigator]
         if (preview?.boundary(forward) == true) return false
         preview?.warm(forward)
-        return curl.start(side, grabY, paper, paperTexture, { preview?.bitmap(forward) }) { animated ->
+        return curl.start(side, grab, paper, paperTexture, { preview?.bitmap(forward) }) { finished ->
             navigator.lifecycleScope.launch {
                 try {
-                    navigate(forward, animated)
+                    if (!navigator.isResumed) return@launch
+                    val origin = navigator.currentLocator.value
+                    navigate(forward, animated = false)
+                    if (finished != null) {
+                        // Hold the already rendered destination while Readium lands on it.
+                        withTimeoutOrNull(650) { navigator.currentLocator.first { it != origin } }
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) { /* Navigator may have closed during the turn. */ }
+                finally {
+                    finished?.invoke()
+                }
             }
         }
     }

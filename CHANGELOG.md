@@ -10,6 +10,19 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.48.2] - 2026-11-28
+
+### Changed
+
+- Use compact, side-by-side authentication choices in the server connection form.
+- Open settings and reader dropdowns as compact, rounded menus with a brief fade and a checkmark on the current choice.
+
+### Fixed
+
+- Soften page-turn shadows in manga, comics and Android EPUBs, preserve raster image filters during the fold, and let a drag turn the page when it reaches 60% of the fold at release.
+- Keep Home from showing through the tablet Settings sidebar during Android's back gesture.
+- Align saved server actions and Add server on the right, and open connection settings and library visibility in centered dialogs.
+
 ## [2026.48.1] - 2026-11-28
 
 ### Added

@@ -1,3 +1,5 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
+
 import '../../support/reader_preferences.dart';
 
 import 'package:flutter/material.dart';
@@ -177,7 +179,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.state(find.byType(ReaderSettingsSheet)), same(editor));
         expect(
-          tester.state<FormFieldState<ReadingMode>>(mode).value,
+          tester.widget<InkDropdown<ReadingMode>>(mode).value,
           ReadingMode.webtoon,
         );
         expect(find.byKey(const Key('setup-back')), findsNothing);

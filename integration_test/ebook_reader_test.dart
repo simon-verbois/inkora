@@ -311,8 +311,11 @@ void main() {
           expect(size[1], closeTo(bounds.height * ratio, 1));
           expect(content.top, greaterThan(bounds.top));
           expect(content.bottom, lessThan(bounds.bottom));
+          final beforeTurn = updates.length;
           await EbookPresentation.turn(1, animated: true);
-          await until(tester, () => updates.isNotEmpty);
+          await tester.pump(const Duration(milliseconds: 60));
+          expect(updates, hasLength(beforeTurn));
+          await until(tester, () => updates.length > beforeTurn);
           final afterButton = await settledCurl(
             (before['curlCaptures'] as int) + 1,
           );
@@ -340,8 +343,8 @@ void main() {
           final edge = bounds.left + bounds.width * .9;
           await readyNeighbor();
           final beforeCancel = updates.last;
-          // Stay below the native 80 dp commit cap on tablet-width layouts.
-          final shortDrag = (48 / bounds.width).clamp(0.0, .08);
+          // A substantial fold still springs back when released early.
+          final shortDrag = .52;
           requestSwipe(
             'CANCEL',
             Offset(edge, bounds.center.dy),
@@ -364,7 +367,7 @@ void main() {
           requestSwipe(
             'DRAG',
             Offset(edge, cornerY),
-            curlDouble ? .18 : .10,
+            .32,
             tilt: curlDouble ? -.23 : -.16,
           );
           await until(tester, () => updates.last != beforeDrag);

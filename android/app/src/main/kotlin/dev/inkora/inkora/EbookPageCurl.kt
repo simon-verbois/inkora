@@ -10,9 +10,8 @@ import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.PixelFormat
-import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
@@ -30,11 +29,11 @@ internal class EbookPageCurl(
 ) {
     private class Turn(
         val side: Int,
-        val grabY: Float?,
+        val grab: PointF?,
         val paper: Int,
         val twoColumns: Boolean,
         val preview: () -> Bitmap?,
-        val navigate: (Boolean) -> Unit,
+        val navigate: ((() -> Unit)?) -> Unit,
         val frame: EbookPaperFrame,
         val textured: Boolean,
     ) {
@@ -42,12 +41,16 @@ internal class EbookPageCurl(
         val height get() = frame.height
         val spine = if (twoColumns) frame.center else if (side > 0) 0f else width.toFloat()
         val length = if (side > 0) width - spine else spine
+        // Compress the fold's travel when the opposite viewport edge is closer.
+        val dragTravel = grab?.let {
+            val available = if (side > 0) it.x else width - it.x
+            available.coerceIn(length / 2, 2 * length)
+        } ?: 2 * length
         var paperVisible = false
         var progress = 0f
         var dragY = 0f
         var releaseProgress = 0f
         var released: Boolean? = null
-        var committed = false
         var captureFailed = false
         var shader: BitmapShader? = null
         var bitmap: Bitmap? = null
@@ -72,19 +75,15 @@ internal class EbookPageCurl(
     }
     private val positions = FloatArray(MAX_VERTICES * 2)
     private val texels = FloatArray(positions.size)
-    private val colors = IntArray(positions.size / 2)
-    private val paperColors = IntArray(colors.size)
-    private val path = Path()
-    private val source = Rect()
+    private val paperColors = IntArray(positions.size / 2)
     private val target = RectF()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val overlay = object : Drawable() {
         override fun draw(canvas: Canvas) {
             val active = turn ?: return
             val bitmap = active.bitmap ?: return
-            val neighbor = active.neighbor
-            // Without actual content to uncover, keep the live page in place.
-            if (!active.committed && neighbor == null) return
+            val neighbor = active.neighbor ?: return
+            if (active.progress <= 0f) return
             renderedFrames++
             val width = active.width.toFloat()
             val height = active.height.toFloat()
@@ -92,22 +91,21 @@ internal class EbookPageCurl(
             val spine = active.spine
             val length = active.length
             paint.shader = null
-            paint.color = active.paper
-            val turningStart = if (active.side > 0) spine else 0f
-            val turningEnd = if (active.side > 0) width else spine
-            if (neighbor != null) {
-                val start = if (active.twoColumns) turningStart else 0f
-                val end = if (active.twoColumns) turningEnd else width
-                spreadSection(canvas, neighbor, start, end, width, height)
-                if (progress > 0 && active.released == null) underlayFrames++
+            paint.color = Color.WHITE
+            if (progress >= 1f) {
+                spreadSection(canvas, neighbor, 0f, width, width, height)
+                return
             }
+            val turningStart = if (active.twoColumns && active.side > 0) spine else 0f
+            val turningEnd = if (active.twoColumns && active.side < 0) spine else width
+            spreadSection(canvas, neighbor, turningStart, turningEnd, width, height)
+            if (active.released == null) underlayFrames++
             if (active.twoColumns) {
                 val stationaryStart = if (active.side > 0) 0f else spine
                 val stationaryEnd = if (active.side > 0) spine else width
-                spreadSection(canvas, if (active.committed && progress >= .86f) neighbor ?: bitmap else bitmap,
-                    stationaryStart, stationaryEnd, width, height)
+                spreadSection(canvas, bitmap, stationaryStart, stationaryEnd, width, height)
             }
-            var grab = (active.grabY ?: height).coerceIn(0f, height)
+            var grab = (active.grab?.y ?: height).coerceIn(0f, height)
             if (grab < height * .14f) grab = 0f
             if (grab > height * .86f) grab = height
             val follow = when (active.released) {
@@ -115,16 +113,16 @@ internal class EbookPageCurl(
                 false -> progress / maxOf(.001f, active.releaseProgress)
                 null -> 1f
             }
-            val pull = if (active.grabY == null) {
+            val start = (progress / .055f).coerceIn(0f, 1f)
+            val pull = if (active.grab == null) {
                 -height * .15f * sin(PI * progress)
             } else {
-                active.dragY * follow.coerceIn(0f, 1f) * (progress / .055f).coerceIn(0f, 1f)
+                active.dragY * follow.coerceIn(0f, 1f) * start * start
             }
             val fold = EbookPageFold(length, height, grab, progress, pull)
             if (active.released == null && kotlin.math.abs(fold.normal.y) > .04f) diagonalFrames++
-            shadow(canvas, fold, spine, active.side, fold.radius, fold.radius + length * .12f * fold.lift)
+            shadow(canvas, fold, active, turningStart, turningEnd)
             face(canvas, active, fold, bitmap, spine, back = false)
-            castShadow(canvas, active, fold)
             face(canvas, active, fold, bitmap, spine, back = true)
         }
 
@@ -135,107 +133,35 @@ internal class EbookPageCurl(
     }
 
     private fun spreadSection(canvas: Canvas, bitmap: Bitmap, start: Float, end: Float, width: Float, height: Float) {
-        source.set(
-            (start * bitmap.width / width).roundToInt(), 0,
-            (end * bitmap.width / width).roundToInt(), bitmap.height,
-        )
-        target.set(start, 0f, end, height)
-        canvas.drawBitmap(bitmap, source, target, paint)
+        canvas.save()
+        canvas.clipRect(start, 0f, end, height)
+        target.set(0f, 0f, width, height)
+        canvas.drawBitmap(bitmap, null, target, paint)
+        canvas.restore()
     }
 
     private fun shadow(
         canvas: Canvas,
         fold: EbookPageFold,
-        spine: Float,
-        side: Int,
-        start: Float,
-        end: Float,
+        active: Turn,
+        left: Float,
+        right: Float,
     ) {
-        if (end - start < .5f) return
-        val points = fold.band(start, end)
-        if (points.size < 3) return
-        path.rewind()
-        path.moveTo(spine + side * points[0].x, points[0].y)
-        for (index in 1 until points.size) {
-            path.lineTo(spine + side * points[index].x, points[index].y)
-        }
-        path.close()
-        val dark = fold.axis + fold.normal * start
-        val light = fold.axis + fold.normal * end
-        val alpha = 84 * fold.lift
-        paint.color = Color.WHITE
+        val feather = fold.radius * 1.25f
+        if (feather < .5f) return
+        // Project the tangent of the fold onto the exposed paper.
+        val tangent = fold.perspective(fold.axis + fold.normal * (PI * fold.radius / 2))
+        val start = tangent - fold.normal * (feather * .22f)
+        val end = tangent + fold.normal * feather
+        val alpha = .23f * 255 * fold.lift
         paint.shader = LinearGradient(
-            spine + side * dark.x, dark.y, spine + side * light.x, light.y,
-            intArrayOf(alpha.roundToInt() shl 24, (alpha * .36f).roundToInt() shl 24, Color.TRANSPARENT),
+            active.spine + active.side * start.x, start.y,
+            active.spine + active.side * end.x, end.y,
+            intArrayOf(Color.TRANSPARENT, alpha.roundToInt() shl 24, (alpha * .32f).roundToInt() shl 24, Color.TRANSPARENT),
             SHADOW_STOPS, Shader.TileMode.CLAMP,
         )
-        canvas.drawPath(path, paint)
+        canvas.drawRect(left, 0f, right, active.height.toFloat(), paint)
         paint.shader = null
-    }
-
-    private fun castShadow(canvas: Canvas, active: Turn, fold: EbookPageFold) {
-        val feather = fold.radius * .7f
-        if (feather < 1f) return
-        val flap = fold.band(PI * fold.radius / 2, Float.POSITIVE_INFINITY)
-        if (flap.size < 3) return
-        val outline = ArrayList<EbookPageFold.Point>(flap.size * 4)
-        for (index in flap.indices) {
-            val start = flap[index]
-            val end = flap[(index + 1) % flap.size]
-            for (step in 0..3) {
-                val point = start + (end - start) * (step * .25f)
-                val projected = fold.perspective(point)
-                val depth = fold.depth(point)
-                outline.add(EbookPageFold.Point(
-                    active.spine + active.side * (projected.x + .46f * depth),
-                    projected.y + .28f * depth,
-                ))
-            }
-        }
-        path.rewind()
-        path.moveTo(outline[0].x, outline[0].y)
-        var signedArea = 0f
-        for (index in outline.indices) {
-            val point = outline[index]
-            val next = outline[(index + 1) % outline.size]
-            path.lineTo(next.x, next.y)
-            signedArea += point.x * next.y - next.x * point.y
-        }
-        path.close()
-        val direction = if (signedArea > 0) 1f else -1f
-        val umbra = ((fold.lift * 52).roundToInt() shl 24)
-        paint.color = umbra
-        canvas.drawPath(path, paint)
-
-        // A transparent outer ring gives a continuous penumbra on the GPU.
-        fun outward(edge: EbookPageFold.Point) =
-            EbookPageFold.Point(edge.y, -edge.x) * (direction / maxOf(.001f, edge.length()))
-        val outer = outline.mapIndexed { i, point ->
-            val before = point - outline[(i + outline.lastIndex) % outline.size]
-            val after = outline[(i + 1) % outline.size] - point
-            val normal = outward(before) + outward(after)
-            point + normal * (feather / maxOf(1f, normal.length()))
-        }
-        var count = 0
-        fun vertex(point: EbookPageFold.Point, color: Int) {
-            positions[count * 2] = point.x
-            positions[count * 2 + 1] = point.y
-            colors[count++] = color
-        }
-        for (i in outline.indices) {
-            val next = (i + 1) % outline.size
-            vertex(outline[i], umbra)
-            vertex(outer[i], 0)
-            vertex(outline[next], umbra)
-            vertex(outline[next], umbra)
-            vertex(outer[i], 0)
-            vertex(outer[next], 0)
-        }
-        paint.color = Color.WHITE
-        canvas.drawVertices(
-            Canvas.VertexMode.TRIANGLES, count * 2, positions, 0,
-            null, 0, colors, 0, null, 0, 0, paint,
-        )
     }
 
     private fun face(
@@ -249,22 +175,23 @@ internal class EbookPageCurl(
         val actualVerso = back && active.twoColumns && active.neighborShader != null
         val print = if (actualVerso) active.neighbor!! else bitmap
         val showsThrough = back && !actualVerso
+        val landing = if (actualVerso) ((active.progress - .85f) / .15f).coerceIn(0f, 1f) else 0f
+        val blend = landing * landing * (3 - 2 * landing)
         var count = 0
         fold.triangles(back) { point ->
             val projected = fold.perspective(point)
-            positions[count * 2] = spine + active.side * projected.x
-            positions[count * 2 + 1] = projected.y
             val sample = if (actualVerso) {
                 spine - active.side * point.x * ((active.width - active.length) / active.length)
             } else {
                 spine + active.side * point.x
             }
+            val x = spine + active.side * projected.x
+            positions[count * 2] = x + (sample - x) * blend
+            positions[count * 2 + 1] = projected.y + (point.y - projected.y) * blend
             texels[count * 2] = sample * print.width / active.width
             texels[count * 2 + 1] = point.y * print.height / active.height
-            val shade = 1 - .28f * sin(fold.angle(point))
-            val grey = (255 * shade).roundToInt()
-            colors[count] = Color.rgb(grey, grey, grey)
             if (showsThrough) {
+                val shade = 1 - .13f * fold.lift * sin(fold.angle(point))
                 paperColors[count] = Color.argb(
                     218,
                     (Color.red(active.paper) * shade).roundToInt(),
@@ -280,7 +207,7 @@ internal class EbookPageCurl(
         paint.color = Color.WHITE
         canvas.drawVertices(
             Canvas.VertexMode.TRIANGLES, count * 2, positions, 0,
-            texels, 0, colors, 0, null, 0, 0, paint,
+            texels, 0, null, 0, null, 0, 0, paint,
         )
         paint.shader = null
         if (showsThrough) canvas.drawVertices(
@@ -312,17 +239,17 @@ internal class EbookPageCurl(
 
     fun start(
         side: Int,
-        grabY: Float?,
+        grab: PointF?,
         paper: Int,
         textured: Boolean,
         preview: () -> Bitmap?,
-        navigate: (Boolean) -> Unit,
+        navigate: ((() -> Unit)?) -> Unit,
     ): Boolean {
         if (!supported || turn != null || !view.isShown || !view.isAttachedToWindow ||
             view.width <= 0 || view.height <= 0) return false
 
         val frame = frame() ?: return false
-        val active = Turn(side, grabY, paper, columns > 1, preview, navigate, frame, textured)
+        val active = Turn(side, grab, paper, columns > 1, preview, navigate, frame, textured)
         turn = active
         // Flutter can composite the platform view into a separate texture.
         // Draw just the publication to avoid capturing the surrounding window.
@@ -355,8 +282,8 @@ internal class EbookPageCurl(
     }
 
     private fun updatePaperVisibility(active: Turn) {
-        if (active.paperVisible || active.bitmap == null ||
-            (active.neighbor == null && !active.committed)) return
+        if (active.paperVisible || active.progress <= 0f ||
+            active.bitmap == null || active.neighbor == null) return
         active.paperVisible = true
         onPaperVisible(true)
     }
@@ -365,54 +292,57 @@ internal class EbookPageCurl(
         val active = turn ?: return
         if (active.released != null) return
         active.dragY = dy
-        active.progress = (-active.side * dx / (2 * active.length)).coerceIn(0f, .98f)
+        active.progress = (-active.side * dx / active.dragTravel).coerceIn(0f, .98f)
+        updatePaperVisibility(active)
         overlay.invalidateSelf()
         keepAlive()
     }
 
-    fun releaseDrag(dx: Float, dy: Float, threshold: Float) {
+    fun releaseDrag(dx: Float, dy: Float) {
         val active = turn ?: return
         move(dx, dy)
-        release(-active.side * dx >= threshold)
+        release(active.progress >= COMMIT_PROGRESS)
     }
 
     fun release(commit: Boolean) {
         val active = turn ?: return
         if (active.released != null) return
-        if (active.grabY != null && active.resolveNeighbor() == null) {
-            active.released = commit
-            fallback(active)
-            return
-        }
         active.releaseProgress = active.progress
         active.released = commit
         view.removeCallbacks(expire)
         when {
+            active.resolveNeighbor() == null || active.captureFailed -> fallback(active)
             active.bitmap != null -> animate(active, commit)
-            active.captureFailed -> fallback(active)
         }
     }
 
     private fun fallback(active: Turn) {
+        if (turn !== active) return
         cancel()
-        if (active.released == true) active.navigate(true)
+        if (active.released == true) active.navigate(null)
     }
 
     private fun animate(active: Turn, commit: Boolean) {
-        active.resolveNeighbor()
-        active.committed = commit
-        updatePaperVisibility(active)
-        if (commit) active.navigate(false)
         animator = ValueAnimator.ofFloat(active.progress, if (commit) 1f else 0f).apply {
             duration = if (commit) (320 - 160 * active.progress).toLong() else 165
             interpolator = DecelerateInterpolator(1.5f)
             addUpdateListener {
                 active.progress = it.animatedValue as Float
+                updatePaperVisibility(active)
                 overlay.invalidateSelf()
             }
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
-                    if (turn === active) this@EbookPageCurl.cancel()
+                    if (turn !== active) return
+                    if (commit) {
+                        active.navigate {
+                            host.postOnAnimation {
+                                if (turn === active) this@EbookPageCurl.cancel()
+                            }
+                        }
+                    } else {
+                        this@EbookPageCurl.cancel()
+                    }
                 }
             })
             start()
@@ -456,9 +386,10 @@ internal class EbookPageCurl(
 
     companion object {
         val supported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        private const val COMMIT_PROGRESS = .60f
         private const val MAX_PIXELS = 1_048_576
         private const val MAX_VERTICES = 13 * 12
-        private val SHADOW_STOPS = floatArrayOf(0f, .5f, 1f)
+        private val SHADOW_STOPS = floatArrayOf(0f, .23f, .60f, 1f)
         private const val PI = 3.1415927f
     }
 }

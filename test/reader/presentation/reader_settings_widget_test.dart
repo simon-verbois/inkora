@@ -1,3 +1,5 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
+
 import '../../support/reader_preferences.dart';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
@@ -109,7 +111,7 @@ void main() {
         // The editing target stays visible in the compact footer menu.
         expect(find.byKey(const Key('reader-settings-scope')), findsOne);
         expect(find.text('Apply to'), findsNothing);
-        expect(find.byType(DropdownButtonFormField<String>), findsWidgets);
+        expect(find.byType(InkDropdown<String>), findsWidgets);
 
         await choose('reader-choice-mode-manga');
         var saved = await book();

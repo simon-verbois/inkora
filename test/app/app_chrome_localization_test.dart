@@ -1,3 +1,4 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
@@ -35,7 +36,7 @@ void main() {
           final control = find.byKey(Key(key));
           final choices = find.descendant(
             of: control,
-            matching: find.byType(DropdownButtonFormField<int>),
+            matching: find.byType(InkDropdown<int>),
           );
           await tester.ensureVisible(choices);
           await tester.pumpAndSettle();

@@ -57,10 +57,21 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final selector = find.byType(SegmentedButton<AuthenticationMethod>);
+          final selector = find.byKey(const Key('authentication-methods'));
           final strings = AppStrings(locale.languageCode);
-          final label = find.descendant(
+          final apiKey = find.descendant(
             of: selector,
+            matching: find.widgetWithText(ChoiceChip, strings.text('API key')),
+          );
+          final userPass = find.descendant(
+            of: selector,
+            matching: find.widgetWithText(
+              ChoiceChip,
+              strings.text('Username / email'),
+            ),
+          );
+          final label = find.descendant(
+            of: userPass,
             matching: find.text(strings.text('Username / email')),
           );
           for (final method in [
@@ -72,6 +83,28 @@ void main() {
               await tester.pumpAndSettle();
               await tester.tap(label);
               await tester.pumpAndSettle();
+            }
+            expect(
+              tester.widget<ChoiceChip>(apiKey).selected,
+              method == AuthenticationMethod.apiKey,
+            );
+            expect(
+              tester.widget<ChoiceChip>(userPass).selected,
+              method == AuthenticationMethod.basic,
+            );
+            for (final choice in [apiKey, userPass]) {
+              expect(
+                tester.getSize(choice).height,
+                greaterThanOrEqualTo(InkoraLayout.touchTarget),
+              );
+            }
+            if (scale == 1 &&
+                (size.width >= 1024 ||
+                    (locale.languageCode == 'fr' && size.width >= 390))) {
+              expect(
+                tester.getTopLeft(apiKey).dy,
+                tester.getTopLeft(userPass).dy,
+              );
             }
             final paragraph = tester.renderObject<RenderParagraph>(label);
             expect(paragraph.didExceedMaxLines, isFalse);

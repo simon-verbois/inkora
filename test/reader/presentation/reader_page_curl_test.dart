@@ -3,6 +3,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/widgets/image_enhancement.dart';
+import 'package:inkora/core/images/image_enhancement.dart';
+import 'package:inkora/reader/domain/reading_settings.dart';
+import 'package:inkora/reader/presentation/reader_image_effects.dart';
 import 'package:inkora/reader/presentation/reader_page_curl.dart';
 import 'package:inkora/reader/presentation/reader_page_fold.dart';
 
@@ -92,6 +96,124 @@ void main() {
     expect(pixel(70, 50), Color(Colors.blue.toARGB32()));
     expect(pixel(160, 50), Color(Colors.green.toARGB32()));
   });
+  testWidgets(
+    'diagonal shadow stays on the incoming paper in both directions',
+    (tester) async {
+      const size = Size(250, 160);
+      const bounds = Rect.fromLTWH(25, 20, 200, 120);
+      const background = Color(0xFFCECED8);
+      for (final sign in [-1.0, 1.0]) {
+        final curl = ReaderPageCurl(
+          from: [await solidPage(tester, Colors.red, bounds)],
+          to: [await solidPage(tester, Colors.white, bounds)],
+          target: 1,
+          size: size,
+          background: background,
+          sign: sign,
+          grabY: bounds.bottom,
+          twoPages: false,
+        )..dragY = -25;
+        addTearDown(curl.dispose);
+        final frame = await renderCurl(tester, curl, .28);
+        final outerX = sign > 0 ? 230 : 20;
+        expect(frame(outerX, 100), background);
+        expect(frame(210, 145), background);
+        final greens = [for (var x = 25; x < 225; x++) frame(x, 100).g];
+        expect(greens, contains(1.0));
+        expect(greens.any((green) => green > .72 && green < .98), isTrue);
+      }
+    },
+  );
+
+  testWidgets('fold and underlay keep the resting raster effects', (
+    tester,
+  ) async {
+    const size = Size(200, 100);
+    final bounds = Offset.zero & size;
+    const level = ImageEnhancement.strong;
+    final program = (await tester.runAsync(
+      () =>
+          ui.FragmentProgram.fromAsset('assets/shaders/image_enhancement.frag'),
+    ))!;
+    final filter = visualColorFilter(
+      VisualFilter.grayscale,
+      deepenBlacks: true,
+    );
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    canvas.drawPaint(Paint()..color = const Color(0xFF242424));
+    for (final (x, grey) in [80, 110, 125, 155, 170, 180, 200, 204].indexed) {
+      final paint = Paint()..color = Color.fromARGB(255, grey, grey, grey);
+      canvas.drawRect(Rect.fromLTWH(12 + x.toDouble(), 0, 1, 100), paint);
+      canvas.drawRect(Rect.fromLTWH(172 + x.toDouble(), 0, 1, 100), paint);
+    }
+    final picture = recorder.endRecording();
+    final image = (await tester.runAsync(() => picture.toImage(200, 100)))!;
+    picture.dispose();
+    addTearDown(image.dispose);
+    final raw = RawImage(
+      image: image,
+      width: 200,
+      height: 100,
+      fit: BoxFit.fill,
+    );
+
+    Future<Color Function(int, int)> resting(ImageEnhancement strength) =>
+        renderPixels(
+          tester,
+          ImageEnhancementScope(
+            level: strength,
+            program: program,
+            child: EnhancedRawImage(raw: raw, colorFilter: filter),
+          ),
+        );
+
+    final restingFrame = await resting(level);
+    final unsharpened = await renderPixels(
+      tester,
+      ImageEnhancementScope(
+        level: ImageEnhancement.off,
+        child: ReaderFilteredImage(raw: raw, filter: filter!),
+      ),
+    );
+    expect([
+      for (var x = 12; x < 20; x++) restingFrame(x, 50),
+    ], isNot([for (var x = 12; x < 20; x++) unsharpened(x, 50)]));
+    ReaderCurlPage page() => ReaderCurlPage(
+      raw,
+      bounds,
+      bounds,
+      filter,
+      enhancement: program,
+      strength: level.strength,
+    );
+    final curl = ReaderPageCurl(
+      from: [page()],
+      to: [page()],
+      target: 1,
+      size: size,
+      background: Colors.white,
+      sign: 1,
+      grabY: 50,
+      twoPages: false,
+    );
+    addTearDown(curl.dispose);
+    final frame = await renderCurl(tester, curl, .32);
+    for (final x in [
+      10,
+      for (var x = 12; x < 20; x++) x,
+      50,
+      160,
+      for (var x = 172; x < 180; x++) x,
+    ]) {
+      expect(frame(x, 50), restingFrame(x, 50), reason: 'x=$x');
+    }
+    expect(
+      frame(50, 50),
+      Colors.black,
+      reason: 'the moving artwork retains its corrected black point',
+    );
+  });
 }
 
 Future<ReaderCurlPage> solidPage(
@@ -113,18 +235,28 @@ Future<Color Function(int, int)> renderCurl(
   ReaderPageCurl curl,
   double progress,
 ) async {
+  return renderPixels(
+    tester,
+    CustomPaint(
+      size: curl.size,
+      painter: ReaderPageCurlPainter(
+        AlwaysStoppedAnimation(progress),
+        () => curl,
+      ),
+    ),
+  );
+}
+
+Future<Color Function(int, int)> renderPixels(
+  WidgetTester tester,
+  Widget child,
+) async {
   const key = Key('curl-pixels');
   await tester.pumpWidget(
-    Center(
-      child: RepaintBoundary(
-        key: key,
-        child: CustomPaint(
-          size: curl.size,
-          painter: ReaderPageCurlPainter(
-            AlwaysStoppedAnimation(progress),
-            () => curl,
-          ),
-        ),
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: RepaintBoundary(key: key, child: child),
       ),
     ),
   );

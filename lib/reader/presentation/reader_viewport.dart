@@ -3,6 +3,7 @@ import 'reader_chrome.dart';
 import 'reading_colors.dart';
 import '../../app/l10n/app_strings.dart';
 import '../../app/icons/inkora_icons.dart';
+import '../../app/widgets/image_enhancement.dart';
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -468,6 +469,10 @@ class _PagedViewportState extends State<_PagedViewport>
   ReaderPageCurl? _curl;
   Size _viewportSize = Size.zero;
   int? _dragDelta;
+  double _dragLength = 0;
+  double _dragTravel = 0;
+  static const _curlCommitProgress = .60;
+  ImageEnhancementScope? _enhancement;
 
   bool get _animationEnabled =>
       widget.settings.pageAnimation && !MediaQuery.disableAnimationsOf(context);
@@ -480,13 +485,13 @@ class _PagedViewportState extends State<_PagedViewport>
   int get _group => widget.layout.groupFor(widget.locator.pageIndex);
 
   void _turn(int delta) {
-    final current = _group;
-    final target = current + delta;
+    if (_curl != null || _dragDelta != null) return;
+    final target = _group + delta;
     if (target >= widget.layout.groups.length) {
       widget.onEnd?.call();
       return;
     }
-    if (target < 0 || _curl != null) return;
+    if (target < 0) return;
     if (_curlEnabled && !_zoomed && _startCurl(delta)) {
       unawaited(_settleCurl(commit: true));
       return;
@@ -525,13 +530,18 @@ class _PagedViewportState extends State<_PagedViewport>
         return;
       }
       if (spread.indexes.first == sourceIndex) {
-        from = ReaderCurlPage.capture(element, _viewportSize);
+        from = ReaderCurlPage.capture(element, _viewportSize, _enhancement);
       } else if (spread.indexes.first == targetIndex) {
-        to = ReaderCurlPage.capture(element, _viewportSize);
+        to = ReaderCurlPage.capture(element, _viewportSize, _enhancement);
       }
     }
 
     context.visitChildElements(findSpreads);
+    final rtl = widget.settings.direction == ReadingDirection.rightToLeft;
+    final sign = rtl ? -delta.toDouble() : delta.toDouble();
+    if (from.isNotEmpty && grabY != null) {
+      _dragLength = ReaderPageCurl.outerPage(from, sign).bounds.width;
+    }
     if (from.length != widget.layout.groups[current].length ||
         to.length != widget.layout.groups[target].length) {
       for (final page in from.followedBy(to)) {
@@ -539,48 +549,64 @@ class _PagedViewportState extends State<_PagedViewport>
       }
       return false;
     }
-    final rtl = widget.settings.direction == ReadingDirection.rightToLeft;
     _curl = ReaderPageCurl(
       from: from,
       to: to,
       target: target,
       size: _viewportSize,
       background: widget.background,
-      sign: rtl ? -delta.toDouble() : delta.toDouble(),
+      sign: sign,
       grabY: grabY,
       twoPages: from.length == 2,
     );
     return true;
   }
 
-  void _dragCurl(Offset movement, Offset origin) {
-    if (_zoomed || !_curlEnabled) return;
+  bool _dragCurl(Offset movement, Offset origin) {
+    if (_zoomed || !_curlEnabled) return false;
     if (_dragDelta == null) {
-      if (_curl != null ||
-          movement.dx.abs() <= math.max(8, movement.dy.abs())) {
-        return;
-      }
+      if (_curl != null) return false;
+      if (movement.dx.abs() <= math.max(8, movement.dy.abs())) return true;
       final rtl = widget.settings.direction == ReadingDirection.rightToLeft;
       _dragDelta = (rtl ? movement.dx > 0 : movement.dx < 0) ? 1 : -1;
+      _dragLength = _viewportSize.width / widget.layout.groups[_group].length;
       _startCurl(_dragDelta!, grabY: origin.dy);
+      final available = movement.dx < 0
+          ? origin.dx
+          : _viewportSize.width - origin.dx;
+      // Use the full physical fold travel when there is room. A single page can
+      // reach its landing point at the opposite edge of a narrower viewport.
+      _dragTravel = available.clamp(_dragLength / 2, 2 * _dragLength);
     }
-    if (_dragDelta != null && _curl != null) {
-      final curl = _curl!;
-      final length = curl.front.bounds.width;
+    final curl = _curl;
+    if (curl != null) {
       curl.dragY = movement.dy;
-      _motion.value = (-curl.sign * movement.dx / (2 * length)).clamp(0.0, .98);
+      _motion.value = (-curl.sign * movement.dx / _dragTravel).clamp(0.0, .98);
+    }
+    return true;
+  }
+
+  void _endCurlDrag(Offset movement) {
+    final delta = _dragDelta;
+    _dragDelta = null;
+    if (delta == null) return;
+    final rtl = widget.settings.direction == ReadingDirection.rightToLeft;
+    final distance = (rtl ? delta : -delta) * movement.dx;
+    final target = _group + delta;
+    if (target >= widget.layout.groups.length) {
+      if (distance >= _dragLength / 3) widget.onEnd?.call();
+      return;
+    }
+    final commit = distance >= _dragTravel * _curlCommitProgress;
+    if (_curl != null) {
+      unawaited(_settleCurl(commit: commit));
+    } else if (commit && target >= 0 && _controller.hasClients) {
+      _controller.jumpToPage(target);
     }
   }
 
-  void _endCurlDrag(int? delta) {
-    final wasDragging = _dragDelta;
-    _dragDelta = null;
-    if (wasDragging == null) return;
-    if (_curl != null) {
-      unawaited(_settleCurl(commit: delta == wasDragging));
-    } else if (delta != null) {
-      _turn(delta);
-    }
+  void _cancelCurlDrag() {
+    if (_dragDelta != null) _discardCurl();
   }
 
   Future<void> _settleCurl({required bool commit}) async {
@@ -615,7 +641,15 @@ class _PagedViewportState extends State<_PagedViewport>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_curlEnabled && _curl != null) _discardCurl();
+    final enhancement = ImageEnhancementScope.maybeOf(context);
+    final effectsChanged =
+        (_enhancement?.level, _enhancement?.program) !=
+        (enhancement?.level, enhancement?.program);
+    if ((!_curlEnabled || effectsChanged) &&
+        (_curl != null || _dragDelta != null)) {
+      _discardCurl();
+    }
+    _enhancement = enhancement;
   }
 
   void _prefetch(double width, double height, double pixelRatio) {
@@ -737,7 +771,7 @@ class _PagedViewportState extends State<_PagedViewport>
   void didUpdateWidget(_PagedViewport oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.active != widget.active) _stopWarming();
-    if (_curl != null &&
+    if ((_curl != null || _dragDelta != null) &&
         (!widget.active ||
             oldWidget.settings != widget.settings ||
             oldWidget.layout != widget.layout ||
@@ -825,7 +859,7 @@ class _PagedViewportState extends State<_PagedViewport>
       final size = constraints.biggest;
       if (_viewportSize != size) {
         _viewportSize = size;
-        if (_curl != null) _discardCurl();
+        if (_curl != null || _dragDelta != null) _discardCurl();
       }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -877,7 +911,7 @@ class _PagedViewportState extends State<_PagedViewport>
               onSwipe: _turn,
               onCurlDrag: _curlEnabled ? _dragCurl : null,
               onCurlEnd: _endCurlDrag,
-              onCurlCancel: _discardCurl,
+              onCurlCancel: _cancelCurlDrag,
               onZoom: (zoomed) {
                 if (mounted && _zoomed != zoomed) {
                   setState(() => _zoomed = zoomed);
@@ -936,8 +970,8 @@ class _ZoomSpread extends StatefulWidget {
   final bool visible;
   final ReadingDirection direction;
   final ValueChanged<int> onSwipe;
-  final void Function(Offset movement, Offset origin)? onCurlDrag;
-  final ValueChanged<int?> onCurlEnd;
+  final bool Function(Offset movement, Offset origin)? onCurlDrag;
+  final ValueChanged<Offset> onCurlEnd;
   final VoidCallback onCurlCancel;
   final VoidCallback? onTap;
   @override
@@ -947,6 +981,7 @@ class _ZoomSpread extends StatefulWidget {
 class _ZoomSpreadState extends State<_ZoomSpread> {
   final _transform = TransformationController();
   Offset _pan = Offset.zero;
+  Offset? _pointerOrigin;
   Offset _panOrigin = Offset.zero;
   bool _dragCancelled = false;
   int _pointers = 0;
@@ -1096,6 +1131,7 @@ class _ZoomSpreadState extends State<_ZoomSpread> {
         ),
       );
       return Listener(
+        onPointerDown: (event) => _pointerOrigin = event.localPosition,
         onPointerCancel: (_) {
           _dragCancelled = true;
           if (widget.visible && widget.onCurlDrag != null) {
@@ -1108,17 +1144,18 @@ class _ZoomSpreadState extends State<_ZoomSpread> {
           maxScale: 4,
           onInteractionStart: (details) {
             _pan = Offset.zero;
-            _panOrigin = details.localFocalPoint;
+            _panOrigin = _pointerOrigin ?? details.localFocalPoint;
             _dragCancelled = false;
             _pointers = details.pointerCount;
             _startedZoomed = _transform.value.getMaxScaleOnAxis() > 1.01;
           },
           onInteractionUpdate: (details) {
             _pointers = math.max(_pointers, details.pointerCount);
-            _pan += details.focalPointDelta;
+            _pan = details.localFocalPoint - _panOrigin;
             if (!widget.visible || _startedZoomed || _dragCancelled) return;
             if (_pointers == 1) {
-              widget.onCurlDrag?.call(_pan, _panOrigin);
+              _dragCancelled =
+                  widget.onCurlDrag?.call(_pan, _panOrigin) == false;
             } else if (widget.onCurlDrag != null && _pointers > 1) {
               _dragCancelled = true;
               widget.onCurlCancel();
@@ -1128,10 +1165,15 @@ class _ZoomSpreadState extends State<_ZoomSpread> {
             _settleZoom();
             // InteractiveViewer can win the gesture arena before PageView. Route
             // its unzoomed one-finger drag as a page turn; pinch/pan stays local.
-            if (_dragCancelled ||
+            if (!widget.visible ||
+                _dragCancelled ||
                 _startedZoomed ||
                 _pointers != 1 ||
                 _transform.value.getMaxScaleOnAxis() > 1.01) {
+              return;
+            }
+            if (widget.onCurlDrag != null) {
+              widget.onCurlEnd(_pan);
               return;
             }
             final vertical = widget.direction == ReadingDirection.vertical;
@@ -1147,11 +1189,7 @@ class _ZoomSpreadState extends State<_ZoomSpread> {
                 ? primary > 0
                 : primary < 0;
             final delta = forward ? 1 : -1;
-            if (widget.onCurlDrag != null) {
-              widget.onCurlEnd(committed ? delta : null);
-            } else if (committed) {
-              widget.onSwipe(delta);
-            }
+            if (committed) widget.onSwipe(delta);
           },
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,

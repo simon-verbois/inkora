@@ -1,3 +1,5 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
+
 import '../../support/reader_preferences.dart';
 
 import 'package:flutter/material.dart';
@@ -280,10 +282,7 @@ void main() {
         );
         const capture = Key('gestures-capture');
         await harness.mount(tester, textScale: scale, captureKey: capture);
-        expect(
-          find.byType(DropdownButtonFormField<GesturePreset>),
-          findsOneWidget,
-        );
+        expect(find.byType(InkDropdown<GesturePreset>), findsOneWidget);
         expect(find.byKey(const Key('gesture-preview')), findsNothing);
         final original = harness.container
             .read(uiPreferencesProvider)

@@ -147,7 +147,7 @@ void main() {
           strings.text('Two pages in landscape windows and on tablets.'),
         );
         final pairing = find.byKey(
-          const ValueKey(('reader-choice-spreadPairing', 'automatic')),
+          const ValueKey('reader-choice-spreadPairing'),
         );
         expect(layoutHelp, findsOneWidget);
         expect(

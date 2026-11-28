@@ -1,3 +1,4 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,12 +64,12 @@ void main() {
           await tester.ensureVisible(find.byKey(const Key('catalogue-layout')));
           await tester.pumpAndSettle();
           final selectors = tester
-              .widgetList<DropdownButton<int>>(find.byType(DropdownButton<int>))
+              .widgetList<InkDropdown<int>>(find.byType(InkDropdown<int>))
               .toList();
           expect(selectors, hasLength(2));
 
-          expect(selectors[0].items!.map((s) => s.value), [2, 3, 4]);
-          expect(selectors[1].items!.map((s) => s.value), [5, 6, 7]);
+          expect(selectors[0].items.map((s) => s.value), [2, 3, 4]);
+          expect(selectors[1].items.map((s) => s.value), [5, 6, 7]);
           expect(find.byKey(const Key('panel-opacity')), findsNothing);
           router.go('/settings/servers');
           await tester.pumpAndSettle();

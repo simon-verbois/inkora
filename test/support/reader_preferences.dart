@@ -1,3 +1,4 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/reader/domain/gesture_zones.dart';
 import 'package:inkora/reader/presentation/reader_settings_layout.dart';
 import 'package:flutter/material.dart';
@@ -24,23 +25,16 @@ Future<void> chooseReaderPreference(WidgetTester tester, String key) async {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key(key)));
   } else {
-    final option = find.byKey(Key(key), skipOffstage: false).first;
-    final selector = find
-        .ancestor(
-          of: option,
-          matching: find.byType(
-            DropdownButtonFormField<String>,
-            skipOffstage: false,
-          ),
-        )
-        .first;
+    final selector = find.byWidgetPredicate(
+      (widget) =>
+          widget is InkDropdown<String> &&
+          widget.items.any((item) => item.key == Key(key)),
+    );
     await tester.ensureVisible(selector);
     await tester.pumpAndSettle();
     await tester.tap(selector);
     await tester.pumpAndSettle();
-    final target = find
-        .ancestor(of: find.byKey(Key(key)).last, matching: find.byType(InkWell))
-        .first;
+    final target = find.byKey(Key(key));
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
     await tester.tap(target);
@@ -52,15 +46,12 @@ Future<void> chooseReaderPreference(WidgetTester tester, String key) async {
 }
 
 Future<void> chooseGesturePreset(WidgetTester tester, String preset) async {
-  final selector = find.byType(DropdownButtonFormField<GesturePreset>);
+  final selector = find.byType(InkDropdown<GesturePreset>);
   await tester.ensureVisible(selector);
   await tester.pumpAndSettle();
   await tester.tap(selector);
   await tester.pumpAndSettle();
-  final option = find.byKey(ValueKey('gesture-preset-$preset')).last;
-  final target = find
-      .ancestor(of: option, matching: find.byType(InkWell))
-      .first;
+  final target = find.byKey(ValueKey('gesture-preset-$preset'));
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   await tester.tap(target);

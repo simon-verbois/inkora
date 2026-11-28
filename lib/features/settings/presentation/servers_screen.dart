@@ -102,117 +102,15 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
                 Padding(
                   key: ValueKey(('saved-server', session.accountId)),
                   padding: const EdgeInsets.only(bottom: 16),
-                  child: Material(
-                    color: Theme.of(context).colorScheme.surfaceContainer,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: InkRadius.medium,
-                      side: BorderSide(
-                        color: session.accountId == active?.accountId
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.outlineVariant,
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ListTile(
-                          key: ValueKey(session.accountId),
-                          leading: Icon(
-                            session.accountId == active?.accountId
-                                ? InkIcons.checkCircle
-                                : InkIcons.books,
-                          ),
-                          title: Text(session.endpoint.uri.host),
-                          subtitle: Text(session.user.email),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: InkRadius.medium,
-                          ),
-                          selectedColor: Theme.of(context)
-                              .colorScheme
-                              .onSurface,
-                          subtitleTextStyle: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                          selectedTileColor: Theme.of(context)
-                              .colorScheme
-                              .primaryContainer
-                              .withValues(alpha: .25),
-                          selected: session.accountId == active?.accountId,
-                          onTap: _busy ? null : () => _select(session),
-                        ),
-                        Padding(
-                          key: ValueKey('server-actions-${session.accountId}'),
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                          child: Wrap(
-                            alignment: WrapAlignment.end,
-                            spacing: 8,
-                            children: [
-                              IconButton(
-                                key: ValueKey(
-                                  'edit-server-${session.accountId}',
-                                ),
-                                tooltip: context.tr('Edit connection'),
-                                icon: const Icon(InkIcons.gearSix),
-                                onPressed: _busy
-                                    ? null
-                                    : () => showInkPopup<void>(
-                                        context: context,
-                                        child: SizedBox(
-                                          height:
-                                              MediaQuery.sizeOf(context)
-                                                  .height *
-                                              .72,
-                                          child: ConnectionScreen(
-                                            addServer: true,
-                                            editing: session,
-                                            modal: true,
-                                          ),
-                                        ),
-                                      ),
-                              ),
-                              IconButton(
-                                key: ValueKey(
-                                  'server-libraries-${session.accountId}',
-                                ),
-                                tooltip: context.tr('Libraries to display'),
-                                icon: const Icon(InkIcons.books),
-                                onPressed: _busy
-                                    ? null
-                                    : () => showInkPopup<void>(
-                                        context: context,
-                                        title: 'Libraries to display',
-                                        scrollable: true,
-                                        child: LibraryVisibilityPanel(
-                                          accountId: session.accountId,
-                                          expanded: true,
-                                        ),
-                                      ),
-                              ),
-                              IconButton(
-                                tooltip: context.tr('Remove server {0}', [
-                                  session.endpoint.uri.host,
-                                ]),
-                                icon: const Icon(InkIcons.trash),
-                                onPressed: _busy
-                                    ? null
-                                    : () => _remove(session),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: _serverCard(
+                    context,
+                    session,
+                    selected: session.accountId == active?.accountId,
                   ),
                 ),
               const SizedBox(height: 12),
               Align(
-                alignment: AlignmentDirectional.centerStart,
+                alignment: AlignmentDirectional.centerEnd,
                 child: OutlinedButton.icon(
                   key: const Key('add-server'),
                   icon: const Icon(InkIcons.books),
@@ -228,4 +126,134 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
       ),
     );
   }
+
+  Widget _serverCard(
+    BuildContext context,
+    SavedSession session, {
+    required bool selected,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final identity = ListTile(
+      key: ValueKey(session.accountId),
+      leading: Icon(selected ? InkIcons.checkCircle : InkIcons.books),
+      title: Text(session.endpoint.uri.host),
+      subtitle: Text(session.user.email),
+      selectedColor: colors.onSurface,
+      subtitleTextStyle: theme.textTheme.bodyMedium?.copyWith(
+        color: colors.onSurfaceVariant,
+      ),
+      selected: selected,
+      onTap: _busy ? null : () => _select(session),
+    );
+    final actions = Row(
+      key: ValueKey('server-actions-${session.accountId}'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          key: ValueKey('edit-server-${session.accountId}'),
+          tooltip: context.tr('Edit connection'),
+          icon: const Icon(InkIcons.gearSix),
+          onPressed: _busy ? null : () => _editConnection(context, session),
+        ),
+        IconButton(
+          key: ValueKey('server-libraries-${session.accountId}'),
+          tooltip: context.tr('Libraries to display'),
+          icon: const Icon(InkIcons.books),
+          onPressed: _busy ? null : () => _showLibraries(context, session),
+        ),
+        IconButton(
+          tooltip: context.tr('Remove server {0}', [session.endpoint.uri.host]),
+          icon: const Icon(InkIcons.trash),
+          onPressed: _busy ? null : () => _remove(session),
+        ),
+      ],
+    );
+    // Reserve space for the three action targets and a readable identity.
+    const actionsWidth = 3 * InkoraLayout.touchTarget + 12;
+    final identityWidth = MediaQuery.textScalerOf(context).scale(16) * 12;
+    return Material(
+      color: selected
+          ? Color.alphaBlend(
+              colors.primaryContainer.withValues(alpha: .25),
+              colors.surfaceContainer,
+            )
+          : colors.surfaceContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: InkRadius.medium,
+        side: BorderSide(
+          color: selected ? colors.primary : colors.outlineVariant,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= actionsWidth + identityWidth) {
+            return Row(
+              children: [
+                Expanded(child: identity),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 12),
+                  child: actions,
+                ),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              identity,
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 12, bottom: 8),
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: actions,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _editConnection(
+    BuildContext context,
+    SavedSession session,
+  ) => showDialog<void>(
+    context: context,
+    builder: (context) => Dialog(
+      clipBehavior: Clip.antiAlias,
+      constraints: const BoxConstraints(maxWidth: 528),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: SizedBox(
+        width: 528,
+        height: MediaQuery.sizeOf(context).height * .72,
+        child: ConnectionScreen(addServer: true, editing: session, modal: true),
+      ),
+    ),
+  );
+
+  Future<void> _showLibraries(BuildContext context, SavedSession session) =>
+      showDialog<void>(
+        context: context,
+        builder: (context) => InkDialog(
+          title: 'Libraries to display',
+          scrollable: true,
+          contentPadding: const EdgeInsets.only(top: 12),
+          content: SizedBox(
+            width: 440,
+            child: LibraryVisibilityPanel(
+              accountId: session.accountId,
+              expanded: true,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const LText('Close'),
+            ),
+          ],
+        ),
+      );
 }

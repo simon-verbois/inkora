@@ -1,3 +1,4 @@
+import '../../app/widgets/ink_dropdown.dart';
 export '../../app/widgets/ink_slider.dart';
 
 import 'package:flutter/material.dart';
@@ -47,16 +48,13 @@ class ReaderChoiceGroup extends StatelessWidget {
   final String id;
 
   @override
-  Widget build(BuildContext context) => DropdownButtonFormField<String>(
-    key: ValueKey(('reader-choice-$id', selected)),
-    initialValue: choices.containsKey(selected) ? selected : null,
+  Widget build(BuildContext context) => InkDropdown<String>(
+    key: ValueKey('reader-choice-$id'),
+    value: choices.containsKey(selected) ? selected : null,
     decoration: InputDecoration(labelText: context.tr(label)),
-    icon: const Icon(InkIcons.caretDown, size: 20),
-    isExpanded: true,
-    itemHeight: null,
     items: [
       for (final choice in choices.entries)
-        DropdownMenuItem(
+        InkDropdownOption(
           key: Key('reader-choice-$id-${choice.key}'),
           value: choice.key,
           child: LText(choice.value, softWrap: true),
@@ -65,7 +63,7 @@ class ReaderChoiceGroup extends StatelessWidget {
     onChanged: onSelected == null
         ? null
         : (value) {
-            if (value != null && value != selected) onSelected!(value);
+            if (value != selected) onSelected!(value);
           },
   );
 }

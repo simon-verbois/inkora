@@ -1,3 +1,4 @@
+import '../../../app/widgets/ink_dropdown.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 
@@ -5,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_strings.dart';
-import '../../../app/icons/inkora_icons.dart';
 import '../application/ui_preferences_provider.dart';
 
 class LanguageSettings extends ConsumerWidget {
@@ -25,27 +25,22 @@ class LanguageSettings extends ConsumerWidget {
           'Use your device language, or choose an application language. Book titles and server metadata stay unchanged.',
         ),
         const SizedBox(height: 16),
-        DropdownButtonFormField<String>(
-          icon: const Icon(InkIcons.caretDown, size: 20),
-          isExpanded: true,
-          itemHeight: null,
-          key: ValueKey(preferences.locale),
-          initialValue: languageNames.containsKey(preferences.locale)
+        InkDropdown<String>(
+          value: languageNames.containsKey(preferences.locale)
               ? preferences.locale
               : 'system',
           items: [
-            const DropdownMenuItem(
+            const InkDropdownOption(
               value: 'system',
               child: LText('System language'),
             ),
             for (final language in languageNames.entries)
-              DropdownMenuItem(
+              InkDropdownOption(
                 value: language.key,
                 child: Text(language.value),
               ),
           ],
           onChanged: (value) async {
-            if (value == null) return;
             try {
               await (await ref.read(uiPreferencesStoreProvider)).update(
                 (current) => current.copyWith(

@@ -117,10 +117,24 @@ void main() {
         rect.top + rect.height * .3,
       );
       final requests = [...source.requests];
-      for (final cancel in [true, false]) {
+      for (final outcome in [
+        'short',
+        'partial',
+        'rewind',
+        'cancel',
+        'commit',
+      ]) {
         final gesture = await tester.startGesture(origin);
+        final distance =
+            rect.width *
+            switch (outcome) {
+              'short' => .12,
+              'partial' => .47,
+              'commit' => .55,
+              _ => .80,
+            };
         for (var i = 0; i < 4; i++) {
-          await gesture.moveBy(Offset(sign * 30, 0));
+          await gesture.moveBy(Offset(sign * distance / 4, 0));
           await tester.pump();
         }
         expect(pageView.controller!.page, 0);
@@ -128,17 +142,30 @@ void main() {
         expect(source.requests, requests);
         expect(saved, isEmpty);
         expect(await curlOverlayAlpha(tester), 255);
-        if (cancel) {
+        if (outcome == 'rewind') {
+          await gesture.moveBy(Offset(-sign * rect.width * .30, 15));
+          await gesture.up();
+        } else if (outcome == 'cancel') {
           await gesture.cancel();
         } else {
           await gesture.up();
         }
+        final committed = outcome == 'commit';
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(pageView.controller!.page, 0);
+        expect(saved, isEmpty);
+        if (committed) {
+          final nextGesture = await tester.startGesture(origin);
+          await nextGesture.moveBy(Offset(sign * rect.width * .12, 0));
+          await nextGesture.cancel();
+        }
         await settleReaderImages(tester);
         expect(await curlOverlayAlpha(tester), 0);
-        expect(pageView.controller!.page, cancel ? 0 : 1);
+        expect(pageView.controller!.page, committed ? 1 : 0);
         expect(
           saved.map((locator) => locator.pageIndex),
-          cancel ? <int>[] : [next],
+          committed ? [next] : isEmpty,
         );
       }
       expect(tester.takeException(), isNull);

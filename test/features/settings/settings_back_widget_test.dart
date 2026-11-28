@@ -125,73 +125,98 @@ void main() {
     );
   }
 
-  testWidgets(
-    'default servers selection keeps its color during predictive Back',
-    (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final harness = await UiHarness.create(
-        tester,
-        preferences: const UiPreferences(appearance: AppAppearance.mint),
-        resumeEntries: const [],
+  testWidgets('wide Settings surface stays opaque during predictive Back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final harness = await UiHarness.create(
+      tester,
+      preferences: const UiPreferences(appearance: AppAppearance.mint),
+      resumeEntries: const [],
+    );
+    addTearDown(() => harness.close(tester));
+    const captureKey = Key('settings-back-capture');
+    await harness.mount(tester, captureKey: captureKey);
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+    final tile = find.byKey(const Key('settings-category-servers'));
+    final sidebar = find.byKey(const Key('settings-sidebar'));
+    Future<void> checkSurface() async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(captureKey),
       );
-      addTearDown(() => harness.close(tester));
-      const captureKey = Key('settings-back-capture');
-      await harness.mount(tester, captureKey: captureKey);
-      await tester.tap(find.byKey(const Key('open-settings')));
-      await tester.pumpAndSettle();
-      final tile = find.byKey(const Key('settings-category-servers'));
-      final bounds = tester.getRect(tile);
-      final point = Offset(bounds.right - 12, bounds.center.dy);
-      Future<Uint8List> sample() async {
-        final boundary = tester.renderObject<RenderRepaintBoundary>(
-          find.byKey(captureKey),
-        );
-        final image = await boundary.toImage(pixelRatio: 1);
-        final data = (await image.toByteData(
-          format: ui.ImageByteFormat.rawRgba,
-        ))!;
-        final offset = (point.dy.floor() * image.width + point.dx.floor()) * 4;
-        final result = Uint8List.fromList(data.buffer.asUint8List(offset, 4));
-        image.dispose();
-        return result;
-      }
-
-      final expected = Theme.of(tester.element(tile))
-          .colorScheme
-          .secondaryContainer;
-      final rgba = [
-        (expected.toARGB32() >> 16) & 255,
-        (expected.toARGB32() >> 8) & 255,
-        expected.toARGB32() & 255,
-        255,
+      final sidebarBox = tester.renderObject<RenderBox>(sidebar);
+      final tileBox = tester.renderObject<RenderBox>(tile);
+      final theme = Theme.of(tester.element(sidebar));
+      final probes = [
+        // The inner sidebar gutter crosses the Home header during the drag.
+        (
+          sidebarBox.localToGlobal(const Offset(8, 40)),
+          theme.scaffoldBackgroundColor,
+        ),
+        (
+          tileBox.localToGlobal(
+            Offset(tileBox.size.width - 12, tileBox.size.height / 2),
+          ),
+          theme.colorScheme.secondaryContainer,
+        ),
       ];
-      expect(await tester.runAsync(sample), rgba);
-      expect(await backEvent(tester, 'startBackGesture'), isTrue);
-      await backEvent(tester, 'updateBackGestureProgress');
-      await tester.pump();
-      expect(await tester.runAsync(sample), rgba);
-      await backEvent(tester, 'cancelBackGesture');
-      await tester.pumpAndSettle();
-      expect(await tester.runAsync(sample), rgba);
-      expect(await backEvent(tester, 'startBackGesture'), isTrue);
-      await backEvent(tester, 'updateBackGestureProgress');
-      await tester.pump();
-      expect(await tester.runAsync(sample), rgba);
-      await backEvent(tester, 'commitBackGesture');
-      await tester.pumpAndSettle();
-      expect(
-        harness.container
-            .read(routerProvider)
-            .routeInformationProvider
-            .value
-            .uri
-            .path,
-        '/',
-      );
-      await harness.close(tester);
-    },
-  );
+      final pixels = await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 1);
+        try {
+          final data = (await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          ))!;
+          return [
+            for (final (point, _) in probes)
+              Uint8List.fromList(
+                data.buffer.asUint8List(
+                  (point.dy.floor() * image.width + point.dx.floor()) * 4,
+                  4,
+                ),
+              ),
+          ];
+        } finally {
+          image.dispose();
+        }
+      });
+      for (final (index, (point, expected)) in probes.indexed) {
+        final argb = expected.toARGB32();
+        expect(pixels![index], [
+          (argb >> 16) & 255,
+          (argb >> 8) & 255,
+          argb & 255,
+          argb >> 24,
+        ], reason: 'Settings pixel at $point');
+      }
+    }
+
+    await checkSurface();
+    expect(await backEvent(tester, 'startBackGesture'), isTrue);
+    await backEvent(tester, 'updateBackGestureProgress');
+    await tester.pump();
+    await checkSurface();
+    await backEvent(tester, 'cancelBackGesture');
+    await tester.pumpAndSettle();
+    await checkSurface();
+    expect(await backEvent(tester, 'startBackGesture'), isTrue);
+    await backEvent(tester, 'updateBackGestureProgress');
+    await tester.pump();
+    await checkSurface();
+    await backEvent(tester, 'commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(
+      harness.container
+          .read(routerProvider)
+          .routeInformationProvider
+          .value
+          .uri
+          .path,
+      '/',
+    );
+    await harness.close(tester);
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 }

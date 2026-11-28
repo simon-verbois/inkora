@@ -1,3 +1,5 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
+
 import '../../support/reader_preferences.dart';
 
 import 'package:inkora/reader/presentation/ebook_font_picker.dart';
@@ -151,7 +153,7 @@ void main() {
         pages: [PageDimensions(768, 1152)],
       );
       await openSheet(tester, store, manifest);
-      expect(find.byType(DropdownButtonFormField<String>), findsWidgets);
+      expect(find.byType(InkDropdown<String>), findsWidgets);
       await chooseReaderPreference(tester, 'reader-choice-direction-vertical');
       final saved = await tester.runAsync(
         () => store.overrides(SettingsScope.book, 'comics'),
@@ -234,9 +236,13 @@ void main() {
                 findsOneWidget,
               );
               expect(
-                find.byKey(
-                  const Key('reader-choice-fit-page'),
-                  skipOffstage: false,
+                find.byWidgetPredicate(
+                  (widget) =>
+                      widget is InkDropdown<String> &&
+                      widget.items.any(
+                        (item) =>
+                            item.key == const Key('reader-choice-fit-page'),
+                      ),
                 ),
                 findsOneWidget,
               );

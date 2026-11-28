@@ -1,3 +1,5 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
+
 import '../../support/home_navigation.dart';
 
 import 'package:flutter/material.dart';
@@ -44,7 +46,7 @@ void main() {
         expect(find.text(strings.text('Language')), findsOneWidget);
         harness.container.read(routerProvider).push<void>('/settings/language');
         await tester.pumpAndSettle();
-        final picker = find.byType(DropdownButtonFormField<String>);
+        final picker = find.byType(InkDropdown<String>);
         expect(find.byIcon(InkIcons.caretDown), findsOneWidget);
         await tester.ensureVisible(picker);
         await tester.pumpAndSettle();

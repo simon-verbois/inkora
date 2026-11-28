@@ -191,20 +191,13 @@ class _EnhancedPainter extends CustomPainter {
     );
     final target = alignment.inscribe(fitted.destination, Offset.zero & size);
     if (target.isEmpty) return;
-    final values = [
-      target.width,
-      target.height,
-      actual.width,
-      actual.height,
-      source.left,
-      source.top,
-      source.width,
-      source.height,
+    configureImageEnhancementShader(
+      shader,
+      target.size,
+      actual,
+      source,
       strength,
-    ];
-    for (var index = 0; index < values.length; index++) {
-      shader.setFloat(index, values[index]);
-    }
+    );
     final paint = Paint()
       ..shader = shader
       ..colorFilter = filter
@@ -226,6 +219,26 @@ class _EnhancedPainter extends CustomPainter {
       oldDelegate.raw.filterQuality != raw.filterQuality ||
       oldDelegate.raw.invertColors != raw.invertColors ||
       oldDelegate.alignment != alignment;
+}
+
+/// Map the sharpening shader's local coordinates to the decoded image.
+void configureImageEnhancementShader(
+  ui.FragmentShader shader,
+  Size target,
+  Size image,
+  Rect source,
+  double strength,
+) {
+  shader
+    ..setFloat(0, target.width)
+    ..setFloat(1, target.height)
+    ..setFloat(2, image.width)
+    ..setFloat(3, image.height)
+    ..setFloat(4, source.left)
+    ..setFloat(5, source.top)
+    ..setFloat(6, source.width)
+    ..setFloat(7, source.height)
+    ..setFloat(8, strength);
 }
 
 /// A single bounded PDF viewport filter. Unsupported backends keep the original

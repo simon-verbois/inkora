@@ -1,3 +1,4 @@
+import '../../../app/widgets/ink_dropdown.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 
 import 'package:flutter/material.dart';
@@ -49,15 +50,12 @@ class _ImageEnhancementControlState
             'Sharpen enlarged images and covers on this device. Missing detail cannot be reconstructed.',
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<ImageEnhancement>(
-            key: ValueKey(('image-enhancement', value)),
-            initialValue: value,
-            isExpanded: true,
-            itemHeight: null,
+          InkDropdown<ImageEnhancement>(
+            value: value,
             decoration: InputDecoration(labelText: context.tr('Strength')),
             items: [
               for (final level in ImageEnhancement.values)
-                DropdownMenuItem(
+                InkDropdownOption(
                   value: level,
                   child: LText(switch (level) {
                     ImageEnhancement.off => 'Off',
@@ -67,11 +65,7 @@ class _ImageEnhancementControlState
                   }),
                 ),
             ],
-            onChanged: _saving
-                ? null
-                : (next) {
-                    if (next != null) _save(next);
-                  },
+            onChanged: _saving ? null : _save,
           ),
         ],
       ),

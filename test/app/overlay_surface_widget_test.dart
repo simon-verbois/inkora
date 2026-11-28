@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 
 void main() {
   for (final theme in [
@@ -30,68 +31,67 @@ void main() {
               key: capture,
               child: MaterialApp(
                 theme: theme,
-                home: MediaQuery(
-                  data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-                  child: Scaffold(
-                    body: StatefulBuilder(
-                      builder: (context, update) => ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: [
-                          DropdownButton<String>(
-                            isExpanded: true,
-                            itemHeight: null,
-                            value: selection,
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'First',
-                                child: Text('First'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Second',
-                                child: Text('Second'),
-                              ),
-                            ],
-                            onChanged: (value) =>
-                                update(() => selection = value!),
-                          ),
-                          PopupMenuButton<String>(
-                            child: const Text('Open menu'),
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: 'action',
-                                child: Text('Action'),
-                              ),
-                            ],
-                          ),
-                          FilledButton(
-                            onPressed: () => showDialog<void>(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                title: const Text('Confirmation'),
-                                content: const Text(
-                                  'A message that can wrap at larger text sizes.',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(context),
-                                    child: const Text('Cancel'),
-                                  ),
-                                ],
-                              ),
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                ),
+                home: Scaffold(
+                  body: StatefulBuilder(
+                    builder: (context, update) => ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        InkDropdown<String>(
+                          value: selection,
+                          items: const [
+                            InkDropdownOption(
+                              value: 'First',
+                              child: Text('First'),
                             ),
-                            child: const Text('Open dialog'),
-                          ),
-                          FilledButton(
-                            onPressed: () => ScaffoldMessenger.of(context)
-                                .showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Saved on this device'),
-                                  ),
+                            InkDropdownOption(
+                              value: 'Second',
+                              child: Text('Second'),
+                            ),
+                          ],
+                          onChanged: (value) => update(() => selection = value),
+                        ),
+                        PopupMenuButton<String>(
+                          child: const Text('Open menu'),
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'action',
+                              child: Text('Action'),
+                            ),
+                          ],
+                        ),
+                        FilledButton(
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              title: const Text('Confirmation'),
+                              content: const Text(
+                                'A message that can wrap at larger text sizes.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('Cancel'),
                                 ),
-                            child: const Text('Show message'),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
+                          child: const Text('Open dialog'),
+                        ),
+                        FilledButton(
+                          onPressed: () => ScaffoldMessenger.of(context)
+                              .showSnackBar(
+                                const SnackBar(
+                                  content: Text('Saved on this device'),
+                                ),
+                              ),
+                          child: const Text('Show message'),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -106,12 +106,12 @@ void main() {
               .firstWhere(
                 (material) => material.type != MaterialType.transparency,
               );
-          await tester.tap(find.byType(DropdownButton<String>));
+          await tester.tap(find.byType(InkDropdown<String>));
           await tester.pumpAndSettle();
           final list = find
               .ancestor(
                 of: find.text('Second').last,
-                matching: find.byType(ListView),
+                matching: find.byType(SingleChildScrollView),
               )
               .first;
           final point = Offset(

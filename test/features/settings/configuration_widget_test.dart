@@ -1,3 +1,5 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
+
 import '../../support/reader_preferences.dart';
 
 import 'package:inkora/features/library/presentation/library_screen.dart';
@@ -164,8 +166,8 @@ void main({bool includeLifecycle = true}) {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<DropdownButton<GesturePreset>>(
-              find.byType(DropdownButton<GesturePreset>),
+            .widget<InkDropdown<GesturePreset>>(
+              find.byType(InkDropdown<GesturePreset>),
             )
             .value,
         GesturePreset.custom,
@@ -188,8 +190,8 @@ void main({bool includeLifecycle = true}) {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<DropdownButton<GesturePreset>>(
-              find.byType(DropdownButton<GesturePreset>),
+            .widget<InkDropdown<GesturePreset>>(
+              find.byType(InkDropdown<GesturePreset>),
             )
             .value,
         GesturePreset.custom,

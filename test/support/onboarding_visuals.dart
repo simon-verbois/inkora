@@ -58,10 +58,7 @@ Future<void> chooseSetupMode(WidgetTester tester, String mode) async {
   await tester.pumpAndSettle();
   await tester.tap(selector);
   await tester.pumpAndSettle();
-  final option = find.byKey(ValueKey('reader-mode-option-$mode')).last;
-  final target = find
-      .ancestor(of: option, matching: find.byType(InkWell))
-      .first;
+  final target = find.byKey(ValueKey('reader-mode-option-$mode'));
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   expect(target.hitTestable(), findsOneWidget);

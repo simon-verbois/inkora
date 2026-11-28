@@ -1,3 +1,4 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,7 +79,7 @@ void main() {
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
         expect(find.text('Filters'), findsOneWidget);
-        expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+        expect(find.byType(InkDropdown<String>), findsNothing);
         expect(find.text('Reading status'), findsNothing);
         expect(find.text('Downloaded'), findsNothing);
         expect(find.text('Publication status'), findsOneWidget);

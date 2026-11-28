@@ -1,3 +1,4 @@
+import '../../../app/widgets/ink_dropdown.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import 'preference_labels.dart';
@@ -9,17 +10,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../reader/domain/gesture_zones.dart';
 import '../application/ui_preferences_provider.dart';
 
-class GestureSettings extends ConsumerStatefulWidget {
+class GestureSettings extends ConsumerWidget {
   const GestureSettings({super.key, this.showTitle = true});
   final bool showTitle;
   @override
-  ConsumerState<GestureSettings> createState() => _GestureSettingsState();
-}
-
-class _GestureSettingsState extends ConsumerState<GestureSettings> {
-  final _preset = GlobalKey<FormFieldState<GesturePreset>>();
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final preferences = ref.watch(uiPreferencesProvider).asData?.value;
     if (preferences == null) {
       return const Center(child: CircularProgressIndicator());
@@ -39,29 +34,24 @@ class _GestureSettingsState extends ConsumerState<GestureSettings> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.showTitle)
-          const InkSettingsHeading(title: 'Gestures', first: true),
+        if (showTitle) const InkSettingsHeading(title: 'Gestures', first: true),
         const SizedBox(height: 12),
         const LText(
           'Reserve screen edges for system back. Swipes and zoom start only inside the reading area.',
         ),
         const SizedBox(height: 20),
-        DropdownButtonFormField<GesturePreset>(
-          key: _preset,
-          initialValue: zones.preset,
+        InkDropdown<GesturePreset>(
+          value: zones.preset,
           decoration: InputDecoration(labelText: context.tr('Mode')),
-          isExpanded: true,
-          itemHeight: null,
           items: [
             for (final preset in GesturePreset.values)
-              DropdownMenuItem(
+              InkDropdownOption(
                 key: ValueKey('gesture-preset-${preset.name}'),
                 value: preset,
                 child: LText(gesturePresetLabel(preset)),
               ),
           ],
           onChanged: (preset) async {
-            if (preset == null) return;
             if (preset != GesturePreset.custom) {
               if (preset != zones.preset) {
                 await save(GestureZones.forPreset(preset));
@@ -75,14 +65,6 @@ class _GestureSettingsState extends ConsumerState<GestureSettings> {
             );
             if (!context.mounted) return;
             if (value != null) await save(value);
-            if (context.mounted) {
-              // Cancel, unchanged Save and failed persistence all restore the
-              // actual stored preset rather than the form's temporary Custom.
-              _preset.currentState?.didChange(
-                ref.read(uiPreferencesProvider).asData?.value.gestures.preset ??
-                    zones.preset,
-              );
-            }
           },
         ),
         if (zones.preset == GesturePreset.custom)

@@ -1,3 +1,4 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,12 +143,10 @@ void main() {
             findsOneWidget,
           );
           await tester.ensureVisible(
-            find.byType(DropdownButtonFormField<ImageEnhancement>),
+            find.byType(InkDropdown<ImageEnhancement>),
           );
           await tester.pumpAndSettle();
-          await tester.tap(
-            find.byType(DropdownButtonFormField<ImageEnhancement>),
-          );
+          await tester.tap(find.byType(InkDropdown<ImageEnhancement>));
           await tester.pumpAndSettle();
           final next =
               harness.container
@@ -178,10 +177,10 @@ void main() {
           await tester.pumpAndSettle();
           expect(
             tester
-                .widget<DropdownButtonFormField<ImageEnhancement>>(
-                  find.byType(DropdownButtonFormField<ImageEnhancement>),
+                .widget<InkDropdown<ImageEnhancement>>(
+                  find.byType(InkDropdown<ImageEnhancement>),
                 )
-                .initialValue,
+                .value,
             next,
           );
           expect(tester.takeException(), isNull);

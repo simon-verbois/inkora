@@ -1,3 +1,4 @@
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
@@ -131,13 +132,12 @@ void main() {
       await tester.pumpAndSettle();
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       final store = UiPreferencesStore(harness.database);
-      DropdownButtonFormField<int> selector(String name) =>
-          tester.widget<DropdownButtonFormField<int>>(
-            find.descendant(
-              of: find.byKey(Key(name)),
-              matching: find.byType(DropdownButtonFormField<int>),
-            ),
-          );
+      InkDropdown<int> selector(String name) => tester.widget<InkDropdown<int>>(
+        find.descendant(
+          of: find.byKey(Key(name)),
+          matching: find.byType(InkDropdown<int>),
+        ),
+      );
       await tester.scrollUntilVisible(
         find.byKey(const Key('home-portrait-columns')),
         300,

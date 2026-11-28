@@ -168,7 +168,12 @@ void main() {
       picture.dispose();
       addTearDown(image.dispose);
       const key = Key('enhancement-pixels');
-      for (final fit in [BoxFit.fill, BoxFit.contain, BoxFit.cover]) {
+      for (final (fit, filter, deepenBlacks, expectedRgb) in [
+        (BoxFit.fill, VisualFilter.original, false, [51, 102, 153]),
+        (BoxFit.contain, VisualFilter.grayscale, false, [95, 95, 95]),
+        (BoxFit.cover, VisualFilter.original, false, [51, 102, 153]),
+        (BoxFit.contain, VisualFilter.grayscale, true, [69, 69, 69]),
+      ]) {
         await tester.pumpWidget(
           MaterialApp(
             home: Center(
@@ -178,9 +183,10 @@ void main() {
                   level: ImageEnhancement.strong,
                   program: program,
                   child: EnhancedRawImage(
-                    colorFilter: fit == BoxFit.contain
-                        ? visualColorFilter(VisualFilter.grayscale)
-                        : null,
+                    colorFilter: visualColorFilter(
+                      filter,
+                      deepenBlacks: deepenBlacks,
+                    ),
                     raw: RawImage(
                       image: image,
                       width: 128,
@@ -210,9 +216,7 @@ void main() {
           final offset = (y * snapshot.width + x) * 4;
           expect(data.getUint8(offset + 3), closeTo(alpha, 1));
           if (alpha != 0) {
-            for (final (channel, expected)
-                in (fit == BoxFit.contain ? [95, 95, 95] : [51, 102, 153])
-                    .indexed) {
+            for (final (channel, expected) in expectedRgb.indexed) {
               expect(data.getUint8(offset + channel), closeTo(expected, 2));
             }
           }

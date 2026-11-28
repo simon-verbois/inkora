@@ -22,6 +22,28 @@ void main() {
     );
     expect(RasterFormat.fromMediaType('image/avif'), RasterFormat.other);
   });
+  test('deep blacks inherit independently and explicit off survives JSON', () {
+    final legacy = ReadingOverrides.fromJson({
+      'imageQuality': {
+        'png': {'filter': 'sepia'},
+      },
+    });
+    expect(ReadingSettings.resolve([legacy]).deepenBlacks, isFalse);
+    const enabled = ReadingOverrides(deepenBlacks: true);
+    final inherited = ReadingSettings.resolve([enabled, legacy]);
+    expect(inherited.deepenBlacks, isTrue);
+    final disabled = ReadingOverrides.fromJson(
+      const ReadingOverrides(deepenBlacks: false).toJson(),
+    );
+    final overridden = ReadingSettings.resolve([enabled, legacy, disabled]);
+    expect(overridden.deepenBlacks, isFalse);
+    expect(
+      overridden.qualityFor('image/webp'),
+      inherited.qualityFor('image/webp'),
+    );
+    expect(overridden, isNot(inherited));
+  });
+
   test('format overrides round trip, inherit separately and ignore profile changes', () {
     final global = ReadingOverrides.fromJson(
       jsonDecode(

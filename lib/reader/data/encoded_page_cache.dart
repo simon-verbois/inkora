@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../domain/content_key.dart';
 import '../domain/page_source.dart';
 
@@ -8,6 +10,10 @@ final class EncodedPageCache {
   }
   final int maximumBytes;
   final _pages = <ContentKey, EncodedPage>{};
+  final _insertions = StreamController<ContentKey>.broadcast();
+
+  /// Keys admitted to memory. Bytes remain owned and bounded by this cache.
+  Stream<ContentKey> get insertions => _insertions.stream;
   int bytes = 0;
   int hits = 0;
   int misses = 0;
@@ -25,6 +31,7 @@ final class EncodedPageCache {
   bool contains(ContentKey key) => _pages.containsKey(key);
 
   void put(EncodedPage page) {
+    if (_insertions.isClosed) return;
     remove(page.key);
     if (page.bytes.length > maximumBytes) return;
     while (bytes + page.bytes.length > maximumBytes && _pages.isNotEmpty) {
@@ -32,6 +39,7 @@ final class EncodedPageCache {
     }
     _pages[page.key] = page;
     bytes += page.bytes.length;
+    _insertions.add(page.key);
   }
 
   void remove(ContentKey key) {
@@ -47,6 +55,11 @@ final class EncodedPageCache {
         remove(key);
       }
     }
+  }
+
+  void close() {
+    clear();
+    unawaited(_insertions.close());
   }
 
   void clear() {

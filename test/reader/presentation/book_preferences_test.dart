@@ -14,6 +14,78 @@ import 'reader_settings_sections_test.dart' show openSheet, settle;
 void main() {
   for (final size in [const Size(390, 844), const Size(1024, 768)]) {
     for (final scale in [1.0, 2.0]) {
+      testWidgets('deep blacks are editable per book at $size/$scale', (
+        tester,
+      ) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        final store = ReaderStore(db, 'deep-blacks');
+        final manifest = ReaderManifest(
+          accountId: store.accountId,
+          bookId: 'manga',
+          revision: 'r1',
+          title: 'Fixture',
+          pages: [PageDimensions(768, 1152)],
+        );
+        const defaults = ReadingOverrides(
+          mode: ReadingMode.manga,
+          deepenBlacks: true,
+          imageQuality: {
+            RasterFormat.jpeg: RasterQuality(filter: VisualFilter.grayscale),
+          },
+        );
+        await tester.runAsync(
+          () => store.saveOverrides(SettingsScope.global, '', defaults),
+        );
+        Future<void> open() => openSheet(
+          tester,
+          store,
+          manifest,
+          locale: const Locale('fr'),
+          bookOnly: true,
+        );
+        final label = find.text('Renforcer les noirs');
+        final tile = find.ancestor(
+          of: label,
+          matching: find.byType(SwitchListTile),
+        );
+        await open();
+        expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+        await tester.ensureVisible(label);
+        await tester.pumpAndSettle();
+        await tester.tap(label);
+        await settle(tester);
+        expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+        final saved = (await tester.runAsync(
+          () => store.overrides(SettingsScope.book, manifest.bookId),
+        ))!;
+        expect(saved.deepenBlacks, isFalse);
+        expect(saved.imageQuality, isNull);
+        expect(
+          (await tester.runAsync(() => store.settings(manifest).first))!
+              .qualityFor('image/png')
+              .filter,
+          VisualFilter.grayscale,
+        );
+        expect(
+          (await tester.runAsync(
+            () => store.overrides(SettingsScope.global, ''),
+          ))!.deepenBlacks,
+          isTrue,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await open();
+        expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+
       testWidgets(
         'book-only templates preserve parent settings at $size/$scale',
         (tester) async {

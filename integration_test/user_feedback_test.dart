@@ -5,7 +5,6 @@ import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/reading_history_screen.dart';
-import 'package:inkora/features/library/presentation/resume_carousel.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 
 import '../test/features/library/series_detail_widget_test.dart'
@@ -77,7 +76,7 @@ void main() {
 
     await binding.convertFlutterSurfaceToImage();
     await tester.pumpAndSettle();
-    expect(find.byType(UpNextShelf), findsNothing);
+    expect(find.text('À suivre'), findsNothing);
     expect(find.text('View all'), findsNothing);
     await binding.takeScreenshot('home');
 

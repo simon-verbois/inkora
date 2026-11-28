@@ -47,7 +47,6 @@ class InkCoverTile extends ConsumerWidget {
     this.downloadedJob,
     this.onRemoveDownload,
     this.offlineBadge = true,
-    this.resumeOpensBook = true,
     this.onMarkReading,
   });
   final CatalogueItem item;
@@ -66,11 +65,6 @@ class InkCoverTile extends ConsumerWidget {
 
   /// Whether to show the offline badge (redundant inside Downloads).
   final bool offlineBadge;
-
-  /// Whether a series card with a [resume] position opens that book (Continue
-  /// reading) or the series details (Up next, which then offers the book in
-  /// its context menu).
-  final bool resumeOpensBook;
 
   /// Optional explicit book status actions supplied by Continue reading.
   final ValueChanged<bool>? onMarkReading;
@@ -133,7 +127,7 @@ class InkCoverTile extends ConsumerWidget {
   ) {
     if (!item.canOpen) return const [];
     final book = item.kind == CatalogueKind.book;
-    final continues = !book && resume != null && resumeOpensBook;
+    final continues = !book && resume != null;
     final actions = <_TileAction>[
       (
         label:
@@ -150,18 +144,12 @@ class InkCoverTile extends ConsumerWidget {
             : InkIcons.info,
         run: () => _open(context),
       ),
-      if (!book && resume != null)
-        continues
-            ? (
-                label: 'View details',
-                icon: InkIcons.info,
-                run: () => openCatalogueItem(context, item),
-              )
-            : (
-                label: 'Read book',
-                icon: InkIcons.bookOpen,
-                run: () => openBookReader(context, resume!.item),
-              ),
+      if (continues)
+        (
+          label: 'View details',
+          icon: InkIcons.info,
+          run: () => openCatalogueItem(context, item),
+        ),
       if (onMarkReading != null) ...[
         (
           label: 'Mark read',
@@ -453,7 +441,6 @@ class CatalogueShelf extends StatelessWidget {
     this.onOpen,
     this.onViewAll,
     this.viewAllLabel = 'Browse all books',
-    this.resumeOpensBook = true,
     this.onMarkReading,
   });
   final List<CatalogueItem> items;
@@ -464,8 +451,6 @@ class CatalogueShelf extends StatelessWidget {
   final VoidCallback? onViewAll;
   final String viewAllLabel;
 
-  /// See [InkCoverTile.resumeOpensBook].
-  final bool resumeOpensBook;
   final void Function(CatalogueItem item, bool read)? onMarkReading;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -535,7 +520,6 @@ class CatalogueShelf extends StatelessWidget {
                     resume:
                         resumeEntries[visible[index].identity] ??
                         resumeEntries[visible[index].id],
-                    resumeOpensBook: resumeOpensBook,
                     onOpen: onOpen,
                     onMarkReading: onMarkReading == null
                         ? null

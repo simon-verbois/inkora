@@ -286,6 +286,12 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
       const LText(
         'High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.',
       ),
+      SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        title: const LText('Deepen blacks'),
+        value: _effective.deepenBlacks,
+        onChanged: _loading ? null : (value) => _change('deepenBlacks', value),
+      ),
     ],
   );
 
@@ -860,45 +866,55 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
                       : null,
                 ),
               ),
-            if (_loading) const LinearProgressIndicator(),
             Flexible(
-              child: SingleChildScrollView(
-                key: PageStorageKey(('reader-settings', _scope)),
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AbsorbPointer(
-                      absorbing: _loading,
-                      child: _sectionedContent(),
-                    ),
-                    if (_scope == SettingsScope.library &&
-                        widget.showLibraryApply) ...[
-                      const SizedBox(height: 24),
-                      OutlinedButton.icon(
-                        key: const Key('apply-library-defaults'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 14,
-                          ),
+              child: Stack(
+                children: [
+                  SingleChildScrollView(
+                    key: PageStorageKey(('reader-settings', _scope)),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AbsorbPointer(
+                          absorbing: _loading,
+                          child: _sectionedContent(),
                         ),
-                        onPressed: _loading || _libraryConfirmationOpen
-                            ? null
-                            : _applyToLibrary,
-                        icon: const Icon(InkIcons.books),
-                        label: const LText('Apply to all'),
-                      ),
-                    ],
-                    if (_message != null) ...[
-                      const SizedBox(height: 12),
-                      LText(
-                        _message!,
-                        key: const Key('reader-settings-message'),
-                      ),
-                    ],
-                  ],
-                ),
+                        if (_scope == SettingsScope.library &&
+                            widget.showLibraryApply) ...[
+                          const SizedBox(height: 24),
+                          OutlinedButton.icon(
+                            key: const Key('apply-library-defaults'),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 14,
+                              ),
+                            ),
+                            onPressed: _loading || _libraryConfirmationOpen
+                                ? null
+                                : _applyToLibrary,
+                            icon: const Icon(InkIcons.books),
+                            label: const LText('Apply to all'),
+                          ),
+                        ],
+                        if (_message != null) ...[
+                          const SizedBox(height: 12),
+                          LText(
+                            _message!,
+                            key: const Key('reader-settings-message'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (_loading)
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: IgnorePointer(child: LinearProgressIndicator()),
+                    ),
+                ],
               ),
             ),
           ],

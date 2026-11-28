@@ -132,6 +132,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final account = ref.watch(
         sessionProvider.select((state) => state.session?.accountId),
       );
+      final database = ref.watch(settingsDatabaseProvider);
       return Scaffold(
         // Categories have no page header beside the wide category pane, but
         // the Global defaults subpage keeps its title and Back there too.
@@ -146,21 +147,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
         body: InkContent(
           maxWidth: InkoraLayout.maxSettingsWidth,
-          child: FutureBuilder(
-            future: ref.watch(databaseProvider),
-            builder: (context, snapshot) => snapshot.hasError
-                ? const Center(
-                    child: InkEmptyState(
-                      icon: InkIcons.warningCircle,
-                      title: 'Unable to open reading preferences.',
-                    ),
+          child: database.when(
+            error: (_, _) => const Center(
+              child: InkEmptyState(
+                icon: InkIcons.warningCircle,
+                title: 'Unable to open reading preferences.',
+              ),
+            ),
+            loading: () => const Align(
+              alignment: Alignment.topCenter,
+              child: LinearProgressIndicator(),
+            ),
+            data: (database) => account == null
+                ? const Align(
+                    alignment: Alignment.topCenter,
+                    child: LinearProgressIndicator(),
                   )
-                : !snapshot.hasData || account == null
-                ? const Center(child: CircularProgressIndicator())
                 : ReaderSettingsSheet(
                     key: widget.editorKey ?? ValueKey(account),
-
-                    store: ReaderStore(snapshot.requireData, account),
+                    store: ReaderStore(database, account),
                     qualityOnly: section == 'quality',
                     upscalingControls: section == 'quality'
                         ? const ImageEnhancementControl()

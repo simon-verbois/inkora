@@ -1,6 +1,9 @@
+import 'dart:ui' show ImageByteFormat;
+
 import 'package:inkora/app/icons/inkora_icons.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
@@ -51,9 +54,11 @@ void main() {
             .widget<PageView>(find.byKey(const Key('paged-reader')))
             .controller!;
         if (animation && !reduced) {
-          expect(controller.page, allOf(greaterThan(0), lessThan(1)));
+          expect(controller.page, 0);
+          expect(await curlOverlayAlpha(tester), 255);
         } else {
           expect(controller.page, 1);
+          expect(await curlOverlayAlpha(tester), 0);
         }
         await settleReaderImages(tester);
         expect(controller.page, 1);
@@ -61,6 +66,84 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  }
+  for (final (size, direction, layout, sign, next) in [
+    (
+      const Size(390, 844),
+      ReadingDirection.leftToRight,
+      ReadingLayout.single,
+      -1.0,
+      1,
+    ),
+    (
+      const Size(1024, 768),
+      ReadingDirection.rightToLeft,
+      ReadingLayout.doublePage,
+      1.0,
+      3,
+    ),
+  ]) {
+    testWidgets('curl tracks, cancels and commits a $direction drag at $size', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final source = FixturePageSource();
+      final saved = <ReaderLocator>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ReaderViewport(
+              controlsVisible: false,
+              reader: OpenReader(
+                readerManifest(count: 6),
+                source,
+                ReaderLocator(0),
+              ),
+              settings: ReadingSettings(layout: layout, direction: direction),
+              saveLocator: (locator) async => saved.add(locator),
+            ),
+          ),
+        ),
+      );
+      await settleReaderImages(tester);
+      final pages = find.byKey(const Key('paged-reader'));
+      final pageView = tester.widget<PageView>(pages);
+      final rect = tester.getRect(pages);
+      final origin = Offset(
+        rect.center.dx - sign * rect.width * .35,
+        rect.top + rect.height * .3,
+      );
+      final requests = [...source.requests];
+      for (final cancel in [true, false]) {
+        final gesture = await tester.startGesture(origin);
+        for (var i = 0; i < 4; i++) {
+          await gesture.moveBy(Offset(sign * 30, 0));
+          await tester.pump();
+        }
+        expect(pageView.controller!.page, 0);
+        expect(tester.widget(pages), same(pageView));
+        expect(source.requests, requests);
+        expect(saved, isEmpty);
+        expect(await curlOverlayAlpha(tester), 255);
+        if (cancel) {
+          await gesture.cancel();
+        } else {
+          await gesture.up();
+        }
+        await settleReaderImages(tester);
+        expect(await curlOverlayAlpha(tester), 0);
+        expect(pageView.controller!.page, cancel ? 0 : 1);
+        expect(
+          saved.map((locator) => locator.pageIndex),
+          cancel ? <int>[] : [next],
+        );
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   }
   testWidgets(
     'scrubbing retains the page subtree and commits once on release',
@@ -478,4 +561,21 @@ void main() {
       expect(source.cancelled.length, source.requests.length);
     },
   );
+}
+
+Future<int> curlOverlayAlpha(WidgetTester tester) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find
+        .ancestor(
+          of: find.byKey(const Key('reader-page-curl')),
+          matching: find.byType(RepaintBoundary),
+        )
+        .first,
+  );
+  final image = await boundary.toImage();
+  final pixels = await tester.runAsync(
+    () => image.toByteData(format: ImageByteFormat.rawRgba),
+  );
+  image.dispose();
+  return pixels!.getUint8(3);
 }

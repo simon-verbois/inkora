@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -84,12 +85,14 @@ Future<void> _mount(
   double scale = 1,
   String locale = 'en',
   List<String>? removed,
+  String initialLocation = '/',
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final router = GoRouter(
+    initialLocation: initialLocation,
     routes: [
       GoRoute(
         path: '/',
@@ -166,7 +169,62 @@ Finder get _scrollable => find
     )
     .first;
 
+class _ObservedShelf extends ListBase<DownloadedSeries> {
+  _ObservedShelf(this.items);
+  final List<DownloadedSeries> items;
+  int otherReads = 0;
+
+  @override
+  int get length => items.length;
+  @override
+  set length(int value) => throw UnsupportedError('Read-only fixture');
+  @override
+  DownloadedSeries operator [](int index) {
+    if (index != 0) otherReads++;
+    return items[index];
+  }
+
+  @override
+  void operator []=(int index, DownloadedSeries value) =>
+      throw UnsupportedError('Read-only fixture');
+}
+
 void main() {
+  testWidgets('download detail does not filter unrelated shelf groups', (
+    tester,
+  ) async {
+    final shelf = await _shelf(tester);
+    final parent = shelf.groups.singleWhere(
+      (group) => group.item.id == 'series-a',
+    );
+    final groups = _ObservedShelf([
+      parent,
+      for (var i = 0; i < 512; i++)
+        (
+          item: entry('other-$i', kind: CatalogueKind.series),
+          artwork: parent.artwork,
+          books: parent.books,
+        ),
+    ]);
+    await _mount(
+      tester,
+      (groups: groups, jobs: shelf.jobs),
+      size: const Size(390, 844),
+      initialLocation: '/downloads/series/series-a',
+    );
+    expect(find.byType(VolumeRow), findsNWidgets(2));
+    expect(groups.otherReads, 0);
+    await tester.tap(find.byKey(const Key('open-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'a2');
+    await tester.pumpAndSettle();
+    expect(find.text('Volume a2'), findsOneWidget);
+    expect(find.text('Volume a1'), findsNothing);
+    tester.view.physicalSize = const Size(800, 1280);
+    await tester.pumpAndSettle();
+    expect(groups.otherReads, 0);
+  });
+
   for (final size in const [Size(390, 844), Size(1280, 800), Size(800, 1280)]) {
     for (final scale in const [1.0, 2.0]) {
       testWidgets('downloads storage, queue and series rows at $size/$scale', (

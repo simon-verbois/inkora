@@ -64,8 +64,21 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(sessionProvider);
+    final active = ref.watch(sessionProvider.select((state) => state.session));
     final saved = ref.watch(savedSessionsProvider);
+    final sessions = saved.value;
+    final current = sessions == null
+        ? (saved.isLoading ? active : null)
+        : sessions
+              .where((session) => session.accountId == active?.accountId)
+              .firstOrNull;
+    // The restored connection is already available during the first local
+    // read. Keep its card in the same slot when the rest of the list arrives.
+    final visibleSessions = [
+      ?current,
+      for (final session in sessions ?? const <SavedSession>[])
+        if (session.accountId != active?.accountId) session,
+    ];
     return Scaffold(
       appBar: SettingsPaneScope.wideOf(context)
           ? null
@@ -78,131 +91,125 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               const InkSettingsHeading(title: 'Saved servers', first: true),
-              ...saved.when(
-                loading: () => [const LinearProgressIndicator()],
-                error: (_, _) => [
-                  TextButton(
-                    onPressed: () => ref.invalidate(savedSessionsProvider),
-                    child: const LText('Retry loading servers'),
-                  ),
-                ],
-                data: (sessions) => [
-                  for (final session in sessions)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Material(
-                        color: Theme.of(context).colorScheme.surfaceContainer,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: InkRadius.medium,
-                          side: BorderSide(
-                            color: session.accountId == state.session?.accountId
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).colorScheme.outlineVariant,
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            ListTile(
-                              key: ValueKey(session.accountId),
-                              leading: Icon(
-                                session.accountId == state.session?.accountId
-                                    ? InkIcons.checkCircle
-                                    : InkIcons.books,
-                              ),
-                              title: Text(session.endpoint.uri.host),
-                              subtitle: Text(session.user.email),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: InkRadius.medium,
-                              ),
-                              selectedColor: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface,
-                              subtitleTextStyle: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                              selectedTileColor: Theme.of(context)
-                                  .colorScheme
-                                  .primaryContainer
-                                  .withValues(alpha: .25),
-                              selected:
-                                  session.accountId == state.session?.accountId,
-                              onTap: _busy ? null : () => _select(session),
-                            ),
-                            Padding(
-                              key: ValueKey(
-                                'server-actions-${session.accountId}',
-                              ),
-                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                              child: Wrap(
-                                alignment: WrapAlignment.end,
-                                spacing: 8,
-                                children: [
-                                  IconButton(
-                                    key: ValueKey(
-                                      'edit-server-${session.accountId}',
-                                    ),
-                                    tooltip: context.tr('Edit connection'),
-                                    icon: const Icon(InkIcons.gearSix),
-                                    onPressed: _busy
-                                        ? null
-                                        : () => showInkPopup<void>(
-                                            context: context,
-                                            child: SizedBox(
-                                              height:
-                                                  MediaQuery.sizeOf(context)
-                                                      .height *
-                                                  .72,
-                                              child: ConnectionScreen(
-                                                addServer: true,
-                                                editing: session,
-                                                modal: true,
-                                              ),
-                                            ),
-                                          ),
-                                  ),
-                                  IconButton(
-                                    key: ValueKey(
-                                      'server-libraries-${session.accountId}',
-                                    ),
-                                    tooltip: context.tr('Libraries to display'),
-                                    icon: const Icon(InkIcons.books),
-                                    onPressed: _busy
-                                        ? null
-                                        : () => showInkPopup<void>(
-                                            context: context,
-                                            title: 'Libraries to display',
-                                            scrollable: true,
-                                            child: LibraryVisibilityPanel(
-                                              accountId: session.accountId,
-                                              expanded: true,
-                                            ),
-                                          ),
-                                  ),
-                                  IconButton(
-                                    tooltip: context.tr('Remove server {0}', [
-                                      session.endpoint.uri.host,
-                                    ]),
-                                    icon: const Icon(InkIcons.trash),
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _remove(session),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+              if (saved.hasError)
+                TextButton(
+                  onPressed: () => ref.invalidate(savedSessionsProvider),
+                  child: const LText('Retry loading servers'),
+                ),
+              if (saved.isLoading && visibleSessions.isEmpty)
+                const LinearProgressIndicator(),
+              for (final session in visibleSessions)
+                Padding(
+                  key: ValueKey(('saved-server', session.accountId)),
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Material(
+                    color: Theme.of(context).colorScheme.surfaceContainer,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: InkRadius.medium,
+                      side: BorderSide(
+                        color: session.accountId == active?.accountId
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outlineVariant,
                       ),
                     ),
-                ],
-              ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ListTile(
+                          key: ValueKey(session.accountId),
+                          leading: Icon(
+                            session.accountId == active?.accountId
+                                ? InkIcons.checkCircle
+                                : InkIcons.books,
+                          ),
+                          title: Text(session.endpoint.uri.host),
+                          subtitle: Text(session.user.email),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: InkRadius.medium,
+                          ),
+                          selectedColor: Theme.of(context)
+                              .colorScheme
+                              .onSurface,
+                          subtitleTextStyle: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                          selectedTileColor: Theme.of(context)
+                              .colorScheme
+                              .primaryContainer
+                              .withValues(alpha: .25),
+                          selected: session.accountId == active?.accountId,
+                          onTap: _busy ? null : () => _select(session),
+                        ),
+                        Padding(
+                          key: ValueKey('server-actions-${session.accountId}'),
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                          child: Wrap(
+                            alignment: WrapAlignment.end,
+                            spacing: 8,
+                            children: [
+                              IconButton(
+                                key: ValueKey(
+                                  'edit-server-${session.accountId}',
+                                ),
+                                tooltip: context.tr('Edit connection'),
+                                icon: const Icon(InkIcons.gearSix),
+                                onPressed: _busy
+                                    ? null
+                                    : () => showInkPopup<void>(
+                                        context: context,
+                                        child: SizedBox(
+                                          height:
+                                              MediaQuery.sizeOf(context)
+                                                  .height *
+                                              .72,
+                                          child: ConnectionScreen(
+                                            addServer: true,
+                                            editing: session,
+                                            modal: true,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                              IconButton(
+                                key: ValueKey(
+                                  'server-libraries-${session.accountId}',
+                                ),
+                                tooltip: context.tr('Libraries to display'),
+                                icon: const Icon(InkIcons.books),
+                                onPressed: _busy
+                                    ? null
+                                    : () => showInkPopup<void>(
+                                        context: context,
+                                        title: 'Libraries to display',
+                                        scrollable: true,
+                                        child: LibraryVisibilityPanel(
+                                          accountId: session.accountId,
+                                          expanded: true,
+                                        ),
+                                      ),
+                              ),
+                              IconButton(
+                                tooltip: context.tr('Remove server {0}', [
+                                  session.endpoint.uri.host,
+                                ]),
+                                icon: const Icon(InkIcons.trash),
+                                onPressed: _busy
+                                    ? null
+                                    : () => _remove(session),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               const SizedBox(height: 12),
               Align(
                 alignment: AlignmentDirectional.centerStart,

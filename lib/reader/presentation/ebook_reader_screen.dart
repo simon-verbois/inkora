@@ -103,7 +103,16 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   bool _bookmarkDecorationsReady = false;
   bool _presentationReady = false;
   bool _disableAnimations = false;
-  (bool, bool, ImageEnhancement, bool, int, bool, bool)? _lastPresentation;
+  ({
+    bool animations,
+    bool separator,
+    ImageEnhancement imageEnhancement,
+    bool tapToTurnPages,
+    int dividerColor,
+    bool paperTexture,
+    bool pageNumbers,
+  })?
+  _lastPresentation;
   ImageEnhancement _imageEnhancement = ImageEnhancement.off;
   EPUBPreferences? _lastEPUBPreferences;
   bool _backgrounded = false;
@@ -416,24 +425,26 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   Future<void> _configurePresentation({bool force = false}) async {
     if (!mounted || !_epub) return;
     final value = (
-      widget.settings.pageAnimation && !_disableAnimations,
-      widget.settings.ebook.columnSeparator && !widget.settings.ebook.scroll,
-      _imageEnhancement,
-      widget.settings.ebook.tapToTurnPages,
-      widget.settings.ebookInkColor.toARGB32(),
-      widget.settings.paperTexture,
-      widget.settings.ebook.pageNumbers,
+      animations: widget.settings.pageAnimation && !_disableAnimations,
+      separator:
+          widget.settings.ebook.columnSeparator &&
+          !widget.settings.ebook.scroll,
+      imageEnhancement: _imageEnhancement,
+      tapToTurnPages: widget.settings.ebook.tapToTurnPages,
+      dividerColor: widget.settings.ebookInkColor.toARGB32(),
+      paperTexture: widget.settings.paperTexture,
+      pageNumbers: widget.settings.ebook.pageNumbers,
     );
     if (!force && _lastPresentation == value) return;
     try {
       if (await EbookPresentation.configure(
-        animations: value.$1,
-        separator: value.$2,
-        imageEnhancement: value.$3,
-        tapToTurnPages: value.$4,
-        dividerColor: value.$5,
-        paperTexture: value.$6,
-        pageNumbers: value.$7,
+        animations: value.animations,
+        separator: value.separator,
+        imageEnhancement: value.imageEnhancement,
+        tapToTurnPages: value.tapToTurnPages,
+        dividerColor: value.dividerColor,
+        paperTexture: value.paperTexture,
+        pageNumbers: value.pageNumbers,
       )) {
         _lastPresentation = value;
       }
@@ -458,6 +469,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   void didUpdateWidget(EbookReaderScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.active != widget.active) {
+      if (_epub) unawaited(EbookPresentation.setReaderActive(widget.active));
       if (widget.active) {
         _refreshPageNumbers();
       } else {
@@ -568,6 +580,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
       _flush();
       _rewind = true;
       if (_epub) {
+        await EbookPresentation.cancelTurn();
         if (!await _engine.goToLocator(locator)) _rewind = false;
       } else if (_pdfController.isReady) {
         final page = (locator.locations?.position ?? 1).clamp(
@@ -938,6 +951,12 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
                           settings: widget.settings.ebook,
                           paper: widget.settings.ebookPaperColor,
                           numbers: _pageNumbers,
+                          curlVisible: _pageNumbers.curlVisible,
+                          onNativeInsets: EbookPresentation.supported
+                              ? (pixels) => unawaited(
+                                  EbookPresentation.setPageInsets(pixels),
+                                )
+                              : null,
                           onGeometryChanged: () {
                             _pageNumbers.hide();
                             _refreshPageNumbers();

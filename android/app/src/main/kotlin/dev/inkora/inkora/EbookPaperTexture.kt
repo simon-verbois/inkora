@@ -16,7 +16,14 @@ internal object EbookPaperTexture {
     private val lock = Mutex()
     private var cached: String? = null
     private var generation = 0
-    fun trimMemory() { cached = null; generation++ }
+    var preparedTile: Bitmap? = null
+        private set
+
+    fun trimMemory() {
+        cached = null
+        preparedTile = null
+        generation++
+    }
     var decodeCount = 0; private set
     var tileWidth = 0; private set
     var tileHeight = 0; private set
@@ -29,7 +36,8 @@ internal object EbookPaperTexture {
 
     suspend fun url(context: Context): String = lock.withLock {
         val revision = generation
-        cached ?: withContext(Dispatchers.IO) {
+        cached?.let { return@withLock it }
+        val (url, tile) = withContext(Dispatchers.IO) {
             val path = FlutterInjector.instance().flutterLoader()
                 .getLookupKeyForAsset("assets/reader/paper.png")
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -67,9 +75,14 @@ internal object EbookPaperTexture {
             try {
                 prepared.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
                 prepared.compress(Bitmap.CompressFormat.PNG, 100, bytes)
-            } finally { bitmap.recycle(); prepared.recycle() }
+            } finally { bitmap.recycle() }
             require(bytes.size() <= 256 * 1024) { "Paper tile PNG exceeds bound: ${bytes.size()} bytes" }
-            "data:image/png;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
-        }.also { if (revision == generation) cached = it }
+            ("data:image/png;base64," + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)) to prepared
+        }
+        if (revision == generation) {
+            cached = url
+            preparedTile = tile
+        }
+        url
     }
 }

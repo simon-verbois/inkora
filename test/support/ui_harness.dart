@@ -37,6 +37,7 @@ final class UiHarness {
     CoverRepository? covers,
     List<CatalogueItem>? catalogue,
     bool refreshCatalogue = true,
+    MemorySessionStore? sessionStore,
     OpenReader? openedReader,
     ReadingSettings readerSettings = const ReadingSettings(),
     AppDatabase? databaseOverride,
@@ -109,7 +110,7 @@ final class UiHarness {
           ),
         databaseProvider.overrideWithValue(Future.value(database)),
         sessionStoreProvider.overrideWithValue(
-          MemorySessionStore()..saved = savedSession,
+          sessionStore ?? (MemorySessionStore()..saved = savedSession),
         ),
         komgaClientFactoryProvider.overrideWithValue(
           (endpoint, credentials) => fixtureClient(

@@ -76,7 +76,7 @@ void main() {
                 .transformationController!;
             transform.value = Matrix4.diagonal3Values(2, 2, 1);
             await tester.pump();
-            expect(calls.last, document);
+            expect(calls, [true]);
             calls.clear();
             final open = tester
                 .widget<TextButton>(find.byKey(const Key('reader-series')))
@@ -106,7 +106,7 @@ void main() {
               tester.state(find.byType(ReaderViewport, skipOffstage: false)),
               same(state),
             );
-            expect(calls, document ? [false] : isEmpty);
+            expect(calls, [false]);
             calls.clear();
             router.pop();
             await tester.pump();
@@ -119,7 +119,7 @@ void main() {
               );
             }
             await tester.pumpAndSettle();
-            expect(calls, document ? [true] : isEmpty);
+            expect(calls, [true]);
             expect(tester.state(viewport), same(state));
             expect(tester.getRect(viewport), geometry);
             expect(tester.widget<ReaderViewport>(viewport).active, isTrue);

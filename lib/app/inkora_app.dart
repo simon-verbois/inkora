@@ -23,6 +23,7 @@ class InkoraApp extends ConsumerWidget {
     // re-creating both themes) on each coordinator state change.
     ref.listen(offlineCoordinatorProvider, (_, _) {});
     ref.listen(memoryPressureProvider, (_, _) {});
+    ref.listen(settingsDatabaseProvider, (_, _) {});
     final preferences = ref.watch(
       uiPreferencesProvider.select((data) {
         final value = data.asData?.value ?? const UiPreferences();

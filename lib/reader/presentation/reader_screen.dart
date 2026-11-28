@@ -68,16 +68,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   ModalRoute<dynamic>? _route;
   Animation<double>? _coverAnimation;
 
-  bool get _immersive =>
-      !widget.gestureZones.showSystemBars &&
-      (!_controlsVisible ||
-          ref
-                  .read(openReaderProvider(widget.bookId))
-                  .asData
-                  ?.value
-                  .manifest
-                  .isDocument ==
-              true);
+  bool get _immersive => !widget.gestureZones.showSystemBars;
 
   @override
   void didChangeDependencies() {
@@ -120,7 +111,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(ReaderSystemUi.setImmersive(!widget.gestureZones.showSystemBars));
+    unawaited(ReaderSystemUi.setImmersive(_immersive));
   }
 
   /// Book-scoped: pairing depends on this volume's page order. Other book
@@ -156,7 +147,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   void _toggleControls() {
     setState(() => _controlsVisible = !_controlsVisible);
-    unawaited(ReaderSystemUi.setImmersive(_immersive));
   }
 
   @override

@@ -79,25 +79,3 @@ class ResumeCarousel extends StatelessWidget {
     );
   }
 }
-
-/// Komga On Deck: the next unread volume of series the user is reading.
-/// Comic cards show the series and open its details (the Home rule for
-/// shelves other than Continue reading); their menu can open the volume
-/// directly. Ebook cards open the book.
-class UpNextShelf extends StatelessWidget {
-  const UpNextShelf({super.key, required this.entries, this.columns});
-  final List<ResumeEntry> entries;
-  final int? columns;
-
-  @override
-  Widget build(BuildContext context) {
-    final reading = _byReadingUnit(entries);
-    return CatalogueShelf(
-      key: const PageStorageKey('up-next-shelf'),
-      columns: columns,
-      items: [for (final entry in reading.values) resumeShelfItem(entry)!],
-      resumeEntries: reading,
-      resumeOpensBook: false,
-    );
-  }
-}

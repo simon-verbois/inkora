@@ -1,5 +1,7 @@
 import 'dart:isolate';
 
+import 'package:flutter/widgets.dart' show CharacterRange;
+
 /// Keep extraction/matching bounded to one page and move dense pages off the UI
 /// isolate. Native PDFium owns extraction; only a short snippet reaches the UI.
 Future<String?> ebookSearchSnippet(String text, String query) async {
@@ -13,8 +15,7 @@ Future<String?> ebookSearchSnippet(String text, String query) async {
 String? _snippet(String text, String query) {
   final match = text.toLowerCase().indexOf(query.toLowerCase());
   if (match < 0) return null;
-  return text.substring(
-    (match - 30).clamp(0, text.length),
-    (match + query.length + 60).clamp(0, text.length),
-  );
+  final start = (match - 30).clamp(0, text.length);
+  final end = (match + query.length + 60).clamp(0, text.length);
+  return CharacterRange.at(text, start, end).current;
 }

@@ -20,6 +20,7 @@ import '../domain/webtoon_layout.dart';
 import '../domain/reader_trace.dart';
 import '../domain/paged_layout.dart';
 import 'reader_page_image.dart';
+import 'reader_page_curl.dart';
 import 'webtoon_scroll_physics.dart';
 import 'reader_image_provider.dart';
 import 'reader_content_bounds.dart';
@@ -241,34 +242,44 @@ class _ReaderViewportState extends State<ReaderViewport>
             offset: offset,
           );
         }
-        return KeyboardListener(
+        return Focus(
           focusNode: _focus,
           autofocus: true,
-          onKeyEvent: (event) {
-            if (event is! KeyDownEvent) return;
-            if (event.logicalKey == LogicalKeyboardKey.space ||
-                (event.logicalKey == LogicalKeyboardKey.escape &&
-                    widget.controlsVisible)) {
-              widget.onToggleControls?.call();
-              return;
+          onKeyEvent: (_, event) {
+            if (!_active || event is! KeyDownEvent) {
+              return KeyEventResult.ignored;
+            }
+            final key = event.logicalKey;
+            // Focused controls own activation and navigation keys. Escape
+            // still dismisses the reader overlay from within its controls.
+            if (!_focus.hasPrimaryFocus && key != LogicalKeyboardKey.escape) {
+              return KeyEventResult.ignored;
             }
             final reverse = settings.direction == ReadingDirection.rightToLeft;
-            if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-              _advance(reverse ? -1 : 1);
+            switch (key) {
+              case LogicalKeyboardKey.space:
+              case LogicalKeyboardKey.escape when widget.controlsVisible:
+                final toggle = widget.onToggleControls;
+                if (toggle == null) return KeyEventResult.ignored;
+                toggle();
+              case LogicalKeyboardKey.arrowRight:
+                _advance(reverse ? -1 : 1);
+              case LogicalKeyboardKey.arrowLeft:
+                _advance(reverse ? 1 : -1);
+              case LogicalKeyboardKey.arrowDown:
+              case LogicalKeyboardKey.pageDown:
+                _advance(1);
+              case LogicalKeyboardKey.arrowUp:
+              case LogicalKeyboardKey.pageUp:
+                _advance(-1);
+              case LogicalKeyboardKey.home:
+                _jump(0);
+              case LogicalKeyboardKey.end:
+                _jump(count - 1);
+              default:
+                return KeyEventResult.ignored;
             }
-            if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-              _advance(reverse ? 1 : -1);
-            }
-            if (event.logicalKey == LogicalKeyboardKey.arrowDown ||
-                event.logicalKey == LogicalKeyboardKey.pageDown) {
-              _advance(1);
-            }
-            if (event.logicalKey == LogicalKeyboardKey.arrowUp ||
-                event.logicalKey == LogicalKeyboardKey.pageUp) {
-              _advance(-1);
-            }
-            if (event.logicalKey == LogicalKeyboardKey.home) _jump(0);
-            if (event.logicalKey == LogicalKeyboardKey.end) _jump(count - 1);
+            return KeyEventResult.handled;
           },
           child: Stack(
             fit: StackFit.expand,
@@ -298,6 +309,7 @@ class _ReaderViewportState extends State<ReaderViewport>
                                 active: _active,
                                 key: _pagedKey,
                                 reader: widget.reader,
+                                background: background,
                                 settings: settings,
                                 locator: _locator,
                                 layout: _pagedLayout!,
@@ -421,6 +433,7 @@ class _PagedViewport extends StatefulWidget {
     required this.active,
     required this.reader,
     required this.settings,
+    required this.background,
     required this.locator,
     required this.layout,
     required this.onPosition,
@@ -431,6 +444,7 @@ class _PagedViewport extends StatefulWidget {
   final bool active;
   final OpenReader reader;
   final ReadingSettings settings;
+  final Color background;
   final ReaderLocator locator;
   final PagedLayout layout;
   final void Function(ReaderLocator) onPosition;
@@ -440,34 +454,168 @@ class _PagedViewport extends StatefulWidget {
   State<_PagedViewport> createState() => _PagedViewportState();
 }
 
-class _PagedViewportState extends State<_PagedViewport> {
+class _PagedViewportState extends State<_PagedViewport>
+    with SingleTickerProviderStateMixin {
   late PageController _controller;
   bool _zoomed = false;
-  Timer? _warmTimer;
+  StreamSubscription<ContentKey>? _warmSubscription;
+  VoidCallback? _resumeWarming;
   bool _decoding = false;
   int _warmGeneration = 0;
   Object? _lastWarm;
+  late final _motion = AnimationController(vsync: this);
+  late final _curlPainter = ReaderPageCurlPainter(_motion, () => _curl);
+  ReaderPageCurl? _curl;
+  Size _viewportSize = Size.zero;
+  int? _dragDelta;
+
+  bool get _animationEnabled =>
+      widget.settings.pageAnimation && !MediaQuery.disableAnimationsOf(context);
+
+  bool get _curlEnabled =>
+      widget.active &&
+      _animationEnabled &&
+      widget.settings.direction != ReadingDirection.vertical;
+
+  int get _group => widget.layout.groupFor(widget.locator.pageIndex);
+
   void _turn(int delta) {
-    final current = widget.layout.groupFor(widget.locator.pageIndex);
-    if (delta > 0 && current == widget.layout.groups.length - 1) {
+    final current = _group;
+    final target = current + delta;
+    if (target >= widget.layout.groups.length) {
       widget.onEnd?.call();
       return;
     }
-    final next = (current + delta).clamp(0, widget.layout.groups.length - 1);
-    if (next != current) {
-      if (!widget.settings.pageAnimation ||
-          MediaQuery.disableAnimationsOf(context)) {
-        _controller.jumpToPage(next);
-        return;
-      }
+    if (target < 0 || _curl != null) return;
+    if (_curlEnabled && !_zoomed && _startCurl(delta)) {
+      unawaited(_settleCurl(commit: true));
+      return;
+    }
+    if (_animationEnabled &&
+        widget.settings.direction == ReadingDirection.vertical) {
       unawaited(
         _controller.animateToPage(
-          next,
+          target,
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
         ),
       );
+    } else {
+      _controller.jumpToPage(target);
     }
+  }
+
+  bool _startCurl(int delta, {double? grabY}) {
+    final current = _group;
+    final target = current + delta;
+    if (_viewportSize.isEmpty ||
+        target < 0 ||
+        target >= widget.layout.groups.length) {
+      return false;
+    }
+
+    final sourceIndex = widget.layout.groups[current].first;
+    final targetIndex = widget.layout.groups[target].first;
+    List<ReaderCurlPage> from = [];
+    List<ReaderCurlPage> to = [];
+    void findSpreads(Element element) {
+      final spread = element.widget;
+      if (spread is! _ZoomSpread) {
+        element.visitChildElements(findSpreads);
+        return;
+      }
+      if (spread.indexes.first == sourceIndex) {
+        from = ReaderCurlPage.capture(element, _viewportSize);
+      } else if (spread.indexes.first == targetIndex) {
+        to = ReaderCurlPage.capture(element, _viewportSize);
+      }
+    }
+
+    context.visitChildElements(findSpreads);
+    if (from.length != widget.layout.groups[current].length ||
+        to.length != widget.layout.groups[target].length) {
+      for (final page in from.followedBy(to)) {
+        page.dispose();
+      }
+      return false;
+    }
+    final rtl = widget.settings.direction == ReadingDirection.rightToLeft;
+    _curl = ReaderPageCurl(
+      from: from,
+      to: to,
+      target: target,
+      size: _viewportSize,
+      background: widget.background,
+      sign: rtl ? -delta.toDouble() : delta.toDouble(),
+      grabY: grabY,
+      twoPages: from.length == 2,
+    );
+    return true;
+  }
+
+  void _dragCurl(Offset movement, Offset origin) {
+    if (_zoomed || !_curlEnabled) return;
+    if (_dragDelta == null) {
+      if (_curl != null ||
+          movement.dx.abs() <= math.max(8, movement.dy.abs())) {
+        return;
+      }
+      final rtl = widget.settings.direction == ReadingDirection.rightToLeft;
+      _dragDelta = (rtl ? movement.dx > 0 : movement.dx < 0) ? 1 : -1;
+      _startCurl(_dragDelta!, grabY: origin.dy);
+    }
+    if (_dragDelta != null && _curl != null) {
+      final curl = _curl!;
+      final length = curl.front.bounds.width;
+      curl.dragY = movement.dy;
+      _motion.value = (-curl.sign * movement.dx / (2 * length)).clamp(0.0, .98);
+    }
+  }
+
+  void _endCurlDrag(int? delta) {
+    final wasDragging = _dragDelta;
+    _dragDelta = null;
+    if (wasDragging == null) return;
+    if (_curl != null) {
+      unawaited(_settleCurl(commit: delta == wasDragging));
+    } else if (delta != null) {
+      _turn(delta);
+    }
+  }
+
+  Future<void> _settleCurl({required bool commit}) async {
+    final curl = _curl!;
+    curl.release = (_motion.value, commit);
+    try {
+      await _motion
+          .animateTo(
+            commit ? 1 : 0,
+            duration: Duration(
+              milliseconds: commit ? (320 - 160 * _motion.value).round() : 170,
+            ),
+            curve: Curves.easeOutCubic,
+          )
+          .orCancel;
+    } on TickerCanceled {
+      return;
+    }
+    if (!mounted || !identical(curl, _curl)) return;
+    _discardCurl();
+    if (commit && _controller.hasClients) _controller.jumpToPage(curl.target);
+  }
+
+  void _discardCurl() {
+    final curl = _curl;
+    _curl = null;
+    _dragDelta = null;
+    _motion.reset();
+    curl?.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_curlEnabled && _curl != null) _discardCurl();
   }
 
   void _prefetch(double width, double height, double pixelRatio) {
@@ -477,6 +625,7 @@ class _PagedViewportState extends State<_PagedViewport> {
     final group = widget.layout.pagesFor(widget.locator.pageIndex);
     session.update(group.first, visiblePages: group.length);
     final target = (
+      session,
       group.first,
       widget.layout.offset,
       widget.layout.doublePages,
@@ -488,52 +637,37 @@ class _PagedViewportState extends State<_PagedViewport> {
       session.policy.direction,
     );
     if (_lastWarm == target) return;
+    _stopWarming();
     _lastWarm = target;
-    _warmTimer?.cancel();
-    final generation = ++_warmGeneration;
-    final warmed = <int>{};
+    final generation = _warmGeneration;
     // Decode the next spreads ahead (nearest first) so fast consecutive swipes
     // land on ready images; the adjacent spreads are also mounted by the
     // PageView. One speculative codec at a time; bytes are awaited from the
     // encoded prefetch, and results from a stale generation are evicted.
     final current = widget.layout.groupFor(widget.locator.pageIndex);
     final step = session.policy.direction;
-    final targets = [
+    final targets = {
       for (var distance = 1; distance <= pagedDecodeAhead; distance++)
         if (current + step * distance >= 0 &&
             current + step * distance < widget.layout.groups.length)
           for (final page in widget.layout.groups[current + step * distance])
-            (group: current + step * distance, page: page),
-    ];
-    _warmTimer = Timer.periodic(const Duration(milliseconds: 50), (
-      timer,
-    ) async {
+            session.manifest.key(page): current + step * distance,
+    };
+    if (targets.isEmpty) return;
+
+    Future<void> warmNext() async {
       if (!mounted ||
           !widget.active ||
           generation != _warmGeneration ||
-          timer.tick > 200) {
-        timer.cancel();
+          _decoding) {
         return;
       }
-      if (_decoding) return;
-      // Nearest page whose encoded bytes are available and not yet warmed.
-      final ready = targets
-          .where((target) => !warmed.contains(target.page))
-          .map(
-            (target) => (
-              target: target,
-              bytes: session.memory.get(
-                widget.reader.manifest.key(target.page),
-              ),
-            ),
-          )
-          .where((entry) => entry.bytes != null)
-          .firstOrNull;
-      if (ready == null) {
-        if (warmed.length == targets.length) timer.cancel();
-        return;
-      }
-      final groupPages = widget.layout.groups[ready.target.group];
+      final key = targets.keys.where(session.memory.contains).firstOrNull;
+      if (key == null) return;
+      final bytes = session.memory.get(key)!;
+      final groupIndex = targets.remove(key)!;
+      final pageIndex = key.pageIndex;
+      final groupPages = widget.layout.groups[groupIndex];
       final crops = [
         for (final index in groupPages)
           widget.settings.fit == ReadingFit.content
@@ -557,25 +691,38 @@ class _PagedViewportState extends State<_PagedViewport> {
       );
       // Same decode size/key as the mounted ReaderPageImage will request.
       final size = readerDecodeSize(
-        widget.reader.manifest.pages[ready.target.page],
-        geometry.widths[groupPages.indexOf(ready.target.page)] *
+        widget.reader.manifest.pages[pageIndex],
+        geometry.widths[groupPages.indexOf(pageIndex)] *
             pixelRatio /
-            crops[groupPages.indexOf(ready.target.page)].width,
+            crops[groupPages.indexOf(pageIndex)].width,
       );
       final provider = ReaderImageProvider(
-        ready.bytes!,
+        bytes,
         size.width,
         size.height,
         onDecoded: session.policy.network.observeDecode,
       );
       _decoding = true;
-      await precacheImage(provider, context, onError: (_, _) {});
-      _decoding = false;
-      warmed.add(ready.target.page);
-      if (!mounted || generation != _warmGeneration) {
-        ReaderDecodedCache.evict(provider.imageKey);
+      try {
+        await precacheImage(provider, context, onError: (_, _) {});
+      } finally {
+        _decoding = false;
+        if (!mounted || generation != _warmGeneration) {
+          ReaderDecodedCache.evict(provider.imageKey);
+        } else if (targets.isEmpty) {
+          unawaited(_warmSubscription?.cancel());
+          _warmSubscription = null;
+          _resumeWarming = null;
+        }
+        _resumeWarming?.call();
       }
+    }
+
+    _resumeWarming = () => unawaited(warmNext());
+    _warmSubscription = session.memory.insertions.listen((key) {
+      if (targets.containsKey(key)) unawaited(warmNext());
     });
+    _resumeWarming!();
   }
 
   @override
@@ -590,6 +737,13 @@ class _PagedViewportState extends State<_PagedViewport> {
   void didUpdateWidget(_PagedViewport oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.active != widget.active) _stopWarming();
+    if (_curl != null &&
+        (!widget.active ||
+            oldWidget.settings != widget.settings ||
+            oldWidget.layout != widget.layout ||
+            oldWidget.locator != widget.locator)) {
+      _discardCurl();
+    }
     final page = widget.layout.groupFor(widget.locator.pageIndex);
     if (_controller.hasClients && _controller.page?.round() != page) {
       _zoomed = false;
@@ -649,8 +803,9 @@ class _PagedViewportState extends State<_PagedViewport> {
   }
 
   void _stopWarming() {
-    _warmTimer?.cancel();
-    _warmTimer = null;
+    unawaited(_warmSubscription?.cancel());
+    _warmSubscription = null;
+    _resumeWarming = null;
     _warmGeneration++;
     _lastWarm = null;
   }
@@ -658,6 +813,8 @@ class _PagedViewportState extends State<_PagedViewport> {
   @override
   void dispose() {
     _stopWarming();
+    _discardCurl();
+    _motion.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -665,6 +822,11 @@ class _PagedViewportState extends State<_PagedViewport> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final size = constraints.biggest;
+      if (_viewportSize != size) {
+        _viewportSize = size;
+        if (_curl != null) _discardCurl();
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           _prefetch(
@@ -674,7 +836,7 @@ class _PagedViewportState extends State<_PagedViewport> {
           );
         }
       });
-      return NotificationListener<ScrollNotification>(
+      final pages = NotificationListener<ScrollNotification>(
         onNotification: _endDrag,
         child: PageView.builder(
           key: const Key('paged-reader'),
@@ -688,7 +850,7 @@ class _PagedViewportState extends State<_PagedViewport> {
               widget.settings.direction == ReadingDirection.vertical
               ? Axis.vertical
               : Axis.horizontal,
-          physics: _zoomed
+          physics: _zoomed || _curlEnabled
               ? const NeverScrollableScrollPhysics()
               : const PageScrollPhysics(),
           onPageChanged: (page) {
@@ -704,6 +866,7 @@ class _PagedViewportState extends State<_PagedViewport> {
               indexes: indexes,
               fit: widget.settings.fit,
               imageQuality: widget.settings.imageQuality,
+              deepenBlacks: widget.settings.deepenBlacks,
               spacing: widget.settings.spacing,
               reverse:
                   widget.settings.direction == ReadingDirection.rightToLeft,
@@ -712,6 +875,9 @@ class _PagedViewportState extends State<_PagedViewport> {
               direction: widget.settings.direction,
               onTap: widget.onTap,
               onSwipe: _turn,
+              onCurlDrag: _curlEnabled ? _dragCurl : null,
+              onCurlEnd: _endCurlDrag,
+              onCurlCancel: _discardCurl,
               onZoom: (zoomed) {
                 if (mounted && _zoomed != zoomed) {
                   setState(() => _zoomed = zoomed);
@@ -721,6 +887,21 @@ class _PagedViewportState extends State<_PagedViewport> {
           },
         ),
       );
+
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          pages,
+          IgnorePointer(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                key: const Key('reader-page-curl'),
+                painter: _curlPainter,
+              ),
+            ),
+          ),
+        ],
+      );
     },
   );
 }
@@ -729,6 +910,7 @@ class _ZoomSpread extends StatefulWidget {
   const _ZoomSpread({
     required this.reader,
     required this.imageQuality,
+    required this.deepenBlacks,
     required this.indexes,
     required this.spacing,
     required this.reverse,
@@ -738,10 +920,14 @@ class _ZoomSpread extends StatefulWidget {
     required this.visible,
     required this.direction,
     required this.onSwipe,
+    required this.onCurlDrag,
+    required this.onCurlEnd,
+    required this.onCurlCancel,
     super.key,
   });
   final OpenReader reader;
   final Map<RasterFormat, RasterQuality> imageQuality;
+  final bool deepenBlacks;
   final List<int> indexes;
   final double spacing;
   final bool reverse;
@@ -750,6 +936,9 @@ class _ZoomSpread extends StatefulWidget {
   final bool visible;
   final ReadingDirection direction;
   final ValueChanged<int> onSwipe;
+  final void Function(Offset movement, Offset origin)? onCurlDrag;
+  final ValueChanged<int?> onCurlEnd;
+  final VoidCallback onCurlCancel;
   final VoidCallback? onTap;
   @override
   State<_ZoomSpread> createState() => _ZoomSpreadState();
@@ -758,6 +947,8 @@ class _ZoomSpread extends StatefulWidget {
 class _ZoomSpreadState extends State<_ZoomSpread> {
   final _transform = TransformationController();
   Offset _pan = Offset.zero;
+  Offset _panOrigin = Offset.zero;
+  bool _dragCancelled = false;
   int _pointers = 0;
   bool _startedZoomed = false;
   Size? _viewportSize;
@@ -889,6 +1080,7 @@ class _ZoomSpreadState extends State<_ZoomSpread> {
                   index: widget.indexes[order[slot]],
                   source: widget.reader.source,
                   imageQuality: widget.imageQuality,
+                  deepenBlacks: widget.deepenBlacks,
                   visible: widget.visible,
                   prefetch: widget.reader.prefetch,
                   telemetry: widget.reader.telemetry,
@@ -903,52 +1095,74 @@ class _ZoomSpreadState extends State<_ZoomSpread> {
           ],
         ),
       );
-      return InteractiveViewer(
-        transformationController: _transform,
-        minScale: 1,
-        maxScale: 4,
-        onInteractionStart: (details) {
-          _pan = Offset.zero;
-          _pointers = details.pointerCount;
-          _startedZoomed = _transform.value.getMaxScaleOnAxis() > 1.01;
-        },
-        onInteractionUpdate: (details) {
-          _pointers = math.max(_pointers, details.pointerCount);
-          _pan += details.focalPointDelta;
-        },
-        onInteractionEnd: (_) {
-          _settleZoom();
-          // InteractiveViewer can win the gesture arena before PageView. Route
-          // its unzoomed one-finger drag as a page turn; pinch/pan stays local.
-          if (_startedZoomed ||
-              _pointers != 1 ||
-              _transform.value.getMaxScaleOnAxis() > 1.01) {
-            return;
+      return Listener(
+        onPointerCancel: (_) {
+          _dragCancelled = true;
+          if (widget.visible && widget.onCurlDrag != null) {
+            widget.onCurlCancel();
           }
-          final vertical = widget.direction == ReadingDirection.vertical;
-          final primary = vertical ? _pan.dy : _pan.dx;
-          final secondary = vertical ? _pan.dx : _pan.dy;
-          final extent = vertical
-              ? constraints.maxHeight
-              : constraints.maxWidth;
-          if (primary.abs() < math.min(80, extent * .15) ||
-              primary.abs() <= secondary.abs()) {
-            return;
-          }
-          final forward = widget.direction == ReadingDirection.rightToLeft
-              ? primary > 0
-              : primary < 0;
-          widget.onSwipe(forward ? 1 : -1);
         },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: Semantics(
-            label: context.tr('Reading controls'),
-            child: SizedBox.expand(
-              child: widget.fit == ReadingFit.width
-                  ? SingleChildScrollView(child: spread)
-                  : Center(child: spread),
+        child: InteractiveViewer(
+          transformationController: _transform,
+          minScale: 1,
+          maxScale: 4,
+          onInteractionStart: (details) {
+            _pan = Offset.zero;
+            _panOrigin = details.localFocalPoint;
+            _dragCancelled = false;
+            _pointers = details.pointerCount;
+            _startedZoomed = _transform.value.getMaxScaleOnAxis() > 1.01;
+          },
+          onInteractionUpdate: (details) {
+            _pointers = math.max(_pointers, details.pointerCount);
+            _pan += details.focalPointDelta;
+            if (!widget.visible || _startedZoomed || _dragCancelled) return;
+            if (_pointers == 1) {
+              widget.onCurlDrag?.call(_pan, _panOrigin);
+            } else if (widget.onCurlDrag != null && _pointers > 1) {
+              _dragCancelled = true;
+              widget.onCurlCancel();
+            }
+          },
+          onInteractionEnd: (_) {
+            _settleZoom();
+            // InteractiveViewer can win the gesture arena before PageView. Route
+            // its unzoomed one-finger drag as a page turn; pinch/pan stays local.
+            if (_dragCancelled ||
+                _startedZoomed ||
+                _pointers != 1 ||
+                _transform.value.getMaxScaleOnAxis() > 1.01) {
+              return;
+            }
+            final vertical = widget.direction == ReadingDirection.vertical;
+            final primary = vertical ? _pan.dy : _pan.dx;
+            final secondary = vertical ? _pan.dx : _pan.dy;
+            final extent = vertical
+                ? constraints.maxHeight
+                : constraints.maxWidth;
+            final committed =
+                primary.abs() >= math.min(80, extent * .15) &&
+                primary.abs() > secondary.abs();
+            final forward = widget.direction == ReadingDirection.rightToLeft
+                ? primary > 0
+                : primary < 0;
+            final delta = forward ? 1 : -1;
+            if (widget.onCurlDrag != null) {
+              widget.onCurlEnd(committed ? delta : null);
+            } else if (committed) {
+              widget.onSwipe(delta);
+            }
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap,
+            child: Semantics(
+              label: context.tr('Reading controls'),
+              child: SizedBox.expand(
+                child: widget.fit == ReadingFit.width
+                    ? SingleChildScrollView(child: spread)
+                    : Center(child: spread),
+              ),
             ),
           ),
         ),
@@ -1174,6 +1388,7 @@ class _WebtoonViewportState extends State<_WebtoonViewport> {
                 index: index,
                 source: widget.reader.source,
                 imageQuality: widget.settings.imageQuality,
+                deepenBlacks: widget.settings.deepenBlacks,
                 prefetch: widget.reader.prefetch,
                 telemetry: widget.reader.telemetry,
                 fit: ReadingFit.width,

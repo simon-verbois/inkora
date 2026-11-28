@@ -38,26 +38,26 @@ class _EbookSearchSheetState extends State<EbookSearchSheet>
   Future<void> _search() async {
     final query = _text.text.trim();
     if (query.isEmpty || _loading) return;
+    final cancellation = _cancellation = CancellationController();
     setState(() {
       _loading = true;
+      _results = const [];
       _message = null;
     });
     try {
-      final results = await widget.search(
-        query,
-        _cancellation = CancellationController(),
-      );
-      if (mounted && !(_cancellation?.isCancelled ?? false)) {
+      final results = await widget.search(query, cancellation);
+      if (mounted && !cancellation.isCancelled) {
         setState(() {
           _results = results;
           _message = results.isEmpty ? 'No matches found.' : null;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && !cancellation.isCancelled) {
         setState(() => _message = 'Search is unavailable for this book.');
       }
     } finally {
+      _cancellation = null;
       if (mounted) setState(() => _loading = false);
     }
   }

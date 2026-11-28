@@ -18,25 +18,13 @@ String settingsSectionForPath(String path) {
   };
 }
 
-/// Keep the settings Navigator in one stable slot across categories and resize.
-/// Settings routes reveal their local navigation pane. In wide windows
-/// its local category pane remains beside the selected page and its heading is the
-/// page's only header level, so category pages there have no screen header.
+/// The sidebar and its navigator share the Settings route. Keep the navigator
+/// in one slot across category changes and window resizes.
 class SettingsWorkspace extends StatefulWidget {
-  const SettingsWorkspace({
-    super.key,
-    required this.path,
-    required this.active,
-    required this.child,
-    this.wide,
-  });
+  const SettingsWorkspace({super.key, required this.path, required this.child});
   final String path;
-  final bool active;
   final Widget child;
 
-  /// The shell's [useWideSettings] decision for the whole window; null
-  /// derives it from this workspace's own width.
-  final bool? wide;
   @override
   State<SettingsWorkspace> createState() => _SettingsWorkspaceState();
 }
@@ -47,12 +35,14 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
+  final _searchTriggerFocus = FocusNode();
 
   @override
   void dispose() {
     _scrollController.dispose();
     _searchController.dispose();
     _searchFocus.dispose();
+    _searchTriggerFocus.dispose();
     super.dispose();
   }
 
@@ -64,34 +54,29 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
         _searchController.clear();
       }
     });
-    if (_searchOpen) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _searchOpen && _searchFocus.canRequestFocus) {
-          _searchFocus.requestFocus();
-        }
-      });
-    } else {
-      _searchFocus.unfocus();
-    }
+    final opening = _searchOpen;
+    if (!opening) _searchFocus.unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _searchOpen != opening) return;
+      final target = opening ? _searchFocus : _searchTriggerFocus;
+      if (target.context != null) target.requestFocus();
+    });
   }
 
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, bounds) {
-      final wide =
-          widget.active &&
-          (widget.wide ?? useWideSettings(context, bounds.maxWidth));
-      final selected = settingsSectionForPath(widget.path);
-      final heading = Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: SizedBox(
-          height: MediaQuery.textScalerOf(context).scale(24) + 32,
-          child: Stack(
-            key: const Key('settings-sidebar-heading'),
-            fit: StackFit.expand,
-            children: [
-              Offstage(
-                offstage: _searchOpen,
+  Widget _sidebar(BuildContext context) {
+    final selected = settingsSectionForPath(widget.path);
+    final heading = Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: SizedBox(
+        height: MediaQuery.textScalerOf(context).scale(24) + 32,
+        child: Stack(
+          key: const Key('settings-sidebar-heading'),
+          fit: StackFit.expand,
+          children: [
+            Offstage(
+              offstage: _searchOpen,
+              child: ExcludeFocus(
+                excluding: _searchOpen,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -112,6 +97,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                     ),
                     IconButton(
                       key: const Key('settings-sidebar-search-toggle'),
+                      focusNode: _searchTriggerFocus,
                       tooltip: context.tr('Search settings'),
                       icon: const Icon(InkIcons.magnifyingGlass),
                       onPressed: _toggleSearch,
@@ -119,44 +105,87 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                   ],
                 ),
               ),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: _searchOpen ? 1 : 0),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : InkoraMotion.tab,
-                curve: Curves.easeOutCubic,
-                builder: (context, value, child) => Offstage(
-                  offstage: value == 0,
-                  child: ClipRect(
-                    key: const Key('settings-sidebar-search-reveal'),
-                    clipper: _SearchRevealClipper(value),
-                    child: child,
-                  ),
+            ),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: _searchOpen ? 1 : 0),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : InkoraMotion.tab,
+              curve: Curves.easeOutCubic,
+              builder: (context, value, child) => Offstage(
+                offstage: value == 0,
+                child: ClipRect(
+                  key: const Key('settings-sidebar-search-reveal'),
+                  clipper: _SearchRevealClipper(value),
+                  child: child,
                 ),
-                child: ExcludeFocus(
+              ),
+              child: ExcludeFocus(
+                excluding: !_searchOpen,
+                child: ExcludeSemantics(
                   excluding: !_searchOpen,
-                  child: ExcludeSemantics(
-                    excluding: !_searchOpen,
-                    child: IgnorePointer(
-                      ignoring: !_searchOpen,
-                      child: SettingsSearchField(
-                        fieldKey: const Key('settings-sidebar-search'),
-                        controller: _searchController,
-                        focusNode: _searchFocus,
-                        onClose: _toggleSearch,
-                        onChanged: (value) {
-                          final query = value.toLowerCase().trim();
-                          if (query != _query) setState(() => _query = query);
-                        },
-                      ),
+                  child: IgnorePointer(
+                    ignoring: !_searchOpen,
+                    child: SettingsSearchField(
+                      fieldKey: const Key('settings-sidebar-search'),
+                      controller: _searchController,
+                      focusNode: _searchFocus,
+                      onClose: _toggleSearch,
+                      onChanged: (value) {
+                        final query = value.toLowerCase().trim();
+                        if (query != _query) setState(() => _query = query);
+                      },
                     ),
                   ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return SafeArea(
+      child: SizedBox(
+        width: 248,
+        child: Padding(
+          key: const Key('settings-sidebar'),
+          padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
+          child: ListView(
+            controller: _scrollController,
+            primary: false,
+            key: const PageStorageKey('settings-sidebar-scroll'),
+            padding: const EdgeInsets.only(bottom: 8),
+            children: [
+              heading,
+              ...settingsMenu(
+                context,
+                query: _query,
+                entry: (entry, path) => SettingsNavTile(
+                  key: ValueKey('settings-category-${entry.id}'),
+                  selected: selected == entry.id,
+                  leading: Icon(entry.icon, size: 22),
+                  title: LText(entry.title),
+                  subtitle: path == null ? null : Text(path),
+                  onTap: () {
+                    if (widget.path != '/settings/${entry.id}' &&
+                        !(widget.path == '/settings' &&
+                            entry.id == 'servers')) {
+                      context.go('/settings/${entry.id}');
+                    }
+                  },
                 ),
               ),
             ],
           ),
         ),
-      );
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final wide = useWideSettings(context, bounds.maxWidth);
       return ScrollConfiguration(
         behavior: wide
             ? ScrollConfiguration.of(context).copyWith(scrollbars: false)
@@ -164,60 +193,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Offstage(
-              offstage: !wide,
-              child: ExcludeFocus(
-                excluding: !wide,
-                child: SafeArea(
-                  child: SizedBox(
-                    width: 248,
-                    child: Padding(
-                      key: const Key('settings-sidebar'),
-                      padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: ListView(
-                              controller: _scrollController,
-                              primary: false,
-                              key: const PageStorageKey(
-                                'settings-sidebar-scroll',
-                              ),
-                              padding: const EdgeInsets.only(bottom: 8),
-                              children: [
-                                heading,
-                                ...settingsMenu(
-                                  context,
-                                  query: _query,
-                                  entry: (entry, path) => SettingsNavTile(
-                                    key: ValueKey(
-                                      'settings-category-${entry.id}',
-                                    ),
-                                    selected: selected == entry.id,
-                                    leading: Icon(entry.icon, size: 22),
-                                    title: LText(entry.title),
-                                    subtitle: path == null ? null : Text(path),
-                                    onTap: () {
-                                      if (widget.path !=
-                                              '/settings/${entry.id}' &&
-                                          !(widget.path == '/settings' &&
-                                              entry.id == 'servers')) {
-                                        context.go('/settings/${entry.id}');
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            if (wide) _sidebar(context),
             if (wide)
               InkVerticalDivider(
                 key: const Key('settings-sidebar-divider'),
@@ -228,6 +204,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                 color: Theme.of(context).colorScheme.outlineVariant,
               ),
             Expanded(
+              key: const ValueKey('settings-category-pane'),
               // Wide category pages have no header, so the pane applies the
               // status-bar inset; the SafeArea stays mounted in both states.
               child: SafeArea(

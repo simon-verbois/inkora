@@ -10,6 +10,28 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.48.1] - 2026-11-28
+
+### Added
+
+- Add an optional Deepen blacks switch for manga, comics and webtoon images.
+
+### Changed
+
+- Use the new Inkora wordmark in the app and the book-and-pen launcher icon on Android and iOS.
+- Animated page turns follow the finger in both axes and reveal the adjacent page beneath the fold in horizontally paged manga and comics and reflowable EPUBs on Android 10 or later.
+- Android EPUB page turns lift the whole sheet, including the paper margins, and can start from the outer corners. Paged images and EPUBs use perspective and cast shadows on the underlying pages.
+- Avoid filtering the full Downloads shelf inside a series and warm paged reader images as their bytes arrive.
+
+### Fixed
+
+- Keep Android system bars hidden while showing the reader controls in fullscreen.
+- Keep keyboard focus on visible Settings controls, return focus after closing search, and let a focused reader control handle Space once.
+- Apply catalogue sort and filter changes from links on an already open page, and build the Settings sidebar only in wide layouts.
+- Show the active server when wide Settings opens and keep reading settings in place while preferences load.
+- Close the compact Home menu before opening its destination with the platform's default page transition.
+- Clear old ebook search results when a new search starts, suppress errors from cancelled searches, and preserve whole characters in PDF excerpts.
+
 ## [2026.45.5] - 2026-11-05
 
 ### Changed

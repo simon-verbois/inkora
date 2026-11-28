@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
@@ -91,10 +92,10 @@ void main() {
         }
 
         final header = surface(find.byKey(const Key('home-header')));
-        final logo = tester.widget<Text>(
+        final logo = tester.widget<SvgPicture>(
           find.descendant(
             of: find.byType(InkoraWordmark),
-            matching: find.byType(Text),
+            matching: find.byType(SvgPicture),
           ),
         );
         for (final action in [library, filters]) {
@@ -105,7 +106,13 @@ void main() {
           expect(border.side.width, greaterThan(0));
           expect(border.side.style, BorderStyle.solid);
           final icon = find.descendant(of: action, matching: find.byType(Icon));
-          expect(IconTheme.of(tester.element(icon)).color, logo.style!.color);
+          expect(
+            logo.colorFilter,
+            ColorFilter.mode(
+              IconTheme.of(tester.element(icon)).color!,
+              BlendMode.srcIn,
+            ),
+          );
         }
         expect(library.hitTestable(), findsOneWidget);
         expect(filters.hitTestable(), findsOneWidget);

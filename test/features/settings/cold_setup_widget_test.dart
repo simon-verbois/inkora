@@ -39,9 +39,16 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 20));
         }
-        expect(find.byType(LibraryDefaultsScreen), findsOneWidget);
+        final defaults = find.byType(LibraryDefaultsScreen);
+        expect(defaults, findsOneWidget);
         expect(find.text('No saved libraries'), findsNothing);
-        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(
+          find.descendant(
+            of: defaults,
+            matching: find.byType(LinearProgressIndicator),
+          ),
+          findsOneWidget,
+        );
         await tester.runAsync(() async {
           response.complete();
           await refresh;

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../icons/inkora_icons.dart';
-import '../theme/inkora_motion.dart';
 import '../theme/inkora_theme.dart';
 import 'ink_surface.dart';
 import 'inkora_widgets.dart';
@@ -177,113 +176,42 @@ class _ScrollThresholdState<T> extends State<_ScrollThreshold<T>> {
   );
 }
 
-/// Home brand header. With [pinned], it overlays a fixed band for actions;
-/// the catalogue reserves initial space that scrolls away with its tools.
-/// Scrolling artwork can therefore pass behind the translucent header.
-/// Otherwise it overlays the top of [child] and hides once the
-/// scroll offset passes half its height, returning above that threshold. The
-/// state flips only on crossings; there is no per-frame interpolation.
-///
-/// Without [pinned], [child] must start its content [InkScreenHeader.extent] below its top while
-/// [enabled] (see `CatalogueScreen.topInset`). The top safe area is applied
-/// here in both states so scrolling and resizing retain the child's position.
-/// Phones and tablets share the same logo band.
+/// Fixed Home brand band. Catalogue artwork scrolls beneath its fade.
 class InkHomeHeader extends StatelessWidget {
-  const InkHomeHeader({
-    super.key,
-    required this.child,
-    this.enabled = true,
-    this.pinned = false,
-    this.actions,
-  });
+  const InkHomeHeader({super.key, required this.child, this.actions});
   final Widget child;
-  final bool enabled;
-  final bool pinned;
   final List<Widget>? actions;
-
-  static const double threshold = InkScreenHeader.extent / 2;
 
   @override
   Widget build(BuildContext context) => SafeArea(
     bottom: false,
     left: false,
     right: false,
-    child: pinned && enabled
-        ? Stack(
-            fit: StackFit.expand,
-            children: [
-              child,
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: SizedBox(
-                  key: const Key('home-header'),
-                  height: InkScreenHeader.extent,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      InkScreenHeader(
-                        fadeBehind: true,
-                        automaticallyImplyLeading: false,
-                        title: const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: InkoraWordmark(),
-                        ),
-                        actions: actions,
-                      ),
-                    ],
-                  ),
-                ),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SizedBox(
+            key: const Key('home-header'),
+            height: InkScreenHeader.extent,
+            child: InkScreenHeader(
+              fadeBehind: true,
+              automaticallyImplyLeading: false,
+              title: const FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: InkoraWordmark(),
               ),
-            ],
-          )
-        : _ScrollThreshold<bool>(
-            initial: false,
-            map: (offset) => offset > threshold,
-            // The child keeps index 0 whether or not the header is enabled.
-            layout: (header, child) =>
-                Stack(fit: StackFit.expand, children: [child, header]),
-            builder: (context, hidden) {
-              if (!enabled) return const SizedBox.shrink();
-              final reduced = MediaQuery.disableAnimationsOf(context);
-              return Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
-                  ignoring: hidden,
-                  child: ExcludeSemantics(
-                    excluding: hidden,
-                    // The slide is a paint transform: clip it to the header slot so
-                    // the hidden header never paints into the status bar area.
-                    child: ClipRect(
-                      child: AnimatedSlide(
-                        key: const Key('home-header'),
-                        offset: hidden ? const Offset(0, -1) : Offset.zero,
-                        duration: reduced ? Duration.zero : InkoraMotion.tab,
-                        curve: Curves.easeOutCubic,
-                        child: SizedBox(
-                          height: InkScreenHeader.extent,
-                          child: InkScreenHeader(
-                            automaticallyImplyLeading: false,
-                            title: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: InkoraWordmark(),
-                            ),
-                            actions: actions,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-            child: child,
+              actions: actions,
+            ),
           ),
+        ),
+      ],
+    ),
   );
 }
 

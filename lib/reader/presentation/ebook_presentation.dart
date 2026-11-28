@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/painting.dart';
 
 import '../../core/images/image_enhancement.dart';
 
@@ -27,6 +28,44 @@ abstract final class EbookPresentation {
       // Reader may never have been initialized in the current process.
     } on PlatformException {
       // Memory-pressure handling must not interrupt the active view.
+    }
+  }
+
+  static Future<void> setPageInsets(EdgeInsets pixels) async {
+    if (!supported) return;
+    try {
+      await channel.invokeMethod<void>('pageInsets', [
+        pixels.left.round(),
+        pixels.top.round(),
+        pixels.right.round(),
+        pixels.bottom.round(),
+      ]);
+    } on MissingPluginException {
+      // A host without the adapter cannot apply native margins.
+    } on PlatformException {
+      // The platform view may already be detaching.
+    }
+  }
+
+  static Future<void> cancelTurn() async {
+    if (!supported) return;
+    try {
+      await channel.invokeMethod<void>('cancelTurn');
+    } on MissingPluginException {
+      // The native reader may already be closing.
+    } on PlatformException {
+      // Navigation continues if the transient overlay has already detached.
+    }
+  }
+
+  static Future<void> setReaderActive(bool active) async {
+    if (!supported) return;
+    try {
+      await channel.invokeMethod<void>('readerActive', active);
+    } on MissingPluginException {
+      // An unsupported native reader does not warm turn previews.
+    } on PlatformException {
+      // Activity changes can outlive the native publication surface.
     }
   }
 

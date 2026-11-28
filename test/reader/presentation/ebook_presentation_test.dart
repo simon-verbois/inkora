@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/reader/presentation/ebook_presentation.dart';
@@ -20,6 +21,18 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(EbookPresentation.channel, null);
+  });
+  test('cancelling a native turn sends no publication data', () async {
+    await EbookPresentation.cancelTurn();
+    expect(calls.single.method, 'cancelTurn');
+    expect(calls.single.arguments, isNull);
+  });
+  test('page insets use rounded physical pixels in edge order', () async {
+    await EbookPresentation.setPageInsets(
+      const EdgeInsets.fromLTRB(10.2, 20.8, 30, 40),
+    );
+    expect(calls.single.method, 'pageInsets');
+    expect(calls.single.arguments, [10, 21, 30, 40]);
   });
   test('memory pressure trims the optional native paper cache', () async {
     await EbookPresentation.trimMemory();

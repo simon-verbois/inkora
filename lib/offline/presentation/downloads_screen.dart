@@ -169,9 +169,17 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   /// Items of this view (root: series/ebook groups; series: its volumes).
   Iterable<CatalogueItem> _scopeItems(List<DownloadedSeries> all) => _root
       ? all.map((group) => group.item)
-      : all
-            .where((group) => group.item.id == widget.seriesId)
-            .expand((group) => group.books.map((book) => book.item));
+      : (_seriesIn(all)?.books ?? const <DownloadedBook>[]).map(
+          (book) => book.item,
+        );
+
+  DownloadedSeries? _seriesIn(List<DownloadedSeries> all) => all
+      .where(
+        (group) =>
+            group.item.kind == CatalogueKind.series &&
+            group.item.id == widget.seriesId,
+      )
+      .firstOrNull;
 
   static bool _matches(CatalogueItem item, MetadataFilters filters) =>
       filters.matches(item.metadata) &&
@@ -279,13 +287,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
   Widget _content(BuildContext context, List<DownloadedSeries> all) {
     final root = _root;
-    final parent = all
-        .where(
-          (group) =>
-              group.item.kind == CatalogueKind.series &&
-              group.item.id == widget.seriesId,
-        )
-        .firstOrNull;
+    final parent = root ? null : _seriesIn(all);
     // Lowercase each title once and resolve rows through maps, so a
     // keystroke costs O(n log n) instead of O(n²) list scans.
     final term = _term;
@@ -293,10 +295,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     String title(CatalogueItem item) =>
         titles[item.identity] ??= item.title.toLowerCase();
     final groups = {
-      for (final group in all)
-        if (title(group.item).contains(term) &&
-            _matches(group.item, _metadataFilters))
-          group.item.identity: group,
+      if (root)
+        for (final group in all)
+          if (title(group.item).contains(term) &&
+              _matches(group.item, _metadataFilters))
+            group.item.identity: group,
     };
     final volumes = {
       for (final book in parent?.books ?? const <DownloadedBook>[])
@@ -317,12 +320,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     final grid =
         root && _grid && MediaQuery.textScalerOf(context).scale(1) <= 1.5;
     final seriesGroups = [
-      if (root)
+      if (root && !grid)
         for (final item in visible)
           if (item.kind == CatalogueKind.series) groupFor(item),
     ];
     final bookGroups = [
-      if (root)
+      if (root && !grid)
         for (final item in visible)
           if (item.kind != CatalogueKind.series) groupFor(item),
     ];

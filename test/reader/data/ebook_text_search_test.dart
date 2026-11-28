@@ -2,6 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/reader/data/ebook_text_search.dart';
 
 void main() {
+  test('excerpt boundaries keep emoji and combining marks intact', () async {
+    for (final grapheme in ['😀', 'e\u0301', '👩🏽‍🚀']) {
+      for (final prefixLength in [0, 300000]) {
+        final text =
+            '${'z' * prefixLength}$grapheme${'x' * 29}lantern${'y' * 59}$grapheme!';
+        expect(
+          await ebookSearchSnippet(text, 'lantern'),
+          '$grapheme${'x' * 29}lantern${'y' * 59}$grapheme',
+        );
+      }
+    }
+  });
+
   test(
     'short and dense PDF pages keep original text in bounded snippets',
     () async {

@@ -8,11 +8,30 @@ FilterQuality samplingQuality(ImageSampling sampling) => switch (sampling) {
   ImageSampling.high => FilterQuality.high,
 };
 
-/// Immutable matrices applied directly to the image paint. No offscreen layer,
-/// processed byte copy, second decode or filtered-image cache is required.
-ColorFilter? visualColorFilter(VisualFilter filter) => switch (filter) {
-  VisualFilter.original => null,
-  VisualFilter.grayscale => const ColorFilter.matrix([
+const _filterMatrices = {
+  VisualFilter.original: <double>[
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ],
+  VisualFilter.grayscale: <double>[
     .2126,
     .7152,
     .0722,
@@ -33,8 +52,8 @@ ColorFilter? visualColorFilter(VisualFilter filter) => switch (filter) {
     0,
     1,
     0,
-  ]),
-  VisualFilter.sepia => const ColorFilter.matrix([
+  ],
+  VisualFilter.sepia: <double>[
     .393,
     .769,
     .189,
@@ -55,8 +74,8 @@ ColorFilter? visualColorFilter(VisualFilter filter) => switch (filter) {
     0,
     1,
     0,
-  ]),
-  VisualFilter.inverted => const ColorFilter.matrix([
+  ],
+  VisualFilter.inverted: <double>[
     -1,
     0,
     0,
@@ -77,8 +96,40 @@ ColorFilter? visualColorFilter(VisualFilter filter) => switch (filter) {
     0,
     1,
     0,
-  ]),
+  ],
 };
+
+final _visualFilters = {
+  for (final entry in _filterMatrices.entries)
+    if (entry.key != VisualFilter.original)
+      entry.key: ColorFilter.matrix(entry.value),
+};
+
+final _deepBlackFilters = {
+  for (final entry in _filterMatrices.entries)
+    entry.key: _deepenBlacks(entry.value),
+};
+
+ColorFilter _deepenBlacks(List<double> matrix) {
+  // Map a dark scan's black point to zero and keep 255 and alpha fixed.
+  // Compose after the visual filter so this acts on the displayed colours.
+  const blackPoint = 36.0;
+  const gain = 255 / (255 - blackPoint);
+  final result = List<double>.of(matrix);
+  for (var row = 0; row < 15; row += 5) {
+    for (var column = 0; column < 4; column++) {
+      result[row + column] *= gain;
+    }
+    result[row + 4] = (matrix[row + 4] - blackPoint) * gain;
+  }
+  return ColorFilter.matrix(result);
+}
+
+/// Reuse paint-time filters for the decoded image in both rendering paths.
+ColorFilter? visualColorFilter(
+  VisualFilter filter, {
+  bool deepenBlacks = false,
+}) => deepenBlacks ? _deepBlackFilters[filter] : _visualFilters[filter];
 
 class ReaderFilteredImage extends StatelessWidget {
   const ReaderFilteredImage({
@@ -87,7 +138,7 @@ class ReaderFilteredImage extends StatelessWidget {
     super.key,
   });
   final RawImage raw;
-  final VisualFilter filter;
+  final ColorFilter filter;
   @override
   Widget build(BuildContext context) => SizedBox(
     width: raw.width,
@@ -99,7 +150,7 @@ class ReaderFilteredImage extends StatelessWidget {
 class _ImagePainter extends CustomPainter {
   _ImagePainter(this.raw, this.filter);
   final RawImage raw;
-  final VisualFilter filter;
+  final ColorFilter filter;
   @override
   void paint(Canvas canvas, Size size) {
     final image = raw.image;
@@ -111,7 +162,7 @@ class _ImagePainter extends CustomPainter {
       scale: raw.scale,
       fit: raw.fit,
       filterQuality: raw.filterQuality,
-      colorFilter: visualColorFilter(filter),
+      colorFilter: filter,
       invertColors: raw.invertColors,
     );
   }

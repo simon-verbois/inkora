@@ -66,6 +66,7 @@ class ReaderPageImage extends StatefulWidget {
     this.zoom = 1,
     this.edgeToEdge = false,
     this.imageQuality = const {},
+    this.deepenBlacks = false,
     this.contentBounds = PageContentBounds.full,
     this.onContentBounds,
     super.key,
@@ -87,6 +88,7 @@ class ReaderPageImage extends StatefulWidget {
   /// Fill that slot to avoid letterboxing from rounded codec dimensions.
   final bool edgeToEdge;
   final Map<RasterFormat, RasterQuality> imageQuality;
+  final bool deepenBlacks;
   final PageContentBounds contentBounds;
   final void Function(ContentKey key, PageContentBounds bounds)?
   onContentBounds;
@@ -371,13 +373,16 @@ class _ReaderPageImageState extends State<ReaderPageImage> {
                   });
                 }
                 final raw = child as RawImage;
-                final painted = quality.filter == VisualFilter.original
-                    ? child
-                    : ReaderFilteredImage(raw: raw, filter: quality.filter);
+                final filter = visualColorFilter(
+                  quality.filter,
+                  deepenBlacks: widget.deepenBlacks,
+                );
                 final enhanced = EnhancedRawImage(
                   raw: raw,
-                  fallback: painted,
-                  colorFilter: visualColorFilter(quality.filter),
+                  fallback: filter == null
+                      ? raw
+                      : ReaderFilteredImage(raw: raw, filter: filter),
+                  colorFilter: filter,
                 );
                 return ReaderTrace.sink == null
                     ? enhanced

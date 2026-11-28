@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../domain/reading_settings.dart';
 
-const ebookPaperTextureAsset = 'assets/reader/paper.png';
-
 extension ReadingPaperColors on ReadingBackground {
   Color get paperColor => Color(switch (current) {
     ReadingBackground.black => 0xff000000,

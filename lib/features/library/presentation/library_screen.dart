@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/widgets/inkora_widgets.dart';
+import '../../../app/widgets/ink_filter_bar.dart';
 import '../application/catalogue_providers.dart';
 import '../application/cover_providers.dart';
 import '../domain/catalogue.dart';
@@ -96,6 +97,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Home is mounted after session restoration. Share the local read with
+    // Settings so opening its wide Servers pane can reuse the result.
+    ref.listen(savedSessionsProvider, (_, _) {});
     final size = MediaQuery.sizeOf(context);
     final overflow =
         size.width < 360 ||
@@ -256,20 +260,24 @@ class _HomeAction extends StatelessWidget {
 class _HomeMenu extends StatelessWidget {
   const _HomeMenu();
   @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-    key: const Key('home-menu'),
-    tooltip: context.tr('More'),
-    icon: const Icon(InkIcons.list),
-    onSelected: (path) => context.go(path),
-    itemBuilder: (_) => [
+  Widget build(BuildContext context) => InkToolsMenu(
+    menuStyle: const MenuStyle(alignment: AlignmentDirectional.bottomEnd),
+    buttonBuilder: (context, controller) => IconButton(
+      key: const Key('home-menu'),
+      tooltip: context.tr('More'),
+      icon: const Icon(InkIcons.list),
+      onPressed: () =>
+          controller.isOpen ? controller.close() : controller.open(),
+    ),
+    children: [
       for (final entry in const [
         ('/settings', 'Settings'),
         ('/downloads', 'Downloads'),
         ('/history', 'Reading history'),
       ])
-        PopupMenuItem(
+        MenuItemButton(
           key: ValueKey('home-menu-${entry.$1.substring(1)}'),
-          value: entry.$1,
+          onPressed: () => context.go(entry.$1),
           child: LText(entry.$2),
         ),
     ],

@@ -1,14 +1,14 @@
-import '../../../reader/domain/ebook_locator.dart';
-
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart';
 
 import '../../../core/network/komga/komga_client.dart';
 import '../../../core/network/komga/komga_models.dart';
 import '../../../core/storage/app_database.dart';
 import '../../../offline/data/progress_store.dart';
 import '../../../offline/domain/progress.dart';
+import '../../../reader/domain/ebook_locator.dart';
 import '../domain/catalogue.dart';
 import '../domain/resume_entry.dart';
 import 'catalogue_store.dart';
@@ -59,12 +59,17 @@ final class ResumeRepository {
   Future<void>? _refresh;
   DateTime? _lastAttempt;
 
-  Future<Map<String, String?>> _baselines() async => {
-    for (final row in await (database.select(
-      database.progressHeads,
-    )..where((row) => row.accountId.equals(accountId))).get())
-      row.bookId: row.baseline,
-  };
+  Future<Map<String, String?>> _baselines() async {
+    final heads = database.progressHeads;
+    final query = database.selectOnly(heads)
+      ..addColumns([heads.bookId, heads.baseline])
+      ..where(heads.accountId.equals(accountId))
+      ..orderBy([OrderingTerm.asc(heads.bookId)]);
+    return {
+      for (final row in await query.get())
+        row.read(heads.bookId)!: row.read(heads.baseline),
+    };
+  }
 
   Future<void> refresh({bool force = false}) {
     if (_closed || !isCurrent()) return Future.value();
@@ -98,7 +103,12 @@ final class ResumeRepository {
         // complete snapshot until a refresh can observe the acknowledged state.
         if (_closed ||
             !isCurrent() ||
-            jsonEncode(before) != jsonEncode(after)) {
+            before.length != after.length ||
+            before.entries.any(
+              (entry) =>
+                  !after.containsKey(entry.key) ||
+                  after[entry.key] != entry.value,
+            )) {
           return;
         }
         // An unchanged poll result must not wake every Home watcher.

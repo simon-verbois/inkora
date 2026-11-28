@@ -44,7 +44,6 @@ class CatalogueScreen extends ConsumerStatefulWidget {
     this.initialFilters = const MetadataFilters(),
     this.header,
     this.headerActions = const [],
-    this.topInset = 0,
     super.key,
   });
   final CatalogueKind kind;
@@ -61,7 +60,6 @@ class CatalogueScreen extends ConsumerStatefulWidget {
 
   /// Space above the first content reserved for an overlaying header
   /// (Home's [InkHomeHeader]); the refresh indicator starts below it too.
-  final double topInset;
   @override
   ConsumerState<CatalogueScreen> createState() => _CatalogueScreenState();
 }
@@ -133,9 +131,14 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   void didUpdateWidget(CatalogueScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.kind != widget.kind ||
+        oldWidget.embedded != widget.embedded ||
         oldWidget.libraryId != widget.libraryId ||
         oldWidget.seriesId != widget.seriesId ||
-        oldWidget.groupId != widget.groupId) {
+        oldWidget.groupId != widget.groupId ||
+        oldWidget.groupKind != widget.groupKind ||
+        oldWidget.ordered != widget.ordered ||
+        oldWidget.initialSort != widget.initialSort ||
+        oldWidget.initialFilters != widget.initialFilters) {
       _debounce?.cancel();
       _reset();
       if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -527,9 +530,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                   : 0,
             ),
             child: RefreshIndicator(
-              edgeOffset:
-                  widget.topInset +
-                  (widget.embedded ? InkScreenHeader.extent : 0),
+              edgeOffset: widget.embedded ? InkScreenHeader.extent : 0,
               onRefresh: () => refreshCatalogue(ref),
               child: CustomScrollView(
                 controller: _scroll,
@@ -550,7 +551,6 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                   SliverToBoxAdapter(
                     child: Column(
                       children: [
-                        SizedBox(height: widget.topInset),
                         const CatalogueRefreshStatus(),
                         if (widget.header != null) widget.header!,
                       ],
@@ -674,7 +674,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       ),
     );
     return widget.embedded
-        ? InkHomeHeader(pinned: true, actions: [search], child: scaffold)
+        ? InkHomeHeader(actions: [search], child: scaffold)
         : scaffold;
   }
 

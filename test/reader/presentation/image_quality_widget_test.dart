@@ -16,7 +16,10 @@ void main() {
     (tester) async {
       final source = FixturePageSource();
       final manifest = readerManifest(count: 1);
-      Future<void> mount(RasterQuality quality) async {
+      Future<void> mount(
+        RasterQuality quality, {
+        bool deepenBlacks = false,
+      }) async {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
@@ -27,6 +30,7 @@ void main() {
                   manifest: manifest,
                   index: 0,
                   source: source,
+                  deepenBlacks: deepenBlacks,
                   imageQuality: {
                     RasterFormat.png: quality,
                     RasterFormat.jpeg: const RasterQuality(
@@ -61,23 +65,44 @@ void main() {
           filter == VisualFilter.original ? findsNothing : findsOneWidget,
         );
       }
+      await mount(const RasterQuality());
+      final decoded = tester.widget<RawImage>(find.byType(RawImage)).image;
+      await mount(const RasterQuality(), deepenBlacks: true);
+      expect(tester.widget<Image>(find.byType(Image)).image, provider);
+      expect(
+        tester
+            .widget<ReaderFilteredImage>(find.byType(ReaderFilteredImage))
+            .raw
+            .image,
+        same(decoded),
+      );
+      await mount(const RasterQuality());
+      expect(find.byType(ReaderFilteredImage), findsNothing);
+      expect(
+        tester.widget<RawImage>(find.byType(RawImage)).image,
+        same(decoded),
+      );
       expect(source.requests, hasLength(1));
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 
-  for (final (filter, expected) in [
-    (VisualFilter.grayscale, [54, 54, 54]),
-    (VisualFilter.sepia, [100, 89, 69]),
-    (VisualFilter.inverted, [0, 255, 255]),
+  for (final (filter, deepenBlacks, input, expected) in [
+    (VisualFilter.grayscale, false, 0xFFFF0000, [54, 54, 54]),
+    (VisualFilter.sepia, false, 0xFFFF0000, [100, 89, 69]),
+    (VisualFilter.inverted, false, 0xFFFF0000, [0, 255, 255]),
+    (VisualFilter.original, true, 0xFF241E20, [0, 0, 0]),
+    (VisualFilter.original, true, 0xFFFFFFFF, [255, 255, 255]),
+    (VisualFilter.original, true, 0xFF808080, [107, 107, 107]),
+    (VisualFilter.inverted, true, 0xFFDBE1DF, [0, 0, 0]),
   ]) {
     testWidgets(
-      'direct image paint applies ${filter.name} without an extra layer',
+      'direct paint applies ${filter.name}, boost $deepenBlacks to $input',
       (tester) async {
         final recorder = ui.PictureRecorder();
         Canvas(recorder).drawRect(
           const Rect.fromLTWH(0, 0, 10, 10),
-          Paint()..color = const Color(0xFFFF0000),
+          Paint()..color = Color(input),
         );
         final picture = recorder.endRecording();
         final pixels = await tester.runAsync(() => picture.toImage(10, 10));
@@ -91,7 +116,10 @@ void main() {
                 child: RepaintBoundary(
                   key: key,
                   child: ReaderFilteredImage(
-                    filter: filter,
+                    filter: visualColorFilter(
+                      filter,
+                      deepenBlacks: deepenBlacks,
+                    )!,
                     raw: RawImage(
                       image: pixels,
                       width: 100,

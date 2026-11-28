@@ -328,11 +328,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 // the transition and leaves the sidebar outside its animation.
                 pageBuilder: (_, state, child) => page(
                   state,
-                  SettingsWorkspace(
-                    path: state.uri.path,
-                    active: true,
-                    child: child,
-                  ),
+                  SettingsWorkspace(path: state.uri.path, child: child),
                 ),
                 routes: [
                   // Categories are siblings of the index/default page. The

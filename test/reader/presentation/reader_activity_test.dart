@@ -59,6 +59,7 @@ void main() {
             memory,
           );
           addTearDown(session.close);
+          addTearDown(memory.close);
           final reader = OpenReader(
             manifest,
             FixturePageSource(),
@@ -93,6 +94,25 @@ void main() {
             await settleReaderImages(tester);
           }
           expect(session.pending, greaterThan(0));
+          if (mode == ReadingMode.comics) {
+            final missesBeforeReady = memory.misses;
+            await tester.pump(const Duration(milliseconds: 500));
+            expect(
+              memory.misses,
+              missesBeforeReady,
+              reason: 'No cache scans while waiting for encoded pages',
+            );
+            final hitsBeforeReady = memory.hits;
+            memory.put(
+              EncodedPage(
+                key: manifest.key(4),
+                bytes: fixtureRaster,
+                mediaType: 'image/png',
+              ),
+            );
+            await tester.pump();
+            expect(memory.hits, hitsBeforeReady + 1);
+          }
           active.value = false;
           await tester.pump();
           expect(session.pending, 0);
@@ -116,7 +136,7 @@ void main() {
           expect(
             memory.misses,
             misses,
-            reason: 'No 50ms speculative decode-warming scans while covered',
+            reason: 'No speculative decode-warming scans while covered',
           );
           expect(tester.state(viewport), same(owner));
           active.value = true;

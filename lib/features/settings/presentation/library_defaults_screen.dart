@@ -1,6 +1,7 @@
 import '../../../app/widgets/ink_screen_header.dart';
 import 'settings_adaptive_layout.dart';
 import 'library_visibility_panel.dart';
+import '../application/ui_preferences_provider.dart';
 import '../../../app/l10n/app_strings.dart';
 
 import 'package:flutter/material.dart';
@@ -89,6 +90,7 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
     final library = libraryId == null
         ? null
         : ref.watch(catalogueItemProvider((CatalogueKind.library, libraryId)));
+    final database = ref.watch(settingsDatabaseProvider);
     return Scaffold(
       appBar: widget.embedded || SettingsPaneScope.wideOf(context)
           ? null
@@ -101,22 +103,26 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
         top: false,
         child: InkContent(
           maxWidth: InkoraLayout.maxSettingsWidth,
-          child: FutureBuilder(
-            future: ref.watch(databaseProvider),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return InkEmptyState(
-                  icon: InkIcons.warningCircle,
-                  title: "Settings unavailable",
-                  message: "Unable to open saved reading settings.",
+          child: database.when(
+            error: (_, _) => const InkEmptyState(
+              icon: InkIcons.warningCircle,
+              title: "Settings unavailable",
+              message: "Unable to open saved reading settings.",
+            ),
+            loading: () => const Align(
+              alignment: Alignment.topCenter,
+              child: LinearProgressIndicator(),
+            ),
+            data: (database) {
+              if (account == null) {
+                return const Align(
+                  alignment: Alignment.topCenter,
+                  child: LinearProgressIndicator(),
                 );
               }
-              if (!snapshot.hasData || account == null) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (_store?.database != snapshot.data ||
+              if (_store?.database != database ||
                   _store?.accountId != account) {
-                _store = ReaderStore(snapshot.requireData, account);
+                _store = ReaderStore(database, account);
                 _defaults = _store!.libraryDefaults();
               }
               if (libraryId != null) {
@@ -186,11 +192,15 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
                     );
                     return error;
                   }
-                  if (items.isEmpty &&
-                      (firstPublicationPending ||
-                          libraries?.isLoading == true ||
-                          libraries?.asData?.value.loading == true)) {
-                    return const Center(child: CircularProgressIndicator());
+                  if ((!defaults.hasData && items.isNotEmpty) ||
+                      (items.isEmpty &&
+                          (firstPublicationPending ||
+                              libraries?.isLoading == true ||
+                              libraries?.asData?.value.loading == true))) {
+                    return const Align(
+                      alignment: Alignment.topCenter,
+                      child: LinearProgressIndicator(),
+                    );
                   }
                   if (items.isEmpty) {
                     return InkEmptyState(

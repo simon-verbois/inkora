@@ -91,12 +91,12 @@ void main() {
           expect(tester.getRect(viewport), rect);
           expect(tester.state(viewport), same(originalState));
           expect(position(), closeTo(initial, .01));
-          expect(calls.last, false);
+          expect(calls, [true]);
           // Controls have their own tap handlers and do not toggle the overlay.
           await tester.tap(find.byTooltip('Next page'));
           await settleReaderImages(tester);
           expect(find.text(doublePages ? 'p. 3–4' : 'p. 3'), findsOneWidget);
-          expect(calls.last, false);
+          expect(calls, [true]);
           final advanced = position();
           TransformationController? transform;
           if (mode != ReadingMode.webtoon) {
@@ -112,7 +112,7 @@ void main() {
           expect(find.byType(ReaderTopBar), findsNothing);
           expect(find.byKey(const Key('reader-position')), findsNothing);
           expect(position(), closeTo(advanced, .01));
-          expect(calls.last, true);
+          expect(calls, [true]);
           if (transform != null) {
             expect(transform.value.getMaxScaleOnAxis(), 2);
             transform.value = Matrix4.identity();
@@ -142,7 +142,7 @@ void main() {
           expect(find.byType(ReaderTopBar), findsNothing);
           await tester.pumpWidget(const SizedBox.shrink());
           await settleReaderImages(tester);
-          expect(calls.last, false);
+          expect(calls, [true, false]);
           container.dispose();
           expect(tester.takeException(), isNull);
         },

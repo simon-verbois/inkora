@@ -70,12 +70,11 @@ void main() {
       await harness.mount(tester, textScale: scale);
       final router = harness.container.read(routerProvider);
 
-      // Continue reading: series title + shared progress label; the On Deck
-      // volume moved to its own Up next shelf.
+      // Home shows saved progress and omits the On Deck shelf.
       final resume = find.byType(ResumeCarousel);
-      final upNext = find.byType(UpNextShelf);
       expect(resume, findsOneWidget);
-      expect(upNext, findsNothing);
+      expect(find.text('Up next'), findsNothing);
+      expect(find.byKey(const ValueKey('resume-book-next')), findsNothing);
       expect(
         find.descendant(of: resume, matching: find.text('Solo Leveling')),
         findsOneWidget,

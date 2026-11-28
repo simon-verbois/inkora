@@ -337,7 +337,7 @@ final class ReaderRepository {
       prefetch.close();
     }
     _prefetches.clear();
-    memory.clear();
+    memory.close();
     for (final token in _tokens) {
       token.cancel();
     }

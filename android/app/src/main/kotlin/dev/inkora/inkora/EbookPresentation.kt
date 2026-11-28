@@ -1,8 +1,12 @@
 package dev.inkora.inkora
 
 import android.os.Bundle
+import android.graphics.PointF
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.View
 import android.content.pm.ApplicationInfo
+import androidx.core.view.doOnNextLayout
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
@@ -16,8 +20,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import org.readium.r2.navigator.OverflowableNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
+import org.readium.r2.navigator.input.DragEvent
+import org.readium.r2.navigator.preferences.ReadingProgression
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.KeyEvent
 import org.readium.r2.navigator.input.TapEvent
@@ -25,6 +33,8 @@ import org.readium.r2.navigator.util.DirectionalNavigationAdapter
 import org.readium.r2.navigator.preferences.ColumnCount
 import org.json.JSONObject
 import org.json.JSONTokener
+import kotlin.math.abs
+import kotlin.math.min
 
 /** UI-only extension of the pinned navigator, using its public input/CSS APIs. */
 class EbookPresentation(private val activity: FlutterFragmentActivity, messenger: BinaryMessenger) {
@@ -36,9 +46,13 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
     private var tapToTurnPages = false
     private var pageNumbers = true
     private var imageEnhancement = 0
+    private var pageInsets = listOf(0, 0, 0, 0)
+    private val coveredNavigators = mutableSetOf<EpubNavigatorFragment>()
     private val navigators = mutableSetOf<EpubNavigatorFragment>()
     private val jobs = mutableMapOf<EpubNavigatorFragment, Job>()
     private val dividers = mutableMapOf<EpubNavigatorFragment, EbookSpreadDivider>()
+    private val curlPreviews = mutableMapOf<EpubNavigatorFragment, EbookCurlPreview>()
+    private val curls = mutableMapOf<EpubNavigatorFragment, EbookPageCurl>()
     private val pagination = mutableMapOf<EpubNavigatorFragment, EbookBookPagination>()
 
     private val callbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
@@ -48,24 +62,53 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
             pagination[fragment] = EbookBookPagination(fragment)
             // Registered during fragment creation, before the plugin's default
             // navigation adapter. Selection and unhandled gestures still fall through.
-            val animated = DirectionalNavigationAdapter(fragment, animatedTransition = true)
+            val animated = DirectionalNavigationAdapter(
+                object : OverflowableNavigator by fragment {
+                    override fun goForward(animated: Boolean) =
+                        curlTurn(fragment, true) || fragment.goForward(animated)
+                    override fun goBackward(animated: Boolean) =
+                        curlTurn(fragment, false) || fragment.goBackward(animated)
+                },
+                animatedTransition = true,
+            )
             val instant = DirectionalNavigationAdapter(fragment, animatedTransition = false)
             fragment.addInputListener(object : InputListener {
                 // Consume unhandled taps before the plugin's default edge-tap
-                // adapter. Native drags, text selection and keys stay intact;
-                // Flutter's existing pointer listener owns control toggling.
+                // adapter. Readium still owns text selection and input that
+                // falls outside the page-turn gesture.
                 override fun onTap(event: TapEvent) =
                     !tapToTurnPages || (if (animations) animated else instant).onTap(event)
                 override fun onKey(event: KeyEvent) = (if (animations) animated else instant).onKey(event)
+                override fun onDrag(event: DragEvent) = dragCurl(fragment, event)
             })
         }
 
         override fun onFragmentViewCreated(manager: FragmentManager, fragment: Fragment, view: View, state: Bundle?) {
             if (fragment is EpubNavigatorFragment && !EbookBookPagination.isCounter(fragment)) {
                 dividers.remove(fragment)?.close()
+                curls.remove(fragment)?.close()
+                // The immediate container belongs to the pinned Readium platform view.
+                // Its padding lays out the text while its overlay covers the entire paper.
+                val host = view.parent as? View ?: return
+                val curl = EbookPageCurl(view, host) { visible ->
+                    channel.invokeMethod("curlPaperVisible", visible)
+                }
+                curls[fragment] = curl
+                applyPageInsets(fragment, curl)
+                listenForMarginDrags(fragment, view, curl)
+                curlPreviews.remove(fragment)?.clear()
+                val counter = pagination.getOrPut(fragment) { EbookBookPagination(fragment) }
+                curlPreviews[fragment] = EbookCurlPreview(
+                    fragment,
+                    counter.auxiliarySlot,
+                    curl::frame,
+                    { paperTexture },
+                    { applyPageStyles(it) },
+                ) { curls[fragment]?.previewReady() }
                 dividers[fragment] = EbookSpreadDivider(view) {
                     if (fragment.isAdded && fragment.isResumed) {
                         fragment.lifecycleScope.launch {
+                            warmCurlPreview(fragment)
                             refreshDivider(fragment)
                             channel.invokeMethod("paginationChanged", null)
                         }
@@ -76,7 +119,16 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
         }
 
         override fun onFragmentViewDestroyed(manager: FragmentManager, fragment: Fragment) {
-            if (fragment is EpubNavigatorFragment) dividers.remove(fragment)?.close()
+            if (fragment is EpubNavigatorFragment) {
+                dividers.remove(fragment)?.close()
+                curls.remove(fragment)?.close()
+                curlPreviews.remove(fragment)?.clear()
+                coveredNavigators.remove(fragment)
+            }
+        }
+
+        override fun onFragmentResumed(manager: FragmentManager, fragment: Fragment) {
+            if (fragment is EpubNavigatorFragment) warmCurlPreview(fragment)
         }
 
         override fun onFragmentStarted(manager: FragmentManager, fragment: Fragment) {
@@ -84,7 +136,9 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
             jobs.remove(fragment)?.cancel()
             jobs[fragment] = fragment.lifecycleScope.launch {
                 combine(
-                    fragment.currentLocator.map { it.href }.distinctUntilChanged(),
+                    fragment.currentLocator
+                        .onEach { warmCurlPreview(fragment) }
+                        .map { it.href }.distinctUntilChanged(),
                     fragment.settings,
                 ) { href, layout -> href to layout }.collect {
                     pagination[fragment]?.invalidate()
@@ -97,6 +151,8 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
             if (fragment is EpubNavigatorFragment) {
                 jobs.remove(fragment)?.cancel()
                 dividers[fragment]?.show(false)
+                curls[fragment]?.cancel()
+                curlPreviews[fragment]?.clear()
                 pagination[fragment]?.stop()
             }
         }
@@ -105,6 +161,8 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
             if (fragment is EpubNavigatorFragment) jobs.remove(fragment)?.cancel()
             if (fragment is EpubNavigatorFragment) dividers.remove(fragment)?.close()
             if (fragment is EpubNavigatorFragment) pagination.remove(fragment)?.clear()
+            if (fragment is EpubNavigatorFragment) curls.remove(fragment)?.close()
+            if (fragment is EpubNavigatorFragment) curlPreviews.remove(fragment)?.clear()
             navigators.remove(fragment)
         }
     }
@@ -127,7 +185,42 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
                 "trimMemory" -> {
                     EbookPaperTexture.trimMemory()
                     pagination.values.forEach { it.clear() }
+                    curls.values.forEach { it.cancel() }
+                    curlPreviews.values.forEach { it.clear() }
                     result.success(null)
+                }
+                "cancelTurn" -> {
+                    curls.values.forEach { it.cancel() }
+                    curlPreviews.values.forEach { it.clear() }
+                    result.success(null)
+                }
+                "readerActive" -> {
+                    val active = call.arguments as? Boolean
+                    if (active == null) {
+                        result.error("invalid_argument", "Expected an activity boolean.", null)
+                    } else {
+                        for (navigator in navigators) {
+                            if (active) {
+                                coveredNavigators.remove(navigator)
+                                warmCurlPreview(navigator)
+                            } else {
+                                coveredNavigators.add(navigator)
+                                curls[navigator]?.cancel()
+                                curlPreviews[navigator]?.clear()
+                            }
+                        }
+                        result.success(null)
+                    }
+                }
+                "pageInsets" -> {
+                    val values = call.arguments as? List<*>
+                    if (values?.size != 4 || values.any { it !is Int || it < 0 }) {
+                        result.error("invalid_argument", "Expected four physical page insets.", null)
+                    } else {
+                        pageInsets = values.filterIsInstance<Int>()
+                        curls.forEach { (navigator, curl) -> applyPageInsets(navigator, curl) }
+                        result.success(null)
+                    }
                 }
                 "configure" -> {
                     val animationValue = args?.get("animations") as? Boolean
@@ -138,6 +231,10 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
                         result.error("invalid_argument", "Expected presentation booleans.", null)
                     } else {
                         animations = animationValue
+                        if (!animations) {
+                            curls.values.forEach { it.cancel() }
+                            curlPreviews.values.forEach { it.clear() }
+                        }
                         separator = separatorValue
                         paperTexture = args?.get("paperTexture") as? Boolean ?: false
                         pageNumbers = args?.get("pageNumbers") as? Boolean ?: true
@@ -156,13 +253,17 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
                     val animate = args?.get("animated") as? Boolean
                     if (forward == null || animate == null) {
                         result.error("invalid_argument", "Expected navigation booleans.", null)
-                    } else activity.lifecycleScope.launch {
-                        try {
-                            if (forward) ReadiumReader.epubGoForward(animate && animations)
-                            else ReadiumReader.epubGoBackward(animate && animations)
+                    } else {
+                        val navigator = navigators.firstOrNull { it.isResumed }
+                        if (animate && navigator != null && curlTurn(navigator, forward)) {
                             result.success(true)
-                        } catch (_: Exception) {
-                            result.error("ebook_navigation", "Unable to turn the page.", null)
+                        } else activity.lifecycleScope.launch {
+                            try {
+                                navigate(forward, animate && animations)
+                                result.success(true)
+                            } catch (_: Exception) {
+                                result.error("ebook_navigation", "Unable to turn the page.", null)
+                            }
                         }
                     }
                 }
@@ -200,6 +301,20 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
                             val decoded = JSONTokener(raw ?: "null").nextValue()
                             val probe = if (decoded is String) JSONObject(decoded) else decoded as JSONObject
                             val counter = pagination.entries.firstOrNull { it.key.isResumed }?.value
+                            val curl = curls.entries.firstOrNull { it.key.isResumed }?.value
+                            curl?.frame()?.let { frame ->
+                                probe.put("paperSize", org.json.JSONArray(listOf(frame.width, frame.height)))
+                                probe.put("paperContent", org.json.JSONArray(listOf(frame.left, frame.top, frame.contentWidth, frame.contentHeight)))
+                            }
+                            probe.put("curlCaptures", curl?.captures ?: 0)
+                            val preview = curlPreviews.entries.firstOrNull { it.key.isResumed }?.value
+                            probe.put("curlPreviewReady", preview?.bitmap(true) != null)
+                            probe.put("curlPreviewsRendered", preview?.rendered ?: 0)
+                            probe.put("curlUnderlayFrames", curl?.underlayFrames ?: 0)
+                            probe.put("curlVersoFrames", curl?.versoFrames ?: 0)
+                            probe.put("curlRenderedFrames", curl?.renderedFrames ?: 0)
+                            probe.put("curlDiagonalFrames", curl?.diagonalFrames ?: 0)
+                            probe.put("curlActive", curl?.busy == true)
                             probe.put("paginationCalculations", counter?.calculations ?: 0)
                             probe.put("paginationResourcesMeasured", counter?.resourcesMeasured ?: 0)
                             probe.put("paginationActiveResources", counter?.activeResources ?: 0)
@@ -229,81 +344,229 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
         }
     }
 
+    private fun applyPageInsets(navigator: EpubNavigatorFragment, curl: EbookPageCurl) {
+        val host = curl.host
+        val (left, top, right, bottom) = pageInsets
+        if (host.paddingLeft == left && host.paddingTop == top &&
+            host.paddingRight == right && host.paddingBottom == bottom) return
+        curl.cancel()
+        host.setPadding(left, top, right, bottom)
+        host.doOnNextLayout {
+            host.post {
+                if (curls[navigator] === curl && navigator.isResumed) warmCurlPreview(navigator)
+            }
+        }
+    }
+
+    private fun listenForMarginDrags(navigator: EpubNavigatorFragment, view: View, curl: EbookPageCurl) {
+        val slop = ViewConfiguration.get(view.context).scaledTouchSlop
+        var start: PointF? = null
+        var dragging = false
+        curl.host.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                val x = event.x
+                val y = event.y
+                val margin = x < view.left || x >= view.right || y < view.top || y >= view.bottom
+                start = if (margin && canCurl(navigator)) PointF(x - view.left, y - view.top) else null
+                dragging = false
+                return@setOnTouchListener start != null
+            }
+            val origin = start ?: return@setOnTouchListener false
+            val offset = PointF(event.x - view.left - origin.x, event.y - view.top - origin.y)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    if (dragging) dragCurl(navigator, DragEvent(DragEvent.Type.Move, origin, offset))
+                    else if (abs(offset.x) > slop || abs(offset.y) > slop) {
+                        dragging = dragCurl(navigator, DragEvent(DragEvent.Type.Start, origin, offset))
+                        if (!dragging) start = null
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (dragging) dragCurl(navigator, DragEvent(DragEvent.Type.End, origin, offset))
+                    start = null
+                }
+                MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
+                    if (dragging) curl.cancel()
+                    start = null
+                }
+            }
+            true
+        }
+    }
+
+    private fun canCurl(navigator: EpubNavigatorFragment): Boolean =
+        EbookPageCurl.supported && animations && navigator.isResumed && navigator !in coveredNavigators &&
+            !navigator.settings.value.scroll && !navigator.settings.value.verticalText
+
+    private fun warmCurlPreview(navigator: EpubNavigatorFragment) {
+        val preview = curlPreviews[navigator] ?: return
+        if (canCurl(navigator)) {
+            preview.styleChanged(listOf(paperTexture, imageEnhancement))
+            preview.warm()
+        } else {
+            preview.clear()
+        }
+    }
+
+    private fun curlTurn(navigator: EpubNavigatorFragment, forward: Boolean): Boolean {
+        if (!canCurl(navigator)) return false
+        val curl = curls[navigator] ?: return false
+        if (curl.busy) return true
+        val rtl = navigator.settings.value.readingProgression == ReadingProgression.RTL
+        val side = if (forward != rtl) 1 else -1
+        if (!startCurl(navigator, curl, side, null, forward)) return false
+        curl.release(true)
+        return true
+    }
+
+    private fun dragCurl(navigator: EpubNavigatorFragment, event: DragEvent): Boolean {
+        if (!canCurl(navigator)) return false
+        val curl = curls[navigator] ?: return false
+        val frame = curl.frame() ?: return false
+        return when (event.type) {
+            DragEvent.Type.Start -> {
+                val dx = event.offset.x
+                val edge = maxOf(frame.width * .28f, frame.left.toFloat(), (frame.width - frame.left - frame.contentWidth).toFloat())
+                val x = frame.left + event.start.x
+                val side = if (dx < 0) 1 else -1
+                val fromEdge = if (side > 0) x >= frame.width - edge else x <= edge
+                if (!fromEdge || abs(dx) <= abs(event.offset.y)) return false
+                if (curl.dragging) curl.cancel()
+                val rtl = navigator.settings.value.readingProgression == ReadingProgression.RTL
+                val forward = (side > 0) != rtl
+                if (!startCurl(navigator, curl, side, frame.top + event.start.y, forward)) return false
+                curl.move(dx, event.offset.y)
+                true
+            }
+            DragEvent.Type.Move -> {
+                if (!curl.dragging) return false
+                curl.move(event.offset.x, event.offset.y)
+                true
+            }
+            DragEvent.Type.End -> {
+                if (!curl.dragging) return false
+                val threshold = min(80 * curl.host.resources.displayMetrics.density, frame.width * .15f)
+                curl.releaseDrag(event.offset.x, event.offset.y, threshold)
+                true
+            }
+        }
+    }
+
+    private fun startCurl(
+        navigator: EpubNavigatorFragment,
+        curl: EbookPageCurl,
+        side: Int,
+        grabY: Float?,
+        forward: Boolean,
+    ): Boolean {
+        val paper = navigator.settings.value.backgroundColor?.int ?: 0xfff3eee3.toInt()
+        val preview = curlPreviews[navigator]
+        if (preview?.boundary(forward) == true) return false
+        preview?.warm(forward)
+        return curl.start(side, grabY, paper, paperTexture, { preview?.bitmap(forward) }) { animated ->
+            navigator.lifecycleScope.launch {
+                try {
+                    navigate(forward, animated)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) { /* Navigator may have closed during the turn. */ }
+            }
+        }
+    }
+
+    private suspend fun navigate(forward: Boolean, animated: Boolean) {
+        if (forward) ReadiumReader.epubGoForward(animated)
+        else ReadiumReader.epubGoBackward(animated)
+    }
+
     private suspend fun applyDivider(navigator: EpubNavigatorFragment) {
-        if (!navigator.isAdded) return
         try {
-            // Remove column rules at clipped pagination edges. The only line is
-            // native page-attached geometry outside HTML pagination.
-            val selectedPaper = paperTexture
-            val paper = if (selectedPaper) EbookPaperTexture.url(activity) else null
-            if (!navigator.isAdded || selectedPaper != paperTexture) return
-            val paperCSS = if (paper == null) "" else "html{background-image:url(\"$paper\")!important;background-repeat:repeat!important;background-size:calc(${EbookPaperTexture.tileWidth}px / var(--inkora-paper-dpr, 1)) calc(${EbookPaperTexture.tileHeight}px / var(--inkora-paper-dpr, 1))!important}body{background-color:transparent!important}"
-            val amount = doubleArrayOf(0.0, 0.2, 0.45, 0.7)[imageEnhancement]
-            val kernel = "0 ${-amount} 0 ${-amount} ${1 + 4 * amount} ${-amount} 0 ${-amount} 0"
-            navigator.evaluateJavascript(
-                """(() => {
-                  const root = document.documentElement;
-                  root.style.setProperty('--inkora-paper-dpr', String(devicePixelRatio));
-                  document.getElementById('inkora-paper-style')?.remove();
-                  if (${paper != null}) {
-                    const paper = document.createElement('style');
-                    paper.id = 'inkora-paper-style';
-                    paper.textContent = ${JSONObject.quote(paperCSS)};
-                    document.head.appendChild(paper);
-                  }
-                  root.style.setProperty('column-rule', 'none', 'important');
-                  // Text geometry belongs to initial Readium preferences.
-                  // Never add body padding after the resource becomes visible.
-                  window.__inkoraImageObserver?.disconnect();
-                  document.querySelectorAll('.inkora-enhanced-image').forEach(i => i.classList.remove('inkora-enhanced-image'));
-                  document.getElementById('inkora-enhancement-style')?.remove();
-                  document.getElementById('inkora-enhancement-svg')?.remove();
-                  if ($amount > 0 && document.querySelector('img,svg image')) {
-                    const ns = 'http://www.w3.org/2000/svg';
-                    const svg = document.createElementNS(ns,'svg');
-                    svg.id = 'inkora-enhancement-svg';
-                    svg.setAttribute('width','0'); svg.setAttribute('height','0');
-                    svg.style.position = 'absolute'; svg.style.pointerEvents = 'none';
-                    const filter = document.createElementNS(ns,'filter');
-                    filter.id = 'inkora-image-enhancement';
-                    filter.setAttribute('color-interpolation-filters','sRGB');
-                    const convolution = document.createElementNS(ns,'feConvolveMatrix');
-                    convolution.setAttribute('order','3');
-                    convolution.setAttribute('kernelMatrix','$kernel');
-                    convolution.setAttribute('divisor','1');
-                    convolution.setAttribute('edgeMode','duplicate');
-                    convolution.setAttribute('preserveAlpha','true');
-                    filter.appendChild(convolution); svg.appendChild(filter);
-                    document.documentElement.appendChild(svg);
-                    const style = document.createElement('style');
-                    style.id = 'inkora-enhancement-style';
-                    style.textContent = '.inkora-enhanced-image{filter:url(#inkora-image-enhancement) !important}';
-                    document.documentElement.appendChild(style);
-                    // Limit extra native filter surfaces to 2 Mi pixels/image.
-                    // ResizeObserver reacts to layout/reflow, never scroll pixels.
-                    const update = image => {
-                      const r = image.getBoundingClientRect(), d = window.devicePixelRatio || 1;
-                      image.classList.toggle('inkora-enhanced-image',r.width > 0 && r.height > 0 && r.width*d <= 4096 && r.height*d <= 4096 && r.width*r.height*d*d <= 2097152);
-                    };
-                    const observer = new ResizeObserver(entries => entries.forEach(e => update(e.target)));
-                    document.querySelectorAll('img,svg image').forEach(image => {update(image);observer.observe(image)});
-                    window.__inkoraImageObserver = observer;
-                  }
-                  return true;
-                })()"""
-            )
+            if (!applyPageStyles(navigator)) return
             refreshDivider(navigator)
+            warmCurlPreview(navigator)
             if (navigator.isResumed) channel.invokeMethod("paginationChanged", null)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) { /* A resource or navigator may be closing. */ }
     }
 
+    private suspend fun applyPageStyles(navigator: EpubNavigatorFragment): Boolean {
+        if (!navigator.isAdded) return false
+        // Remove column rules at clipped pagination edges. The only line is
+        // native page-attached geometry outside HTML pagination.
+        val selectedPaper = paperTexture
+        val paper = if (selectedPaper) EbookPaperTexture.url(activity) else null
+        if (!navigator.isAdded || selectedPaper != paperTexture) return false
+        val paperCSS = if (paper == null) "" else "html{background-image:url(\"$paper\")!important;background-repeat:repeat!important;background-size:calc(${EbookPaperTexture.tileWidth}px / var(--inkora-paper-dpr, 1)) calc(${EbookPaperTexture.tileHeight}px / var(--inkora-paper-dpr, 1))!important}body{background-color:transparent!important}"
+        val amount = doubleArrayOf(0.0, 0.2, 0.45, 0.7)[imageEnhancement]
+        val kernel = "0 ${-amount} 0 ${-amount} ${1 + 4 * amount} ${-amount} 0 ${-amount} 0"
+        navigator.evaluateJavascript(
+            """(() => {
+              const root = document.documentElement;
+              root.style.setProperty('--inkora-paper-dpr', String(devicePixelRatio));
+              document.getElementById('inkora-paper-style')?.remove();
+              if (${paper != null}) {
+                const paper = document.createElement('style');
+                paper.id = 'inkora-paper-style';
+                paper.textContent = ${JSONObject.quote(paperCSS)};
+                document.head.appendChild(paper);
+              }
+              root.style.setProperty('column-rule', 'none', 'important');
+              // Text geometry belongs to initial Readium preferences.
+              // Never add body padding after the resource becomes visible.
+              window.__inkoraImageObserver?.disconnect();
+              document.querySelectorAll('.inkora-enhanced-image').forEach(i => i.classList.remove('inkora-enhanced-image'));
+              document.getElementById('inkora-enhancement-style')?.remove();
+              document.getElementById('inkora-enhancement-svg')?.remove();
+              if ($amount > 0 && document.querySelector('img,svg image')) {
+                const ns = 'http://www.w3.org/2000/svg';
+                const svg = document.createElementNS(ns,'svg');
+                svg.id = 'inkora-enhancement-svg';
+                svg.setAttribute('width','0'); svg.setAttribute('height','0');
+                svg.style.position = 'absolute'; svg.style.pointerEvents = 'none';
+                const filter = document.createElementNS(ns,'filter');
+                filter.id = 'inkora-image-enhancement';
+                filter.setAttribute('color-interpolation-filters','sRGB');
+                const convolution = document.createElementNS(ns,'feConvolveMatrix');
+                convolution.setAttribute('order','3');
+                convolution.setAttribute('kernelMatrix','$kernel');
+                convolution.setAttribute('divisor','1');
+                convolution.setAttribute('edgeMode','duplicate');
+                convolution.setAttribute('preserveAlpha','true');
+                filter.appendChild(convolution); svg.appendChild(filter);
+                document.documentElement.appendChild(svg);
+                const style = document.createElement('style');
+                style.id = 'inkora-enhancement-style';
+                style.textContent = '.inkora-enhanced-image{filter:url(#inkora-image-enhancement) !important}';
+                document.documentElement.appendChild(style);
+                // Limit extra native filter surfaces to 2 Mi pixels/image.
+                // ResizeObserver reacts to layout/reflow, never scroll pixels.
+                const update = image => {
+                  const r = image.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+                  image.classList.toggle('inkora-enhanced-image',r.width > 0 && r.height > 0 && r.width*d <= 4096 && r.height*d <= 4096 && r.width*r.height*d*d <= 2097152);
+                };
+                const observer = new ResizeObserver(entries => entries.forEach(e => update(e.target)));
+                document.querySelectorAll('img,svg image').forEach(image => {update(image);observer.observe(image)});
+                window.__inkoraImageObserver = observer;
+              }
+              return true;
+            })()"""
+        )
+        return true
+    }
+
     private suspend fun refreshDivider(navigator: EpubNavigatorFragment) {
         val divider = dividers[navigator] ?: return
         divider.color = dividerColor
-        if (!navigator.isAdded || !separator || navigator.settings.value.scroll ||
+        val curl = curls[navigator]
+        if (!navigator.isAdded || navigator.settings.value.scroll ||
             navigator.settings.value.columnCount == ColumnCount.ONE) {
+            curl?.columns = 1
+            if (navigator.settings.value.scroll) curl?.cancel()
+            divider.show(false)
+            return
+        }
+        if (!separator && !canCurl(navigator)) {
             divider.show(false)
             return
         }
@@ -311,6 +574,7 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
             val columns = navigator.evaluateJavascript("getComputedStyle(document.documentElement).columnCount")
                 ?.trim('"')?.toIntOrNull() ?: 1
             if (dividers[navigator] === divider) {
+                curl?.columns = columns
                 divider.show(columns > 1 && separator && navigator.isAdded &&
                     navigator.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
                     !navigator.settings.value.scroll && navigator.settings.value.columnCount != ColumnCount.ONE)
@@ -327,8 +591,13 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
         pagination.values.forEach { it.clear() }
         pagination.clear()
         navigators.clear()
+        coveredNavigators.clear()
         dividers.values.forEach { it.close() }
         dividers.clear()
+        curls.values.forEach { it.close() }
+        curls.clear()
+        curlPreviews.values.forEach { it.clear() }
+        curlPreviews.clear()
         EbookPaperTexture.trimMemory()
     }
 }

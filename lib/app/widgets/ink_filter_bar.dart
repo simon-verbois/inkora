@@ -497,6 +497,7 @@ class InkSearchField extends StatefulWidget {
 
 class _InkSearchFieldState extends State<InkSearchField> {
   final _focus = FocusNode();
+  final _triggerFocus = FocusNode();
   bool _open = false;
 
   @override
@@ -508,6 +509,7 @@ class _InkSearchFieldState extends State<InkSearchField> {
   @override
   void dispose() {
     _focus.dispose();
+    _triggerFocus.dispose();
     super.dispose();
   }
 
@@ -517,11 +519,12 @@ class _InkSearchFieldState extends State<InkSearchField> {
       widget.onClear();
     }
     setState(() => _open = !_open);
-    if (_open) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _open) _focus.requestFocus();
-      });
-    }
+    final opening = _open;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _open != opening) return;
+      final target = opening ? _focus : _triggerFocus;
+      if (target.context != null) target.requestFocus();
+    });
   }
 
   @override
@@ -529,6 +532,7 @@ class _InkSearchFieldState extends State<InkSearchField> {
     final child = !_open
         ? IconButton(
             key: const Key('open-search'),
+            focusNode: _triggerFocus,
             tooltip: context.tr(widget.hint),
             onPressed: _toggle,
             icon: const Icon(InkIcons.magnifyingGlass),

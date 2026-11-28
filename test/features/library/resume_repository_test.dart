@@ -100,6 +100,67 @@ void main() {
     },
   );
 
+  test(
+    'a long history rejects a shelf fetched across a baseline change',
+    () async {
+      await database.customStatement("""
+      WITH RECURSIVE history(i) AS (
+        SELECT 1 UNION ALL SELECT i + 1 FROM history WHERE i < 2048
+      )
+      INSERT INTO progress_heads(account_id, book_id, sequence)
+      SELECT 'account', 'history-' || i, i FROM history
+    """);
+      await database.customStatement(
+        'INSERT INTO progress_heads(account_id, book_id, sequence) VALUES (?, ?, ?)',
+        ['other', 'foreign-history', 1],
+      );
+      await repository.refresh();
+      final initial = await database
+          .select(database.resumeSnapshots)
+          .getSingle();
+      final baselines =
+          (jsonDecode(initial.payload) as Map<String, dynamic>)['baselines']
+              as Map<String, dynamic>;
+      expect(baselines, hasLength(2048));
+      expect(baselines, isNot(contains('foreign-history')));
+
+      final requestStarted = Completer<void>();
+      final response = Completer<void>();
+      adapter = FixtureAdapter((options) async {
+        if (options.uri.path.endsWith('/ondeck')) {
+          if (!requestStarted.isCompleted) requestStarted.complete();
+          await response.future;
+          return jsonResponse(onDeckFixture());
+        }
+        return jsonResponse(fixture());
+      });
+      repository.close();
+      repository.client.close();
+      repository = ResumeRepository(
+        catalogue,
+        fixtureClient(savedSession.endpoint, savedSession.credentials, adapter),
+        isCurrent: () => current,
+      );
+      final refresh = repository.refresh();
+      await requestStarted.future;
+      // Same map length and null values, with a different account-owned key.
+      await database.customStatement(
+        'UPDATE progress_heads SET book_id=? WHERE account_id=? AND book_id=?',
+        ['new-history', 'account', 'history-2048'],
+      );
+      response.complete();
+      await refresh;
+      expect(
+        await database.select(database.resumeSnapshots).getSingle(),
+        initial,
+      );
+
+      await repository.refresh(force: true);
+      final entries = await repository.watch().first;
+      expect(entries.singleWhere((entry) => entry.onDeck).item.id, 'deck-book');
+    },
+  );
+
   test('server shelf includes all six books without local manifests, including EPUB page zero', () async {
     await repository.refresh();
     final entries = await repository.watch().first;

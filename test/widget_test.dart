@@ -61,12 +61,10 @@ void main() {
           find.text('Connect your Komga server to start reading.'),
           findsOneWidget,
         );
-        expect(find.text('Inkora'), findsOneWidget);
+        final wordmark = find.bySemanticsLabel('Inkora');
+        expect(wordmark, findsOneWidget);
         expect(find.byType(AppBar), findsNothing);
-        expect(
-          tester.getCenter(find.text('Inkora')).dx,
-          closeTo(size.width / 2, 1),
-        );
+        expect(tester.getCenter(wordmark).dx, closeTo(size.width / 2, 1));
         container.read(routerProvider).go('/');
         await tester.pumpAndSettle();
         expect(

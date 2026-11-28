@@ -2,6 +2,7 @@ import '../../app/l10n/app_strings.dart';
 import '../icons/inkora_icons.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/inkora_theme.dart';
 import 'ink_surface.dart';
@@ -12,16 +13,20 @@ class InkoraWordmark extends StatelessWidget {
   const InkoraWordmark({super.key, this.size = 29});
   final double size;
   @override
-  Widget build(BuildContext context) => Text(
-    'Inkora',
-    style: TextStyle(
-      fontFamily: 'LibreBaskerville',
-      fontWeight: FontWeight.w700,
-      fontSize: size,
-      letterSpacing: -.8,
-      color: InkoraTheme.brandColorOf(context),
-    ),
-  );
+  Widget build(BuildContext context) {
+    // Size follows the former font size so the artwork fits the same headers.
+    final height = MediaQuery.textScalerOf(context).scale(size) * .8;
+    return SvgPicture.asset(
+      'assets/branding/inkora-wordmark.svg',
+      width: height * (802 / 197),
+      height: height,
+      semanticsLabel: 'Inkora',
+      colorFilter: ColorFilter.mode(
+        InkoraTheme.brandColorOf(context),
+        BlendMode.srcIn,
+      ),
+    );
+  }
 }
 
 class InkPanel extends StatelessWidget {

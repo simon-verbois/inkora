@@ -122,7 +122,7 @@ void main() {
   );
 
   test(
-    'queue summary orders the current job first and counts the rest',
+    'queue summary retains unfinished membership without tracking progress',
     () async {
       final running = await store.enqueue(volume('running'));
       final queued = await store.enqueue(volume('queued'));
@@ -134,15 +134,20 @@ void main() {
       await store.state(done, DownloadState.complete);
       await store.state(running, DownloadState.running);
       final summary = QueueSummary.of(await store.watch().first);
-      expect(summary.current, running);
-      expect(summary.ids, [running, queued, paused, failed]);
-      expect((summary.queued, summary.paused, summary.failed), (1, 1, 1));
-      // Without a transfer, the first queued job is current.
+      expect(summary.books.map((book) => book.id), [
+        running,
+        queued,
+        paused,
+        failed,
+      ]);
+      // A progress state change keeps the same projected membership.
+      await store.state(running, DownloadState.verifying);
+      expect(QueueSummary.of(await store.watch().first), summary);
       await store.state(running, DownloadState.complete);
       final next = QueueSummary.of(await store.watch().first);
-      expect(next.current, queued);
+      expect(next.books.map((book) => book.id), [queued, paused, failed]);
       expect(next, QueueSummary.of(await store.watch().first));
-      expect(QueueSummary.of(const []).isEmpty, isTrue);
+      expect(QueueSummary.of(const []).books.isEmpty, isTrue);
     },
   );
 

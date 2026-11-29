@@ -35,7 +35,6 @@ class GestureSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showTitle) const InkSettingsHeading(title: 'Gestures', first: true),
-        const SizedBox(height: 12),
         const LText(
           'Reserve screen edges for system back. Swipes and zoom start only inside the reading area.',
         ),

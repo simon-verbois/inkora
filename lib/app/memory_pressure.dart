@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../core/diagnostics/diagnostic_log.dart';
 import '../reader/presentation/ebook_presentation.dart';
 import '../offline/application/offline_coordinator.dart';
 import '../offline/data/progress_sync.dart';
@@ -16,6 +17,7 @@ import '../reader/presentation/reader_content_bounds.dart';
 /// from their disk tiers, so trimming never loses user data.
 final memoryPressureProvider = Provider<void>((ref) {
   final observer = _MemoryPressureObserver(() {
+    DiagnosticLog.shared.warning('app', 'memory_pressure');
     ReaderContentBounds.cache.clear();
     unawaited(EbookPresentation.trimMemory());
     if (ref.exists(coverRepositoryProvider)) {

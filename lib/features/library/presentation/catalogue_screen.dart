@@ -574,12 +574,8 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                             : SliverList.separated(
                                 key: const Key('catalogue-list'),
                                 itemCount: items.length,
-                                itemBuilder: (_, index) => volumesOnly
-                                    ? VolumeListTile(item: items[index])
-                                    : CatalogueItemTile(
-                                        item: items[index],
-                                        framedCover: !widget.embedded,
-                                      ),
+                                itemBuilder: (_, index) =>
+                                    CatalogueItemTile(item: items[index]),
                                 separatorBuilder: (_, _) =>
                                     const SizedBox(height: 8),
                               ),
@@ -591,10 +587,8 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                         topPadding: cataloguePadding.top,
                         itemCount: items.length,
                         artwork: items,
-                        itemBuilder: (_, index) => InkCoverTile(
-                          item: items[index],
-                          framedCover: !widget.embedded,
-                        ),
+                        itemBuilder: (_, index) =>
+                            InkCoverTile(item: items[index]),
                       )
                   else if (data.isLoading || state?.loading == true)
                     if (listView ||

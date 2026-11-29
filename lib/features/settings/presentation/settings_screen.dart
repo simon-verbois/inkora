@@ -1,5 +1,5 @@
+import '../../diagnostics/diagnostics_panel.dart';
 import '../../../app/widgets/ink_dropdown.dart';
-import '../domain/metadata_visibility.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/ink_slider.dart';
 import '../../../app/widgets/ink_screen_header.dart';
@@ -283,40 +283,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: 'Visible metadata',
               child: Column(
                 children: [
-                  for (final field in MetadataField.values)
-                    Padding(
-                      padding: EdgeInsetsDirectional.only(
-                        start: field.isCredit ? 16 : 0,
-                      ),
-                      child: SwitchListTile.adaptive(
-                        key: Key(
-                          field == MetadataField.tags
-                              ? 'hide-tags'
-                              : 'metadata-${field.name}',
-                        ),
-                        contentPadding: EdgeInsets.zero,
-                        title: LText(field.label),
-                        value: preferences.metadataVisibility.shows(field),
-                        onChanged:
-                            _saving ||
-                                !data.hasValue ||
-                                (field.isCredit &&
-                                    !preferences.metadataVisibility.shows(
-                                      MetadataField.authors,
-                                    ))
-                            ? null
-                            : (visible) => _save(
-                                (current) => field == MetadataField.tags
-                                    ? current.copyWith(hideTags: !visible)
-                                    : current.copyWith(
-                                        metadata: current.metadata.withVisible(
-                                          field,
-                                          visible,
-                                        ),
-                                      ),
-                              ),
-                      ),
-                    ),
+                  SwitchListTile.adaptive(
+                    key: const Key('metadata-genres'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const LText('Genres'),
+                    value: preferences.showGenres,
+                    onChanged: _saving || !data.hasValue
+                        ? null
+                        : (visible) => _save(
+                            (current) => current.copyWith(showGenres: visible),
+                          ),
+                  ),
+                  SwitchListTile.adaptive(
+                    key: const Key('metadata-publication-details'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const LText('Publication details'),
+                    value: preferences.showPublicationDetails,
+                    onChanged: _saving || !data.hasValue
+                        ? null
+                        : (visible) => _save(
+                            (current) => current.copyWith(
+                              showPublicationDetails: visible,
+                            ),
+                          ),
+                  ),
                 ],
               ),
             ),
@@ -368,6 +358,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
             ),
+          if (section == 'diagnostics') const DiagnosticsPanel(),
           if (section == 'about') const AboutContent(),
         ],
       ),

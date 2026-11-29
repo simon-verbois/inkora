@@ -3,6 +3,7 @@ package dev.inkora.inkora
 import android.os.Bundle
 import android.graphics.PointF
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.ViewConfiguration
 import android.view.View
 import android.webkit.WebView
@@ -332,6 +333,7 @@ class EbookPresentation(
                             probe.put("curlDiagonalFrames", curl?.diagonalFrames ?: 0)
                             probe.put("curlIgnoredCenterDrags", curl?.ignoredCenterDrags ?: 0)
                             probe.put("curlReleaseProgress", curl?.lastDragReleaseProgress ?: 0f)
+                            probe.put("curlReleaseVerticalTangent", curl?.lastDragVerticalTangent ?: 0f)
                             probe.put("curlActive", curl?.busy == true)
                             probe.put("paginationCalculations", counter?.calculations ?: 0)
                             probe.put("paginationResourcesMeasured", counter?.resourcesMeasured ?: 0)
@@ -382,7 +384,9 @@ class EbookPresentation(
         surface: View,
         marginContent: View? = null,
     ) {
-        val slop = ViewConfiguration.get(surface.context).scaledTouchSlop
+        val configuration = ViewConfiguration.get(surface.context)
+        val slop = configuration.scaledTouchSlop
+        val maxVelocity = configuration.scaledMaximumFlingVelocity.toFloat()
         val inMargin = marginContent != null
         val surfaceLocation = IntArray(2)
         val paperLocation = IntArray(2)
@@ -391,9 +395,16 @@ class EbookPresentation(
         var ownsDrag = false
         var folding = false
         var moved = false
+        var velocity: VelocityTracker? = null
+        var lastMoveTime = 0L
+        fun clearTouch() {
+            start = null
+            velocity?.recycle()
+            velocity = null
+        }
         surface.setOnTouchListener { _, event ->
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                start = null
+                clearTouch()
                 grab = null
                 ownsDrag = false
                 folding = false
@@ -409,6 +420,8 @@ class EbookPresentation(
                     event.y + surfaceLocation[1] - paperLocation[1],
                 )
                 start = PointF(event.x, event.y)
+                velocity = VelocityTracker.obtain().apply { addMovement(event) }
+                lastMoveTime = event.eventTime
                 if (!inMargin) surface.parent?.requestDisallowInterceptTouchEvent(true)
                 return@setOnTouchListener inMargin
             }
@@ -418,11 +431,13 @@ class EbookPresentation(
             val dy = event.y - origin.y
             when (event.actionMasked) {
                 MotionEvent.ACTION_MOVE -> {
+                    velocity?.addMovement(event)
+                    lastMoveTime = event.eventTime
                     if (ownsDrag) {
                         if (folding) curl.move(dx, dy)
                     } else if (!inMargin && (selectingText() || !moved &&
                         event.eventTime - event.downTime >= ViewConfiguration.getLongPressTimeout())) {
-                        start = null
+                        clearTouch()
                     } else if (abs(dx) > slop && abs(dx) > abs(dy) && canCurl(navigator)) {
                         ownsDrag = true
                         if (!inMargin) {
@@ -439,12 +454,23 @@ class EbookPresentation(
                     }
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (folding && curl.dragging) curl.releaseDrag(dx, dy)
-                    start = null
+                    if (folding && curl.dragging) {
+                        // A finger held still before release has no momentum.
+                        val releaseTracker = if (event.eventTime - lastMoveTime <= 40L) {
+                            velocity?.apply {
+                                addMovement(event)
+                                computeCurrentVelocity(1000, maxVelocity)
+                            }
+                        } else {
+                            null
+                        }
+                        curl.releaseDrag(dx, dy, releaseTracker?.xVelocity ?: 0f, releaseTracker?.yVelocity ?: 0f)
+                    }
+                    clearTouch()
                 }
                 MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
                     if (folding && curl.dragging) curl.cancel()
-                    start = null
+                    clearTouch()
                 }
             }
             ownsDrag || inMargin

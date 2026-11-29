@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/diagnostics/diagnostic_entry.dart';
+import '../../../core/diagnostics/diagnostic_log.dart';
 import '../../../core/errors/failure_kind.dart';
 import '../../../core/network/komga/api_failure.dart';
 import '../../../core/network/komga/komga_client.dart';
@@ -11,6 +13,23 @@ import '../../../core/storage/app_database.dart';
 import '../../../core/storage/credential_store.dart';
 import '../data/secure_session_store.dart';
 import '../domain/session.dart';
+
+/// Server facts that help diagnose a connection, without the address itself.
+Map<String, Object?> _serverFields(SavedSession session) => {
+  'scheme': session.endpoint.uri.scheme,
+  'port': session.endpoint.uri.hasPort ? session.endpoint.uri.port : null,
+  'path_prefix': session.endpoint.uri.path.length > 1,
+  'auth': session.credentials.method.name,
+};
+
+void _logSession(String event, {SavedSession? session, Object? error}) =>
+    DiagnosticLog.shared.log(
+      error == null ? LogLevel.info : LogLevel.warning,
+      'session',
+      event,
+      fields: session == null ? null : _serverFields(session),
+      error: error,
+    );
 
 enum SessionPhase { restoring, disconnected, authenticating, ready, expired }
 
@@ -130,6 +149,7 @@ final class SessionController extends Notifier<SessionState> {
     try {
       final saved = await _persist(_store.restore);
       if (!_current(generation)) return;
+      _logSession('restored', session: saved);
       if (saved == null) {
         state = const SessionState(SessionPhase.disconnected);
         final startup = ref.read(startupLoginProvider);
@@ -144,7 +164,8 @@ final class SessionController extends Notifier<SessionState> {
       state = SessionState(SessionPhase.ready, session: saved);
       // Route immediately to local content; verification never gates offline entry.
       unawaited(_verify(saved, client, generation));
-    } catch (_) {
+    } catch (error) {
+      _logSession('restore_failed', error: error);
       if (_current(generation)) {
         state = const SessionState(
           SessionPhase.disconnected,
@@ -163,6 +184,11 @@ final class SessionController extends Notifier<SessionState> {
   ) async {
     try {
       final capabilities = await client.negotiateCapabilities(user);
+      DiagnosticLog.shared.info(
+        'session',
+        'capabilities',
+        fields: {'komga_version': capabilities.version},
+      );
       final current = state;
       if (!_current(generation) || current.phase != SessionPhase.ready) return;
       state = SessionState(
@@ -187,9 +213,11 @@ final class SessionController extends Notifier<SessionState> {
       final user = await client.currentUser();
       if (!_current(generation)) return;
       if (user.id != saved.user.id) {
+        _logSession('verify_user_changed', session: saved);
         await _expire(generation);
         return;
       }
+      _logSession('verified', session: saved);
       state = SessionState(
         SessionPhase.ready,
         session: SavedSession(
@@ -202,6 +230,7 @@ final class SessionController extends Notifier<SessionState> {
       unawaited(_negotiate(client, user, generation));
     } on ApiFailure catch (error) {
       if (!_current(generation)) return;
+      _logSession('verify_failed', session: saved, error: error);
       if (error.kind == FailureKind.authentication) {
         await _expire(generation);
       } else {
@@ -245,8 +274,10 @@ final class SessionController extends Notifier<SessionState> {
       }
       candidate.onUnauthorized = () => unawaited(_expire(generation));
       state = SessionState(SessionPhase.ready, session: saved);
+      _logSession('login_succeeded', session: saved);
       unawaited(_negotiate(candidate, user, generation));
     } catch (error) {
+      _logSession('login_failed', error: error);
       candidate?.close();
       if (!_current(generation)) return;
       _client = null;
@@ -264,6 +295,7 @@ final class SessionController extends Notifier<SessionState> {
   Future<void> _expire(int generation) async {
     if (!_current(generation)) return;
     ++_generation;
+    _logSession('expired', session: state.session);
     _client?.close();
     _client = null;
     state = const SessionState(

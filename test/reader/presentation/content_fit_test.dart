@@ -44,6 +44,10 @@ Future<Uint8List> _page() async {
     const Rect.fromLTWH(45, 65, 270, 470),
     Paint()..color = const Color(0xff2222aa),
   );
+  final pageNumber = Paint()..color = Colors.black;
+  for (final x in [318.0, 324.0, 330.0]) {
+    canvas.drawRect(Rect.fromLTWH(x, 565, 4, 9), pageNumber);
+  }
   final picture = recorder.endRecording();
   final image = await picture.toImage(360, 600);
   try {
@@ -108,7 +112,7 @@ void main() {
 
   for (final size in [const Size(390, 844), const Size(1024, 768)]) {
     testWidgets(
-      'content fit enlarges artwork with no extra acquisition at $size',
+      'content fit excludes an isolated footer with no extra acquisition at $size',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -201,14 +205,12 @@ void main() {
         await settleReaderImages(tester);
         expect(ReaderContentBounds.cache.peek(manifest.key(0))?.cropped, true);
         final enlarged = await artworkPixels('content');
-        expect(
-          tester
-              .widgetList<ReaderPageImage>(find.byType(ReaderPageImage))
-              .first
-              .contentBounds
-              .cropped,
-          true,
-        );
+        for (final page in tester.widgetList<ReaderPageImage>(
+          find.byType(ReaderPageImage),
+        )) {
+          expect(page.contentBounds.right, lessThan(324 / 360));
+          expect(page.contentBounds.bottom, lessThan(565 / 600));
+        }
         expect(enlarged, greaterThan(original * 1.25));
         expect(source.requests.length, acquisitions);
         expect(tester.state(find.byType(ReaderViewport)), same(state));

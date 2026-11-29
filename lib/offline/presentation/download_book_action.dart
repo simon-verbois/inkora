@@ -169,29 +169,42 @@ class _DownloadBookActionState extends ConsumerState<DownloadBookAction> {
         (job.state == DownloadState.queued ||
             job.state == DownloadState.running ||
             job.state == DownloadState.verifying);
-    final waiting = _busy || loading && completed == null;
+    final waiting = _busy || loading && job == null;
+    final live = job?.state == DownloadState.running
+        ? ref.watch(transferProgressProvider(job!.id)).asData?.value
+        : null;
+    final ratio = pending
+        ? job.state == DownloadState.verifying
+              ? 1.0
+              : transferRatio(job, live)
+        : null;
+    final strings = AppStrings.of(context);
     final label = completed != null
-        ? 'Remove download'
+        ? strings.text('Remove download')
         : pending
-        ? context.tr('Manage download · {0}', [
-            context.tr(downloadStateLabel(job.state)),
+        ? strings.text('Manage download · {0}', [
+            downloadStatusLabel(strings, job.state, ratio: ratio),
           ])
         : job?.state == DownloadState.paused
-        ? 'Resume download'
+        ? strings.text('Resume download')
         : job?.state == DownloadState.failed
-        ? 'Retry download'
-        : 'Download volume';
+        ? strings.text('Retry download')
+        : strings.text('Download volume');
     return IconButton(
       key: ValueKey('volume-download-${widget.bookId}'),
-      tooltip: context.tr(waiting ? 'Preparing download…' : label),
-      onPressed: waiting || !widget.enabled && completed == null
+      tooltip: waiting && !pending
+          ? strings.text('Preparing download…')
+          : label,
+      onPressed: waiting || !widget.enabled && completed == null && !pending
           ? null
           : completed != null
           ? () => _remove(completed)
           : pending
           ? () => context.go('/downloads')
           : () => _download(job),
-      icon: waiting
+      icon: ratio != null
+          ? InkProgressRing(value: ratio, size: 22)
+          : waiting
           ? const SizedBox(
               width: 20,
               height: 20,
@@ -199,10 +212,15 @@ class _DownloadBookActionState extends ConsumerState<DownloadBookAction> {
             )
           : Icon(
               completed != null
-                  ? InkIcons.trash
-                  : pending
-                  ? InkIcons.hourglassMedium
-                  : InkIcons.downloadSimple,
+                  ? InkIcons.checkCircle
+                  : switch (job?.state) {
+                      DownloadState.paused => InkIcons.play,
+                      DownloadState.failed => InkIcons.arrowClockwise,
+                      _ => InkIcons.downloadSimple,
+                    },
+              semanticLabel: completed == null
+                  ? null
+                  : strings.text('Ready offline'),
             ),
     );
   }

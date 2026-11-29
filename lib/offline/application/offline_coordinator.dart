@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/diagnostics/diagnostic_log.dart';
 import '../../features/connection/application/session_controller.dart';
 import '../../features/connection/domain/session.dart';
 import '../../reader/application/reader_network_policy.dart';
@@ -101,8 +102,20 @@ final offlineCoordinatorProvider = FutureProvider<OfflineCoordinator?>((
 
 final downloadsProvider = StreamProvider<List<DownloadJob>>((ref) async* {
   final coordinator = await ref.watch(offlineCoordinatorProvider.future);
-  if (coordinator != null) yield* coordinator.store.watch();
+  if (coordinator == null) {
+    yield const [];
+  } else {
+    yield* coordinator.store.watch();
+  }
 });
+
+/// Byte-level progress for the active transfer. The durable job remains the
+/// source of truth for staged pages and offline availability.
+final transferProgressProvider = StreamProvider.autoDispose
+    .family<double?, String>((ref, id) async* {
+      final service = await ref.watch(offlineCoordinatorProvider.future);
+      if (service != null) yield* service.downloads.progress.watch(id);
+    });
 final downloadedBooksProvider = StreamProvider<List<DownloadedBook>>((
   ref,
 ) async* {
@@ -276,6 +289,7 @@ final class OfflineCoordinator with WidgetsBindingObserver {
 
   StreamSubscription<ReaderNetworkSnapshot>? _policySubscription;
   ReaderNetworkSnapshot? _policy;
+  String? _loggedPolicy;
 
   void _armReplay(int? dueAt) {
     _retryGeneration++;
@@ -321,6 +335,22 @@ final class OfflineCoordinator with WidgetsBindingObserver {
     if (!current || _backgrounded) return;
     final policy = _policy ?? await ReaderNetworkPolicy.current();
     if (!current || _backgrounded) return;
+    final summary =
+        'paused=${policy.paused} metered=${policy.constrained} wifi_only=${store.wifiOnly}';
+    if (summary != _loggedPolicy) {
+      _loggedPolicy = summary;
+      DiagnosticLog.shared.info(
+        'download',
+        'network_policy',
+        fields: {
+          'paused': policy.paused,
+          'metered': policy.constrained,
+          'wifi_only': store.wifiOnly,
+          'blocks_downloads':
+              policy.paused || (store.wifiOnly && policy.constrained),
+        },
+      );
+    }
     await downloads.suspend(
       policy.paused || (store.wifiOnly && policy.constrained),
     );

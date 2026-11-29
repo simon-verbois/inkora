@@ -386,6 +386,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                               'quality',
                               'downloads',
                               'accessibility',
+                              'diagnostics',
                               'about',
                             }.contains(section)
                             ? SettingsScreen(section: section)

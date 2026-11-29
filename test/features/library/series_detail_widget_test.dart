@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
@@ -120,7 +121,12 @@ Future<UiHarness> openSeries(
   addTearDown(tester.view.resetDevicePixelRatio);
   final harness = await UiHarness.create(
     tester,
-    preferences: UiPreferences(locale: locale, appearance: appearance),
+    preferences: UiPreferences(
+      locale: locale,
+      appearance: appearance,
+      showGenres: true,
+      showPublicationDetails: true,
+    ),
     resumeEntries: resumeEntries,
     refreshCatalogue: false,
     covers: covers,
@@ -207,7 +213,10 @@ void main() {
   testWidgets('series external links have their own localized heading', (
     tester,
   ) async {
-    final harness = await UiHarness.create(tester);
+    final harness = await UiHarness.create(
+      tester,
+      preferences: const UiPreferences(showPublicationDetails: true),
+    );
     addTearDown(() => harness.close(tester));
     await seedSeries(
       harness,
@@ -1311,7 +1320,7 @@ void main() {
 
   for (final scale in [1.0, 2.0]) {
     testWidgets(
-      'tablet jump aligns the current volume below the pinned toolbar at $scale',
+      'tablet opens at the current row and can jump back after scrolling at $scale',
       (tester) async {
         final harness = await openSeries(
           tester,
@@ -1319,30 +1328,92 @@ void main() {
           textScale: scale,
           volumes: 74,
           read: 40,
-          current: 41,
+          current: 42,
         );
         final pane = find.byKey(const Key('series-volumes-pane'));
         expect(
           find.descendant(of: pane, matching: find.byType(PinnedHeaderSliver)),
           findsOneWidget,
         );
-        await tester.tap(find.byKey(const Key('volume-jump')));
-        await tester.pumpAndSettle();
-        final target = tester.getRect(
-          find.byKey(const ValueKey('volume-tile-v41')),
+        final previous = find.byKey(const ValueKey('volume-tile-v41'));
+        final current = find.byKey(const ValueKey('volume-tile-v42'));
+        expect(
+          find.descendant(
+            of: current,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is DecoratedBox &&
+                  widget.position == DecorationPosition.foreground &&
+                  widget.decoration is BoxDecoration &&
+                  (widget.decoration as BoxDecoration).border != null,
+            ),
+          ),
+          findsNothing,
         );
-        final viewport = tester.getRect(pane);
+        final target = tester.getRect(current);
         final toolbarBottom = tester
             .getBottomLeft(find.byType(VolumeToolbar))
             .dy;
-        expect(target.top, greaterThanOrEqualTo(toolbarBottom));
-        expect(target.top, lessThanOrEqualTo(toolbarBottom + 16));
-        expect(target.bottom, lessThanOrEqualTo(viewport.bottom));
+        expect(target.top, closeTo(toolbarBottom, 1));
+        expect(tester.getTopLeft(previous).dy, closeTo(target.top, 1));
+        expect(tester.getTopLeft(previous).dx, lessThan(target.left));
+        final scroll = tester.widget<CustomScrollView>(pane).controller!;
+        scroll.jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(scroll.offset, 0);
+        await tester.tap(find.byKey(const Key('volume-jump')));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(current).dy, closeTo(toolbarBottom, 16));
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       },
     );
   }
+
+  testWidgets('tablet can align the last row and select volumes on the right', (
+    tester,
+  ) async {
+    final harness = await openSeries(
+      tester,
+      size: const Size(1280, 800),
+      volumes: 22,
+      read: 21,
+      current: 22,
+    );
+    final tile = find.byKey(const ValueKey('volume-tile-v22'));
+    expect(
+      tester.getTopLeft(tile).dy,
+      closeTo(tester.getBottomLeft(find.byType(VolumeToolbar)).dy, 1),
+    );
+    final mark = tester.widget<IconButton>(
+      find.byKey(const Key('detail-mark')),
+    );
+    expect((mark.icon as Icon).icon, InkIcons.check);
+
+    await tester.tap(find.byKey(const Key('volume-select')));
+    await tester.pumpAndSettle();
+    final gridCheck = find.byKey(const ValueKey('volume-mark-v22'));
+    expect(
+      tester.getCenter(gridCheck).dx,
+      greaterThan(tester.getCenter(tile).dx),
+    );
+    await tester.tap(gridCheck);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(gridCheck).value, isTrue);
+
+    final pane = find.byKey(const Key('series-volumes-pane'));
+    tester.widget<CustomScrollView>(pane).controller!.jumpTo(0);
+    await showVolumeList(tester);
+    final listCheck = find.byKey(const ValueKey('volume-check-v1'));
+    expect(
+      tester.getCenter(listCheck).dx,
+      greaterThan(tester.getCenter(row('v1')).dx),
+    );
+    await tester.tap(listCheck);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(listCheck).value, isTrue);
+    await harness.close(tester);
+  });
 
   testWidgets('wide series keeps the chosen view across resize', (
     tester,

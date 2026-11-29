@@ -43,6 +43,48 @@ void main() {
     }
   });
 
+  testWidgets('the released corner carries signed motion and lands flat', (
+    tester,
+  ) async {
+    const size = Size(240, 240);
+    const bounds = Rect.fromLTWH(0, 0, 240, 240);
+    const grab = Offset(240, 120);
+    const duration = Duration(milliseconds: 250);
+    final curl = ReaderPageCurl(
+      from: [await solidPage(tester, Colors.red, bounds)],
+      to: [await solidPage(tester, Colors.green, bounds)],
+      target: 1,
+      size: size,
+      background: Colors.black,
+      sign: 1,
+      grabY: grab.dy,
+      twoPages: false,
+    );
+    addTearDown(curl.dispose);
+    for (final sign in [-1, 1]) {
+      curl.dragY = sign * 10.0;
+      curl.release(.35, sign * 160.0, duration);
+      final atRelease = curl.fold(.35).project(grab);
+      expect(atRelease.dy, closeTo(grab.dy + curl.dragY, .001));
+      final early = curl
+          .fold(.42, elapsed: const Duration(milliseconds: 50))
+          .project(grab);
+      expect((early.dy - atRelease.dy) * sign, greaterThan(0));
+      final late = curl
+          .fold(.94, elapsed: const Duration(milliseconds: 240))
+          .project(grab);
+      expect(late.dy, closeTo(grab.dy, .12));
+      expect(curl.fold(1, elapsed: duration).normal.dy, 0);
+      expect(curl.fold(0, elapsed: duration).normal.dy, 0);
+    }
+    curl.dragY = 0;
+    curl.release(.35, 100000, duration);
+    final peak = curl
+        .fold(.55, elapsed: const Duration(milliseconds: 83))
+        .project(grab);
+    expect(peak.dy, closeTo(grab.dy + size.height * .08, .05));
+  });
+
   testWidgets('a single sheet exposes the incoming page while it is held', (
     tester,
   ) async {
@@ -247,14 +289,13 @@ Future<Color Function(int, int)> renderCurl(
   ReaderPageCurl curl,
   double progress,
 ) async {
+  final motion = AnimationController(vsync: tester, value: progress);
+  addTearDown(motion.dispose);
   return renderPixels(
     tester,
     CustomPaint(
       size: curl.size,
-      painter: ReaderPageCurlPainter(
-        AlwaysStoppedAnimation(progress),
-        () => curl,
-      ),
+      painter: ReaderPageCurlPainter(motion, () => curl),
     ),
   );
 }

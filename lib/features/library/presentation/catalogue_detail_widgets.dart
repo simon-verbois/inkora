@@ -4,14 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/inkora_widgets.dart';
 import '../../settings/application/ui_preferences_provider.dart';
-import '../../settings/domain/metadata_visibility.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
 import 'catalogue_link_button.dart';
 import 'catalogue_presentation.dart';
-import 'visible_metadata.dart';
 
 /// Lighter hero of library, collection and reading-list pages: kind icon,
 /// title, member count and synopsis, matching the series hero layout.
@@ -87,8 +84,13 @@ class GroupHero extends StatelessWidget {
 }
 
 class CatalogueSummary extends StatefulWidget {
-  const CatalogueSummary({super.key, required this.summary});
+  const CatalogueSummary({
+    super.key,
+    required this.summary,
+    this.collapsible = true,
+  });
   final String summary;
+  final bool collapsible;
   @override
   State<CatalogueSummary> createState() => _CatalogueSummaryState();
 }
@@ -110,14 +112,17 @@ class _CatalogueSummaryState extends State<CatalogueSummary> {
           height: 1.5,
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         );
-        final painter = TextPainter(
-          text: TextSpan(text: widget.summary, style: style),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 3,
-        )..layout(maxWidth: constraints.maxWidth);
-        final overflow = painter.didExceedMaxLines;
-        painter.dispose();
+        var overflow = false;
+        if (widget.collapsible) {
+          final painter = TextPainter(
+            text: TextSpan(text: widget.summary, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 3,
+          )..layout(maxWidth: constraints.maxWidth);
+          overflow = painter.didExceedMaxLines;
+          painter.dispose();
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -129,8 +134,8 @@ class _CatalogueSummaryState extends State<CatalogueSummary> {
               Text(
                 widget.summary,
                 style: style,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
+                maxLines: widget.collapsible ? 3 : null,
+                overflow: widget.collapsible ? TextOverflow.ellipsis : null,
               ),
             if (overflow)
               TextButton.icon(
@@ -160,17 +165,10 @@ class _CatalogueSummaryState extends State<CatalogueSummary> {
 }
 
 class CatalogueMetadataSection extends ConsumerWidget {
-  const CatalogueMetadataSection({
-    super.key,
-    required this.metadata,
-    this.complete = false,
-    this.heading,
-  });
+  const CatalogueMetadataSection({super.key, required this.metadata});
   final CatalogueMetadata metadata;
-  final bool complete;
-  final String? heading;
 
-  bool _hasDetails(CatalogueMetadata metadata) =>
+  bool get _hasPublicationDetails =>
       metadata.status.isNotEmpty ||
       metadata.authors.isNotEmpty ||
       metadata.publisher.isNotEmpty ||
@@ -178,7 +176,6 @@ class CatalogueMetadataSection extends ConsumerWidget {
       metadata.links.isNotEmpty ||
       metadata.releaseDate.isNotEmpty ||
       metadata.isbn.isNotEmpty ||
-      metadata.genres.isNotEmpty ||
       metadata.tags.isNotEmpty ||
       metadata.mediaType.isNotEmpty ||
       metadata.readingDirection.isNotEmpty ||
@@ -186,40 +183,37 @@ class CatalogueMetadataSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final visibility = ref.watch(
+    final (:showGenres, :showDetails) = ref.watch(
       uiPreferencesProvider.select(
-        (value) =>
-            value.asData?.value.metadataVisibility ??
-            const MetadataVisibility().withVisible(MetadataField.tags, false),
+        (value) => (
+          showGenres: value.asData?.value.showGenres ?? false,
+          showDetails: value.asData?.value.showPublicationDetails ?? false,
+        ),
       ),
     );
-    final metadata = visibleMetadata(this.metadata, visibility);
-    if (!_hasDetails(metadata)) return const SizedBox.shrink();
+    final genres = showGenres && metadata.genres.isNotEmpty;
+    final publication = showDetails && _hasPublicationDetails;
+    if (!genres && !publication) return const SizedBox.shrink();
+
     final roles = <String, List<String>>{};
-    for (final author in metadata.authors) {
-      roles.putIfAbsent(author.role, () => []).add(author.name);
+    if (publication) {
+      for (final author in metadata.authors) {
+        roles.putIfAbsent(author.role, () => []).add(author.name);
+      }
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (heading != null) ...[
-          const SizedBox(height: InkSpace.lg),
-          LText(heading!, style: Theme.of(context).textTheme.sectionTitle),
+        const SizedBox(height: InkSpace.lg),
+        if (genres) _MetadataRow(label: 'Genres', values: metadata.genres),
+        if (publication) ...[
+          LText(
+            'Publication details',
+            style: Theme.of(context).textTheme.sectionTitle,
+          ),
           const SizedBox(height: InkSpace.sm),
-        ],
-        if (metadata.genres.isNotEmpty)
-          _MetadataRow(
-            label: context.tr("Genres"),
-            values: complete
-                ? metadata.genres
-                : metadata.genres.take(6).toList(),
-          ),
-        if (metadata.tags.isNotEmpty)
-          _MetadataRow(
-            label: context.tr("Tags"),
-            values: complete ? metadata.tags : metadata.tags.take(6).toList(),
-          ),
-        if (complete) ...[
+          if (metadata.tags.isNotEmpty)
+            _MetadataRow(label: 'Tags', values: metadata.tags),
           for (final role in roles.entries)
             _MetadataRow(
               label: role.key.isEmpty ? 'Authors' : humanizeMetadata(role.key),
@@ -267,62 +261,6 @@ class CatalogueMetadataSection extends ConsumerWidget {
             LText('Links', style: Theme.of(context).textTheme.titleSmall),
             CatalogueLinks(links: metadata.links),
           ],
-        ] else ...[
-          if (metadata.authors.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                metadata.authors
-                    .map((author) => author.name)
-                    .toSet()
-                    .take(3)
-                    .join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-          if (metadata.publisher.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                metadata.publisher,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          TextButton.icon(
-            key: const Key('detail-metadata'),
-            onPressed: () => showInkPopup<void>(
-              context: context,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LText(
-                      'Publication details',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 16),
-                    CatalogueMetadataSection(
-                      metadata: metadata,
-                      complete: true,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            icon: const Icon(InkIcons.info, size: 18),
-            label: LText(
-              (metadata.genres.length > 6 || metadata.tags.length > 6)
-                  ? 'All tags and publication details'
-                  : 'Publication details',
-            ),
-          ),
         ],
       ],
     );

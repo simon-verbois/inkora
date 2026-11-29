@@ -101,6 +101,13 @@ const settingsSections = [
     SettingsGroup.data,
   ),
   SettingsSection(
+    'diagnostics',
+    'Diagnostics',
+    'Private log for troubleshooting connections and downloads',
+    InkIcons.list,
+    SettingsGroup.data,
+  ),
+  SettingsSection(
     'about',
     'About Inkora',
     'Version and open-source licenses',

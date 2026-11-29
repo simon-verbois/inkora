@@ -471,7 +471,6 @@ class _PagedViewportState extends State<_PagedViewport>
   int? _dragDelta;
   double _dragLength = 0;
   double _dragTravel = 0;
-  static const _curlCommitProgress = .60;
   ImageEnhancementScope? _enhancement;
 
   bool get _animationEnabled =>
@@ -591,7 +590,7 @@ class _PagedViewportState extends State<_PagedViewport>
     return true;
   }
 
-  void _endCurlDrag(Offset movement) {
+  void _endCurlDrag(Offset movement, Offset velocity) {
     final delta = _dragDelta;
     _dragDelta = null;
     if (delta == null) return;
@@ -602,9 +601,20 @@ class _PagedViewportState extends State<_PagedViewport>
       if (distance >= _dragLength / 3) widget.onEnd?.call();
       return;
     }
-    final commit = distance >= _dragTravel * _curlCommitProgress;
+    final progressVelocity = (rtl ? delta : -delta) * velocity.dx / _dragTravel;
+    // Project a short coast in either direction. Cap it so a flick still
+    // needs to lift part of the page and can never turn more than one leaf.
+    final projected =
+        distance / _dragTravel + (progressVelocity * .16).clamp(-.34, .34);
+    final commit = projected >= .60;
     if (_curl != null) {
-      unawaited(_settleCurl(commit: commit));
+      unawaited(
+        _settleCurl(
+          commit: commit,
+          progressVelocity: progressVelocity,
+          velocityY: velocity.dy,
+        ),
+      );
     } else if (commit && target >= 0 && _controller.hasClients) {
       _controller.jumpToPage(target);
     }
@@ -614,18 +624,36 @@ class _PagedViewportState extends State<_PagedViewport>
     if (_dragDelta != null) _discardCurl();
   }
 
-  Future<void> _settleCurl({required bool commit}) async {
+  Future<void> _settleCurl({
+    required bool commit,
+    double? progressVelocity,
+    double velocityY = 0,
+  }) async {
     final curl = _curl!;
-    curl.release = (_motion.value, commit);
+    final progress = _motion.value;
+    var duration = commit ? 320 - 160 * progress : 165.0;
+    Curve curve = Curves.easeOutCubic;
+    if (progressVelocity != null) {
+      final speed = math.max(
+        0.0,
+        commit ? progressVelocity : -progressVelocity,
+      );
+      final remaining = commit ? 1 - progress : progress;
+      // Ease to a stop, starting at the finger's speed in the settle direction.
+      if (speed > 0) {
+        duration = math.min(duration, math.max(100, 2000 * remaining / speed));
+      }
+      final slope = (speed * duration / (1000 * math.max(.001, remaining)))
+          .clamp(0.0, 3.0);
+      curve = Cubic(1 / 3, slope / 3, 2 / 3, 1);
+    }
+    final settleDuration = Duration(milliseconds: duration.round());
+    if (progressVelocity != null) {
+      curl.release(progress, velocityY, settleDuration);
+    }
     try {
       await _motion
-          .animateTo(
-            commit ? 1 : 0,
-            duration: Duration(
-              milliseconds: commit ? (320 - 160 * _motion.value).round() : 170,
-            ),
-            curve: Curves.easeOutCubic,
-          )
+          .animateTo(commit ? 1 : 0, duration: settleDuration, curve: curve)
           .orCancel;
     } on TickerCanceled {
       return;
@@ -976,7 +1004,7 @@ class _ZoomSpread extends StatefulWidget {
   final ReadingDirection direction;
   final ValueChanged<int> onSwipe;
   final bool Function(Offset movement, Offset origin)? onCurlDrag;
-  final ValueChanged<Offset> onCurlEnd;
+  final void Function(Offset movement, Offset velocity) onCurlEnd;
   final VoidCallback onCurlCancel;
   final VoidCallback? onTap;
   @override
@@ -1166,8 +1194,14 @@ class _ZoomSpreadState extends State<_ZoomSpread> {
               widget.onCurlCancel();
             }
           },
-          onInteractionEnd: (_) {
+          onInteractionEnd: (details) {
             _settleZoom();
+            if (widget.visible &&
+                widget.onCurlDrag != null &&
+                details.pointerCount > 0) {
+              _dragCancelled = true;
+              widget.onCurlCancel();
+            }
             // InteractiveViewer can win the gesture arena before PageView. Route
             // its unzoomed one-finger drag as a page turn; pinch/pan stays local.
             if (!widget.visible ||
@@ -1178,7 +1212,7 @@ class _ZoomSpreadState extends State<_ZoomSpread> {
               return;
             }
             if (widget.onCurlDrag != null) {
-              widget.onCurlEnd(_pan);
+              widget.onCurlEnd(_pan, details.velocity.pixelsPerSecond);
               return;
             }
             final vertical = widget.direction == ReadingDirection.vertical;

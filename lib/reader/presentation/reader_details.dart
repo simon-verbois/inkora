@@ -10,7 +10,6 @@ import '../../features/library/domain/catalogue.dart';
 import '../../features/library/presentation/book_cover.dart';
 import '../../features/library/presentation/catalogue_detail_widgets.dart';
 import '../../features/settings/application/ui_preferences_provider.dart';
-import '../../features/settings/domain/metadata_visibility.dart';
 import '../domain/reader_manifest.dart';
 
 /// Open parent facts above the retained reader; Back restores its live position.
@@ -104,23 +103,18 @@ class ReaderBookDetails extends ConsumerWidget {
             ],
           ),
           if (state.isLoading) const LinearProgressIndicator(),
-          if (ref.watch(
+          if (item != null && item.summary.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            CatalogueSummary(
+              summary: item.summary,
+              collapsible: ref.watch(
                 uiPreferencesProvider.select(
-                  (value) =>
-                      value.asData?.value.metadataVisibility.shows(
-                        MetadataField.synopsis,
-                      ) ??
-                      true,
+                  (value) => value.asData?.value.hasOptionalMetadata ?? false,
                 ),
-              ) &&
-              item?.summary.isNotEmpty == true) ...[
-            const SizedBox(height: 20),
-            CatalogueSummary(summary: item!.summary),
+              ),
+            ),
           ],
-          if (item != null) ...[
-            const SizedBox(height: 20),
-            CatalogueMetadataSection(metadata: item.metadata, complete: true),
-          ],
+          if (item != null) CatalogueMetadataSection(metadata: item.metadata),
         ],
       ),
     );

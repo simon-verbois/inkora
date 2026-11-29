@@ -186,7 +186,7 @@ class _InkSnapSheetState extends State<InkSnapSheet>
     ),
   );
 
-  void _toggle() {
+  void _activateGrip() {
     if (_extent.value < .99) {
       _snap(1);
     } else {
@@ -248,6 +248,7 @@ class _InkSnapSheetState extends State<InkSnapSheet>
                 child: Column(
                   children: [
                     GestureDetector(
+                      key: const Key('ink-sheet-handle'),
                       behavior: HitTestBehavior.opaque,
                       onVerticalDragStart: (_) {
                         _dragging = true;
@@ -261,8 +262,7 @@ class _InkSnapSheetState extends State<InkSnapSheet>
                       },
                       onVerticalDragEnd: _end,
                       onVerticalDragCancel: () {
-                        // A tap also rejects the drag recognizer before start.
-                        // Only restore a detent after a real cancelled drag.
+                        // Ignore cancellation before a drag has started.
                         if (!_dragging) return;
                         _dragging = false;
                         _snap(_dragStart);
@@ -273,26 +273,23 @@ class _InkSnapSheetState extends State<InkSnapSheet>
                               ? (_minimum >= .99 ? 'Close' : 'Show less')
                               : 'Show more',
                         ),
+                        onTap: _activateGrip,
                         onIncrease: full ? null : _expand,
                         onDecrease: _extent.value <= _minimum + .02
                             ? null
                             : _collapse,
-                        child: InkWell(
-                          key: const Key('ink-sheet-handle'),
-                          onTap: _toggle,
-                          child: SizedBox(
-                            width: double.infinity,
-                            height: 48,
-                            child: Center(
-                              child: Container(
-                                width: 36,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: Center(
+                            child: Container(
+                              width: 36,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                borderRadius: BorderRadius.circular(2),
                               ),
                             ),
                           ),

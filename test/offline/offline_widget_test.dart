@@ -1,6 +1,5 @@
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/widgets/ink_surface.dart';
-import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 
 import 'dart:io';
@@ -296,14 +295,15 @@ void main() {
         ),
       );
       await settle(tester);
-      // The queue card appears only with unfinished work; its status uses the
-      // unified labels and the pending hourglass, not the history clock.
-      expect(find.byKey(const Key('download-queue')), findsOneWidget);
+      // A queued book shows an empty transfer bar beside its controls.
+      expect(find.byKey(ValueKey('download-transfer-$id')), findsOneWidget);
       expect(find.text('Fixture reader'), findsOneWidget);
       expect(find.text('Queued'), findsOneWidget);
-      expect(find.byIcon(InkIcons.hourglassMedium), findsOneWidget);
-      expect(find.byIcon(InkIcons.clockCounterClockwise), findsNothing);
-      expect(find.byType(InkProgressRing), findsOneWidget);
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bar.value, 0);
+      expect(find.byTooltip('Download logs'), findsNothing);
       expect(find.byKey(const Key('download-storage')), findsNothing);
       expect(find.text('Download storage quota'), findsNothing);
       await tap(tester, find.byTooltip('Pause'));
@@ -321,7 +321,7 @@ void main() {
         DownloadState.cancelled,
       );
       expect(find.text('Fixture reader'), findsNothing);
-      expect(find.byKey(const Key('download-queue')), findsNothing);
+      expect(find.byKey(ValueKey('download-transfer-$id')), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -377,11 +377,22 @@ void main() {
     await settle(tester);
     expect(find.text('Fantasy book'), findsOneWidget);
     expect(find.text('Adventure book'), findsOneWidget);
-    // Downloads uses the shared filter bar: visible search, reading chips
-    // without the redundant Downloaded toggle, a sort label and filters.
+    // Reading choices may be direct or in the status menu on a phone.
     expect(find.byType(InkFilterBar), findsOneWidget);
     expect(find.byKey(const Key('downloads-search')), findsOneWidget);
-    expect(find.byKey(const ValueKey('reading-filter-unread')), findsOneWidget);
+    final narrowMenu = find.byKey(const Key('reading-filter-menu'));
+    if (narrowMenu.evaluate().isNotEmpty) {
+      await tester.tap(narrowMenu);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('reading-menu-unread')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('reading-menu-any')));
+      await tester.pumpAndSettle();
+    } else {
+      expect(
+        find.byKey(const ValueKey('reading-filter-unread')),
+        findsOneWidget,
+      );
+    }
     expect(
       find.byKey(const ValueKey('reading-filter-downloaded')),
       findsNothing,
@@ -417,7 +428,7 @@ void main() {
   for (final size in [const Size(320, 640), const Size(1024, 768)]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets(
-        'downloaded series group volumes across libraries at $size / $scale',
+        'downloads list individual books across libraries at $size / $scale',
         (tester) async {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
@@ -514,65 +525,29 @@ void main() {
                 matching: find.byType(Scrollable),
               )
               .first;
-          // Storage summary and the active queue (one pending book) precede
-          // the pinned tools and the series/books sections.
           expect(find.byKey(const Key('download-storage')), findsNothing);
-          expect(find.byKey(const Key('download-queue')), findsOneWidget);
-          await tester.scrollUntilVisible(
-            find.text('Alpha Manga'),
-            200,
-            scrollable: scrollable,
-          );
-          expect(find.text('Alpha Manga'), findsOneWidget);
-          expect(find.text('2 items'), findsOneWidget);
-          expect(find.textContaining('2 volumes'), findsOneWidget);
-          await tester.scrollUntilVisible(
-            find.text('Beta Ebook'),
-            200,
-            scrollable: find
-                .descendant(
-                  of: find.byType(CustomScrollView),
-                  matching: find.byType(Scrollable),
-                )
-                .first,
-          );
-          expect(find.text('Beta Ebook'), findsOneWidget);
-          // Pending downloads share this page above the completed gallery.
-          expect(find.text('Fixture reader'), findsNothing);
-          expect(find.text('Alpha volume 1'), findsNothing);
-          expect(find.text('Alpha volume 2'), findsNothing);
-          expect(find.text('Beta volume 1'), findsNothing);
-          expect(find.byType(SegmentedButton<bool>), findsNothing);
-          expect(find.text('Storage and network'), findsNothing);
-          expect(find.byKey(const Key('library-selector')), findsNothing);
-          // List layout by default, grouped in Series and Books sections.
+          expect(find.byKey(const Key('downloads-list')), findsOneWidget);
+          expect(find.text('Pending book'), findsOneWidget);
+          expect(find.text('4 books'), findsOneWidget);
+          for (final title in [
+            'Alpha volume 1',
+            'Alpha volume 2',
+            'Beta volume 1',
+          ]) {
+            await tester.scrollUntilVisible(
+              find.text(title),
+              200,
+              scrollable: scrollable,
+            );
+            expect(find.text(title), findsOneWidget);
+          }
+          expect(find.text('Alpha Manga'), findsNothing);
+          expect(find.text('Beta Ebook'), findsNothing);
           expect(find.byType(CatalogueGrid), findsNothing);
-          expect(find.byKey(const Key('downloads-series')), findsOneWidget);
-          // Both groups are comic series (the second is only named Ebook).
-          expect(find.byKey(const Key('downloads-books')), findsNothing);
-          await tester.ensureVisible(find.text('Alpha Manga'));
+          final alpha = find.text('Alpha volume 1');
+          await Scrollable.ensureVisible(tester.element(alpha), alignment: .55);
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Alpha Manga'));
-          await settle(tester);
-          expect(find.text('Alpha volume 1'), findsOneWidget);
-          // Downloaded volumes use the shared series volume rows.
-          expect(find.byType(VolumeRow), findsWidgets);
-          expect(find.byType(CatalogueGrid), findsNothing);
-          expect(find.byTooltip('Show grid'), findsNothing);
-          await tester.scrollUntilVisible(
-            find.text('Alpha volume 2'),
-            200,
-            scrollable: find
-                .descendant(
-                  of: find.byType(CustomScrollView).last,
-                  matching: find.byType(Scrollable),
-                )
-                .first,
-          );
-          expect(find.text('Alpha volume 2'), findsOneWidget);
-          expect(find.text('Beta volume 1'), findsNothing);
-          await tester.ensureVisible(find.text('Alpha volume 1'));
-          await tester.tap(find.text('Alpha volume 1'));
+          await tester.tap(alpha.hitTestable());
           await settle(tester);
           expect(find.text('Reader alpha'), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -732,7 +707,7 @@ void main() {
   );
 
   testWidgets(
-    'volume download tap queues its book without opening the reader',
+    'volume download shows durable states and live progress without opening the reader',
     (tester) async {
       final router = GoRouter(
         routes: [
@@ -775,12 +750,66 @@ void main() {
         () => service.store.state(jobs.single.id, DownloadState.queued),
       );
       await settle(tester);
+      final action = find.byKey(const ValueKey('volume-download-volume-book'));
+      double? ringValue() => tester
+          .widget<CircularProgressIndicator>(
+            find.descendant(
+              of: action,
+              matching: find.byType(CircularProgressIndicator),
+            ),
+          )
+          .value;
+      expect(ringValue(), 0);
       await tester.tap(find.byTooltip('Manage download · Queued'));
       await tester.pumpAndSettle();
       expect(find.text('Download queue'), findsOneWidget);
       expect((await tester.runAsync(service.store.jobs))!, hasLength(1));
       router.go('/');
       await tester.pumpAndSettle();
+
+      final id = jobs.single.id;
+      await tester.runAsync(
+        () => service.store.state(id, DownloadState.running),
+      );
+      service.downloads.progress.begin(id, 4, [0]);
+      await settle(tester);
+      expect(ringValue(), .25);
+      service.downloads.progress.verified(id, 1);
+      await settle(tester);
+      expect(ringValue(), .5);
+
+      await tester.runAsync(
+        () => service.store.state(id, DownloadState.verifying),
+      );
+      await settle(tester);
+      expect(ringValue(), 1);
+
+      await tester.runAsync(
+        () => service.store.state(id, DownloadState.failed),
+      );
+      await settle(tester);
+      expect(find.byTooltip('Retry download'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: action,
+          matching: find.byIcon(InkIcons.arrowClockwise),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.runAsync(
+        () => service.store.state(id, DownloadState.complete),
+      );
+      await settle(tester);
+      expect(find.byTooltip('Remove download'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: action,
+          matching: find.byIcon(InkIcons.checkCircle),
+        ),
+        findsOneWidget,
+      );
+
       await tester.tap(find.text('Volume name'));
       await tester.pumpAndSettle();
       expect(find.text('Reading volume-book'), findsOneWidget);

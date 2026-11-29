@@ -16,6 +16,7 @@ import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/catalogue_card.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:inkora/features/library/presentation/resume_carousel.dart';
+import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/offline/data/download_store.dart';
 import 'package:inkora/offline/presentation/downloads_screen.dart';
@@ -51,6 +52,7 @@ void main() {
           addTearDown(tester.view.resetDevicePixelRatio);
           final harness = await UiHarness.create(
             tester,
+            preferences: const UiPreferences(showPublicationDetails: true),
             resumeEntries: [
               for (final id in ['a', 'b'])
                 ResumeEntry(

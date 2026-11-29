@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_screen_header.dart';
+import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 
 /// Two useful panes need a 248px menu and at least 736px of form space.
@@ -39,8 +40,9 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = SettingsPaneScope.wideOf(context);
+    final showPaneTitle = wide && !embedded && !detail;
     return Scaffold(
-      appBar: embedded || (wide && !detail)
+      appBar: embedded || showPaneTitle
           ? null
           : PreferredSize(
               preferredSize: const Size.fromHeight(InkScreenHeader.extent),
@@ -56,7 +58,29 @@ class SettingsPage extends StatelessWidget {
           child: InkContent(
             key: const Key('settings-page-content'),
             maxWidth: InkoraLayout.maxSettingsWidth,
-            child: child,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showPaneTitle)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      InkoraLayout.settingsPageInset,
+                      InkoraLayout.settingsPageInset,
+                      InkoraLayout.settingsPageInset,
+                      0,
+                    ),
+                    child: Semantics(
+                      key: const Key('settings-pane-title'),
+                      header: true,
+                      child: DefaultTextStyle.merge(
+                        style: InkSettingsHeading.titleStyleOf(context),
+                        child: title,
+                      ),
+                    ),
+                  ),
+                Expanded(child: child),
+              ],
+            ),
           ),
         ),
       ),
@@ -64,7 +88,7 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
-/// The existing route/editor owns state; this scope only reduces duplicate chrome.
+/// The existing route/editor owns state; this scope adapts the page chrome.
 class SettingsPaneScope extends InheritedWidget {
   const SettingsPaneScope({
     super.key,

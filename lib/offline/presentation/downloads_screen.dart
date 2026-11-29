@@ -1,5 +1,3 @@
-import '../../app/widgets/ink_divider.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -16,10 +14,7 @@ import '../../app/widgets/inkora_widgets.dart';
 import '../../features/library/domain/catalogue.dart';
 import '../../features/library/domain/catalogue_filters.dart';
 import '../../features/library/domain/volume_progress.dart';
-import '../../features/library/presentation/book_cover.dart';
-import '../../features/library/presentation/catalogue_card.dart';
 import '../../features/library/presentation/catalogue_filters_sheet.dart';
-import '../../features/library/presentation/catalogue_grid.dart';
 import '../../features/library/presentation/catalogue_presentation.dart';
 import '../../features/library/presentation/catalogue_toolbar.dart';
 import '../../features/library/presentation/progress_format.dart';
@@ -32,83 +27,7 @@ import 'download_book_action.dart';
 import 'download_queue_card.dart';
 import 'download_status.dart';
 
-/// Size and read count of a downloaded group: "3 volumes · 412 MiB · 1/3
-/// read" for a series, "EPUB · 1.4 MiB · In progress" for an ebook.
-String downloadGroupSummary(BuildContext context, DownloadedSeries group) {
-  final strings = AppStrings.of(context);
-  final bytes = group.books.fold<int>(0, (sum, book) => sum + book.bytes);
-  final List<String> parts;
-  if (group.item.kind == CatalogueKind.series) {
-    final read = group.books
-        .where((book) => book.item.readingStatus == ReadingStatus.completed)
-        .length;
-    parts = [
-      strings.quantity(group.books.length, 'volume'),
-      formatBytes(strings, bytes),
-      if (read > 0) strings.text('{0}/{1} read', [read, group.books.length]),
-    ];
-  } else {
-    final item = group.item;
-    parts = [
-      if (item.isEbook)
-        facetValueLabel(
-          context,
-          CatalogueFacet.mediaType,
-          item.metadata.mediaType,
-        )
-      else if (item.pageCount > 0)
-        strings.quantity(item.pageCount, 'page'),
-      formatBytes(strings, bytes),
-      formatItemProgress(strings, item).label,
-    ];
-  }
-  return parts.reduce((a, b) => strings.text('{0} · {1}', [a, b]));
-}
-
-/// Removes every downloaded volume of [group] after one confirmation.
-/// Reading progress is kept.
-Future<void> removeDownloadedGroup(
-  BuildContext context,
-  WidgetRef ref,
-  DownloadedSeries group, {
-  Future<void> Function(String jobId)? onRemoveDownload,
-}) async {
-  final strings = AppStrings.of(context);
-  final confirmed = group.item.kind == CatalogueKind.series
-      ? await confirmInk(
-          context,
-          title: 'Remove these downloads?',
-          message: 'Remove {0} of “{1}” from this device? Your reading progress is kept.',
-          messageArguments: [
-            strings.quantity(group.books.length, 'volume'),
-            group.item.title,
-          ],
-          confirmLabel: 'Remove downloads',
-          destructive: true,
-        )
-      : await confirmRemoveDownload(context, group.item.title);
-  if (!confirmed || !context.mounted) return;
-  try {
-    for (final book in group.books) {
-      await removeBookDownload(
-        ref,
-        book.item.id,
-        job: book.job,
-        onRemoveDownload: onRemoveDownload,
-      );
-    }
-  } catch (_) {
-    if (context.mounted) {
-      notifyInk(context, 'Unable to remove this download. Try again.');
-    }
-  }
-}
-
-/// Downloads. The root shows the storage summary, the active queue (only
-/// while transfers exist), then the shared filter bar and the content: comic
-/// series (tap: their downloaded volumes) and individual books (tap: read
-/// offline), as a list by default or as the cover grid. A series route lists
-/// its downloaded volumes with the shared volume rows.
+/// Downloads shows transfer and offline book rows below one filter bar.
 class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key, this.onRemoveDownload, this.seriesId});
   final Future<void> Function(String jobId)? onRemoveDownload;
@@ -128,7 +47,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   late CatalogueSort _sort = widget.seriesId == null
       ? CatalogueSort.title
       : CatalogueSort.sequence;
-  bool _grid = false;
   String _term = '';
   Timer? _debounce;
   MetadataFilters _metadataFilters = const MetadataFilters();
@@ -166,12 +84,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     if (_term.isNotEmpty) _change(() => _term = '');
   }
 
-  /// Items of this view (root: series/ebook groups; series: its volumes).
-  Iterable<CatalogueItem> _scopeItems(List<DownloadedSeries> all) => _root
-      ? all.map((group) => group.item)
-      : (_seriesIn(all)?.books ?? const <DownloadedBook>[]).map(
-          (book) => book.item,
-        );
+  Iterable<DownloadedBook> _scopeBooks(List<DownloadedSeries> all) => _root
+      ? all.expand((group) => group.books)
+      : _seriesIn(all)?.books ?? const <DownloadedBook>[];
 
   DownloadedSeries? _seriesIn(List<DownloadedSeries> all) => all
       .where(
@@ -188,7 +103,13 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
   Future<void> _filters() async {
     final all = ref.read(downloadedReadingSeriesProvider).asData?.value ?? [];
-    final items = _scopeItems(all).toList(growable: false);
+    final queue = _root ? _transferSummary().books : const <TransferBook>[];
+    final pending = {for (final book in queue) book.bookId};
+    final transfers = _matchingTransfers(queue).length;
+    final items = [
+      for (final book in _scopeBooks(all))
+        if (!pending.contains(book.item.id)) book.item,
+    ];
     final term = _term;
     final options = <CatalogueFacet, List<String>>{};
     for (final facet in CatalogueFacet.values) {
@@ -207,13 +128,15 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         options: Future.value(options),
         filters: _metadataFilters,
         // The loaded offline shelf is small and already in memory.
-        count: (filters, _) async => items
-            .where(
-              (item) =>
-                  item.title.toLowerCase().contains(term) &&
-                  _matches(item, filters),
-            )
-            .length,
+        count: (filters, _) async =>
+            transfers +
+            items
+                .where(
+                  (item) =>
+                      item.title.toLowerCase().contains(term) &&
+                      _matches(item, filters),
+                )
+                .length,
       ),
     );
     if (mounted && result != null) {
@@ -235,17 +158,24 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  void _open(CatalogueItem item) {
-    if (_root && item.kind == CatalogueKind.series) {
-      context.push('/downloads/series/${Uri.encodeComponent(item.id)}');
-    } else {
-      openBookReader(context, item);
-    }
-  }
+  QueueSummary _transferSummary() =>
+      QueueSummary.of(ref.read(downloadsProvider).asData?.value ?? const []);
+
+  Iterable<TransferBook> _matchingTransfers(List<TransferBook> books) =>
+      books.where((book) => book.title.toLowerCase().contains(_term));
 
   @override
   Widget build(BuildContext context) {
     final series = ref.watch(downloadedReadingSeriesProvider);
+    final queue = _root
+        ? ref.watch(
+            downloadsProvider.select(
+              (value) => QueueSummary.of(value.asData?.value ?? const []),
+            ),
+          )
+        : const QueueSummary([]);
+    final queueError =
+        _root && ref.watch(downloadsProvider.select((value) => value.hasError));
 
     return Scaffold(
       appBar: InkScreenHeader(
@@ -278,94 +208,59 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 ref.invalidate(downloadedReadingSeriesProvider);
               },
             ),
-            data: (all) => _content(context, all),
+            data: (all) => _content(context, all, queue.books, queueError),
           ),
         ),
       ),
     );
   }
 
-  Widget _content(BuildContext context, List<DownloadedSeries> all) {
+  Widget _content(
+    BuildContext context,
+    List<DownloadedSeries> all,
+    List<TransferBook> queue,
+    bool queueError,
+  ) {
     final root = _root;
     final parent = root ? null : _seriesIn(all);
-    // Lowercase each title once and resolve rows through maps, so a
-    // keystroke costs O(n log n) instead of O(n²) list scans.
-    final term = _term;
-    final titles = <String, String>{};
-    String title(CatalogueItem item) =>
-        titles[item.identity] ??= item.title.toLowerCase();
-    final groups = {
-      if (root)
-        for (final group in all)
-          if (title(group.item).contains(term) &&
-              _matches(group.item, _metadataFilters))
-            group.item.identity: group,
-    };
-    final volumes = {
-      for (final book in parent?.books ?? const <DownloadedBook>[])
-        if (title(book.item).contains(term) &&
+    final scoped = root
+        ? _scopeBooks(all)
+        : parent?.books ?? const <DownloadedBook>[];
+    final transfers = _matchingTransfers(queue).toList();
+    final pending = {for (final book in queue) book.bookId};
+    final volumes = [
+      for (final book in scoped)
+        if (!pending.contains(book.item.id) &&
+            book.item.title.toLowerCase().contains(_term) &&
             _matches(book.item, _metadataFilters))
-          book.item.id: book,
-    };
-    final visible = root
-        ? [for (final group in groups.values) group.item]
-        : [for (final book in volumes.values) book.item];
+          book,
+    ];
+    final titles = <String, String>{};
+    String folded(String title) => titles.putIfAbsent(title, title.toLowerCase);
+    int compare(String a, String b) => _sort == CatalogueSort.titleDescending
+        ? folded(b).compareTo(folded(a))
+        : folded(a).compareTo(folded(b));
     if (_sort != CatalogueSort.sequence) {
-      visible.sort((a, b) {
-        final order = title(a).compareTo(title(b));
-        return _sort == CatalogueSort.titleDescending ? -order : order;
-      });
+      transfers.sort((a, b) => compare(a.title, b.title));
+      volumes.sort((a, b) => compare(a.item.title, b.item.title));
     }
-    DownloadedSeries groupFor(CatalogueItem item) => groups[item.identity]!;
-    final grid =
-        root && _grid && MediaQuery.textScalerOf(context).scale(1) <= 1.5;
-    final seriesGroups = [
-      if (root && !grid)
-        for (final item in visible)
-          if (item.kind == CatalogueKind.series) groupFor(item),
-    ];
-    final bookGroups = [
-      if (root && !grid)
-        for (final item in visible)
-          if (item.kind != CatalogueKind.series) groupFor(item),
-    ];
-    Widget heading(String label) => SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          InkSpace.lg,
-          InkSpace.lg,
-          InkSpace.lg,
-          InkSpace.xs,
-        ),
-        child: Semantics(
-          header: true,
-          child: LText(
-            label,
-            style: Theme.of(context).textTheme.sectionTitle
-                ?.copyWith(color: InkoraColors.of(context).heading),
-          ),
-        ),
-      ),
-    );
-    Widget rows(String key, List<DownloadedSeries> groups) => SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: InkSpace.lg),
-      sliver: SliverList.builder(
-        key: Key(key),
-        itemCount: groups.length,
-        itemBuilder: (_, index) => DownloadGroupRow(
-          key: ValueKey('download-row-${groups[index].item.identity}'),
-          group: groups[index],
-          onOpen: _open,
-          onRemoveDownload: widget.onRemoveDownload,
-        ),
-      ),
-    );
+    final count = transfers.length + volumes.length;
+    final empty = queue.isEmpty && (root ? all.isEmpty : scoped.isEmpty);
+    final keys = <Key, int>{
+      for (final (index, book) in transfers.indexed)
+        ValueKey('download-transfer-${book.id}'): index,
+      for (final (index, book) in volumes.indexed)
+        ValueKey('download-row-${book.item.identity}'):
+            transfers.length + index,
+    };
+
+    void changeFilters(MetadataFilters filters) =>
+        _change(() => _metadataFilters = filters);
 
     return CustomScrollView(
       controller: _scroll,
       scrollCacheExtent: const ScrollCacheExtent.viewport(1),
       slivers: [
-        if (root) ...[const SliverToBoxAdapter(child: DownloadQueueCard())],
         PinnedHeaderSliver(
           child: ColoredBox(
             key: const Key('downloads-pinned-tools'),
@@ -374,16 +269,18 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               controlPrefix: 'downloads',
               startChipsWhenCompact: true,
               leading: Text(
-                AppStrings.of(context)
-                    .quantity(visible.length, root ? 'item' : 'book'),
+                AppStrings.of(context).quantity(count, 'book'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              // Everything here is downloaded: no Downloaded toggle.
+              compactChips: ReadingStatusMenu(
+                filters: _metadataFilters,
+                onChanged: changeFilters,
+              ),
+              // Reading filters describe the offline shelf; transfers stay visible.
               chips: readingFilterChips(
                 filters: _metadataFilters,
                 offline: true,
-                onChanged: (filters) =>
-                    _change(() => _metadataFilters = filters),
+                onChanged: changeFilters,
               ),
               sort: InkSortButton<CatalogueSort>(
                 key: const Key('downloads-sort'),
@@ -393,43 +290,49 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               ),
               filterCount: _metadataFilters.values.length,
               onFilters: _filters,
-              actions: [
-                if (root)
-                  IconButton(
-                    key: const Key('downloads-view'),
-                    tooltip: context.tr(_grid ? 'Show list' : 'Show grid'),
-                    onPressed: () => setState(() => _grid = !_grid),
-                    icon: Icon(
-                      _grid ? InkIcons.list : InkIcons.squaresFour,
-                      size: 20,
-                    ),
-                  ),
-              ],
             ),
           ),
         ),
-        if (visible.isEmpty)
+        if (queueError)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(InkSpace.lg),
+              child: LText('Unable to load download jobs.'),
+            ),
+          ),
+        if (count == 0)
           SliverToBoxAdapter(
             child: InkEmptyState(
               icon: InkIcons.downloadSimple,
-              title: all.isEmpty
+              title: empty
                   ? 'Your offline shelf is empty'
                   : 'No matching books',
-              message: all.isEmpty
+              message: empty
                   ? 'Download a volume using the button beside its name.'
                   : 'Try another title.',
-              label: all.isEmpty ? 'Browse libraries' : null,
-              action: all.isEmpty ? () => context.go('/libraries') : null,
+              label: empty ? 'Browse libraries' : null,
+              action: empty ? () => context.go('/libraries') : null,
             ),
           )
-        else if (!root)
+        else
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: InkSpace.lg),
             sliver: SliverList.builder(
               key: const Key('downloads-list'),
-              itemCount: visible.length,
+              itemCount: count,
+              findChildIndexCallback: root ? (key) => keys[key] : null,
               itemBuilder: (_, index) {
-                final book = volumes[visible[index].id]!;
+                if (index < transfers.length) {
+                  final transfer = transfers[index];
+                  return DownloadTransferRow(
+                    key: ValueKey('download-transfer-${transfer.id}'),
+                    id: transfer.id,
+                  );
+                }
+                final book = volumes[index - transfers.length];
+                if (root) {
+                  return _completedRow(context, book);
+                }
                 return VolumeRow(
                   key: ValueKey('download-volume-${book.item.id}'),
                   seriesId: widget.seriesId!,
@@ -441,45 +344,72 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   controller: _browser,
                   actions: _actions,
                   onRemoveDownload: widget.onRemoveDownload,
+                  showCompletedDownload: true,
                 );
               },
             ),
-          )
-        else if (grid)
-          CatalogueGrid(
-            key: const Key('downloads-grid'),
-            artwork: [for (final item in visible) groupFor(item).artwork],
-            itemCount: visible.length,
-            itemBuilder: (_, index) {
-              final item = visible[index];
-              final book = item.kind == CatalogueKind.book;
-              return InkCoverTile(
-                key: ValueKey('download-${item.identity}'),
-                item: item,
-                coverItem: groupFor(item).artwork,
-                downloaded: true,
-                openLabel: book ? 'Read offline' : null,
-                downloadedJob: book ? groupFor(item).books.single.job : null,
-                onRemoveDownload: widget.onRemoveDownload,
-                onOpen: _open,
-              );
-            },
-          )
-        else ...[
-          if (seriesGroups.isNotEmpty) ...[
-            heading('Series'),
-            rows('downloads-series', seriesGroups),
-          ],
-          if (bookGroups.isNotEmpty) ...[
-            heading('Books'),
-            rows('downloads-books', bookGroups),
-          ],
-        ],
+          ),
         SliverToBoxAdapter(
           child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 12),
         ),
       ],
     );
+  }
+
+  Widget _completedRow(BuildContext context, DownloadedBook book) {
+    final item = book.item;
+    final strings = AppStrings.of(context);
+    final ready = strings.text('Ready offline');
+    final status = [
+      if (item.isEbook)
+        facetValueLabel(
+          context,
+          CatalogueFacet.mediaType,
+          item.metadata.mediaType,
+        )
+      else if (item.pageCount > 0)
+        strings.quantity(item.pageCount, 'page'),
+      formatBytes(strings, book.bytes),
+      formatItemProgress(strings, item).label,
+    ].reduce((a, b) => strings.text('{0} · {1}', [a, b]));
+    return DownloadListRow(
+      key: ValueKey('download-row-${item.identity}'),
+      item: item,
+      status: strings.text('{0} · {1}', [ready, status]),
+      ratio: 1,
+      onOpen: () => openBookReader(context, item),
+      onRemove: () => _removeCompleted(context, book),
+      actions: [
+        DownloadBookAction(
+          bookId: item.id,
+          title: item.title,
+          completedJob: book.job,
+          onRemoveDownload: widget.onRemoveDownload,
+        ),
+      ],
+    );
+  }
+
+  Future<void> _removeCompleted(
+    BuildContext context,
+    DownloadedBook book,
+  ) async {
+    if (!await confirmRemoveDownload(context, book.item.title) ||
+        !context.mounted) {
+      return;
+    }
+    try {
+      await removeBookDownload(
+        ref,
+        book.item.id,
+        job: book.job,
+        onRemoveDownload: widget.onRemoveDownload,
+      );
+    } catch (_) {
+      if (context.mounted) {
+        notifyInk(context, 'Unable to remove this download. Try again.');
+      }
+    }
   }
 }
 
@@ -496,149 +426,3 @@ SeriesVolume downloadedVolume(DownloadedBook book, String seriesId) =>
       mediaType: book.item.metadata.mediaType,
       serverStatus: book.item.readingStatus,
     );
-
-/// One downloaded series or individual book in the Downloads list: 40-px
-/// cover, title, "3 volumes · 412 MiB · 1/3 read". Tap opens the series'
-/// downloaded volumes (or reads the book offline); long press opens a menu
-/// (also exposed as custom semantics actions) with removal, confirmed first.
-/// Books keep the shared trailing remove action.
-class DownloadGroupRow extends ConsumerWidget {
-  const DownloadGroupRow({
-    super.key,
-    required this.group,
-    required this.onOpen,
-    this.onRemoveDownload,
-  });
-  final DownloadedSeries group;
-  final ValueChanged<CatalogueItem> onOpen;
-  final Future<void> Function(String jobId)? onRemoveDownload;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final strings = AppStrings.of(context);
-    final item = group.item;
-    final series = item.kind == CatalogueKind.series;
-    final summary = downloadGroupSummary(context, group);
-    final menu = <(String, IconData, VoidCallback)>[
-      (
-        series ? 'Open series' : 'Read offline',
-        series ? InkIcons.books : InkIcons.bookOpen,
-        () => onOpen(item),
-      ),
-      (
-        series ? 'Remove downloads' : 'Remove download',
-        InkIcons.trash,
-        () => removeDownloadedGroup(
-          context,
-          ref,
-          group,
-          onRemoveDownload: onRemoveDownload,
-        ),
-      ),
-    ];
-    Offset? pressed;
-    Future<void> showActions() async {
-      final overlay =
-          Overlay.of(context).context.findRenderObject()! as RenderBox;
-      final box = context.findRenderObject() as RenderBox?;
-      final anchor =
-          pressed ??
-          (box == null
-              ? overlay.size.center(Offset.zero)
-              : box.localToGlobal(box.size.center(Offset.zero)));
-      final selected = await showMenu<VoidCallback>(
-        context: context,
-        position: RelativeRect.fromRect(
-          anchor & Size.zero,
-          Offset.zero & overlay.size,
-        ),
-        items: [
-          for (final (label, icon, run) in menu)
-            PopupMenuItem(
-              value: run,
-              child: Row(
-                children: [
-                  Icon(icon, size: 20),
-                  const SizedBox(width: InkSpace.md),
-                  Flexible(child: LText(label)),
-                ],
-              ),
-            ),
-        ],
-      );
-      selected?.call();
-    }
-
-    return InkBottomDivider(
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              container: true,
-              button: true,
-              label: '${item.title}, $summary',
-              customSemanticsActions: {
-                for (final (label, _, run) in menu.skip(1))
-                  CustomSemanticsAction(label: strings.text(label)): run,
-              },
-              excludeSemantics: true,
-              child: InkWell(
-                onTap: () => onOpen(item),
-                onTapDown: (details) => pressed = details.globalPosition,
-                onLongPress: showActions,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: InkSpace.sm),
-                  child: Row(
-                    children: [
-                      BookCover(
-                        item: group.artwork,
-                        width: 40,
-                        readingStatus: group.item.readingStatus,
-                        downloaded: true,
-                      ),
-                      const SizedBox(width: InkSpace.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: volumeTitleStyle(theme),
-                            ),
-                            Text(
-                              summary,
-                              style: theme.textTheme.meta?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (series)
-            const ExcludeSemantics(
-              child: Padding(
-                padding: EdgeInsets.all(InkSpace.md),
-                child: Icon(InkIcons.caretRight, size: 20),
-              ),
-            )
-          else
-            DownloadBookAction(
-              bookId: item.id,
-              title: item.title,
-              completedJob: group.books.single.job,
-              onRemoveDownload: onRemoveDownload,
-            ),
-        ],
-      ),
-    );
-  }
-}

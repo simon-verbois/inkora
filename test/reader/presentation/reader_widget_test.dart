@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
+import 'package:inkora/reader/presentation/reader_page_curl.dart';
 import 'package:inkora/reader/presentation/reader_page_image.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
 
@@ -116,7 +117,6 @@ void main() {
         rect.center.dx - sign * rect.width * .35,
         rect.top + rect.height * .3,
       );
-      final requests = [...source.requests];
       final centerDrag = await tester.startGesture(rect.center);
       await centerDrag.moveBy(Offset(sign * rect.width * .44, 0));
       await tester.pump();
@@ -128,54 +128,120 @@ void main() {
       expect(saved, isEmpty);
       for (final outcome in [
         'short',
+        'diagonal return',
         'partial',
+        'slow',
+        'held',
         'rewind',
+        'reverse fling',
+        'pinch',
         'cancel',
         'commit',
+        'fling',
       ]) {
+        final dragPageView = tester.widget<PageView>(pages);
+        final requests = [...source.requests];
         final gesture = await tester.startGesture(origin);
         final distance =
             rect.width *
             switch (outcome) {
               'short' => .12,
+              'diagonal return' => .20,
               'partial' => .47,
-              'commit' => .55,
+              'slow' || 'held' || 'fling' => .30,
+              'reverse fling' => .57,
+              'pinch' || 'commit' => .55,
               _ => .80,
             };
-        for (var i = 0; i < 4; i++) {
-          await gesture.moveBy(Offset(sign * distance / 4, 0));
-          await tester.pump();
+        final steps = outcome == 'slow' ? 16 : 4;
+        final stepTime = Duration(milliseconds: outcome == 'slow' ? 32 : 12);
+        final diagonal = outcome == 'fling' || outcome == 'diagonal return';
+        final vertical = diagonal ? -sign * distance * .16 : 0.0;
+        for (var i = 1; i <= steps; i++) {
+          await gesture.moveBy(
+            Offset(sign * distance / steps, vertical / steps),
+            timeStamp: stepTime * i,
+          );
+          await tester.pump(stepTime);
         }
         expect(pageView.controller!.page, 0);
-        expect(tester.widget(pages), same(pageView));
+        expect(tester.widget(pages), same(dragPageView), reason: outcome);
         expect(source.requests, requests);
         expect(saved, isEmpty);
         expect(await curlOverlayAlpha(tester), 255);
-        if (outcome == 'rewind') {
+        if (outcome == 'reverse fling') {
+          for (var i = 1; i <= 3; i++) {
+            await gesture.moveBy(
+              Offset(-sign * rect.width * .01, 0),
+              timeStamp: Duration(milliseconds: 48 + i * 8),
+            );
+            await tester.pump(const Duration(milliseconds: 8));
+          }
+          await gesture.up(timeStamp: const Duration(milliseconds: 73));
+        } else if (outcome == 'rewind') {
           await gesture.moveBy(Offset(-sign * rect.width * .30, 15));
           await gesture.up();
+        } else if (outcome == 'pinch') {
+          final secondFinger = await tester.startGesture(rect.center);
+          await gesture.up();
+          await secondFinger.up();
         } else if (outcome == 'cancel') {
           await gesture.cancel();
         } else {
-          await gesture.up();
+          final pause = switch (outcome) {
+            'fling' || 'slow' || 'short' || 'diagonal return' => Duration.zero,
+            _ => const Duration(milliseconds: 120),
+          };
+          await tester.pump(pause);
+          await gesture.up(
+            timeStamp:
+                stepTime * steps + pause + const Duration(milliseconds: 1),
+          );
         }
-        final committed = outcome == 'commit';
+        final committed = outcome == 'commit' || outcome == 'fling';
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 60));
+        if (diagonal) {
+          await tester.pump(const Duration(milliseconds: 12));
+          final painter =
+              tester
+                      .widget<CustomPaint>(
+                        find.byKey(const Key('reader-page-curl')),
+                      )
+                      .painter!
+                  as ReaderPageCurlPainter;
+          final curl = painter.current()!;
+          final progress = painter.motion.value;
+          final settled = curl.fold(
+            progress,
+            elapsed: painter.motion.lastElapsedDuration!,
+          );
+          final atRelease = curl.fold(progress);
+          // The normal points opposite to the pulled corner.
+          expect(
+            (settled.normal.dy - atRelease.normal.dy) * sign,
+            greaterThan(0),
+          );
+        }
+        await tester.pump(Duration(milliseconds: diagonal ? 48 : 60));
         expect(pageView.controller!.page, 0);
         expect(saved, isEmpty);
-        if (committed) {
+        if (outcome == 'commit') {
           final nextGesture = await tester.startGesture(origin);
           await nextGesture.moveBy(Offset(sign * rect.width * .12, 0));
           await nextGesture.cancel();
         }
         await settleReaderImages(tester);
         expect(await curlOverlayAlpha(tester), 0);
-        expect(pageView.controller!.page, committed ? 1 : 0);
+        expect(pageView.controller!.page, committed ? 1 : 0, reason: outcome);
         expect(
           saved.map((locator) => locator.pageIndex),
           committed ? [next] : isEmpty,
         );
+        if (outcome == 'commit') {
+          pageView.controller!.jumpToPage(0);
+          await settleReaderImages(tester);
+          saved.clear();
+        }
       }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

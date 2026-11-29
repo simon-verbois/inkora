@@ -100,6 +100,10 @@ void main() {
   testWidgets('classic settings drill into pages and add/switch a saved server', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final harness = await UiHarness.create(tester);
     addTearDown(() => harness.close(tester));
     await harness.mount(tester);
@@ -108,7 +112,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('theme-dark')), findsNothing);
     expect(find.text('Sign out'), findsNothing);
-    await tester.tap(find.text('Servers and account'));
+    await tester.tap(find.byKey(const ValueKey('settings-entry-servers')));
     await tester.pumpAndSettle();
     expect(find.text('Saved servers'), findsOneWidget);
     await tester.scrollUntilVisible(

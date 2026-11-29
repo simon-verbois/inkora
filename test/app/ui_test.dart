@@ -11,6 +11,7 @@ import 'package:inkora/features/library/presentation/catalogue_card.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:inkora/features/settings/application/ui_preferences_provider.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
+import 'package:inkora/features/settings/presentation/library_defaults_screen.dart';
 
 import '../support/ui_harness.dart';
 
@@ -277,7 +278,13 @@ void main() {
       );
       harness.container.read(routerProvider).go('/settings/reading');
       await tester.pumpAndSettle();
-      expect(find.text('Reading profiles'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(LibraryDefaultsScreen),
+          matching: find.text('Reading profiles'),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Manga shelf'));
       await tester.pumpAndSettle();
       // The page title names the scope; the editor repeats no title.

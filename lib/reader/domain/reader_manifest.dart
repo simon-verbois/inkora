@@ -1,10 +1,16 @@
+import '../../core/diagnostics/diagnostic_errors.dart';
 import '../../core/errors/failure_kind.dart';
 import 'content_key.dart';
 
-final class ReaderFailure implements Exception {
+final class ReaderFailure implements Exception, DiagnosticDescribable {
   const ReaderFailure(this.kind, this.message);
   final FailureKind kind;
   final String message;
+  @override
+  Map<String, Object?> get diagnosticFields => {
+    'failure': kind.name,
+    'failure_message': message,
+  };
   @override
   String toString() => message;
 }

@@ -19,6 +19,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -49,14 +50,20 @@ internal class EbookPageCurl(
         } ?: 2 * length
         var paperVisible = false
         var progress = 0f
-        var dragY = 0f
-        var releaseProgress = 0f
+        var pullY = 0f
+        var releaseVelocity: Float? = null
+        var verticalVelocity = 0f
         var released: Boolean? = null
         var captureFailed = false
         var shader: BitmapShader? = null
         var bitmap: Bitmap? = null
         var neighbor: Bitmap? = null
         var neighborShader: BitmapShader? = null
+
+        fun grabWeight(): Float {
+            val start = (progress / .055f).coerceIn(0f, 1f)
+            return start * start
+        }
 
         fun resolveNeighbor(): Bitmap? {
             if (neighbor == null) {
@@ -105,16 +112,10 @@ internal class EbookPageCurl(
             var grab = (active.grab?.y ?: height).coerceIn(0f, height)
             if (grab < height * .14f) grab = 0f
             if (grab > height * .86f) grab = height
-            val follow = when (active.released) {
-                true -> (1 - progress) / maxOf(.001f, 1 - active.releaseProgress)
-                false -> progress / maxOf(.001f, active.releaseProgress)
-                null -> 1f
-            }
-            val start = (progress / .055f).coerceIn(0f, 1f)
             val pull = if (active.grab == null) {
                 -height * .15f * sin(PI * progress)
             } else {
-                active.dragY * follow.coerceIn(0f, 1f) * start * start
+                active.pullY
             }
             val fold = EbookPageFold(length, height, grab, progress, pull)
             if (active.released == null && kotlin.math.abs(fold.normal.y) > .04f) diagonalFrames++
@@ -240,6 +241,8 @@ internal class EbookPageCurl(
     var ignoredCenterDrags = 0
     var lastDragReleaseProgress = 0f
         private set
+    var lastDragVerticalTangent = 0f
+        private set
     var columns = 1
     val busy: Boolean get() = turn != null
     val dragging: Boolean get() = turn?.let { it.released == null } == true
@@ -305,24 +308,29 @@ internal class EbookPageCurl(
     fun move(dx: Float, dy: Float) {
         val active = turn ?: return
         if (active.released != null) return
-        active.dragY = dy
         active.progress = (-active.side * dx / active.dragTravel).coerceIn(0f, .98f)
+        active.pullY = dy * active.grabWeight()
         updatePaperVisibility(active)
         overlay.invalidateSelf()
         keepAlive()
     }
 
-    fun releaseDrag(dx: Float, dy: Float) {
+    fun releaseDrag(dx: Float, dy: Float, velocityX: Float, velocityY: Float) {
         val active = turn ?: return
         move(dx, dy)
         lastDragReleaseProgress = active.progress
-        release(active.progress >= COMMIT_PROGRESS)
+        lastDragVerticalTangent = 0f
+        val velocity = -active.side * velocityX / active.dragTravel
+        active.releaseVelocity = velocity
+        active.verticalVelocity = velocityY
+        // Match the raster reader's short, bounded coast in either direction.
+        val projected = -active.side * dx / active.dragTravel + (velocity * .16f).coerceIn(-.34f, .34f)
+        release(projected >= COMMIT_PROGRESS)
     }
 
     fun release(commit: Boolean) {
         val active = turn ?: return
         if (active.released != null) return
-        active.releaseProgress = active.progress
         active.released = commit
         view.removeCallbacks(expire)
         when {
@@ -339,10 +347,34 @@ internal class EbookPageCurl(
 
     private fun animate(active: Turn, commit: Boolean) {
         animator = ValueAnimator.ofFloat(active.progress, if (commit) 1f else 0f).apply {
-            duration = if (commit) (320 - 160 * active.progress).toLong() else 165
-            interpolator = DecelerateInterpolator(1.5f)
+            var settleMillis = if (commit) 320 - 160 * active.progress else 165f
+            val velocity = active.releaseVelocity
+            interpolator = if (velocity == null) {
+                DecelerateInterpolator(1.5f)
+            } else {
+                val speed = maxOf(0f, if (commit) velocity else -velocity)
+                val remaining = if (commit) 1 - active.progress else active.progress
+                if (speed > 0f) {
+                    settleMillis = minOf(settleMillis, maxOf(100f, 2000 * remaining / speed))
+                }
+                val slope = (speed * settleMillis / (1000 * maxOf(.001f, remaining))).coerceIn(0f, 3f)
+                PathInterpolator(1f / 3, slope / 3, 2f / 3, 1f)
+            }
+            duration = settleMillis.roundToInt().toLong()
+            val weight = active.grabWeight()
+            val releasePull = active.pullY
+            // As in the raster reader, the tangent contributes at most 4/27
+            // of this value and motion comes to rest at the landing.
+            val limit = active.height * .54f
+            val tangent = (active.verticalVelocity * duration / 1000f).coerceIn(-limit, limit) * weight
+            if (active.grab != null) lastDragVerticalTangent = tangent / active.height
             addUpdateListener {
                 active.progress = it.animatedValue as Float
+                if (active.grab != null) {
+                    val t = (it.currentPlayTime.toFloat() / duration).coerceIn(0f, 1f)
+                    val left = 1 - t
+                    active.pullY = left * left * (releasePull * (1 + 2 * t) + tangent * t)
+                }
                 updatePaperVisibility(active)
                 overlay.invalidateSelf()
             }

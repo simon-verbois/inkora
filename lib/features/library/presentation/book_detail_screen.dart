@@ -7,8 +7,6 @@ import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../offline/presentation/download_book_action.dart';
-import '../../settings/application/ui_preferences_provider.dart';
-import '../../settings/domain/metadata_visibility.dart';
 import '../application/catalogue_providers.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_filters.dart';
@@ -16,7 +14,6 @@ import 'book_cover.dart';
 import 'catalogue_detail_widgets.dart';
 import 'catalogue_presentation.dart';
 import 'series_header.dart';
-import 'visible_metadata.dart';
 
 /// Individual book facts use the same hero, Back and metadata vocabulary as
 /// series details. Reading is an explicit action and retains this page below it.
@@ -75,25 +72,10 @@ class BookDetailScreen extends ConsumerWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  if ((ref.watch(
-                                        uiPreferencesProvider.select(
-                                          (value) =>
-                                              value
-                                                  .asData
-                                                  ?.value
-                                                  .metadataVisibility
-                                                  .shows(
-                                                    MetadataField.synopsis,
-                                                  ) ??
-                                              true,
-                                        ),
-                                      )) &&
-                                      item.summary.isNotEmpty)
+                                  if (item.summary.isNotEmpty)
                                     SeriesSynopsis(summary: item.summary),
                                   CatalogueMetadataSection(
                                     metadata: item.metadata,
-                                    complete: true,
-                                    heading: 'Publication details',
                                   ),
                                 ],
                               ),
@@ -178,17 +160,7 @@ class BookDetailHero extends ConsumerWidget {
       ),
     );
     final theme = Theme.of(context);
-    final visibility = ref.watch(
-      uiPreferencesProvider.select(
-        (value) =>
-            value.asData?.value.metadataVisibility ??
-            const MetadataVisibility().withVisible(MetadataField.tags, false),
-      ),
-    );
-    final authors = visibleMetadata(
-      item.metadata,
-      visibility,
-    ).authors.map((author) => author.name).toSet();
+    final authors = item.metadata.authors.map((author) => author.name).toSet();
     final information = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

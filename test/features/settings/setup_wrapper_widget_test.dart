@@ -282,7 +282,11 @@ void main() {
       expect(find.text('Language'), findsNothing);
       expect(find.byType(SetupIntroduction), findsNothing);
       expect(find.text('Reset to default'), findsNothing);
-      expect(find.byKey(const Key('hide-tags')), findsNothing);
+      expect(find.byKey(const Key('metadata-genres')), findsNothing);
+      expect(
+        find.byKey(const Key('metadata-publication-details')),
+        findsNothing,
+      );
       await tester.tap(next);
       await tester.pumpAndSettle();
     }

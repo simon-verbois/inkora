@@ -75,6 +75,13 @@ void main() {
       final field = find.byKey(const Key('settings-sidebar-search'));
       final heading = find.byKey(const Key('settings-sidebar-heading'));
       final strings = AppStrings(locale.languageCode);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('settings-pane-title')),
+          matching: find.text(strings.text('Image quality')),
+        ),
+        findsOneWidget,
+      );
       expect(field, findsNothing);
       expect(find.byTooltip(strings.text('Search settings')), findsOneWidget);
       expect(

@@ -1,21 +1,65 @@
 import 'package:dio/dio.dart';
 
+import 'dart:io';
+
+import '../../diagnostics/diagnostic_errors.dart';
 import '../../errors/failure_kind.dart';
 
 /// Contains no response body, request, URL or credential-bearing exception.
-final class ApiFailure implements Exception {
-  const ApiFailure(this.kind, this.message, {this.retryAfter});
+///
+/// [status] and [cause] are bounded, credential-free facts kept for the local
+/// diagnostic log; they never reach the user-facing [message].
+final class ApiFailure implements Exception, DiagnosticDescribable {
+  const ApiFailure(
+    this.kind,
+    this.message, {
+    this.retryAfter,
+    this.status,
+    this.cause,
+  });
 
   final FailureKind kind;
   final String message;
   final Duration? retryAfter;
+  final int? status;
+  final String? cause;
+
+  ApiFailure withContext({int? status, String? cause}) => ApiFailure(
+    kind,
+    message,
+    retryAfter: retryAfter,
+    status: status ?? this.status,
+    cause: cause ?? this.cause,
+  );
+
+  @override
+  Map<String, Object?> get diagnosticFields => {
+    'failure': kind.name,
+    'failure_message': message,
+    'status': status,
+    'cause': cause,
+    'retry_after_s': retryAfter?.inSeconds,
+  };
 
   bool get allowsOfflineRestore =>
       kind == FailureKind.transientNetwork ||
       kind == FailureKind.offlineUnavailable ||
       kind == FailureKind.rateLimited;
 
-  static ApiFailure fromDio(DioException error) {
+  static ApiFailure fromDio(DioException error) => _classify(error)
+      .withContext(status: error.response?.statusCode, cause: _cause(error));
+
+  static String _cause(DioException error) {
+    final inner = error.error;
+    final detail = inner == null
+        ? ''
+        : inner is SocketException && inner.osError != null
+        ? '/SocketException(os ${inner.osError!.errorCode})'
+        : '/${inner.runtimeType}';
+    return '${error.type.name}$detail';
+  }
+
+  static ApiFailure _classify(DioException error) {
     final status = error.response?.statusCode;
     final retry = error.response?.headers.value('retry-after');
     Duration? delay;

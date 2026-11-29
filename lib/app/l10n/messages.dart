@@ -19,7 +19,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "All libraries",
     "All saved progress is synchronized.":
         "All saved progress is synchronized.",
-    "All tags and publication details": "All tags and publication details",
     "Appearance": "Appearance",
     "Application language and system preferences":
         "Application language and system preferences",
@@ -605,7 +604,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.",
     "Ocean": "Ocean",
     "Forest": "Forest",
-    "Download queue": "Download queue",
+    "Download logs": "Download logs",
     "Ebooks": "Ebooks",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.",
     "Font": "Font",
@@ -783,12 +782,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Show results",
     "Show results ({0})": "Show results ({0})",
     "Age rating": "Age rating",
-    "Queued: {0}": "Queued: {0}",
-    "Paused: {0}": "Paused: {0}",
-    "Failed: {0}": "Failed: {0}",
-    "Wi-Fi only": "Wi-Fi only",
-    "Show queue": "Show queue",
-    "Hide queue": "Hide queue",
     "Storage": "Storage",
     "{0} of {1} used": "{0} of {1} used",
     "Reserved": "Reserved",
@@ -904,6 +897,32 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Cover artist",
     "Apply": "Apply",
     "Apply to all": "Apply to all",
+    "Diagnostics": "Diagnostics",
+    "Private log for troubleshooting connections and downloads":
+        "Private log for troubleshooting connections and downloads",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.",
+    "Record diagnostic log": "Record diagnostic log",
+    "Keep recent events on this device for troubleshooting.":
+        "Keep recent events on this device for troubleshooting.",
+    "Events: {0} · Size: {1}": "Events: {0} · Size: {1}",
+    "No events recorded yet.": "No events recorded yet.",
+    "Include book titles": "Include book titles",
+    "Titles are left out unless you include them.":
+        "Titles are left out unless you include them.",
+    "Export log to file": "Export log to file",
+    "Copy log": "Copy log",
+    "Clear log": "Clear log",
+    "Clear the diagnostic log?": "Clear the diagnostic log?",
+    "All recorded events on this device will be deleted.":
+        "All recorded events on this device will be deleted.",
+    "Clear": "Clear",
+    "Diagnostic log exported.": "Diagnostic log exported.",
+    "Diagnostic log copied.": "Diagnostic log copied.",
+    "Diagnostic log cleared.": "Diagnostic log cleared.",
+    "Unable to export the log. Try again.":
+        "Unable to export the log. Try again.",
+    "Technical details": "Technical details",
+    "No technical details recorded yet.": "No technical details recorded yet.",
   },
   "fr": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "Un conflit nécessite votre choix. Ouvrez le livre concerné et sélectionnez « Progression de lecture ».",
@@ -923,8 +942,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Toutes les bibliothèques",
     "All saved progress is synchronized.":
         "Toutes les progressions enregistrées sont synchronisées.",
-    "All tags and publication details":
-        "Toutes les étiquettes et informations de publication",
     "Appearance": "Apparence",
     "Application language and system preferences":
         "Langue de l’application et préférences système",
@@ -1516,7 +1533,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "Le mode « Haute qualité » utilise le meilleur échantillonnage d’image du moteur de rendu. Le redimensionnement ne permet pas de restaurer les détails manquants dans la source.",
     "Ocean": "Océan",
     "Forest": "Forêt",
-    "Download queue": "File d’attente des téléchargements",
+    "Download logs": "Journal du téléchargement",
     "Ebooks": "Livres numériques",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Lisez des livres EPUB et PDF avec des réglages de texte, des signets et une progression synchronisée.",
     "Font": "Police",
@@ -1694,12 +1711,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Afficher les résultats",
     "Show results ({0})": "Afficher les résultats ({0})",
     "Age rating": "Classification par âge",
-    "Queued: {0}": "En file d’attente : {0}",
-    "Paused: {0}": "En pause : {0}",
-    "Failed: {0}": "Échec : {0}",
-    "Wi-Fi only": "Wi-Fi uniquement",
-    "Show queue": "Afficher la file d’attente",
-    "Hide queue": "Masquer la file d’attente",
     "Storage": "Stockage",
     "{0} of {1} used": "Espace utilisé : {0} sur {1}",
     "Reserved": "Réservé",
@@ -1814,6 +1825,32 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Illustrateur de couverture",
     "Apply": "Appliquer",
     "Apply to all": "Appliquer à tous",
+    "Diagnostics": "Diagnostic",
+    "Private log for troubleshooting connections and downloads":
+        "Journal privé pour dépanner les connexions et les téléchargements",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Inkora conserve sur cet appareil un journal privé des événements de connexion, de téléchargement et d’erreur. Les mots de passe, clés d’API, noms d’utilisateur, adresses e-mail et adresses de serveur sont supprimés avant tout enregistrement. Rien n’est envoyé ailleurs, sauf si vous partagez vous-même le fichier.",
+    "Record diagnostic log": "Enregistrer le journal de diagnostic",
+    "Keep recent events on this device for troubleshooting.": "Conserve les événements récents sur cet appareil pour faciliter le dépannage.",
+    "Events: {0} · Size: {1}": "Événements : {0} · Taille : {1}",
+    "No events recorded yet.": "Aucun événement enregistré pour le moment.",
+    "Include book titles": "Inclure les titres des livres",
+    "Titles are left out unless you include them.":
+        "Les titres sont omis, sauf si vous les incluez.",
+    "Export log to file": "Exporter le journal vers un fichier",
+    "Copy log": "Copier le journal",
+    "Clear log": "Effacer le journal",
+    "Clear the diagnostic log?": "Effacer le journal de diagnostic ?",
+    "All recorded events on this device will be deleted.":
+        "Tous les événements enregistrés sur cet appareil seront supprimés.",
+    "Clear": "Effacer",
+    "Diagnostic log exported.": "Journal de diagnostic exporté.",
+    "Diagnostic log copied.": "Journal de diagnostic copié.",
+    "Diagnostic log cleared.": "Journal de diagnostic effacé.",
+    "Unable to export the log. Try again.":
+        "Impossible d’exporter le journal. Réessayez.",
+    "Technical details": "Détails techniques",
+    "No technical details recorded yet.":
+        "Aucun détail technique enregistré pour le moment.",
   },
   "de": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "Bei einem Konflikt müssen Sie eine Entscheidung treffen. Öffnen Sie das betroffene Buch und wählen Sie „Lesefortschritt“ aus.",
@@ -1833,8 +1870,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Alle Bibliotheken",
     "All saved progress is synchronized.":
         "Alle gespeicherten Lesefortschritte sind synchronisiert.",
-    "All tags and publication details":
-        "Alle Tags und Veröffentlichungsdetails",
     "Appearance": "Darstellung",
     "Application language and system preferences":
         "Anwendungssprache und Systemeinstellungen",
@@ -2415,7 +2450,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "„Hohe Qualität“ nutzt die beste Bildabtastung der Rendering-Engine. Durch Skalierung können fehlende Details aus der Quelle nicht wiederhergestellt werden.",
     "Ocean": "Ozean",
     "Forest": "Wald",
-    "Download queue": "Download-Warteschlange",
+    "Download logs": "Downloadprotokoll",
     "Ebooks": "E-Books",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Lesen Sie EPUB- und PDF-Bücher mit anpassbarem Text, Lesezeichen und synchronisiertem Lesefortschritt.",
     "Font": "Schriftart",
@@ -2591,12 +2626,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Ergebnisse anzeigen",
     "Show results ({0})": "Ergebnisse anzeigen ({0})",
     "Age rating": "Altersfreigabe",
-    "Queued: {0}": "In der Warteschlange: {0}",
-    "Paused: {0}": "Angehalten: {0}",
-    "Failed: {0}": "Fehlgeschlagen: {0}",
-    "Wi-Fi only": "Nur Wi-Fi",
-    "Show queue": "Warteschlange anzeigen",
-    "Hide queue": "Warteschlange ausblenden",
     "Storage": "Speicher",
     "{0} of {1} used": "{0} von {1} belegt",
     "Reserved": "Reserviert",
@@ -2708,6 +2737,33 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Coverillustrator",
     "Apply": "Anwenden",
     "Apply to all": "Auf alle anwenden",
+    "Diagnostics": "Diagnose",
+    "Private log for troubleshooting connections and downloads":
+        "Privates Protokoll zur Fehlersuche bei Verbindungen und Downloads",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Inkora führt auf diesem Gerät ein privates Protokoll über Verbindungs-, Download- und Fehlerereignisse. Passwörter, API-Schlüssel, Benutzernamen, E-Mail-Adressen und Serveradressen werden entfernt, bevor etwas gespeichert wird. Es wird nichts gesendet, es sei denn, Sie geben die Datei selbst weiter.",
+    "Record diagnostic log": "Diagnoseprotokoll aufzeichnen",
+    "Keep recent events on this device for troubleshooting.":
+        "Speichert aktuelle Ereignisse auf diesem Gerät zur Fehlersuche.",
+    "Events: {0} · Size: {1}": "Ereignisse: {0} · Größe: {1}",
+    "No events recorded yet.": "Noch keine Ereignisse aufgezeichnet.",
+    "Include book titles": "Buchtitel einschließen",
+    "Titles are left out unless you include them.":
+        "Titel werden weggelassen, sofern Sie sie nicht einschließen.",
+    "Export log to file": "Protokoll in Datei exportieren",
+    "Copy log": "Protokoll kopieren",
+    "Clear log": "Protokoll löschen",
+    "Clear the diagnostic log?": "Diagnoseprotokoll löschen?",
+    "All recorded events on this device will be deleted.":
+        "Alle auf diesem Gerät aufgezeichneten Ereignisse werden gelöscht.",
+    "Clear": "Löschen",
+    "Diagnostic log exported.": "Diagnoseprotokoll exportiert.",
+    "Diagnostic log copied.": "Diagnoseprotokoll kopiert.",
+    "Diagnostic log cleared.": "Diagnoseprotokoll gelöscht.",
+    "Unable to export the log. Try again.":
+        "Das Protokoll kann nicht exportiert werden. Versuchen Sie es erneut.",
+    "Technical details": "Technische Details",
+    "No technical details recorded yet.":
+        "Noch keine technischen Details aufgezeichnet.",
   },
   "es": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "Un conflicto requiere que usted elija. Abra el libro afectado y seleccione «Progreso de lectura».",
@@ -2727,8 +2783,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Todas las bibliotecas",
     "All saved progress is synchronized.":
         "Todo el progreso guardado está sincronizado.",
-    "All tags and publication details":
-        "Todas las etiquetas y los detalles de la publicación",
     "Appearance": "Apariencia",
     "Application language and system preferences":
         "Idioma de la aplicación y preferencias del sistema",
@@ -3322,7 +3376,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "La «alta calidad» utiliza el mejor muestreo de imagen del motor de renderizado. El «escalado» no puede restaurar los detalles que faltan en el original.",
     "Ocean": "Océano",
     "Forest": "Bosque",
-    "Download queue": "Cola de descargas",
+    "Download logs": "Registro de descarga",
     "Ebooks": "Libros electrónicos",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Lea libros en formato EPUB y PDF con texto ajustable, marcadores y progreso sincronizado.",
     "Font": "Fuente",
@@ -3499,12 +3553,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Mostrar resultados",
     "Show results ({0})": "Mostrar resultados ({0})",
     "Age rating": "Clasificación por edades",
-    "Queued: {0}": "En cola: {0}",
-    "Paused: {0}": "En pausa: {0}",
-    "Failed: {0}": "Fallidas: {0}",
-    "Wi-Fi only": "Solo Wi-Fi",
-    "Show queue": "Mostrar cola",
-    "Hide queue": "Ocultar cola",
     "Storage": "Almacenamiento",
     "{0} of {1} used": "En uso: {0} de {1}",
     "Reserved": "Reservado",
@@ -3617,6 +3665,32 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Ilustrador de portada",
     "Apply": "Aplicar",
     "Apply to all": "Aplicar a todos",
+    "Diagnostics": "Diagnóstico",
+    "Private log for troubleshooting connections and downloads":
+        "Registro privado para solucionar problemas de conexión y descarga",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Inkora guarda en este dispositivo un registro privado de los eventos de conexión, descarga y error. Las contraseñas, las claves de API, los nombres de usuario, las direcciones de correo electrónico y las direcciones de servidor se eliminan antes de guardar nada. No se envía nada a ningún sitio salvo que usted mismo comparta el archivo.",
+    "Record diagnostic log": "Guardar registro de diagnóstico",
+    "Keep recent events on this device for troubleshooting.": "Guarda los eventos recientes en este dispositivo para solucionar problemas.",
+    "Events: {0} · Size: {1}": "Eventos: {0} · Tamaño: {1}",
+    "No events recorded yet.": "Aún no hay eventos registrados.",
+    "Include book titles": "Incluir títulos de libros",
+    "Titles are left out unless you include them.":
+        "Los títulos se omiten a menos que los incluya.",
+    "Export log to file": "Exportar registro a archivo",
+    "Copy log": "Copiar registro",
+    "Clear log": "Borrar registro",
+    "Clear the diagnostic log?": "¿Borrar el registro de diagnóstico?",
+    "All recorded events on this device will be deleted.":
+        "Se eliminarán todos los eventos registrados en este dispositivo.",
+    "Clear": "Borrar",
+    "Diagnostic log exported.": "Registro de diagnóstico exportado.",
+    "Diagnostic log copied.": "Registro de diagnóstico copiado.",
+    "Diagnostic log cleared.": "Registro de diagnóstico borrado.",
+    "Unable to export the log. Try again.":
+        "No se puede exportar el registro. Inténtelo de nuevo.",
+    "Technical details": "Detalles técnicos",
+    "No technical details recorded yet.":
+        "Aún no hay detalles técnicos registrados.",
   },
   "it": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "Per risolvere un conflitto è necessaria una sua scelta. Apra il libro interessato e selezioni «Progresso di lettura».",
@@ -3636,8 +3710,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Tutte le librerie",
     "All saved progress is synchronized.":
         "Tutti i progressi salvati sono sincronizzati.",
-    "All tags and publication details":
-        "Tutti i tag e i dettagli della pubblicazione",
     "Appearance": "Aspetto",
     "Application language and system preferences":
         "Lingua dell’applicazione e preferenze di sistema",
@@ -4226,7 +4298,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "L’opzione “Alta qualità” utilizza il miglior campionamento dell’immagine offerto dal motore di rendering. Il ridimensionamento non può ripristinare i dettagli mancanti nella fonte.",
     "Ocean": "Oceano",
     "Forest": "Foresta",
-    "Download queue": "Coda di download",
+    "Download logs": "Registro del download",
     "Ebooks": "E-book",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Legga libri in formato EPUB e PDF con testo regolabile, segnalibri e avanzamento sincronizzato.",
     "Font": "Carattere",
@@ -4404,12 +4476,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Mostra i risultati",
     "Show results ({0})": "Mostra i risultati ({0})",
     "Age rating": "Classificazione per età",
-    "Queued: {0}": "In coda: {0}",
-    "Paused: {0}": "In pausa: {0}",
-    "Failed: {0}": "Non riusciti: {0}",
-    "Wi-Fi only": "Solo Wi-Fi",
-    "Show queue": "Mostra coda",
-    "Hide queue": "Nascondi coda",
     "Storage": "Spazio di archiviazione",
     "{0} of {1} used": "In uso: {0} di {1}",
     "Reserved": "Riservato",
@@ -4524,6 +4590,31 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Illustratore della copertina",
     "Apply": "Applica",
     "Apply to all": "Applica a tutti",
+    "Diagnostics": "Diagnostica",
+    "Private log for troubleshooting connections and downloads": "Registro privato per la risoluzione dei problemi di connessione e download",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Inkora conserva su questo dispositivo un registro privato degli eventi di connessione, download ed errore. Password, chiavi API, nomi utente, indirizzi e-mail e indirizzi dei server vengono rimossi prima di salvare qualsiasi dato. Non viene inviato nulla all’esterno, a meno che non condivida il file di sua iniziativa.",
+    "Record diagnostic log": "Salva il registro diagnostico",
+    "Keep recent events on this device for troubleshooting.": "Conserva gli eventi recenti su questo dispositivo per la risoluzione dei problemi.",
+    "Events: {0} · Size: {1}": "Eventi: {0} · Dimensione: {1}",
+    "No events recorded yet.": "Nessun evento registrato finora.",
+    "Include book titles": "Includi i titoli dei libri",
+    "Titles are left out unless you include them.":
+        "I titoli vengono omessi, a meno che non li includa.",
+    "Export log to file": "Esporta il registro in un file",
+    "Copy log": "Copia registro",
+    "Clear log": "Cancella registro",
+    "Clear the diagnostic log?": "Cancellare il registro diagnostico?",
+    "All recorded events on this device will be deleted.":
+        "Tutti gli eventi registrati su questo dispositivo verranno eliminati.",
+    "Clear": "Cancella",
+    "Diagnostic log exported.": "Registro diagnostico esportato.",
+    "Diagnostic log copied.": "Registro diagnostico copiato.",
+    "Diagnostic log cleared.": "Registro diagnostico cancellato.",
+    "Unable to export the log. Try again.":
+        "Impossibile esportare il registro. Riprovi.",
+    "Technical details": "Dettagli tecnici",
+    "No technical details recorded yet.":
+        "Nessun dettaglio tecnico registrato finora.",
   },
   "pl": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "W przypadku konfliktu należy dokonać wyboru. Proszę otworzyć daną książkę i wybrać opcję „Postęp czytania”.",
@@ -4543,7 +4634,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Wszystkie biblioteki",
     "All saved progress is synchronized.":
         "Cały zapisany postęp czytania jest zsynchronizowany.",
-    "All tags and publication details": "Wszystkie tagi i szczegóły publikacji",
     "Appearance": "Wygląd",
     "Application language and system preferences":
         "Język aplikacji i preferencje systemowe",
@@ -5134,7 +5224,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "Opcja „Wysoka jakość” wykorzystuje najlepsze próbkowanie obrazu silnika renderującego. Skalowanie nie pozwala na przywrócenie szczegółów, których brakuje w materiale źródłowym.",
     "Ocean": "Ocean",
     "Forest": "Las",
-    "Download queue": "Kolejka pobierania",
+    "Download logs": "Dziennik pobierania",
     "Ebooks": "E-booki",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Czytaj książki w formatach EPUB i PDF z możliwością dostosowania tekstu, zakładkami i zsynchronizowanym postępem czytania.",
     "Font": "Czcionka",
@@ -5307,12 +5397,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Pokaż wyniki",
     "Show results ({0})": "Pokaż wyniki ({0})",
     "Age rating": "Kategoria wiekowa",
-    "Queued: {0}": "W kolejce: {0}",
-    "Paused: {0}": "Wstrzymane: {0}",
-    "Failed: {0}": "Nieudane: {0}",
-    "Wi-Fi only": "Tylko Wi-Fi",
-    "Show queue": "Pokaż kolejkę",
-    "Hide queue": "Ukryj kolejkę",
     "Storage": "Pamięć",
     "{0} of {1} used": "Zajęte: {0} z {1}",
     "Reserved": "Zarezerwowane",
@@ -5427,6 +5511,31 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Ilustrator okładki",
     "Apply": "Zastosuj",
     "Apply to all": "Zastosuj do wszystkich",
+    "Diagnostics": "Diagnostyka",
+    "Private log for troubleshooting connections and downloads": "Prywatny dziennik do diagnozowania problemów z połączeniami i pobieraniem",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Inkora prowadzi na tym urządzeniu prywatny dziennik zdarzeń związanych z połączeniem, pobieraniem i błędami. Hasła, klucze API, nazwy użytkowników, adresy e-mail i adresy serwerów są usuwane przed zapisaniem czegokolwiek. Nic nie jest nigdzie wysyłane, dopóki plik nie zostanie udostępniony ręcznie.",
+    "Record diagnostic log": "Zapisuj dziennik diagnostyczny",
+    "Keep recent events on this device for troubleshooting.": "Przechowuje ostatnie zdarzenia na tym urządzeniu na potrzeby diagnozowania problemów.",
+    "Events: {0} · Size: {1}": "Zdarzenia: {0} · Rozmiar: {1}",
+    "No events recorded yet.": "Nie zapisano jeszcze żadnych zdarzeń.",
+    "Include book titles": "Uwzględnij tytuły książek",
+    "Titles are left out unless you include them.":
+        "Tytuły są pomijane, jeśli ich nie uwzględnisz.",
+    "Export log to file": "Eksportuj dziennik do pliku",
+    "Copy log": "Kopiuj dziennik",
+    "Clear log": "Wyczyść dziennik",
+    "Clear the diagnostic log?": "Wyczyścić dziennik diagnostyczny?",
+    "All recorded events on this device will be deleted.":
+        "Wszystkie zdarzenia zapisane na tym urządzeniu zostaną usunięte.",
+    "Clear": "Wyczyść",
+    "Diagnostic log exported.": "Dziennik diagnostyczny został wyeksportowany.",
+    "Diagnostic log copied.": "Dziennik diagnostyczny został skopiowany.",
+    "Diagnostic log cleared.": "Dziennik diagnostyczny został wyczyszczony.",
+    "Unable to export the log. Try again.":
+        "Nie można wyeksportować dziennika. Spróbuj ponownie.",
+    "Technical details": "Szczegóły techniczne",
+    "No technical details recorded yet.":
+        "Nie zapisano jeszcze żadnych szczegółów technicznych.",
   },
   "nl": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "Bij een conflict dient u een keuze te maken. Open het betreffende boek en selecteer ‘Leesvoortgang’.",
@@ -5446,7 +5555,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Alle bibliotheken",
     "All saved progress is synchronized.":
         "Alle opgeslagen leesvoortgang is gesynchroniseerd.",
-    "All tags and publication details": "Alle tags en publicatiegegevens",
     "Appearance": "Uiterlijk",
     "Application language and system preferences":
         "App-taal en systeemvoorkeuren",
@@ -6043,7 +6151,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "‘Hoge kwaliteit’ maakt gebruik van de beste beeldbemonstering van de weergave-engine. Schalen kan geen details herstellen die in de bron ontbreken.",
     "Ocean": "Oceaan",
     "Forest": "Bos",
-    "Download queue": "Downloadwachtrij",
+    "Download logs": "Downloadlogboek",
     "Ebooks": "E-boeken",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Lees EPUB- en PDF-boeken met aanpasbare tekst, bladwijzers en gesynchroniseerde voortgang.",
     "Font": "Lettertype",
@@ -6222,12 +6330,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Resultaten weergeven",
     "Show results ({0})": "Resultaten weergeven ({0})",
     "Age rating": "Leeftijdsclassificatie",
-    "Queued: {0}": "In de wachtrij: {0}",
-    "Paused: {0}": "Gepauzeerd: {0}",
-    "Failed: {0}": "Mislukt: {0}",
-    "Wi-Fi only": "Alleen Wi-Fi",
-    "Show queue": "Wachtrij weergeven",
-    "Hide queue": "Wachtrij verbergen",
     "Storage": "Opslag",
     "{0} of {1} used": "{0} van {1} gebruikt",
     "Reserved": "Gereserveerd",
@@ -6340,6 +6442,32 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Omslagillustrator",
     "Apply": "Toepassen",
     "Apply to all": "Op alles toepassen",
+    "Diagnostics": "Diagnostiek",
+    "Private log for troubleshooting connections and downloads":
+        "Privélogboek voor het oplossen van verbindings- en downloadproblemen",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Inkora houdt op dit apparaat een privélogboek bij van verbindings-, download- en foutgebeurtenissen. Wachtwoorden, API-sleutels, gebruikersnamen, e-mailadressen en serveradressen worden verwijderd voordat er iets wordt opgeslagen. Er wordt niets verzonden, tenzij u het bestand zelf deelt.",
+    "Record diagnostic log": "Diagnostisch logboek bijhouden",
+    "Keep recent events on this device for troubleshooting.": "Bewaart recente gebeurtenissen op dit apparaat voor probleemoplossing.",
+    "Events: {0} · Size: {1}": "Gebeurtenissen: {0} · Grootte: {1}",
+    "No events recorded yet.": "Nog geen gebeurtenissen vastgelegd.",
+    "Include book titles": "Boektitels opnemen",
+    "Titles are left out unless you include them.":
+        "Titels worden weggelaten, tenzij u ze opneemt.",
+    "Export log to file": "Logboek exporteren naar bestand",
+    "Copy log": "Logboek kopiëren",
+    "Clear log": "Logboek wissen",
+    "Clear the diagnostic log?": "Diagnostisch logboek wissen?",
+    "All recorded events on this device will be deleted.":
+        "Alle op dit apparaat vastgelegde gebeurtenissen worden verwijderd.",
+    "Clear": "Wissen",
+    "Diagnostic log exported.": "Diagnostisch logboek geëxporteerd.",
+    "Diagnostic log copied.": "Diagnostisch logboek gekopieerd.",
+    "Diagnostic log cleared.": "Diagnostisch logboek gewist.",
+    "Unable to export the log. Try again.":
+        "Het logboek kan niet worden geëxporteerd. Probeer het opnieuw.",
+    "Technical details": "Technische details",
+    "No technical details recorded yet.":
+        "Nog geen technische details vastgelegd.",
   },
   "pt": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "Um conflito requer a sua escolha. Abra o livro afetado e selecione «Progresso de leitura».",
@@ -6359,8 +6487,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Todas as bibliotecas",
     "All saved progress is synchronized.":
         "Todo o progresso guardado está sincronizado.",
-    "All tags and publication details":
-        "Todas as etiquetas e detalhes da publicação",
     "Appearance": "Aparência",
     "Application language and system preferences":
         "Idioma da aplicação e preferências do sistema",
@@ -6951,7 +7077,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "A «alta qualidade» utiliza a melhor amostragem de imagem do motor de renderização. O «redimensionamento» não consegue restaurar detalhes que faltam na fonte.",
     "Ocean": "Oceano",
     "Forest": "Floresta",
-    "Download queue": "Fila de transferências",
+    "Download logs": "Registo da transferência",
     "Ebooks": "Livros eletrónicos",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Leia livros em formato EPUB e PDF com texto ajustável, marcadores e progresso sincronizado.",
     "Font": "Tipo de letra",
@@ -7128,12 +7254,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Mostrar resultados",
     "Show results ({0})": "Mostrar resultados ({0})",
     "Age rating": "Classificação etária",
-    "Queued: {0}": "Na fila: {0}",
-    "Paused: {0}": "Em pausa: {0}",
-    "Failed: {0}": "Falha: {0}",
-    "Wi-Fi only": "Apenas Wi-Fi",
-    "Show queue": "Mostrar fila",
-    "Hide queue": "Ocultar fila",
     "Storage": "Armazenamento",
     "{0} of {1} used": "Em uso: {0} de {1}",
     "Reserved": "Reservado",
@@ -7246,6 +7366,32 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Ilustrador da capa",
     "Apply": "Aplicar",
     "Apply to all": "Aplicar a todos",
+    "Diagnostics": "Diagnóstico",
+    "Private log for troubleshooting connections and downloads":
+        "Registo privado para resolver problemas de ligação e transferência",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "O Inkora guarda neste dispositivo um registo privado dos eventos de ligação, transferência e erro. As palavras-passe, as chaves de API, os nomes de utilizador, os endereços de e-mail e os endereços de servidor são removidos antes de se guardar o que quer que seja. Nada é enviado para lado nenhum, a menos que partilhe o ficheiro.",
+    "Record diagnostic log": "Gravar registo de diagnóstico",
+    "Keep recent events on this device for troubleshooting.": "Guarda os eventos recentes neste dispositivo para resolução de problemas.",
+    "Events: {0} · Size: {1}": "Eventos: {0} · Tamanho: {1}",
+    "No events recorded yet.": "Ainda não há eventos registados.",
+    "Include book titles": "Incluir títulos dos livros",
+    "Titles are left out unless you include them.":
+        "Os títulos são omitidos, a menos que os inclua.",
+    "Export log to file": "Exportar registo para ficheiro",
+    "Copy log": "Copiar registo",
+    "Clear log": "Limpar registo",
+    "Clear the diagnostic log?": "Limpar o registo de diagnóstico?",
+    "All recorded events on this device will be deleted.":
+        "Todos os eventos registados neste dispositivo serão eliminados.",
+    "Clear": "Limpar",
+    "Diagnostic log exported.": "Registo de diagnóstico exportado.",
+    "Diagnostic log copied.": "Registo de diagnóstico copiado.",
+    "Diagnostic log cleared.": "Registo de diagnóstico limpo.",
+    "Unable to export the log. Try again.":
+        "Não foi possível exportar o registo. Tente novamente.",
+    "Technical details": "Detalhes técnicos",
+    "No technical details recorded yet.":
+        "Ainda não há detalhes técnicos registados.",
   },
   "ro": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "Un conflict necesită alegerea dvs. Deschideți cartea afectată și selectați „Progresul lecturii”.",
@@ -7264,8 +7410,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Toate bibliotecile",
     "All saved progress is synchronized.":
         "Tot progresul salvat este sincronizat.",
-    "All tags and publication details":
-        "Toate etichetele și detaliile publicației",
     "Appearance": "Aspect",
     "Application language and system preferences":
         "Limba aplicației și preferințele de sistem",
@@ -7856,7 +8000,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "Calitatea înaltă folosește cea mai bună eșantionare a imaginilor oferită de motorul de redare. Scalarea nu poate restabili detaliile care lipsesc din sursă.",
     "Ocean": "Ocean",
     "Forest": "Pădure",
-    "Download queue": "Coadă de descărcare",
+    "Download logs": "Jurnalul descărcării",
     "Ebooks": "Cărți electronice",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Citiți cărți în format EPUB și PDF cu text ajustabil, semne de carte și progres sincronizat.",
     "Font": "Tip de literă",
@@ -8033,12 +8177,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Afișare rezultate",
     "Show results ({0})": "Afișare rezultate ({0})",
     "Age rating": "Categorie de vârstă",
-    "Queued: {0}": "În coadă: {0}",
-    "Paused: {0}": "În pauză: {0}",
-    "Failed: {0}": "Eșuate: {0}",
-    "Wi-Fi only": "Numai prin Wi-Fi",
-    "Show queue": "Afișare coadă",
-    "Hide queue": "Ascundere coadă",
     "Storage": "Spațiu de stocare",
     "{0} of {1} used": "Utilizat: {0} din {1}",
     "Reserved": "Rezervat",
@@ -8151,6 +8289,33 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Ilustrator de copertă",
     "Apply": "Aplică",
     "Apply to all": "Aplică tuturor",
+    "Diagnostics": "Diagnosticare",
+    "Private log for troubleshooting connections and downloads":
+        "Jurnal privat pentru depanarea conexiunilor și a descărcărilor",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Inkora păstrează pe acest dispozitiv un jurnal privat al evenimentelor de conexiune, descărcare și eroare. Parolele, cheile API, numele de utilizator, adresele de e-mail și adresele serverelor sunt eliminate înainte de a se salva ceva. Nu se trimite nimic nicăieri, decât dacă partajați dumneavoastră fișierul.",
+    "Record diagnostic log": "Înregistrează jurnalul de diagnosticare",
+    "Keep recent events on this device for troubleshooting.":
+        "Păstrează evenimentele recente pe acest dispozitiv pentru depanare.",
+    "Events: {0} · Size: {1}": "Evenimente: {0} · Dimensiune: {1}",
+    "No events recorded yet.": "Încă nu au fost înregistrate evenimente.",
+    "Include book titles": "Include titlurile cărților",
+    "Titles are left out unless you include them.":
+        "Titlurile sunt omise, cu excepția cazului în care le includeți.",
+    "Export log to file": "Exportă jurnalul în fișier",
+    "Copy log": "Copiază jurnalul",
+    "Clear log": "Șterge jurnalul",
+    "Clear the diagnostic log?": "Ștergeți jurnalul de diagnosticare?",
+    "All recorded events on this device will be deleted.":
+        "Toate evenimentele înregistrate pe acest dispozitiv vor fi șterse.",
+    "Clear": "Șterge",
+    "Diagnostic log exported.": "Jurnalul de diagnosticare a fost exportat.",
+    "Diagnostic log copied.": "Jurnalul de diagnosticare a fost copiat.",
+    "Diagnostic log cleared.": "Jurnalul de diagnosticare a fost șters.",
+    "Unable to export the log. Try again.":
+        "Jurnalul nu poate fi exportat. Încercați din nou.",
+    "Technical details": "Detalii tehnice",
+    "No technical details recorded yet.":
+        "Încă nu au fost înregistrate detalii tehnice.",
   },
   "el": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "Μια διένεξη απαιτεί την επιλογή σας. Ανοίξτε το σχετικό βιβλίο και επιλέξτε «Πρόοδος ανάγνωσης».",
@@ -8170,8 +8335,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Όλες οι βιβλιοθήκες",
     "All saved progress is synchronized.":
         "Όλη η αποθηκευμένη πρόοδος έχει συγχρονιστεί.",
-    "All tags and publication details":
-        "Όλες οι ετικέτες και οι λεπτομέρειες έκδοσης",
     "Appearance": "Εμφάνιση",
     "Application language and system preferences":
         "Γλώσσα εφαρμογής και προτιμήσεις συστήματος",
@@ -8768,7 +8931,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "Η «Υψηλή ποιότητα» χρησιμοποιεί την καλύτερη δειγματοληψία εικόνας του μηχανισμού απόδοσης. Η «Κλιμάκωση» δεν μπορεί να αποκαταστήσει λεπτομέρειες που λείπουν από την πηγή.",
     "Ocean": "Ωκεανός",
     "Forest": "Δάσος",
-    "Download queue": "Ουρά λήψεων",
+    "Download logs": "Αρχείο καταγραφής λήψης",
     "Ebooks": "Ηλεκτρονικά βιβλία",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Διαβάστε βιβλία σε μορφή EPUB και PDF με ρυθμιζόμενο κείμενο, σελιδοδείκτες και συγχρονισμένη πρόοδο.",
     "Font": "Γραμματοσειρά",
@@ -8951,12 +9114,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Εμφάνιση αποτελεσμάτων",
     "Show results ({0})": "Εμφάνιση αποτελεσμάτων ({0})",
     "Age rating": "Ηλικιακή κατηγορία",
-    "Queued: {0}": "Στην ουρά: {0}",
-    "Paused: {0}": "Σε παύση: {0}",
-    "Failed: {0}": "Αποτυχία: {0}",
-    "Wi-Fi only": "Μόνο Wi-Fi",
-    "Show queue": "Εμφάνιση ουράς",
-    "Hide queue": "Απόκρυψη ουράς",
     "Storage": "Αποθήκευση",
     "{0} of {1} used": "Σε χρήση: {0} από {1}",
     "Reserved": "Δεσμευμένο",
@@ -9070,6 +9227,32 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Καλλιτέχνης εξωφύλλου",
     "Apply": "Εφαρμογή",
     "Apply to all": "Εφαρμογή σε όλα",
+    "Diagnostics": "Διαγνωστικά",
+    "Private log for troubleshooting connections and downloads": "Ιδιωτικό αρχείο καταγραφής για αντιμετώπιση προβλημάτων σύνδεσης και λήψης",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Το Inkora διατηρεί σε αυτήν τη συσκευή ένα ιδιωτικό αρχείο καταγραφής συμβάντων σύνδεσης, λήψης και σφαλμάτων. Οι κωδικοί πρόσβασης, τα κλειδιά API, τα ονόματα χρήστη, οι διευθύνσεις ηλεκτρονικού ταχυδρομείου και οι διευθύνσεις διακομιστή αφαιρούνται πριν από οποιαδήποτε αποθήκευση. Τίποτα δεν αποστέλλεται πουθενά, εκτός αν μοιραστείτε εσείς το αρχείο.",
+    "Record diagnostic log": "Καταγραφή διαγνωστικού αρχείου",
+    "Keep recent events on this device for troubleshooting.": "Διατηρεί τα πρόσφατα συμβάντα σε αυτήν τη συσκευή για αντιμετώπιση προβλημάτων.",
+    "Events: {0} · Size: {1}": "Συμβάντα: {0} · Μέγεθος: {1}",
+    "No events recorded yet.": "Δεν έχουν καταγραφεί ακόμη συμβάντα.",
+    "Include book titles": "Συμπερίληψη τίτλων βιβλίων",
+    "Titles are left out unless you include them.":
+        "Οι τίτλοι παραλείπονται, εκτός αν τους συμπεριλάβετε.",
+    "Export log to file": "Εξαγωγή καταγραφής σε αρχείο",
+    "Copy log": "Αντιγραφή αρχείου καταγραφής",
+    "Clear log": "Εκκαθάριση αρχείου καταγραφής",
+    "Clear the diagnostic log?":
+        "Εκκαθάριση του διαγνωστικού αρχείου καταγραφής;",
+    "All recorded events on this device will be deleted.": "Όλα τα συμβάντα που έχουν καταγραφεί σε αυτήν τη συσκευή θα διαγραφούν.",
+    "Clear": "Εκκαθάριση",
+    "Diagnostic log exported.": "Το διαγνωστικό αρχείο καταγραφής εξήχθη.",
+    "Diagnostic log copied.": "Το διαγνωστικό αρχείο καταγραφής αντιγράφηκε.",
+    "Diagnostic log cleared.":
+        "Το διαγνωστικό αρχείο καταγραφής εκκαθαρίστηκε.",
+    "Unable to export the log. Try again.":
+        "Δεν είναι δυνατή η εξαγωγή της καταγραφής. Δοκιμάστε ξανά.",
+    "Technical details": "Τεχνικές λεπτομέρειες",
+    "No technical details recorded yet.":
+        "Δεν έχουν καταγραφεί ακόμη τεχνικές λεπτομέρειες.",
   },
   "hu": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "Egy ütközés esetén döntést kell hoznia. Nyissa meg az érintett könyvet, és válassza az Olvasási előrehaladás menüpontot.",
@@ -9089,7 +9272,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Minden könyvtár",
     "All saved progress is synchronized.":
         "Minden mentett olvasási előrehaladás szinkronizálva van.",
-    "All tags and publication details": "Minden címke és kiadási adat",
     "Appearance": "Megjelenés",
     "Application language and system preferences":
         "Az alkalmazás nyelve és a rendszerbeállítások",
@@ -9672,7 +9854,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "A kiváló minőség a megjelenítőmotor legjobb képmintavételezését használja. A méretezés nem tudja visszaállítani a forrásból hiányzó részleteket.",
     "Ocean": "Óceán",
     "Forest": "Erdő",
-    "Download queue": "Letöltési sor",
+    "Download logs": "Letöltési napló",
     "Ebooks": "E-könyvek",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Olvasson EPUB- és PDF-könyveket állítható szöveggel, könyvjelzőkkel és szinkronizált olvasási előrehaladással.",
     "Font": "Betűtípus",
@@ -9850,12 +10032,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Eredmények megjelenítése",
     "Show results ({0})": "Eredmények megjelenítése ({0})",
     "Age rating": "Korhatár",
-    "Queued: {0}": "Sorban: {0}",
-    "Paused: {0}": "Szüneteltetve: {0}",
-    "Failed: {0}": "Sikertelen: {0}",
-    "Wi-Fi only": "Csak Wi-Fi",
-    "Show queue": "Sor megjelenítése",
-    "Hide queue": "Sor elrejtése",
     "Storage": "Tárhely",
     "{0} of {1} used": "Felhasználva: {0} / {1}",
     "Reserved": "Lefoglalt",
@@ -9969,6 +10145,33 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Borítórajzoló",
     "Apply": "Alkalmazás",
     "Apply to all": "Alkalmazás az összesre",
+    "Diagnostics": "Diagnosztika",
+    "Private log for troubleshooting connections and downloads":
+        "Privát napló a kapcsolati és letöltési hibák elhárításához",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Az Inkora privát naplót vezet ezen az eszközön a kapcsolódási, letöltési és hibaeseményekről. A jelszavak, API-kulcsok, felhasználónevek, e-mail-címek és szervercímek a mentés előtt eltávolításra kerülnek. Semmi sem kerül elküldésre, hacsak Ön nem osztja meg a fájlt.",
+    "Record diagnostic log": "Diagnosztikai napló rögzítése",
+    "Keep recent events on this device for troubleshooting.":
+        "A legutóbbi eseményeket ezen az eszközön tárolja a hibaelhárításhoz.",
+    "Events: {0} · Size: {1}": "Események: {0} · Méret: {1}",
+    "No events recorded yet.": "Még nincs rögzített esemény.",
+    "Include book titles": "Könyvcímek belefoglalása",
+    "Titles are left out unless you include them.":
+        "A címek kimaradnak, hacsak nem szerepelteti őket.",
+    "Export log to file": "Napló exportálása fájlba",
+    "Copy log": "Napló másolása",
+    "Clear log": "Napló törlése",
+    "Clear the diagnostic log?": "Törli a diagnosztikai naplót?",
+    "All recorded events on this device will be deleted.":
+        "Az eszközön rögzített összes esemény törlődik.",
+    "Clear": "Törlés",
+    "Diagnostic log exported.": "Diagnosztikai napló exportálva.",
+    "Diagnostic log copied.": "Diagnosztikai napló másolva.",
+    "Diagnostic log cleared.": "Diagnosztikai napló törölve.",
+    "Unable to export the log. Try again.":
+        "A napló exportálása nem sikerült. Próbálja meg újra.",
+    "Technical details": "Technikai részletek",
+    "No technical details recorded yet.":
+        "Még nincs rögzített technikai részlet.",
   },
   "cs": {
     "A conflict needs your choice. Open the affected book and select Reading progress.": "Konflikt vyžaduje vaše rozhodnutí. Otevřete příslušnou knihu a vyberte „Průběh čtení“.",
@@ -9988,8 +10191,6 @@ const Map<String, Map<String, String>> messages = {
     "All libraries": "Všechny knihovny",
     "All saved progress is synchronized.":
         "Veškerý uložený průběh čtení je synchronizovaný.",
-    "All tags and publication details":
-        "Všechny štítky a podrobnosti o publikaci",
     "Appearance": "Vzhled",
     "Application language and system preferences":
         "Jazyk aplikace a systémová nastavení",
@@ -10569,7 +10770,7 @@ const Map<String, Map<String, String>> messages = {
     "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "Vysoká kvalita využívá nejlepší vzorkování obrazu vykreslovacího jádra. Změna měřítka nemůže obnovit detaily, které ve zdroji chybí.",
     "Ocean": "Oceán",
     "Forest": "Les",
-    "Download queue": "Fronta stahování",
+    "Download logs": "Protokol stahování",
     "Ebooks": "Elektronické knihy",
     "Read EPUB and PDF books with adjustable text, bookmarks and synchronized progress.": "Čtěte knihy ve formátech EPUB a PDF s nastavitelným textem, záložkami a synchronizovaným pokrokem.",
     "Font": "Písmo",
@@ -10742,12 +10943,6 @@ const Map<String, Map<String, String>> messages = {
     "Show results": "Zobrazit výsledky",
     "Show results ({0})": "Zobrazit výsledky ({0})",
     "Age rating": "Věková kategorie",
-    "Queued: {0}": "Ve frontě: {0}",
-    "Paused: {0}": "Pozastaveno: {0}",
-    "Failed: {0}": "Neúspěšné: {0}",
-    "Wi-Fi only": "Pouze Wi-Fi",
-    "Show queue": "Zobrazit frontu",
-    "Hide queue": "Skrýt frontu",
     "Storage": "Úložiště",
     "{0} of {1} used": "Využito: {0} z {1}",
     "Reserved": "Rezervováno",
@@ -10861,5 +11056,32 @@ const Map<String, Map<String, String>> messages = {
     "Cover artist": "Ilustrátor obálky",
     "Apply": "Použít",
     "Apply to all": "Použít na všechny",
+    "Diagnostics": "Diagnostika",
+    "Private log for troubleshooting connections and downloads":
+        "Soukromý protokol pro řešení potíží s připojením a stahováním",
+    "Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.": "Inkora uchovává v tomto zařízení soukromý protokol událostí připojení, stahování a chyb. Hesla, klíče API, uživatelská jména, e-mailové adresy a adresy serverů se před uložením odstraňují. Nic se nikam neodesílá, pokud soubor sami nesdílíte.",
+    "Record diagnostic log": "Zaznamenávat diagnostický protokol",
+    "Keep recent events on this device for troubleshooting.":
+        "Uchovává nedávné události v tomto zařízení pro odstraňování potíží.",
+    "Events: {0} · Size: {1}": "Události: {0} · Velikost: {1}",
+    "No events recorded yet.": "Zatím nebyly zaznamenány žádné události.",
+    "Include book titles": "Zahrnout názvy knih",
+    "Titles are left out unless you include them.":
+        "Názvy se vynechají, pokud je nezahrnete.",
+    "Export log to file": "Exportovat protokol do souboru",
+    "Copy log": "Kopírovat protokol",
+    "Clear log": "Vymazat protokol",
+    "Clear the diagnostic log?": "Vymazat diagnostický protokol?",
+    "All recorded events on this device will be deleted.":
+        "Všechny události zaznamenané v tomto zařízení budou smazány.",
+    "Clear": "Vymazat",
+    "Diagnostic log exported.": "Diagnostický protokol byl exportován.",
+    "Diagnostic log copied.": "Diagnostický protokol byl zkopírován.",
+    "Diagnostic log cleared.": "Diagnostický protokol byl vymazán.",
+    "Unable to export the log. Try again.":
+        "Protokol nelze exportovat. Zkuste to znovu.",
+    "Technical details": "Technické podrobnosti",
+    "No technical details recorded yet.":
+        "Zatím nebyly zaznamenány žádné technické podrobnosti.",
   },
 };

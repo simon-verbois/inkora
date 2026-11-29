@@ -31,7 +31,7 @@ const metadata = CatalogueMetadata(
     'Tag 4',
     'Tag 5',
     'Tag 6',
-    'Hidden tag',
+    'Sample tag',
   ],
   authors: [
     CatalogueAuthor('Writer Name', 'writer'),
@@ -127,7 +127,11 @@ void main() {
   ) async {
     final harness = await UiHarness.create(
       tester,
-      preferences: const UiPreferences(locale: 'fr'),
+      preferences: const UiPreferences(
+        locale: 'fr',
+        showGenres: true,
+        showPublicationDetails: true,
+      ),
       resumeEntries: const [],
     );
     addTearDown(() => harness.close(tester));
@@ -165,7 +169,7 @@ void main() {
     expect(find.text('Writer Name'), findsOneWidget);
     expect(find.text('Artist Name'), findsOneWidget);
     expect(find.text('Fixture Press'), findsWidgets);
-    expect(find.text('Hidden tag'), findsNothing);
+    expect(find.text('Sample tag'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await harness.close(tester);
   });
@@ -184,7 +188,10 @@ void main() {
           addTearDown(tester.view.resetDevicePixelRatio);
           final harness = await UiHarness.create(
             tester,
-            preferences: const UiPreferences(appearance: AppAppearance.light),
+            preferences: const UiPreferences(
+              appearance: AppAppearance.light,
+              showPublicationDetails: true,
+            ),
             resumeEntries: const [],
           );
           addTearDown(() => harness.close(tester));
@@ -282,7 +289,7 @@ void main() {
           );
           expect(find.text('https://example.test/reference'), findsNothing);
           expect(find.text('Status'), findsNothing);
-          expect(find.text('Hidden tag'), findsNothing);
+          expect(find.text('Sample tag'), findsOneWidget);
           expect(find.text('Writer'), findsOneWidget);
           expect(find.text('Penciller'), findsOneWidget);
           final volumesTab = find.byKey(const Key('series-tab-volumes'));

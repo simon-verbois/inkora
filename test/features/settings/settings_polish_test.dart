@@ -19,7 +19,7 @@ void main() {
         systemLightTheme: AppAppearance.rose,
         homePortraitColumns: 4,
         homeLandscapeColumns: 7,
-        hideTags: false,
+        showPublicationDetails: true,
         textScale: 1.2,
         reduceMotion: true,
         locale: 'en',

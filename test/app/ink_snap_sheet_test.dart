@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
@@ -135,8 +136,33 @@ void main() {
               'popup-full-${size.width.toInt()}-fr',
             );
           }
-          // Tap is an accessible alternative to dragging the grip.
+          final boundary = tester.renderObject<RenderRepaintBoundary>(
+            find.byKey(capture),
+          );
+          final layer = boundary.debugLayer! as OffsetLayer;
+          final grip = tester.getRect(handle);
+          final idle = layer.toImageSync(grip);
+          addTearDown(idle.dispose);
+          final press = await tester.startGesture(
+            grip.centerLeft + const Offset(24, 0),
+          );
+          await tester.pump(const Duration(milliseconds: 150));
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(tester.getRect(surface), full);
+          final pressed = layer.toImageSync(grip);
+          addTearDown(pressed.dispose);
+          await expectLater(pressed, matchesReferenceImage(idle));
+          await press.up();
+          await tester.pumpAndSettle();
+          expect(tester.getRect(surface), full);
           await tester.tap(handle);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(surface), full);
+
+          final semantics = tester.ensureSemantics();
+          tester.semantics.tap(
+            find.semantics.byLabel(AppStrings('fr').text('Show less')),
+          );
           await tester.pumpAndSettle();
           if (size.height > 480) {
             expect(tester.getRect(surface).top, closeTo(first.top, 1));
@@ -144,7 +170,6 @@ void main() {
             expect(tester.getRect(surface).top, greaterThan(first.top));
           }
           expect(builds, 1);
-          final semantics = tester.ensureSemantics();
           tester.semantics.increase(
             find.semantics.byLabel(AppStrings('fr').text('Show more')),
           );

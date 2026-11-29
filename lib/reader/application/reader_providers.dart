@@ -1,3 +1,5 @@
+import '../../core/diagnostics/diagnostic_log.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -91,7 +93,17 @@ final openReaderProvider = FutureProvider.autoDispose
         alive = false;
         if (opened != null) repository.release(opened);
       });
-      opened = await repository.open(bookId);
+      try {
+        opened = await repository.open(bookId);
+      } catch (error) {
+        DiagnosticLog.shared.warning(
+          'reader',
+          'open_failed',
+          fields: {'book': bookId},
+          error: error,
+        );
+        rethrow;
+      }
       if (!alive) {
         repository.release(opened);
       } else {

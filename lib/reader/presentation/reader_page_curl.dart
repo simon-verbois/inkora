@@ -189,7 +189,7 @@ class ReaderPageCurl {
   final double sign;
   final double? grabY;
   double dragY = 0;
-  (double, bool)? release;
+  ({double pull, double tangent, Duration duration})? _release;
   final bool twoPages;
   late final ReaderCurlPage front;
   late final ReaderCurlPage? back;
@@ -204,30 +204,49 @@ class ReaderPageCurl {
 
   double get spine => sign > 0 ? front.bounds.left : front.bounds.right;
 
-  ReaderPageFold fold(double progress) {
+  void release(double progress, double velocityY, Duration duration) {
+    final weight = _grabWeight(progress);
+    final height = front.bounds.height;
+    final travel = velocityY * duration.inMicroseconds / 1000000;
+    _release = (
+      pull: dragY * weight,
+      // The Hermite tangent contributes at most 4/27 of its value.
+      tangent: travel.clamp(-height * .54, height * .54) * weight,
+      duration: duration,
+    );
+  }
+
+  static double _grabWeight(double progress) {
+    final start = (progress / .055).clamp(0.0, 1.0);
+    return start * start;
+  }
+
+  double _pull(double progress, Duration elapsed, double height) {
+    if (grabY == null) return -height * .15 * math.sin(math.pi * progress);
+    final release = _release;
+    if (release == null) return dragY * _grabWeight(progress);
+    final t = (elapsed.inMicroseconds / release.duration.inMicroseconds).clamp(
+      0.0,
+      1.0,
+    );
+    final left = 1 - t;
+    // Join the finger's motion to a flat sheet with zero landing velocity.
+    return left * left * (release.pull * (1 + 2 * t) + release.tangent * t);
+  }
+
+  ReaderPageFold fold(double progress, {Duration elapsed = Duration.zero}) {
     final bounds = front.bounds;
-    final fromBottom = grabY == null;
     var grab = ((grabY ?? bounds.bottom) - bounds.top).clamp(
       0.0,
       bounds.height,
     );
     if (grab < bounds.height * .14) grab = 0;
     if (grab > bounds.height * .86) grab = bounds.height;
-    final settle = release;
-    final follow = switch (settle) {
-      (final start, true) => (1 - progress) / math.max(.001, 1 - start),
-      (final start, false) => progress / math.max(.001, start),
-      null => 1.0,
-    };
-    final start = (progress / .055).clamp(0.0, 1.0);
-    final pull = fromBottom
-        ? -bounds.height * .15 * math.sin(math.pi * progress)
-        : dragY * follow.clamp(0.0, 1.0) * start * start;
     return ReaderPageFold(
       size: bounds.size,
       grabY: grab,
       progress: progress,
-      dragY: pull,
+      dragY: _pull(progress, elapsed, bounds.height),
     );
   }
 
@@ -244,7 +263,7 @@ class ReaderPageCurl {
 class ReaderPageCurlPainter extends CustomPainter {
   ReaderPageCurlPainter(this.motion, this.current) : super(repaint: motion);
 
-  final Animation<double> motion;
+  final AnimationController motion;
   final ReaderPageCurl? Function() current;
   // A rectangle clipped by two planes has at most six vertices.
   static const _maxVertices = 13 * 12;
@@ -267,7 +286,10 @@ class ReaderPageCurlPainter extends CustomPainter {
       return;
     }
 
-    final fold = curl.fold(progress);
+    final fold = curl.fold(
+      progress,
+      elapsed: motion.lastElapsedDuration ?? Duration.zero,
+    );
     if (curl.twoPages) {
       final center = curl.spine.clamp(0.0, size.width);
       final start = Rect.fromLTRB(0, 0, center, size.height);

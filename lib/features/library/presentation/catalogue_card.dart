@@ -44,7 +44,6 @@ class InkCoverTile extends ConsumerWidget {
     this.titleMaxLines = 2,
     this.onOpen,
     this.coverItem,
-    this.framedCover = true,
     this.openLabel,
     this.downloadedJob,
     this.onRemoveDownload,
@@ -53,7 +52,6 @@ class InkCoverTile extends ConsumerWidget {
   });
   final CatalogueItem item;
   final CatalogueItem? coverItem;
-  final bool framedCover;
   final ResumeEntry? resume;
   final int titleMaxLines;
   final ValueChanged<CatalogueItem>? onOpen;
@@ -280,7 +278,6 @@ class InkCoverTile extends ConsumerWidget {
                   children: [
                     BookCover(
                       item: coverItem ?? item,
-                      framed: framedCover,
                       readingStatus: switch (progress.state) {
                         ReadingState.unread => ReadingStatus.unread,
                         ReadingState.reading => ReadingStatus.inProgress,
@@ -471,7 +468,6 @@ class CatalogueShelf extends StatelessWidget {
                 ? _ShelfViewAllCard(label: viewAllLabel, onTap: onViewAll!)
                 : InkCoverTile(
                     item: visible[index],
-                    framedCover: false,
                     titleMaxLines: 1,
                     resume:
                         resumeEntries[visible[index].identity] ??

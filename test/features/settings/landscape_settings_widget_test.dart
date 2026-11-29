@@ -8,12 +8,14 @@ import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
+import 'package:inkora/app/widgets/ink_settings_section.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/appearance_picker.dart';
 import 'package:inkora/features/settings/presentation/servers_screen.dart';
+import 'package:inkora/features/settings/presentation/settings_sections.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
@@ -50,9 +52,7 @@ void main() {
       expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
       expect(find.byType(ServersScreen), findsOneWidget);
       expect(find.byType(AppearancePicker), findsNothing);
-      // One header level: wide panes use the sidebar heading (no screen
-      // header, no Back); other windows use the page's own screen header.
-      // Settings keeps its own title; Home owns the shared logo band.
+      // The wide form uses an inline title; compact pages use a screen header.
       void checkShellHeader() {
         final size = tester.view.physicalSize;
         final wide = size.width >= 800;
@@ -62,10 +62,12 @@ void main() {
         final header = find.byType(InkScreenHeader);
         if (wide) {
           expect(header, findsNothing);
+          expect(find.byKey(const Key('settings-pane-title')), findsOneWidget);
           expect(find.byType(BackButton), findsNothing);
         } else if (router.routeInformationProvider.value.uri.path !=
             '/settings') {
           expect(header, findsOneWidget);
+          expect(find.byKey(const Key('settings-pane-title')), findsNothing);
           expect(
             find.descendant(of: header, matching: find.byType(BackButton)),
             findsOneWidget,
@@ -81,8 +83,13 @@ void main() {
         '/settings/quality',
       );
       checkShellHeader();
-      // The sidebar names the page; no in-page title repeats it.
-      expect(find.text('Image quality'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('settings-pane-title')),
+          matching: find.text('Image quality'),
+        ),
+        findsOneWidget,
+      );
       final editor = tester.state<ReaderSettingsSheetState>(
         find.byType(ReaderSettingsSheet),
       );
@@ -143,11 +150,14 @@ void main() {
   );
 
   testWidgets(
-    'all tablet settings pages share the image quality content column',
+    'all tablet settings pages share a localized pane title and content column',
     (tester) async {
       size(tester, const Size(1280, 900));
       resetView(tester);
-      final harness = await UiHarness.create(tester);
+      final harness = await UiHarness.create(
+        tester,
+        preferences: const UiPreferences(locale: 'fr'),
+      );
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
       final router = harness.container.read(routerProvider);
@@ -176,6 +186,30 @@ void main() {
         final rect = tester.getRect(column);
         final detail =
             path.startsWith('library-defaults/') || path == 'reading-defaults';
+        final title = find.byKey(const Key('settings-pane-title'));
+        expect(title, detail ? findsNothing : findsOneWidget, reason: path);
+        if (!detail) {
+          final label = find.descendant(
+            of: title,
+            matching: find.text(
+              AppStrings('fr').text(settingsSectionTitle(path)),
+            ),
+          );
+          expect(label, findsOneWidget, reason: path);
+          expect(tester.widget<Semantics>(title).properties.header, isTrue);
+          expect(
+            DefaultTextStyle.of(tester.element(label)).style.color,
+            InkSettingsHeading.titleStyleOf(tester.element(label))?.color,
+          );
+          expect(
+            tester.getTopLeft(title).dx,
+            rect.left + InkoraLayout.settingsPageInset,
+          );
+          expect(
+            tester.getTopLeft(title).dy,
+            rect.top + InkoraLayout.settingsPageInset,
+          );
+        }
         expect(
           rect.top,
           (detail ? InkScreenHeader.extent : 0) + InkSpace.md,
@@ -224,8 +258,11 @@ void main() {
           .descendant(of: sidebar, matching: find.byType(Scrollable))
           .first;
       final position = tester.state<ScrollableState>(scroll).position;
-      position.jumpTo(position.maxScrollExtent);
-      await tester.pumpAndSettle();
+      // The lazy list refines its extent as the last items build.
+      for (var i = 0; i < 3; i++) {
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+      }
       final last = find.byKey(const ValueKey('settings-category-about'));
       final label = find.descendant(
         of: last,

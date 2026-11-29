@@ -7,6 +7,9 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../../../features/connection/domain/session.dart';
+import '../../diagnostics/diagnostic_log.dart';
+import '../../diagnostics/diagnostic_redactor.dart';
+import '../../diagnostics/diagnostic_route.dart';
 import '../../errors/failure_kind.dart';
 import '../http_client.dart';
 import '../server_endpoint.dart';
@@ -16,11 +19,24 @@ import 'komga_models.dart';
 final class KomgaClient {
   KomgaClient(this.endpoint, Credentials credentials, {Dio? dio})
     : _dio = dio ?? createHttpClient(endpoint) {
+    _learnSecrets(endpoint, credentials);
     _dio.options.headers.addAll(credentials.headers);
     _dio.options.followRedirects = false;
     _dio.options.maxRedirects = 0;
     if (credentials.method == AuthenticationMethod.basic) {
       _dio.interceptors.add(_SessionTokenInterceptor(_dio));
+    }
+  }
+
+  /// Everything this client can send that must never appear in a log.
+  static void _learnSecrets(ServerEndpoint endpoint, Credentials credentials) {
+    final redactor = DiagnosticRedactor.shared..learnServer(endpoint.uri);
+    redactor.learn(credentials.username, 'user');
+    redactor.learn(credentials.secret, 'redacted');
+    for (final value in credentials.headers.values) {
+      redactor.learn(value, 'redacted');
+      final basic = RegExp(r'^Basic (.+)$').firstMatch(value);
+      if (basic != null) redactor.learn(basic[1], 'credentials');
     }
   }
 
@@ -47,6 +63,7 @@ final class KomgaClient {
       token.cancel();
     }
     _requests.add(token);
+    final timer = Stopwatch()..start();
     try {
       final response = await _dio.request<Object?>(
         endpoint.resolveApiPath(path).toString(),
@@ -65,24 +82,94 @@ final class KomgaClient {
         cancelToken: token,
       );
       onResponse?.call(response);
-      return await parse(response.data);
+      final parsed = await parse(response.data);
+      if (timer.elapsed > _slowRequest) {
+        DiagnosticLog.shared.info(
+          'network',
+          'slow_request',
+          fields: {
+            ..._requestFields(method, path),
+            'status': response.statusCode,
+            'elapsed_ms': timer.elapsedMilliseconds,
+          },
+        );
+      }
+      return parsed;
     } on DioException catch (error) {
       final failure = ApiFailure.fromDio(error);
+      _logFailure(method, path, timer, failure, error);
       if (failure.kind == FailureKind.authentication) onUnauthorized?.call();
       throw failure;
-    } on FormatException {
-      throw const ApiFailure(
+    } on FormatException catch (error) {
+      final failure = ApiFailure(
         FailureKind.corruptContent,
         'Invalid server response.',
+        cause: 'format: ${error.message}',
       );
-    } on TypeError {
-      throw const ApiFailure(
+      _logFailure(method, path, timer, failure, error);
+      throw failure;
+    } on TypeError catch (error) {
+      final failure = const ApiFailure(
         FailureKind.corruptContent,
         'Invalid server response.',
+        cause: 'type_error',
       );
+      _logFailure(method, path, timer, failure, error);
+      throw failure;
+    } on ApiFailure {
+      rethrow;
+    } catch (error) {
+      // Raw transport errors raised while streaming a body keep their type for
+      // callers; the log records what actually broke the connection.
+      _logFailure(method, path, timer, null, error);
+      rethrow;
     } finally {
       _requests.remove(token);
     }
+  }
+
+  static const _slowRequest = Duration(seconds: 10);
+
+  static Map<String, Object?> _requestFields(String method, String path) {
+    final route = describeRoute(path);
+    return {
+      'method': method,
+      'route': route.route,
+      'book': route.book,
+      'page': route.page,
+    };
+  }
+
+  static void _logFailure(
+    String method,
+    String path,
+    Stopwatch timer,
+    ApiFailure? failure,
+    Object error,
+  ) {
+    if (failure?.kind == FailureKind.cancelled) return;
+    String? contentType, serverMessage;
+    if (error is DioException) {
+      contentType = error.response?.headers.value('content-type');
+      final data = error.response?.data;
+      if (data is Map) {
+        final message = data['message'] ?? data['error'];
+        if (message is String) serverMessage = message;
+      }
+    }
+    DiagnosticLog.shared.warning(
+      'network',
+      'request_failed',
+      fields: {
+        ..._requestFields(method, path),
+        'elapsed_ms': timer.elapsedMilliseconds,
+        if (failure != null) ...failure.diagnosticFields,
+        'content_type': contentType,
+        'server_message': serverMessage,
+        if (failure == null) 'unexpected': true,
+      },
+      error: failure == null ? error : null,
+    );
   }
 
   Future<KomgaUser> currentUser() => _request('api/v2/users/me', parseUser);

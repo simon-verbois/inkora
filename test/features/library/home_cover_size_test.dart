@@ -175,7 +175,6 @@ void main() {
             .descendant(of: grid, matching: find.byType(BookCover))
             .first;
         final width = tester.getSize(cover).width;
-        expect(tester.widget<BookCover>(cover).framed, isTrue);
         await tester.runAsync(
           () => store.update(
             (p) => p.copyWith(homePortraitColumns: 2, homeLandscapeColumns: 5),

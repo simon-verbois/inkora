@@ -13,6 +13,7 @@ import 'package:inkora/features/library/presentation/volume_browser.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/servers_screen.dart';
+import 'package:inkora/features/settings/presentation/settings_screen.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/domain/page_source.dart';
 
@@ -81,7 +82,7 @@ void main() {
       await directory.delete(recursive: true);
       await SystemChrome.setPreferredOrientations([]);
     });
-    await seedSeries(harness, tester);
+    await seedSeries(harness, tester, volumes: 42, read: 20, current: 21);
     await harness.mount(tester);
     await binding.convertFlutterSurfaceToImage();
     final router = harness.container.read(routerProvider);
@@ -95,6 +96,32 @@ void main() {
     await capture('settings-servers-default');
     expect(find.byType(ServersScreen), findsOneWidget);
     expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
+    router.go('/settings/gestures');
+    await capture('settings-gestures-title');
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('settings-pane-title')),
+        matching: find.text('Gestes'),
+      ),
+      findsOneWidget,
+    );
+    router.go('/settings/appearance');
+    await tester.pumpAndSettle();
+    final genres = find.byKey(const Key('metadata-genres'));
+    final publication = find.byKey(const Key('metadata-publication-details'));
+    await tester.scrollUntilVisible(
+      publication,
+      240,
+      scrollable: find
+          .descendant(
+            of: find.byType(SettingsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .last,
+    );
+    await capture('optional-metadata');
+    expect(tester.widget<SwitchListTile>(genres).value, isFalse);
+    expect(tester.widget<SwitchListTile>(publication).value, isFalse);
     router.go('/settings/about');
     await tester.pumpAndSettle();
     final support = find.byKey(const Key('about-support'));
@@ -113,6 +140,19 @@ void main() {
     await capture('series-before-scroll');
     expect(find.byType(VolumeTile), findsWidgets);
     expect(find.byType(VolumeRow), findsNothing);
+    expect(find.text('Writer Name, Artist Name'), findsOneWidget);
+    expect(find.byKey(const Key('series-count')), findsOneWidget);
+    expect(find.byType(SeriesSynopsis), findsOneWidget);
+    final summary = tester.widget<Text>(
+      find.byKey(const Key('series-synopsis')),
+    );
+    expect(summary.maxLines, isNull);
+    expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
+    final current = find.byKey(const ValueKey('volume-tile-v21'));
+    expect(
+      tester.getTopLeft(current).dy,
+      closeTo(tester.getBottomLeft(find.byType(VolumeToolbar)).dy, 1),
+    );
     final pane = find.byKey(const Key('series-about-pane'));
     final backdrop = find.byType(SeriesBackdrop);
     final bounds = tester.getRect(backdrop);
@@ -123,6 +163,9 @@ void main() {
     expect(bounds, tester.getRect(pane));
     expect(adapter.requests.length, calls);
 
+    final volumes = find.byKey(const Key('series-volumes-pane'));
+    tester.widget<CustomScrollView>(volumes).controller!.jumpTo(0);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('volume-view')));
     await tester.pumpAndSettle();
     final mark = find.byKey(const Key('volume-mark-read-v1'));

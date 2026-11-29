@@ -24,7 +24,6 @@ class InkFilterBar extends StatelessWidget {
     this.search,
     this.chips = const [],
     this.startChipsWhenCompact = false,
-    this.compactMenu,
     this.compactChips,
     this.sort,
     this.filterCount,
@@ -41,7 +40,6 @@ class InkFilterBar extends StatelessWidget {
   /// Prefix of the stable control keys (`<prefix>-chips`, `<prefix>-filters`).
   final String controlPrefix;
   final bool startChipsWhenCompact;
-  final Widget? compactMenu;
 
   /// A fitted alternative to the scrolling chip row in the narrow tools row.
   final Widget? compactChips;
@@ -122,21 +120,24 @@ class InkFilterBar extends StatelessWidget {
             ],
           );
         }
-        if (compactMenu != null && effectiveWidth < 600) {
-          final row = Row(
+        if (compactChips != null && effectiveWidth < 600) {
+          return Row(
             children: [
               Expanded(
-                child: compactChips == null
-                    ? chipRow
-                    : Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: compactChips,
-                      ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: compactChips,
+                ),
               ),
-              compactMenu!,
+              if (leading != null)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: bounds.maxWidth * .23),
+                  child: leading,
+                ),
+              ?sortButton,
+              ...buttons,
             ],
           );
-          return row;
         }
         // Compact windows give filters a full-width centered row. Search,
         // sort and actions share the other row so they cannot offset it.

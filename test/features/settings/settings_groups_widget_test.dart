@@ -30,6 +30,7 @@ void main() {
       'accessibility',
       'downloads',
       'transfer',
+      'diagnostics',
       'about',
     });
     // Sections are listed in group order.
@@ -47,6 +48,7 @@ void main() {
     // A group name finds its sections.
     expect(searchSettings(strings, 'data').map((s) => s.id), [
       'transfer',
+      'diagnostics',
       'about',
     ]);
     expect(searchSettings(strings, ''), hasLength(settingsSections.length));

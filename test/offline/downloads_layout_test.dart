@@ -1,23 +1,27 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
-import 'package:inkora/app/widgets/inkora_widgets.dart';
+import 'package:inkora/app/widgets/ink_filter_bar.dart';
+import 'package:inkora/core/diagnostics/diagnostic_log.dart';
+import 'package:inkora/core/diagnostics/diagnostic_redactor.dart';
 import 'package:inkora/core/storage/app_database.dart' hide DownloadJob;
 import 'package:inkora/features/library/application/cover_providers.dart';
 import 'package:inkora/features/library/data/catalogue_store.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
-import 'package:inkora/features/library/presentation/catalogue_grid.dart';
 import 'package:inkora/features/library/presentation/volume_browser.dart';
 import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/offline/data/download_store.dart';
 import 'package:inkora/offline/presentation/downloads_screen.dart';
+import 'package:inkora/offline/presentation/download_queue_card.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 
 import '../support/accessibility.dart';
@@ -29,7 +33,7 @@ const _mib = 1024 * 1024;
 
 typedef _Shelf = ({List<DownloadedSeries> groups, List<DownloadJob> jobs});
 
-Future<_Shelf> _shelf(WidgetTester tester) async =>
+Future<_Shelf> _shelf(WidgetTester tester, {bool running = false}) async =>
     (await tester.runAsync(() async {
       final database = AppDatabase(NativeDatabase.memory());
       final store = DownloadStore(database, 'account', Directory('/unused'));
@@ -65,6 +69,12 @@ Future<_Shelf> _shelf(WidgetTester tester) async =>
         await asset(database, '$id-0', book: id, bytes: 206 * _mib);
       }
       await store.enqueue(manifest('pending'));
+      if (running) {
+        await store.state(
+          await store.enqueue(manifest('running')),
+          DownloadState.running,
+        );
+      }
       await store.state(
         await store.enqueue(manifest('broken')),
         DownloadState.failed,
@@ -85,6 +95,7 @@ Future<void> _mount(
   double scale = 1,
   String locale = 'en',
   List<String>? removed,
+  Stream<double?>? transferProgress,
   String initialLocation = '/',
 }) async {
   tester.view.physicalSize = size;
@@ -132,6 +143,15 @@ Future<void> _mount(
           (ref) => Stream.value(shelf.groups),
         ),
         downloadsProvider.overrideWith((ref) => Stream.value(shelf.jobs)),
+        if (transferProgress != null)
+          transferProgressProvider.overrideWith(
+            (ref, id) =>
+                shelf.jobs.any(
+                  (job) => job.id == id && job.state == DownloadState.running,
+                )
+                ? transferProgress
+                : const Stream.empty(),
+          ),
         downloadStorageProvider.overrideWith(
           (ref) async => (
             downloaded: 618 * _mib,
@@ -227,7 +247,7 @@ void main() {
 
   for (final size in const [Size(390, 844), Size(1280, 800), Size(800, 1280)]) {
     for (final scale in const [1.0, 2.0]) {
-      testWidgets('downloads storage, queue and series rows at $size/$scale', (
+      testWidgets('downloads use one list below the filters at $size/$scale', (
         tester,
       ) async {
         final shelf = await _shelf(tester);
@@ -236,61 +256,171 @@ void main() {
         expect(find.text('642 MiB of 2 GiB used'), findsNothing);
         expect(find.text('Reserved · 24 MiB'), findsNothing);
         expect(find.text('Page cache · 51 MiB'), findsNothing);
-        // Current transfer first (queued), the failed job counted.
-        expect(find.byType(InkProgressRing), findsOneWidget);
-        expect(find.textContaining('Failed: 1'), findsOneWidget);
-        await tester.tap(find.byKey(const Key('download-queue-toggle')));
-        await tester.pumpAndSettle();
-        expect(find.byType(InkProgressRing), findsNWidgets(2));
+        final list = find.byKey(const Key('downloads-list'));
+        final transfers = find.descendant(
+          of: list,
+          matching: find.byType(DownloadTransferRow),
+        );
+        expect(transfers, findsNWidgets(2));
+        expect(
+          tester.getTopLeft(find.text('Volume broken')).dy,
+          greaterThan(
+            tester
+                .getBottomLeft(find.byKey(const Key('downloads-pinned-tools')))
+                .dy,
+          ),
+        );
+        expect(find.text('5 books'), findsOneWidget);
+        expect(find.text('Queued'), findsOneWidget);
         expect(find.text('Download failed'), findsOneWidget);
         expect(find.byTooltip('Retry download'), findsOneWidget);
-        // Storage card, expanded queue and rows: 48 dp labelled targets.
+        final logs = find.byTooltip('Download logs');
+        expect(logs, findsOneWidget);
+        expect(find.text('Download failed. Retry when ready.'), findsNothing);
+        expect(
+          tester.getCenter(logs).dx,
+          greaterThan(tester.getCenter(find.byTooltip('Retry download')).dx),
+        );
+        await tester.tap(logs);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text('Volume broken'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Download failed. Retry when ready.'), findsOneWidget);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
         await expectAccessibilityGuidelines(tester, contrast: false);
         await tester.scrollUntilVisible(
           find.text('An ebook with a long title'),
           200,
           scrollable: _scrollable,
         );
-        expect(find.text('Series'), findsOneWidget);
-        expect(find.text('Books'), findsOneWidget);
-        expect(find.text('2 volumes · 412 MiB'), findsOneWidget);
-        expect(find.text('EPUB · 206 MiB · Unread'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        // Long press: menu, then a confirmed removal of both volumes.
-        final row = find.byKey(const ValueKey('download-row-series:series-a'));
-        await tester.ensureVisible(row);
+        expect(find.text('Series'), findsNothing);
+        expect(find.text('Books'), findsNothing);
+        expect(find.text('Download queue'), findsNothing);
+        expect(
+          find.text('Ready offline · EPUB · 206 MiB · Unread'),
+          findsOneWidget,
+        );
+        for (final id in ['novel', 'a1', 'a2']) {
+          final row = find.byKey(ValueKey('download-row-book:$id'));
+          await tester.scrollUntilVisible(row, 120, scrollable: _scrollable);
+          final bar = find.descendant(
+            of: row,
+            matching: find.byType(LinearProgressIndicator),
+          );
+          expect(tester.widget<LinearProgressIndicator>(bar).value, 1);
+          expect(find.ancestor(of: row, matching: list), findsOneWidget);
+        }
+        final a2 = find.byKey(const ValueKey('download-row-book:a2'));
+        await tester.ensureVisible(a2);
+        await tester.tap(
+          find.descendant(of: a2, matching: find.byTooltip('Remove download')),
+        );
         await tester.pumpAndSettle();
-        await tester.longPress(row);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Remove downloads'));
-        await tester.pumpAndSettle();
-        expect(find.text('Remove these downloads?'), findsOneWidget);
-        expect(find.textContaining('Remove 2 volumes of'), findsOneWidget);
         await tester.tap(find.byKey(const Key('ink-confirm-accept')));
         await tester.pumpAndSettle();
-        expect(removed, hasLength(2));
-        // The series route lists its volumes with the shared rows.
-        await tester.tap(row);
-        await tester.pumpAndSettle();
-        expect(find.byType(VolumeRow), findsNWidgets(2));
-        expect(find.text('Volume a1'), findsOneWidget);
-        await expectAccessibilityGuidelines(tester, contrast: false);
+        expect(removed, [
+          shelf.jobs.singleWhere((job) => job.bookId == 'a2').id,
+        ]);
         expect(tester.takeException(), isNull);
       });
     }
   }
 
-  testWidgets('downloads keeps its grid option and the settings link', (
+  testWidgets('live progress updates only the transferring book bar', (
+    tester,
+  ) async {
+    final shelf = await _shelf(tester, running: true);
+    final progress = StreamController<double?>();
+    addTearDown(progress.close);
+    await _mount(
+      tester,
+      shelf,
+      size: const Size(390, 844),
+      transferProgress: progress.stream,
+    );
+    final rows = find.descendant(
+      of: find.byType(DownloadTransferRow),
+      matching: find.byType(LinearProgressIndicator),
+    );
+    final before = tester.widgetList<LinearProgressIndicator>(rows).toList();
+    expect(before.map((bar) => bar.value), [0, 0, 0]);
+    progress.add(.42);
+    await tester.pumpAndSettle();
+    final after = tester.widgetList<LinearProgressIndicator>(rows).toList();
+    expect(after.last.value, .42);
+    expect(after[0], same(before[0]));
+    expect(after[1], same(before[1]));
+    expect(find.text('Downloading · 42 %'), findsOneWidget);
+  });
+
+  testWidgets('title search applies to transfers and offline books', (
     tester,
   ) async {
     final shelf = await _shelf(tester);
     await _mount(tester, shelf, size: const Size(1280, 800));
-    expect(find.byType(CatalogueGrid), findsNothing);
-    await tester.tap(find.byKey(const Key('downloads-view')));
+    await tester.tap(find.byKey(const Key('open-search')));
     await tester.pumpAndSettle();
-    expect(find.byType(CatalogueGrid), findsOneWidget);
-    expect(find.byKey(const Key('download-storage-settings')), findsNothing);
+    await tester.enterText(find.byType(TextField), 'broken');
+    await tester.pumpAndSettle();
+    expect(find.text('Volume broken'), findsOneWidget);
+    expect(find.text('Volume pending'), findsNothing);
+    expect(find.text('An ebook with a long title'), findsNothing);
+    expect(find.text('1 book'), findsOneWidget);
   });
+
+  testWidgets(
+    'compact reading filter shares a row and keeps its selection on resize',
+    (tester) async {
+      final shelf = await _shelf(tester);
+      await _mount(tester, shelf, size: const Size(320, 844));
+      final menu = find.byKey(const Key('reading-filter-menu'));
+      final sort = find.byKey(const Key('downloads-sort'));
+      final advanced = find.byKey(const Key('downloads-filters'));
+      expect(menu.hitTestable(), findsOneWidget);
+      expect(find.byKey(const Key('downloads-chips')), findsNothing);
+      expect(tester.getSize(menu).height, greaterThanOrEqualTo(48));
+      for (final action in [sort, advanced]) {
+        expect(action.hitTestable(), findsOneWidget);
+        expect(
+          tester.getCenter(action).dy,
+          closeTo(tester.getCenter(menu).dy, 1),
+        );
+      }
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      expect(find.byType(MenuItemButton), findsNWidgets(4));
+      final completed = find.byKey(const ValueKey('reading-menu-completed'));
+      expect(completed.hitTestable(), findsOneWidget);
+      await tester.tap(completed);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: menu, matching: find.text('Completed')),
+        findsOneWidget,
+      );
+      expect(find.text('2 books'), findsOneWidget);
+      expect(find.text('An ebook with a long title'), findsNothing);
+      expect(find.text('Volume broken'), findsOneWidget);
+
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pumpAndSettle();
+      expect(menu, findsNothing);
+      final chip = find.byKey(const ValueKey('reading-filter-completed'));
+      expect(tester.widget<InkFilterChip>(chip).selected, isTrue);
+      tester.view.physicalSize = const Size(320, 844);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: menu, matching: find.text('Completed')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final locale in AppStrings.supportedLocales) {
     testWidgets('downloads fits ${locale.languageCode} at 390x844/200%', (
@@ -304,7 +434,25 @@ void main() {
         scale: 2,
         locale: locale.languageCode,
       );
-      await tester.tap(find.byKey(const Key('download-queue-toggle')));
+      final statusMenu = find.byKey(const Key('reading-filter-menu'));
+      await tester.tap(statusMenu);
+      await tester.pumpAndSettle();
+      for (final status in ['any', 'unread', 'inProgress', 'completed']) {
+        expect(
+          find.byKey(ValueKey('reading-menu-$status')).hitTestable(),
+          findsOneWidget,
+        );
+      }
+      await tester.tap(find.byKey(const ValueKey('reading-menu-any')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byTooltip(AppStrings(locale.languageCode).text('Download logs')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(
+        find.text(AppStrings(locale.languageCode).text('Close')),
+      );
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('An ebook with a long title'),
@@ -314,4 +462,70 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'the failure dialog lists the recorded technical details and copies them',
+    (tester) async {
+      final previous = DiagnosticLog.shared;
+      final log = DiagnosticLog(
+        redactor: DiagnosticRedactor()
+          ..learnServer(Uri.parse('https://komga.example.org/')),
+      );
+      DiagnosticLog.shared = log;
+      addTearDown(() => DiagnosticLog.shared = previous);
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final shelf = await _shelf(tester);
+      final failed = shelf.jobs.firstWhere(
+        (j) => j.state == DownloadState.failed,
+      );
+      log
+        ..warning(
+          'download',
+          'page_failed',
+          fields: {
+            'book': failed.bookId,
+            'page': 4,
+            'status': 500,
+            'detail': 'GET https://komga.example.org/api/v1/books/x',
+          },
+        )
+        ..info('download', 'page_done', fields: {'book': 'another-book'});
+      await _mount(tester, shelf, size: const Size(390, 844));
+      await tester.tap(find.byTooltip('Download logs'));
+      await tester.pumpAndSettle();
+      expect(find.text('Technical details'), findsOneWidget);
+      final details = find.byKey(const Key('download-log-details'));
+      expect(details, findsOneWidget);
+      final text = tester.widget<SelectableText>(
+        find.descendant(of: details, matching: find.byType(SelectableText)),
+      );
+      expect(text.data, contains('download.page_failed'));
+      expect(text.data, contains('status=500'));
+      expect(text.data, isNot(contains('another-book')));
+      expect(text.data, isNot(contains('komga.example.org')));
+      await tester.tap(find.byKey(const Key('download-log-copy')));
+      await tester.pumpAndSettle();
+      expect(copied, contains('Book: ${failed.bookId}'));
+      expect(copied, contains('status=500'));
+      expect(copied, isNot(contains('komga.example.org')));
+      expect(find.text('Diagnostic log copied.'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+    },
+  );
 }

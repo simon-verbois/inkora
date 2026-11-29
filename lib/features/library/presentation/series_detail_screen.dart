@@ -52,6 +52,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   final _sliverKey = GlobalKey<VolumeSliverState>();
   final _tabsKey = GlobalKey();
   final _volumeToolbarKey = GlobalKey();
+  bool _positionedVolumes = false;
+  double _volumeEndClearance = 0;
   late TabController _tabs = _tabController(0, reduced: false);
 
   /// Reduced motion switches tabs without the indicator animation.
@@ -137,8 +139,10 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
       _focusedVolume = null;
+      _volumeEndClearance = 0;
       _observeVisibility();
       _browser.endSelection();
+      _positionedVolumes = false;
       if (_scroll.hasClients) _scroll.jumpTo(0);
       if (_volumesScroll.hasClients) _volumesScroll.jumpTo(0);
     }
@@ -152,7 +156,13 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     if (_browser.selecting && !_selecting) {
       ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
     }
-    setState(() => _selecting = _browser.selecting);
+    setState(() {
+      // The extra space belongs to the initial order and layout. Selection
+      // keeps that geometry so the row stays visible while it is checked.
+      if (_selecting == _browser.selecting) _volumeEndClearance = 0;
+      _selecting = _browser.selecting;
+      _positionedVolumes = true;
+    });
   }
 
   @override
@@ -480,7 +490,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
 
   /// Scrolls the volume list to [index] (filtered order) below any pinned
   /// header. Rows have fixed extents, so no intermediate row is built.
-  void _jump(int index, {required bool wide}) {
+  void _jump(int index, {required bool wide, bool initial = false}) {
     final offset = _sliverKey.currentState?.offsetOf(index);
     final render = _sliverKey.currentContext?.findRenderObject();
     final controller = wide ? _volumesScroll : _scroll;
@@ -491,13 +501,41 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     final pinned = wide
         ? (toolbar is RenderBox && toolbar.hasSize ? toolbar.size.height : 0.0)
         : _pinnedExtent(context);
-    final target =
-        (render.constraints.precedingScrollExtent +
-                offset -
-                pinned -
-                InkSpace.sm)
-            .clamp(0.0, controller.position.maxScrollExtent);
-    if (MediaQuery.disableAnimationsOf(context)) {
+    final position = controller.position;
+    final start = render.constraints.precedingScrollExtent + offset - pinned;
+    if (initial && !_positionedVolumes) {
+      final canPosition =
+          routeVisible &&
+          position.pixels == position.minScrollExtent &&
+          !position.isScrollingNotifier.value;
+      // Leave enough room below the final row to align it on entry.
+      final extra = canPosition && offset > 0
+          ? math.max(0.0, start - position.maxScrollExtent)
+          : 0.0;
+      setState(() {
+        _positionedVolumes = true;
+        _volumeEndClearance = extra;
+      });
+      if (!canPosition) return;
+      if (extra > 0) {
+        final seriesId = _id;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              _id == seriesId &&
+              routeVisible &&
+              _volumesScroll.hasClients &&
+              _volumesScroll.offset == 0) {
+            _jump(index, wide: true, initial: true);
+          }
+        });
+        return;
+      }
+    }
+    final target = (start - (initial ? 0 : InkSpace.sm)).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+    if (initial || MediaQuery.disableAnimationsOf(context)) {
       controller.jumpTo(target);
     } else {
       controller.animateTo(
@@ -632,6 +670,11 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
       actions: _actions,
       sliverKey: _sliverKey,
       onJump: (index) => _jump(index, wide: wide),
+      onInitialJump: wide && !_positionedVolumes
+          ? (index) {
+              if (!_positionedVolumes) _jump(index, wide: true, initial: true);
+            }
+          : null,
     ),
   ];
 
@@ -796,7 +839,9 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
                 scrollCacheExtent: const ScrollCacheExtent.viewport(1),
                 slivers: [
                   if (item.canOpen) ..._volumeSlivers(item, wide: true),
-                  SliverToBoxAdapter(child: SizedBox(height: bottom)),
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: bottom + _volumeEndClearance),
+                  ),
                 ],
               ),
             ),

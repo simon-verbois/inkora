@@ -186,6 +186,7 @@ void main() {
           BookCover(
             item: book,
             width: 32,
+            muted: true,
             readingStatus: ReadingStatus.completed,
             downloaded: true,
           ),
@@ -198,6 +199,15 @@ void main() {
       ),
     );
     final covers = find.byType(BookCover);
+    for (var i = 0; i < 3; i++) {
+      final cover = covers.at(i);
+      final artwork = find.descendant(
+        of: cover,
+        matching: find.byType(ClipRRect),
+      );
+      expect(tester.getRect(artwork), tester.getRect(cover));
+      expect(tester.widget<ClipRRect>(artwork).borderRadius, InkRadius.small);
+    }
     final first = tester.getRect(covers.at(0));
     final badge = tester.getRect(find.byKey(unread));
     expect(badge.top - first.top, 3);

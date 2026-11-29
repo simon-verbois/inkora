@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/presentation/reader_details.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/presentation/series_header.dart';
+import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../support/reader_fakes.dart';
@@ -153,7 +155,27 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final harness = await UiHarness.create(tester);
+      final summary = List.filled(10, 'Fixture book synopsis.').join(' ');
+      final harness = await UiHarness.create(
+        tester,
+        preferences: UiPreferences.fromJson({
+          'hiddenMetadata': ['synopsis'],
+        }),
+        catalogue: [
+          const CatalogueItem(
+            kind: CatalogueKind.library,
+            id: 'library-a',
+            title: 'Library',
+          ),
+          CatalogueItem(
+            kind: CatalogueKind.book,
+            id: 'book-a',
+            libraryId: 'library-a',
+            title: 'Moonlit District · Volume 3',
+            summary: summary,
+          ),
+        ],
+      );
       addTearDown(() => harness.close(tester));
       final manifest = ReaderManifest(
         accountId: harness.repository.store.accountId,
@@ -180,6 +202,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Book details'), findsOneWidget);
       expect(find.text('Moonlit District · Volume 3'), findsOneWidget);
+      expect(tester.widget<Text>(find.text(summary)).maxLines, isNull);
+      expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
       expect(find.text('Fallback title'), findsNothing);
       expect(find.byType(SeriesHero), findsNothing);
       expect(tester.takeException(), isNull);

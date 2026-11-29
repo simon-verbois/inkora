@@ -15,6 +15,7 @@ import '../../../app/widgets/inkora_widgets.dart';
 import '../../../app/widgets/ink_surface.dart';
 import '../../../offline/application/offline_coordinator.dart';
 import '../../../offline/presentation/download_book_action.dart';
+import '../../../offline/presentation/download_status.dart';
 import '../application/catalogue_providers.dart';
 import '../domain/catalogue_filters.dart';
 import '../domain/volume_progress.dart';
@@ -657,6 +658,7 @@ class VolumeRow extends ConsumerWidget with _VolumeState {
     required this.controller,
     required this.actions,
     this.onRemoveDownload,
+    this.showCompletedDownload = false,
   });
   @override
   final String seriesId;
@@ -667,6 +669,7 @@ class VolumeRow extends ConsumerWidget with _VolumeState {
   final bool current, selecting, focused;
   final VolumeBrowserController controller;
   final VolumeActions actions;
+  final bool showCompletedDownload;
 
   /// Replaces the coordinator's removal (Downloads tests and owners).
   final Future<void> Function(String jobId)? onRemoveDownload;
@@ -684,6 +687,7 @@ class VolumeRow extends ConsumerWidget with _VolumeState {
       progress,
       downloaded: downloaded,
     );
+    final ready = showCompletedDownload ? strings.text('Ready offline') : null;
     final menu = volume.available
         ? _menuActions(context, ref, seriesId, volume, progress, index, actions)
         : const <_MenuAction>[];
@@ -708,7 +712,12 @@ class VolumeRow extends ConsumerWidget with _VolumeState {
                       ? true
                       : null,
                   enabled: volume.available,
-                  label: '$title, $status',
+                  label: ready == null
+                      ? '$title, $status'
+                      : '$title, $status, $ready',
+                  onTap: selecting && volume.available
+                      ? () => controller.toggle(volume.id)
+                      : null,
                   customSemanticsActions: selecting
                       ? null
                       : {
@@ -736,16 +745,6 @@ class VolumeRow extends ConsumerWidget with _VolumeState {
                       ),
                       child: Row(
                         children: [
-                          if (selecting) ...[
-                            Checkbox(
-                              key: ValueKey('volume-check-${volume.id}'),
-                              value: selected,
-                              onChanged: volume.available
-                                  ? (_) => controller.toggle(volume.id)
-                                  : null,
-                            ),
-                            const SizedBox(width: InkSpace.xs),
-                          ],
                           BookCover(
                             item: volume.item,
                             width: coverWidth,
@@ -781,7 +780,9 @@ class VolumeRow extends ConsumerWidget with _VolumeState {
                                         : theme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
-                                if (progress.reading &&
+                                if (ready != null)
+                                  DownloadProgressBar(value: 1, label: ready)
+                                else if (progress.reading &&
                                     progress.ratio != null) ...[
                                   const SizedBox(height: InkSpace.xs),
                                   LinearProgressIndicator(
@@ -796,6 +797,16 @@ class VolumeRow extends ConsumerWidget with _VolumeState {
                               ],
                             ),
                           ),
+                          if (selecting) ...[
+                            const SizedBox(width: InkSpace.xs),
+                            Checkbox(
+                              key: ValueKey('volume-check-${volume.id}'),
+                              value: selected,
+                              onChanged: volume.available
+                                  ? (_) => controller.toggle(volume.id)
+                                  : null,
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -837,8 +848,8 @@ class VolumeRow extends ConsumerWidget with _VolumeState {
   }
 }
 
-/// Grid tile: cover with number/read/progress/offline badges, an accent
-/// outline on the current volume and a selection mark in selection mode.
+/// Grid tile: cover with reading/offline badges, progress and a selection
+/// checkbox in selection mode.
 class VolumeTile extends ConsumerWidget with _VolumeState {
   const VolumeTile({
     super.key,
@@ -906,6 +917,9 @@ class VolumeTile extends ConsumerWidget with _VolumeState {
           enabled: volume.available,
           label:
               '${volumeRowTitle(strings, volume, seriesTitle: seriesTitle)}, $status',
+          onTap: selecting && volume.available
+              ? () => controller.toggle(volume.id)
+              : null,
           customSemanticsActions: selecting
               ? null
               : {
@@ -930,66 +944,43 @@ class VolumeTile extends ConsumerWidget with _VolumeState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(
-                    borderRadius: InkRadius.small,
-                    border: current
-                        ? Border.all(color: theme.colorScheme.primary, width: 2)
-                        : null,
-                  ),
-                  child: Stack(
-                    children: [
-                      BookCover(
-                        item: volume.item,
-                        muted: progress.read,
-                        readingStatus: progress.status,
-                        downloaded: downloaded,
+                Stack(
+                  children: [
+                    BookCover(
+                      item: volume.item,
+                      muted: progress.read,
+                      readingStatus: progress.status,
+                      downloaded: downloaded,
+                    ),
+                    if (progress.reading && progress.ratio != null)
+                      Positioned(
+                        left: InkSpace.sm,
+                        right: InkSpace.sm,
+                        bottom: InkSpace.sm,
+                        child: LinearProgressIndicator(
+                          value: progress.ratio,
+                          minHeight: 4,
+                          backgroundColor: colors.scrim,
+                          borderRadius: InkRadius.small,
+                        ),
                       ),
-                      if (progress.reading && progress.ratio != null)
-                        Positioned(
-                          left: InkSpace.sm,
-                          right: InkSpace.sm,
-                          bottom: InkSpace.sm,
-                          child: LinearProgressIndicator(
-                            value: progress.ratio,
-                            minHeight: 4,
-                            backgroundColor: colors.scrim,
-                            borderRadius: InkRadius.small,
+                    if (selecting)
+                      PositionedDirectional(
+                        end: InkSpace.xs,
+                        bottom: InkSpace.md,
+                        child: Material(
+                          color: theme.colorScheme.surface,
+                          borderRadius: InkRadius.small,
+                          child: Checkbox(
+                            key: ValueKey('volume-mark-${volume.id}'),
+                            value: selected,
+                            onChanged: volume.available
+                                ? (_) => controller.toggle(volume.id)
+                                : null,
                           ),
                         ),
-                      if (selecting)
-                        Positioned.fill(
-                          child: Center(
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: selected
-                                    ? theme.colorScheme.primary
-                                    : colors.scrim,
-                                border: Border.all(
-                                  color: selected
-                                      ? theme.colorScheme.primary
-                                      : colors.onScrim,
-                                  width: 2,
-                                ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(InkSpace.xs),
-                                child: Icon(
-                                  InkIcons.check,
-                                  key: ValueKey('volume-mark-${volume.id}'),
-                                  size: 18,
-                                  color: selected
-                                      ? theme.colorScheme.onPrimary
-                                      : Colors.transparent,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: InkSpace.xs),
                 Text(
@@ -1033,6 +1024,7 @@ class VolumeSection extends ConsumerWidget {
     required this.actions,
     required this.sliverKey,
     required this.onJump,
+    this.onInitialJump,
     this.seriesTitle = '',
     this.focusedId,
   });
@@ -1043,6 +1035,7 @@ class VolumeSection extends ConsumerWidget {
   final VolumeActions actions;
   final GlobalKey<VolumeSliverState> sliverKey;
   final void Function(int index) onJump;
+  final ValueChanged<int>? onInitialJump;
 
   static const jumpThreshold = 12;
 
@@ -1113,6 +1106,27 @@ class VolumeSection extends ConsumerWidget {
     final order = {for (var i = 0; i < all.length; i++) all[i].id: i};
     final volumes = [for (final id in visible.ids) byId[id]!];
     final jumpIndex = currentId == null ? -1 : visible.ids.indexOf(currentId);
+    final initialJump = onInitialJump;
+    if (initialJump != null &&
+        jumpIndex >= 0 &&
+        !volumes[jumpIndex].isEbook &&
+        !ref.watch(
+          seriesLocalProgressProvider(seriesId)
+              .select((value) => value.isLoading),
+        ) &&
+        !ref.watch(resumeEntriesProvider.select((value) => value.isLoading))) {
+      final reading = ref.watch(
+        seriesProgressProvider(seriesId).select(
+          (value) =>
+              value.asData?.value.of(volumes[jumpIndex].id).reading ?? false,
+        ),
+      );
+      if (reading || currentId == resume.reading) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) initialJump(jumpIndex);
+        });
+      }
+    }
     final strings = AppStrings.of(context);
     return SliverMainAxisGroup(
       slivers: [

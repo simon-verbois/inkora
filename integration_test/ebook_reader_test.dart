@@ -398,7 +398,7 @@ void main() {
           await readyNeighbor();
           final beforeCancel = updates.last;
           // A substantial fold still springs back when released early.
-          final shortDrag = .52;
+          final shortDrag = .43;
           requestSwipe(
             'CANCEL',
             Offset(edge, bounds.center.dy),
@@ -423,13 +423,19 @@ void main() {
             'DRAG',
             Offset(edge, cornerY),
             .32,
-            tilt: curlDouble ? -.23 : -.16,
+            tilt: curlDouble ? -.23 : .055,
           );
           await until(tester, () => updates.last != beforeDrag);
           final afterDrag = await settledCurl(
             (afterCancel['curlCaptures'] as int) + 1,
           );
           expect(afterDrag['curlReleaseProgress'], greaterThanOrEqualTo(.6));
+          final verticalTangent =
+              afterDrag['curlReleaseVerticalTangent'] as num;
+          expect(
+            verticalTangent * (curlDouble ? 1 : -1),
+            inExclusiveRange(.01, .54),
+          );
           expect(
             afterDrag['curlRenderedFrames'],
             greaterThan(afterCancel['curlRenderedFrames'] as int),
@@ -451,6 +457,18 @@ void main() {
             );
           }
 
+          await tester.pump(const Duration(milliseconds: 700));
+          await readyNeighbor();
+          final beforeFlick = updates.last;
+          // Repeat the cancelled drag's path at a higher release speed.
+          requestSwipe('FLICK', Offset(edge, bounds.center.dy), .9 - shortDrag);
+          final afterFlick = await settledCurl(
+            (afterDrag['curlCaptures'] as int) + 1,
+          );
+          expect(afterFlick['curlReleaseProgress'], inExclusiveRange(.4, .6));
+          expect(afterFlick['curlReleaseVerticalTangent'], closeTo(0, .001));
+          await until(tester, () => updates.last != beforeFlick);
+
           await EbookPresentation.configure(
             animations: false,
             separator: false,
@@ -460,16 +478,17 @@ void main() {
           await until(tester, () => updates.last != beforeInstant);
           expect(
             (await epubLayout())['curlCaptures'],
-            afterDrag['curlCaptures'],
+            afterFlick['curlCaptures'],
           );
           expect(tester.state(surface), same(surfaceState));
           debugPrint(
-            'EPUB_CURL_RESULT captures=${afterDrag['curlCaptures']} '
-            'renderedFrames=${afterDrag['curlRenderedFrames']} '
+            'EPUB_CURL_RESULT captures=${afterFlick['curlCaptures']} '
+            'renderedFrames=${afterFlick['curlRenderedFrames']} '
             'diagonalFrames=${afterDrag['curlDiagonalFrames']} '
+            'verticalTangent=$verticalTangent '
             'underlayFrames=${afterDrag['curlUnderlayFrames']} '
             'versoFrames=${afterDrag['curlVersoFrames']} '
-            'cancelPreservedLocation=true instantDidNotCapture=true',
+            'cancelPreservedLocation=true flickTurned=true instantDidNotCapture=true',
           );
           return;
         }

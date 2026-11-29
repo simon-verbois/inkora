@@ -8,7 +8,6 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../settings/application/ui_preferences_provider.dart';
-import '../../settings/domain/metadata_visibility.dart';
 import '../application/catalogue_providers.dart';
 import '../application/cover_providers.dart';
 import '../domain/catalogue.dart';
@@ -20,7 +19,6 @@ import 'catalogue_detail_widgets.dart';
 import 'catalogue_link_button.dart';
 import 'catalogue_presentation.dart';
 import 'progress_format.dart';
-import 'visible_metadata.dart';
 
 /// Source key of a Komga series status, when its metadata is visible.
 String seriesStatusLabel(String status) => switch (status.toUpperCase()) {
@@ -140,7 +138,7 @@ class SeriesBackdrop extends ConsumerWidget {
   }
 }
 
-/// Cover/title plus the enabled credits, book count and publication status.
+/// Cover, title, creators, book count and optional publication status.
 class SeriesHero extends ConsumerWidget {
   const SeriesHero({
     super.key,
@@ -161,15 +159,12 @@ class SeriesHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final visibility = ref.watch(
+    final showStatus = ref.watch(
       uiPreferencesProvider.select(
-        (value) =>
-            value.asData?.value.metadataVisibility ??
-            const MetadataVisibility().withVisible(MetadataField.tags, false),
+        (value) => value.asData?.value.showPublicationDetails ?? false,
       ),
     );
-    final metadata = visibleMetadata(item.metadata, visibility);
-    final authors = metadata.authors.map((author) => author.name).toSet();
+    final authors = item.metadata.authors.map((author) => author.name).toSet();
     final colors = InkoraColors.of(context);
     final information = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,15 +197,14 @@ class SeriesHero extends ConsumerWidget {
           spacing: InkSpace.xs + 2,
           runSpacing: InkSpace.xs + 2,
           children: [
-            if (visibility.shows(MetadataField.books))
-              _HeroChip(
-                key: const Key('series-count'),
-                label: AppStrings.of(context).quantity(volumeCount, 'book'),
-              ),
-            if (visibility.shows(MetadataField.status))
+            _HeroChip(
+              key: const Key('series-count'),
+              label: AppStrings.of(context).quantity(volumeCount, 'book'),
+            ),
+            if (showStatus)
               _HeroChip(
                 key: const Key('series-status'),
-                label: context.tr(seriesStatusLabel(metadata.status)),
+                label: context.tr(seriesStatusLabel(item.metadata.status)),
                 color: colors.success,
                 dot: true,
               ),
@@ -391,7 +385,7 @@ class SeriesReadAction extends ConsumerWidget {
           key: const Key('detail-mark'),
           tooltip: strings.text('Reading progress'),
           onPressed: onMark,
-          icon: const Icon(InkIcons.listChecks),
+          icon: const Icon(InkIcons.check),
         ),
         const SizedBox(width: InkSpace.sm),
         IconButton.outlined(
@@ -413,14 +407,15 @@ class SeriesAbout extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final visibility = ref.watch(
+    final (:showGenres, :showDetails) = ref.watch(
       uiPreferencesProvider.select(
-        (value) =>
-            value.asData?.value.metadataVisibility ??
-            const MetadataVisibility().withVisible(MetadataField.tags, false),
+        (value) => (
+          showGenres: value.asData?.value.showGenres ?? false,
+          showDetails: value.asData?.value.showPublicationDetails ?? false,
+        ),
       ),
     );
-    final metadata = visibleMetadata(item.metadata, visibility);
+    final metadata = item.metadata;
     final theme = Theme.of(context);
     Widget section(String label) => Padding(
       padding: const EdgeInsets.only(top: InkSpace.xl, bottom: InkSpace.sm),
@@ -432,9 +427,9 @@ class SeriesAbout extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (visibility.shows(MetadataField.synopsis) && item.summary.isNotEmpty)
+        if (item.summary.isNotEmpty)
           SeriesSynopsis(key: ValueKey(item.id), summary: item.summary),
-        if (metadata.genres.isNotEmpty) ...[
+        if (showGenres && metadata.genres.isNotEmpty) ...[
           section('Genres'),
           Wrap(
             spacing: InkSpace.sm,
@@ -474,21 +469,26 @@ class SeriesAbout extends ConsumerWidget {
             ],
           ),
         ],
-        if (metadata.tags.isNotEmpty) ...[
-          section('Tags'),
-          Wrap(
-            spacing: InkSpace.xs + 2,
-            runSpacing: InkSpace.xs + 2,
-            children: [for (final tag in metadata.tags) _HeroChip(label: tag)],
-          ),
-        ],
-        if (SeriesFacts.hasFacts(metadata)) ...[
+        if (showDetails &&
+            (SeriesFacts.hasFacts(metadata) ||
+                metadata.tags.isNotEmpty ||
+                metadata.links.isNotEmpty)) ...[
           section('Publication details'),
-          SeriesFacts(metadata: metadata),
-        ],
-        if (metadata.links.isNotEmpty) ...[
-          section('Links'),
-          CatalogueLinks(links: metadata.links),
+          if (SeriesFacts.hasFacts(metadata)) SeriesFacts(metadata: metadata),
+          if (metadata.tags.isNotEmpty) ...[
+            section('Tags'),
+            Wrap(
+              spacing: InkSpace.sm,
+              runSpacing: InkSpace.sm,
+              children: [
+                for (final tag in metadata.tags) _HeroChip(label: tag),
+              ],
+            ),
+          ],
+          if (metadata.links.isNotEmpty) ...[
+            section('Links'),
+            CatalogueLinks(links: metadata.links),
+          ],
         ],
       ],
     );
@@ -497,16 +497,16 @@ class SeriesAbout extends ConsumerWidget {
 
 /// Collapsible synopsis: text alpha fades across the last three lines, then
 /// Read more / Show less. Overflow is measured once per width/text scale.
-class SeriesSynopsis extends StatefulWidget {
+class SeriesSynopsis extends ConsumerStatefulWidget {
   const SeriesSynopsis({super.key, required this.summary});
   final String summary;
   static const lines = 6;
   static const portraitLines = 8;
   @override
-  State<SeriesSynopsis> createState() => _SeriesSynopsisState();
+  ConsumerState<SeriesSynopsis> createState() => _SeriesSynopsisState();
 }
 
-class _SeriesSynopsisState extends State<SeriesSynopsis> {
+class _SeriesSynopsisState extends ConsumerState<SeriesSynopsis> {
   bool _expanded = false;
   ({
     double width,
@@ -559,6 +559,18 @@ class _SeriesSynopsisState extends State<SeriesSynopsis> {
       height: 1.5,
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final collapsible = ref.watch(
+      uiPreferencesProvider.select(
+        (value) => value.asData?.value.hasOptionalMetadata ?? false,
+      ),
+    );
+    if (!collapsible) {
+      return Text(
+        widget.summary,
+        key: const Key('series-synopsis'),
+        style: style,
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final overflow = _overflows(constraints.maxWidth, style);

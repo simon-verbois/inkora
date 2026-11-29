@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import '../../core/diagnostics/diagnostic_log.dart';
 import '../../core/errors/failure_kind.dart';
 import '../../core/network/komga/api_failure.dart';
 import '../../core/network/komga/komga_client.dart';
@@ -286,6 +287,11 @@ final class ProgressSync {
         // Catalogue intents carry no revision: bind them to the server's.
         final any = event.anyContent;
         if (!any && observed.revision != event.revision) {
+          DiagnosticLog.shared.info(
+            'sync',
+            'progress_conflict',
+            fields: {'book': event.bookId, 'phase': 'baseline'},
+          );
           await store.state(event, 'conflict', remote: observed);
           blocked.add(event.bookId);
           continue;
@@ -380,11 +386,22 @@ final class ProgressSync {
         } else if (writeError != null) {
           throw writeError;
         } else {
+          DiagnosticLog.shared.info(
+            'sync',
+            'progress_conflict',
+            fields: {'book': event.bookId, 'phase': 'readback'},
+          );
           await store.state(event, 'conflict', remote: after);
           blocked.add(event.bookId);
         }
       } catch (error) {
         if (!current) return;
+        DiagnosticLog.shared.warning(
+          'sync',
+          'progress_replay_failed',
+          fields: {'book': event.bookId, 'attempt': event.attempt + 1},
+          error: error,
+        );
         if (error is ApiFailure && error.kind == FailureKind.authentication) {
           authenticationExpired = true;
         }

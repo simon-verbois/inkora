@@ -231,7 +231,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
               ),
             Expanded(
               key: const ValueKey('settings-category-pane'),
-              // Wide category pages have no header, so the pane applies the
+              // Wide categories have no app bar, so the pane applies the
               // status-bar inset; the SafeArea stays mounted in both states.
               child: SafeArea(
                 top: wide,

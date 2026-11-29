@@ -10,6 +10,32 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.48.4] - 2026-11-29
+
+### Added
+
+- Add a private diagnostic log under Settings → Diagnostics. It records connection, download, synchronization and error events on the device, removes passwords, API keys, usernames, e-mail addresses and server addresses before saving, and can be exported to a file, copied or cleared. It never leaves the device unless you share it.
+- Show the technical details recorded for a failed download, with HTTP status, page, stage and retry delay, and copy or export them from Download logs.
+
+### Changed
+
+- Use a compact reading-status menu beside the sort and advanced filters on narrow Downloads screens.
+- Place filters above one Downloads list for unfinished transfers and books ready offline. Show progress for each book and a logs button beside failed downloads.
+- Show a consistent title above each Settings form when the category menu is visible beside it.
+- Offer two optional metadata sections, Genres and Publication details. Both start hidden and the synopsis is shown in full when both are off.
+- Always show available covers, titles, creators, series book counts and synopses on detail pages.
+- Use borderless, rounded book and series covers throughout Inkora.
+- Open tablet comic series at the row containing the volume in progress, keeping the original volume order.
+- Use a checkmark for series reading actions and place volume selection checkboxes on the right.
+- Show a progress ring during volume downloads and a circled checkmark when the volume is ready offline.
+- Give page turns momentum in manga, comics and Android EPUBs. A quick edge swipe can turn the page with less travel, and the corner carries the direction of a diagonal swipe briefly after release.
+
+### Fixed
+
+- Retry a download when the server connection drops while a page is streaming instead of marking the volume as failed.
+- Keep bottom sheets still on a handle tap and remove the colored press highlight.
+- Let Fit content trim white margins past small, isolated page numbers in manga and comics.
+
 ## [2026.48.3] - 2026-11-29
 
 ### Changed

@@ -23,19 +23,16 @@ class BookCover extends ConsumerWidget {
     required this.item,
     this.width,
     this.muted = false,
-    this.framed = true,
     this.showStatus = true,
     this.readingStatus,
     this.downloaded,
     this.available,
   });
-  static const _frame = 2.0;
   final CatalogueItem item;
   final double? width;
   final ReadingStatus? readingStatus;
   final bool? downloaded;
   final bool? available;
-  final bool framed;
   final bool showStatus;
 
   /// A page-colored veil for completed volumes; keeps the image identity.
@@ -93,58 +90,42 @@ class BookCover extends ConsumerWidget {
       width: width,
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final image = ClipRRect(
+            borderRadius: InkRadius.small,
+            child: bytes == null
+                ? placeholder
+                : Image(
+                    key: ValueKey((key, repository!.accountId)),
+                    image: coverImage(
+                      repository,
+                      key,
+                      bytes,
+                      constraints.maxWidth,
+                      MediaQuery.devicePixelRatioOf(context),
+                    ),
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.medium,
+                    gaplessPlayback: true,
+                    excludeFromSemantics: true,
+                    frameBuilder: (_, child, _, _) => child is RawImage
+                        ? EnhancedRawImage(raw: child)
+                        : child,
+                    errorBuilder: (_, _, _) => placeholder,
+                  ),
+          );
           final artwork = ExcludeSemantics(
             child: AspectRatio(
               aspectRatio: InkoraLayout.coverRatio,
               child: DecoratedBox(
-                position: muted
-                    ? DecorationPosition.foreground
-                    : DecorationPosition.background,
-                decoration: BoxDecoration(
-                  color: muted
-                      ? Theme.of(context).scaffoldBackgroundColor
-                            .withValues(alpha: .56)
-                      : null,
-                  border: framed
-                      ? Border.all(
-                          color: Theme.of(context).colorScheme.primary
-                              .withValues(alpha: muted ? .32 : .8),
-                        )
-                      : null,
-                  borderRadius: InkRadius.small,
-                ),
-                child: Padding(
-                  padding: framed
-                      ? const EdgeInsets.all(_frame)
-                      : EdgeInsets.zero,
-                  child: ClipRRect(
-                    borderRadius: framed
-                        ? const BorderRadius.all(
-                            Radius.circular(InkRadius.s - _frame),
-                          )
-                        : InkRadius.small,
-                    child: bytes == null
-                        ? placeholder
-                        : Image(
-                            key: ValueKey((key, repository!.accountId)),
-                            image: coverImage(
-                              repository,
-                              key,
-                              bytes,
-                              constraints.maxWidth,
-                              MediaQuery.devicePixelRatioOf(context),
-                            ),
-                            fit: BoxFit.cover,
-                            filterQuality: FilterQuality.medium,
-                            gaplessPlayback: true,
-                            excludeFromSemantics: true,
-                            frameBuilder: (_, child, _, _) => child is RawImage
-                                ? EnhancedRawImage(raw: child)
-                                : child,
-                            errorBuilder: (_, _, _) => placeholder,
-                          ),
-                  ),
-                ),
+                position: DecorationPosition.foreground,
+                decoration: muted
+                    ? BoxDecoration(
+                        color: Theme.of(context).scaffoldBackgroundColor
+                            .withValues(alpha: .56),
+                        borderRadius: InkRadius.small,
+                      )
+                    : const BoxDecoration(),
+                child: image,
               ),
             ),
           );

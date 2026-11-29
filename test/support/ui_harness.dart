@@ -42,6 +42,7 @@ final class UiHarness {
     ReadingSettings readerSettings = const ReadingSettings(),
     AppDatabase? databaseOverride,
     OfflineCoordinator Function(AppDatabase)? offlineFactory,
+    Set<String>? downloadedIdentities,
   }) async {
     final database = databaseOverride ?? AppDatabase(NativeDatabase.memory());
     final remote = FakeCatalogueRemote();
@@ -129,6 +130,10 @@ final class UiHarness {
           readingSettingsProvider(openedReader.manifest.bookId)
               .overrideWith((ref) => Stream.value(readerSettings)),
         ],
+        if (downloadedIdentities != null)
+          downloadedIdentitiesProvider.overrideWith(
+            (ref) => Stream.value(downloadedIdentities),
+          ),
         if (offline == null)
           downloadsProvider.overrideWith((ref) => Stream.value([])),
         progressIntentsProvider.overrideWith((ref) => Stream.value([])),

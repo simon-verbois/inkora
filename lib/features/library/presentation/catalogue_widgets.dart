@@ -84,10 +84,12 @@ class CatalogueItemTile extends StatelessWidget {
     this.onOpen,
     this.trailing,
     this.coverItem,
+    this.framedCover = true,
     super.key,
   });
   final CatalogueItem item;
   final CatalogueItem? coverItem;
+  final bool framedCover;
   final ValueChanged<CatalogueItem>? onOpen;
   final Widget? trailing;
   @override
@@ -97,7 +99,7 @@ class CatalogueItemTile extends StatelessWidget {
         key: ValueKey('${item.kind.name}:${item.id}'),
         leading:
             item.kind == CatalogueKind.book || item.kind == CatalogueKind.series
-            ? BookCover(item: coverItem ?? item, width: 32)
+            ? BookCover(item: coverItem ?? item, width: 32, framed: framedCover)
             : Icon(item.canOpen ? catalogueIcon(item.kind) : InkIcons.prohibit),
         title: Text(item.title),
         subtitle: Text(catalogueDescription(item, context: context)),

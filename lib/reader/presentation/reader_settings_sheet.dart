@@ -17,6 +17,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../app/theme/inkora_theme.dart';
 import '../data/reader_store.dart';
 import '../domain/reader_manifest.dart';
 import '../domain/reading_settings.dart';
@@ -837,7 +838,9 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
     child: Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
+        constraints: const BoxConstraints(
+          maxWidth: InkoraLayout.maxSettingsWidth,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -869,7 +872,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
                 children: [
                   SingleChildScrollView(
                     key: PageStorageKey(('reader-settings', _scope)),
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                    padding: InkoraLayout.settingsPagePadding,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

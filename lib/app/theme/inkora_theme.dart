@@ -59,6 +59,13 @@ abstract final class InkoraLayout {
   static const double controlHeight = 40;
   static const double maxContentWidth = 1200;
   static const double maxSettingsWidth = 760;
+  static const double settingsPageInset = 20;
+  static const settingsPagePadding = EdgeInsets.fromLTRB(
+    settingsPageInset,
+    settingsPageInset,
+    settingsPageInset,
+    24,
+  );
   static const double coverRatio = 0.7;
 }
 

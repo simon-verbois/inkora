@@ -141,6 +141,12 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const Key('home-portrait-columns')),
         300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('settings-page-content')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.pumpAndSettle();
       selector('home-portrait-columns').onChanged!(4);

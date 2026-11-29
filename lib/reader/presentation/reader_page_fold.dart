@@ -75,8 +75,12 @@ class ReaderPageFold {
     final projected = project(point);
     final rise = depth(point);
     if (rise == 0) return projected;
-    return _anchor +
-        (projected - _anchor) * (_focalLength / (_focalLength - rise));
+    // Expand along the fold. Expanding across it would move the silhouette
+    // past the shared edge between the two faces.
+    final tangent = Offset(-normal.dy, normal.dx);
+    final offset = projected - _anchor;
+    final along = offset.dx * tangent.dx + offset.dy * tangent.dy;
+    return projected + tangent * (along * rise / (_focalLength - rise));
   }
 
   /// A strip of the original sheet cut by two lines parallel to the fold.
@@ -126,16 +130,14 @@ class ReaderPageFold {
     return result;
   }
 
-  /// Twelve curved strips and the flat portion of each side of the leaf.
+  /// Twelve curved strips and the flat verso beyond the bend.
   Iterable<Offset> triangles({required bool back}) sync* {
     const strips = 12;
     final step = math.pi * radius / (2 * strips);
-    final first = back ? strips : 0;
+    final first = back ? strips : 1;
     final last = back ? 2 * strips : strips;
     for (var i = first; i <= last; i++) {
-      final start = !back && i == 0
-          ? double.negativeInfinity
-          : (back ? i : i - 1) * step;
+      final start = (back ? i : i - 1) * step;
       final end = back && i == last
           ? double.infinity
           : (back ? i + 1 : i) * step;

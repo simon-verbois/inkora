@@ -64,23 +64,28 @@ void main() {
               -tester.view.physicalSize.height * .75,
             ),
           };
+          final bounds = tester.getRect(view);
+          Future<void> swipe(Offset movement) => tester.dragFrom(
+            bounds.center - Offset(movement.dx.sign * bounds.width * .4, 0),
+            movement,
+          );
           // Entering the last page/spread alone must not leave the volume.
           navigation.value = ReaderLocator(doublePages ? 0 : 2);
           await settleReaderImages(tester);
-          await tester.drag(view, forward);
+          await swipe(forward);
           await settleReaderImages(tester);
           expect(saved.last.pageIndex, 3);
           expect(ends, 0);
 
-          await tester.drag(view, forward * .05);
-          await tester.drag(view, forward * -1);
+          await swipe(forward * .05);
+          await swipe(-forward);
           await settleReaderImages(tester);
           expect(ends, 0);
           navigation.value = ReaderLocator(3);
           await settleReaderImages(tester);
           final writesBeforeEnd = saved.length;
           final requests = source.requests.length;
-          await tester.drag(view, forward);
+          await swipe(forward);
           await settleReaderImages(tester);
           expect(ends, 1);
           expect(saved.length, writesBeforeEnd);
@@ -93,7 +98,7 @@ void main() {
               .transformationController!;
           transform.value = Matrix4.diagonal3Values(2, 2, 1);
           await tester.pump();
-          await tester.drag(view, forward);
+          await swipe(forward);
           await settleReaderImages(tester);
           expect(ends, 1);
           await tester.pumpWidget(const SizedBox.shrink());

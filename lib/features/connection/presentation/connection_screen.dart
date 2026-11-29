@@ -5,25 +5,17 @@ import '../../../app/theme/inkora_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../core/network/server_endpoint.dart';
 import '../../../core/network/komga/api_failure.dart';
-import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../application/session_controller.dart';
 import '../domain/session.dart';
 
 class ConnectionScreen extends ConsumerStatefulWidget {
-  const ConnectionScreen({
-    super.key,
-    this.addServer = false,
-    this.editing,
-    this.modal = false,
-  });
+  const ConnectionScreen({super.key, this.addServer = false, this.editing});
   final bool addServer;
   final SavedSession? editing;
-  final bool modal;
   @override
   ConsumerState<ConnectionScreen> createState() => _ConnectionScreenState();
 }
@@ -86,12 +78,8 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
       } else {
         await controller.addServer(_url.text, credentials);
       }
-      if (mounted) {
-        if (widget.modal) {
-          Navigator.of(context).pop();
-        } else {
-          context.pop();
-        }
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
       }
     } catch (error) {
       if (mounted) {
@@ -165,10 +153,7 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
     final session = ref.watch(sessionProvider);
     final busy = _saving || session.phase == SessionPhase.authenticating;
     return Scaffold(
-      backgroundColor: widget.modal ? Colors.transparent : null,
-      appBar: widget.addServer && !widget.modal
-          ? const InkScreenHeader(title: LText('Add server'))
-          : null,
+      backgroundColor: widget.addServer ? Colors.transparent : null,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -329,7 +314,7 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                                 widget.addServer ? 'Save server' : 'Sign in',
                               ),
                       ),
-                      if (widget.modal)
+                      if (widget.addServer)
                         TextButton(
                           onPressed: busy
                               ? null

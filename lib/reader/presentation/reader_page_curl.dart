@@ -268,16 +268,33 @@ class ReaderPageCurlPainter extends CustomPainter {
     }
 
     final fold = curl.fold(progress);
-    final shadow = _shadow(curl, fold);
     if (curl.twoPages) {
       final center = curl.spine.clamp(0.0, size.width);
       final start = Rect.fromLTRB(0, 0, center, size.height);
       final end = Rect.fromLTRB(center, 0, size.width, size.height);
       final exposed = curl.sign > 0 ? end : start;
-      _paintSpread(canvas, curl.to, exposed, shadow: shadow);
+      _paintSpread(canvas, curl.to, exposed);
       _paintSpread(canvas, curl.from, curl.sign > 0 ? start : end);
     } else {
-      _paintSpread(canvas, curl.to, viewport, shadow: shadow);
+      _paintSpread(canvas, curl.to, viewport);
+    }
+    final shadow = _shadow(curl, fold);
+    if (shadow != null) {
+      canvas.drawRect(viewport, _paint..shader = shadow);
+      _paint.shader = null;
+    }
+
+    // The unbent front uses the same image draw and sampling as the underlay.
+    // Its clip meets the first curved strip at the start of the bend.
+    final flat = fold.band(double.negativeInfinity, 0);
+    if (flat.length >= 3) {
+      canvas.save();
+      canvas.clipPath(
+        Path()..addPolygon(flat.map(curl.screen).toList(), true),
+        doAntiAlias: false,
+      );
+      curl.front.paint(canvas);
+      canvas.restore();
     }
     _face(canvas, curl, fold, progress, back: false);
     _face(canvas, curl, fold, progress, back: true);
@@ -318,10 +335,17 @@ class ReaderPageCurlPainter extends CustomPainter {
     final texture = back ? curl.back ?? curl.front : curl.front;
     final rect = texture.bounds;
     final forward = back && !showThrough ? curl.sign < 0 : curl.sign > 0;
-    final landing = back && !showThrough
+    final opposite = curl.back?.bounds;
+    final landing = opposite != null
         ? ((progress - .85) / .15).clamp(0.0, 1.0)
         : 0.0;
     final blend = landing * landing * (3 - 2 * landing);
+    final inset = opposite == null
+        ? 0.0
+        : curl.sign > 0
+        ? curl.spine - opposite.right
+        : opposite.left - curl.spine;
+    final transition = math.max(1.0, inset.abs() * 2);
     var count = 0;
     for (final point in fold.triangles(back: back)) {
       final u = point.dx / fold.size.width;
@@ -329,20 +353,31 @@ class ReaderPageCurlPainter extends CustomPainter {
         rect.left + rect.width * (forward ? u : 1 - u),
         rect.top + rect.height * point.dy / fold.size.height,
       );
-      final projected = Offset.lerp(
-        curl.screen(fold.perspective(point)),
-        sample,
-        blend,
-      )!;
+      final position = fold.perspective(point);
+      var projected = curl.screen(position);
+      if (opposite != null && blend > 0 && position.dx < 0) {
+        // Fit a mixed-size verso as it lands, using the same screen-space
+        // mapping for both faces so the silhouette never pulls apart.
+        final x = position.dx * opposite.width / fold.size.width - inset;
+        final y =
+            opposite.top + position.dy * opposite.height / fold.size.height;
+        projected = Offset.lerp(
+          projected,
+          Offset(curl.spine + curl.sign * x, y),
+          blend * math.min(1.0, -position.dx / transition),
+        )!;
+      }
       _positions[count * 2] = projected.dx;
       _positions[count * 2 + 1] = projected.dy;
       final pixel = texture.texel(sample);
       _coordinates[count * 2] = pixel.dx;
       _coordinates[count * 2 + 1] = pixel.dy;
+      final shade = fold.lift * math.sin(fold.angle(point));
       if (showThrough) {
-        final grey = (247 - 32 * fold.lift * math.sin(fold.angle(point)))
-            .round();
+        final grey = (247 - 42 * shade).round();
         _paperColors[count] = Color.fromARGB(218, grey, grey, grey).toARGB32();
+      } else {
+        _paperColors[count] = (shade * (back ? 82 : 58)).round() << 24;
       }
       count++;
     }
@@ -360,31 +395,20 @@ class ReaderPageCurlPainter extends CustomPainter {
     );
     vertices.dispose();
     _paint.shader = null;
-    if (showThrough) {
-      final paper = ui.Vertices.raw(
-        ui.VertexMode.triangles,
-        positions,
-        colors: Int32List.sublistView(_paperColors, 0, count),
-      );
-      canvas.drawVertices(paper, BlendMode.dst, _paint);
-      paper.dispose();
-    }
+    final paper = ui.Vertices.raw(
+      ui.VertexMode.triangles,
+      positions,
+      colors: Int32List.sublistView(_paperColors, 0, count),
+    );
+    canvas.drawVertices(paper, BlendMode.dst, _paint);
+    paper.dispose();
   }
 
-  void _paintSpread(
-    Canvas canvas,
-    List<ReaderCurlPage> pages,
-    Rect clip, {
-    ui.Gradient? shadow,
-  }) {
+  void _paintSpread(Canvas canvas, List<ReaderCurlPage> pages, Rect clip) {
     canvas.save();
     canvas.clipRect(clip);
     for (final page in pages) {
       page.paint(canvas);
-      if (shadow != null) {
-        canvas.drawRect(page.bounds, _paint..shader = shadow);
-        _paint.shader = null;
-      }
     }
     canvas.restore();
   }

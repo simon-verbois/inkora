@@ -11,9 +11,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/image_enhancement.dart';
+import '../../../offline/application/offline_coordinator.dart';
 import '../application/cover_providers.dart';
 import '../data/cover_repository.dart';
 import '../domain/catalogue.dart';
+import '../domain/catalogue_filters.dart';
 
 class BookCover extends ConsumerWidget {
   const BookCover({
@@ -21,10 +23,20 @@ class BookCover extends ConsumerWidget {
     required this.item,
     this.width,
     this.muted = false,
+    this.framed = true,
+    this.showStatus = true,
+    this.readingStatus,
+    this.downloaded,
+    this.available,
   });
   static const _frame = 2.0;
   final CatalogueItem item;
   final double? width;
+  final ReadingStatus? readingStatus;
+  final bool? downloaded;
+  final bool? available;
+  final bool framed;
+  final bool showStatus;
 
   /// A page-colored veil for completed volumes; keeps the image identity.
   final bool muted;
@@ -77,59 +89,217 @@ class BookCover extends ConsumerWidget {
         ),
       ),
     );
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: width,
-        child: LayoutBuilder(
-          builder: (context, constraints) => AspectRatio(
-            aspectRatio: InkoraLayout.coverRatio,
-            child: DecoratedBox(
-              position: muted
-                  ? DecorationPosition.foreground
-                  : DecorationPosition.background,
-              decoration: BoxDecoration(
-                color: muted
-                    ? Theme.of(context).scaffoldBackgroundColor
-                          .withValues(alpha: .56)
-                    : null,
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.primary
-                      .withValues(alpha: muted ? .32 : .8),
+    return SizedBox(
+      width: width,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final artwork = ExcludeSemantics(
+            child: AspectRatio(
+              aspectRatio: InkoraLayout.coverRatio,
+              child: DecoratedBox(
+                position: muted
+                    ? DecorationPosition.foreground
+                    : DecorationPosition.background,
+                decoration: BoxDecoration(
+                  color: muted
+                      ? Theme.of(context).scaffoldBackgroundColor
+                            .withValues(alpha: .56)
+                      : null,
+                  border: framed
+                      ? Border.all(
+                          color: Theme.of(context).colorScheme.primary
+                              .withValues(alpha: muted ? .32 : .8),
+                        )
+                      : null,
+                  borderRadius: InkRadius.small,
                 ),
-                borderRadius: InkRadius.small,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(_frame),
-                child: ClipRRect(
-                  // Concentric with the small frame radius.
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(InkRadius.s - _frame),
-                  ),
-                  child: bytes == null
-                      ? placeholder
-                      : Image(
-                          key: ValueKey((key, repository!.accountId)),
-                          image: coverImage(
-                            repository,
-                            key,
-                            bytes,
-                            constraints.maxWidth,
-                            MediaQuery.devicePixelRatioOf(context),
+                child: Padding(
+                  padding: framed
+                      ? const EdgeInsets.all(_frame)
+                      : EdgeInsets.zero,
+                  child: ClipRRect(
+                    borderRadius: framed
+                        ? const BorderRadius.all(
+                            Radius.circular(InkRadius.s - _frame),
+                          )
+                        : InkRadius.small,
+                    child: bytes == null
+                        ? placeholder
+                        : Image(
+                            key: ValueKey((key, repository!.accountId)),
+                            image: coverImage(
+                              repository,
+                              key,
+                              bytes,
+                              constraints.maxWidth,
+                              MediaQuery.devicePixelRatioOf(context),
+                            ),
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.medium,
+                            gaplessPlayback: true,
+                            excludeFromSemantics: true,
+                            frameBuilder: (_, child, _, _) => child is RawImage
+                                ? EnhancedRawImage(raw: child)
+                                : child,
+                            errorBuilder: (_, _, _) => placeholder,
                           ),
-                          fit: BoxFit.cover,
-                          filterQuality: FilterQuality.medium,
-                          gaplessPlayback: true,
-                          excludeFromSemantics: true,
-                          frameBuilder: (_, child, _, _) => child is RawImage
-                              ? EnhancedRawImage(raw: child)
-                              : child,
-                          errorBuilder: (_, _, _) => placeholder,
-                        ),
+                  ),
                 ),
               ),
             ),
-          ),
+          );
+          if (!supported || !showStatus) return artwork;
+          final compact =
+              constraints.maxWidth <
+              72 * MediaQuery.textScalerOf(context).scale(11) / 11;
+          final inset = compact ? 3.0 : InkSpace.xs;
+          return Stack(
+            children: [
+              artwork,
+              PositionedDirectional(
+                top: inset,
+                start: inset,
+                end: inset,
+                child: _CoverStatus(
+                  identity: item.identity,
+                  available: available ?? item.canOpen,
+                  status: readingStatus ?? item.readingStatus,
+                  downloaded: downloaded,
+                  compact: compact,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Paint status above the artwork and the completed-volume veil. Most callers
+/// already know the download state. Other covers select just their own bit.
+class _CoverStatus extends ConsumerWidget {
+  const _CoverStatus({
+    required this.identity,
+    required this.available,
+    required this.status,
+    required this.downloaded,
+    required this.compact,
+  });
+
+  final String identity;
+  final bool available;
+  final ReadingStatus status;
+  final bool? downloaded;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    if (!available) {
+      return Align(
+        alignment: AlignmentDirectional.topEnd,
+        child: _badge(
+          context,
+          'unavailable',
+          InkIcons.prohibit,
+          colors.errorContainer,
+          colors.onErrorContainer,
+          label: 'Item unavailable',
         ),
+      );
+    }
+    final bool offline =
+        downloaded ??
+        ref.watch<bool>(
+          downloadedIdentitiesProvider.select<bool>(
+            (value) => value.asData?.value.contains(identity) ?? false,
+          ),
+        );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: compact ? 2 : 4,
+      children: [
+        if (status == ReadingStatus.unread)
+          _badge(
+            context,
+            'unread',
+            InkIcons.bookOpen,
+            colors.primary,
+            colors.onPrimary,
+            label: 'Unread',
+          ),
+        if (status == ReadingStatus.inProgress)
+          _badge(
+            context,
+            'in-progress',
+            InkIcons.circleHalf,
+            colors.tertiary,
+            colors.onTertiary,
+            label: 'In progress',
+          ),
+        if (status == ReadingStatus.completed)
+          _badge(
+            context,
+            'completed',
+            InkIcons.check,
+            colors.secondaryContainer,
+            colors.onSecondaryContainer,
+            label: 'Completed',
+          ),
+        if (offline)
+          _badge(
+            context,
+            'offline',
+            InkIcons.downloadSimple,
+            colors.inverseSurface,
+            colors.onInverseSurface,
+            label: 'Ready offline',
+          ),
+      ],
+    );
+  }
+
+  Widget _badge(
+    BuildContext context,
+    String status,
+    IconData icon,
+    Color background,
+    Color foreground, {
+    required String label,
+  }) {
+    final text = context.tr(label);
+    return Semantics(
+      label: text,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        key: ValueKey('cover-$status'),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: InkRadius.small,
+          border: Border.all(color: foreground.withValues(alpha: .35)),
+        ),
+        child: compact
+            ? SizedBox.square(
+                dimension: 16,
+                child: Icon(icon, size: 11, color: foreground),
+              )
+            : Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                child: Text(
+                  text,
+                  textAlign: TextAlign.end,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 11,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
       ),
     );
   }

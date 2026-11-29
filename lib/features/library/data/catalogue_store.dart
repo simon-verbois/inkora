@@ -283,33 +283,47 @@ final class CatalogueStore {
   Stream<LocalCataloguePage> watch(CatalogueQuery query) =>
       _queryChanges(query).asyncMap((_) => read(query));
 
-  /// Re-reads the whole retained prefix only when a generation is published;
-  /// [limit] is evaluated per publication so appended batches stay included.
+  /// Re-read the retained prefix after a publication or a state-classification
+  /// change. [limit] keeps appended batches included.
   Stream<LocalCataloguePage> watchWindow(
     CatalogueQuery query,
     int Function() limit,
   ) => _queryChanges(query).asyncMap((_) => read(query, itemLimit: limit()));
 
   Stream<void> _queryChanges(CatalogueQuery query) {
-    if (query.filters.readingStatus == ReadingStatus.any &&
-        !query.filters.downloadedOnly) {
-      return _changes();
-    }
+    return _changesWithReadingState(
+      reading: _showsReadingState(query.kind),
+      downloads: query.filters.downloadedOnly,
+    );
+  }
+
+  static bool _showsReadingState(CatalogueKind kind) =>
+      kind == CatalogueKind.book || kind == CatalogueKind.series;
+
+  Stream<void> _changesWithReadingState({
+    required bool reading,
+    bool downloads = false,
+  }) {
+    if (!reading && !downloads) return _changes();
     return Stream<void>.multi((controller) {
       final publication = _changes().listen(
         controller.add,
         onError: controller.addError,
       );
-      final reading = watchTables(database, {
-        if (query.filters.readingStatus != ReadingStatus.any) ...{
-          database.bookReadingStates,
-          database.resumeSnapshots,
-        },
-        if (query.filters.downloadedOnly) database.readerDownloads,
-      }).listen(controller.add, onError: controller.addError);
+      final state = database
+          .tableUpdates(
+            TableUpdateQuery.onAllTables([
+              if (reading) ...[
+                database.bookReadingStates,
+                database.resumeSnapshots,
+              ],
+              if (downloads) database.readerDownloads,
+            ]),
+          )
+          .listen((_) => controller.add(null), onError: controller.addError);
       controller.onCancel = () async {
         await publication.cancel();
-        await reading.cancel();
+        await state.cancel();
       };
     });
   }
@@ -328,6 +342,27 @@ final class CatalogueStore {
       FROM progress_heads h WHERE h.account_id=$alias.account_id AND h.book_id=$alias.$id AND h.baseline IS NOT NULL),
     (SELECT 'inProgress' FROM reader_positions p WHERE p.account_id=$alias.account_id AND p.book_id=$alias.$id),
     (SELECT 'inProgress' FROM resume_snapshots r, json_each(r.payload, '\$.books') shelf_book WHERE r.account_id=$alias.account_id AND json_extract(shelf_book.value, '\$.id')=$alias.$id LIMIT 1), json_extract(${metadata ?? '$alias.descriptive_metadata'}, '\$.readingStatus'), 'unread')""";
+
+  static String _seriesReadingBooks(String parent) =>
+      "b.account_id=$parent.account_id AND b.generation=$parent.generation AND b.kind='book' AND b.series_id=$parent.remote_id AND b.available=1 AND b.deleted=0 AND NOT ${ebookPredicate('b')}";
+
+  /// Match the catalogue filters using the existing indexed series membership.
+  /// Resolve only the rows returned by the page or item lookup.
+  static String _readingStateProjection() {
+    final books = _seriesReadingBooks('e');
+    final state = readingState('b');
+    return """CASE e.kind
+      WHEN 'book' THEN ${readingState('e')}
+      WHEN 'series' THEN CASE
+        WHEN NOT EXISTS (SELECT 1 FROM catalogue_entries b WHERE $books)
+          THEN json_extract(e.descriptive_metadata, '\$.readingStatus')
+        WHEN NOT EXISTS (SELECT 1 FROM catalogue_entries b WHERE $books AND $state<>'unread')
+          THEN 'unread'
+        WHEN NOT EXISTS (SELECT 1 FROM catalogue_entries b WHERE $books AND $state<>'completed')
+          THEN 'completed'
+        ELSE 'inProgress'
+      END END""";
+  }
 
   Future<LocalCataloguePage> read(
     CatalogueQuery query, {
@@ -362,12 +397,23 @@ final class CatalogueStore {
       CatalogueSort.recentlyUpdated => 'e.modified DESC',
       CatalogueSort.sequence =>
         query.groupId != null
-            ? 'm.removed ASC, m.position ASC'
+            ? 'membership_removed ASC, membership_position ASC'
             : 'e.number ASC, e.sort_title ASC',
     };
+    final ordering = '$order, e.remote_id ASC, e.kind ASC';
+    final page =
+        '''SELECT e.*,
+          ${query.groupId == null ? '0' : 'm.removed'} AS membership_removed,
+          ${query.groupId == null ? '0' : 'm.position'} AS membership_position
+        FROM catalogue_entries e $join WHERE $where
+        ORDER BY $ordering LIMIT ? OFFSET ?''';
     final rows = await database
         .customSelect(
-          'SELECT e.*, ${query.groupId == null ? '0' : 'm.removed'} AS membership_removed FROM catalogue_entries e $join WHERE $where ORDER BY $order, e.remote_id ASC, e.kind ASC LIMIT ? OFFSET ?',
+          _showsReadingState(query.kind)
+              ? '''WITH page AS MATERIALIZED ($page)
+                SELECT e.*, ${_readingStateProjection()} AS effective_reading_status
+                FROM page e ORDER BY $ordering'''
+              : page,
           variables: [
             ...args,
             Variable(itemLimit ?? query.pageSize),
@@ -460,8 +506,7 @@ final class CatalogueStore {
     if (applyFilters) {
       if (query.filters.readingStatus != ReadingStatus.any ||
           query.filters.downloadedOnly) {
-        final child =
-            "b.account_id=e.account_id AND b.generation=e.generation AND b.kind='book' AND b.series_id=e.remote_id AND b.available=1 AND b.deleted=0 AND NOT ${ebookPredicate('b')}";
+        final child = _seriesReadingBooks('e');
         if (query.filters.readingStatus != ReadingStatus.any) {
           final status = query.filters.readingStatus;
           final book = readingState('e');
@@ -555,7 +600,12 @@ final class CatalogueStore {
         title: row.read<String>('title'),
         readingStatus:
             ReadingStatus.values
-                .where((v) => v.name == descriptive['readingStatus'])
+                .where(
+                  (v) =>
+                      v.name ==
+                      (row.data['effective_reading_status'] ??
+                          descriptive['readingStatus']),
+                )
                 .firstOrNull ??
             ReadingStatus.unread,
         readPage: descriptive['readPage'] as int?,
@@ -599,27 +649,27 @@ final class CatalogueStore {
     }),
   );
 
-  Stream<CatalogueItem?> item(
-    CatalogueKind kind,
-    String id,
-  ) => _changes().asyncMap(
-    (_) => database.transaction(() async {
-      final active = await snapshot();
-      if (active == null) return null;
-      final rows = await database
-          .customSelect(
-            'SELECT e.*, 0 AS membership_removed FROM catalogue_entries e WHERE e.account_id=? AND e.generation=? AND e.kind=? AND e.remote_id=? AND ${_visible('e')}',
-            variables: [
-              Variable(accountId),
-              Variable(active.generation),
-              Variable(kind.name),
-              Variable(id),
-            ],
-          )
-          .get();
-      return rows.isEmpty ? null : _item(rows.single);
-    }),
-  );
+  Stream<CatalogueItem?> item(CatalogueKind kind, String id) =>
+      _changesWithReadingState(reading: _showsReadingState(kind)).asyncMap(
+        (_) => database.transaction(() async {
+          final active = await snapshot();
+          if (active == null) return null;
+          final rows = await database
+              .customSelect(
+                '''SELECT e.*, 0 AS membership_removed
+              ${_showsReadingState(kind) ? ', ${_readingStateProjection()} AS effective_reading_status' : ''}
+              FROM catalogue_entries e WHERE e.account_id=? AND e.generation=? AND e.kind=? AND e.remote_id=? AND ${_visible('e')}''',
+                variables: [
+                  Variable(accountId),
+                  Variable(active.generation),
+                  Variable(kind.name),
+                  Variable(id),
+                ],
+              )
+              .get();
+          return rows.isEmpty ? null : _item(rows.single);
+        }),
+      );
 
   /// Lean, ordered volume rows of one series. Re-read only when a catalogue
   /// generation or library selection is published; descriptive JSON fields

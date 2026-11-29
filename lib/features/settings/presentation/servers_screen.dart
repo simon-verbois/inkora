@@ -1,5 +1,4 @@
 import '../../../app/widgets/ink_settings_section.dart';
-import '../../../app/widgets/ink_screen_header.dart';
 import 'settings_adaptive_layout.dart';
 import '../../../app/l10n/app_strings.dart';
 
@@ -79,50 +78,39 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
       for (final session in sessions ?? const <SavedSession>[])
         if (session.accountId != active?.accountId) session,
     ];
-    return Scaffold(
-      appBar: SettingsPaneScope.wideOf(context)
-          ? null
-          : InkScreenHeader(title: const LText('Servers and account')),
-      body: SafeArea(
-        top: false,
-        child: InkContent(
-          maxWidth: InkoraLayout.maxSettingsWidth,
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              const InkSettingsHeading(title: 'Saved servers', first: true),
-              if (saved.hasError)
-                TextButton(
-                  onPressed: () => ref.invalidate(savedSessionsProvider),
-                  child: const LText('Retry loading servers'),
-                ),
-              if (saved.isLoading && visibleSessions.isEmpty)
-                const LinearProgressIndicator(),
-              for (final session in visibleSessions)
-                Padding(
-                  key: ValueKey(('saved-server', session.accountId)),
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: _serverCard(
-                    context,
-                    session,
-                    selected: session.accountId == active?.accountId,
-                  ),
-                ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: OutlinedButton.icon(
-                  key: const Key('add-server'),
-                  icon: const Icon(InkIcons.books),
-                  label: const LText('Add server'),
-                  onPressed: _busy
-                      ? null
-                      : () => context.push('/settings/servers/add'),
-                ),
+    return SettingsPage(
+      title: const LText('Servers and account'),
+      child: ListView(
+        padding: InkoraLayout.settingsPagePadding,
+        children: [
+          const InkSettingsHeading(title: 'Saved servers', first: true),
+          if (saved.hasError)
+            TextButton(
+              onPressed: () => ref.invalidate(savedSessionsProvider),
+              child: const LText('Retry loading servers'),
+            ),
+          if (saved.isLoading && visibleSessions.isEmpty)
+            const LinearProgressIndicator(),
+          for (final session in visibleSessions)
+            Padding(
+              key: ValueKey(('saved-server', session.accountId)),
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _serverCard(
+                context,
+                session,
+                selected: session.accountId == active?.accountId,
               ),
-            ],
+            ),
+          const SizedBox(height: 12),
+          Center(
+            child: OutlinedButton.icon(
+              key: const Key('add-server'),
+              icon: const Icon(InkIcons.books),
+              label: const LText('Add server'),
+              onPressed: _busy ? null : () => _showConnectionDialog(context),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -154,7 +142,9 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
           key: ValueKey('edit-server-${session.accountId}'),
           tooltip: context.tr('Edit connection'),
           icon: const Icon(InkIcons.gearSix),
-          onPressed: _busy ? null : () => _editConnection(context, session),
+          onPressed: _busy
+              ? null
+              : () => _showConnectionDialog(context, editing: session),
         ),
         IconButton(
           key: ValueKey('server-libraries-${session.accountId}'),
@@ -217,10 +207,10 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     );
   }
 
-  Future<void> _editConnection(
-    BuildContext context,
-    SavedSession session,
-  ) => showDialog<void>(
+  Future<void> _showConnectionDialog(
+    BuildContext context, {
+    SavedSession? editing,
+  }) => showDialog<void>(
     context: context,
     builder: (context) => Dialog(
       clipBehavior: Clip.antiAlias,
@@ -229,7 +219,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
       child: SizedBox(
         width: 528,
         height: MediaQuery.sizeOf(context).height * .72,
-        child: ConnectionScreen(addServer: true, editing: session, modal: true),
+        child: ConnectionScreen(addServer: true, editing: editing),
       ),
     ),
   );

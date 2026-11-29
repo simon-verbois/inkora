@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/book_cover.dart';
@@ -61,6 +62,14 @@ void main() {
         addTearDown(() => harness.close(tester));
         await harness.mount(tester);
         final store = UiPreferencesStore(harness.database);
+        void expectFrameless(Finder cover) {
+          final clip = find
+              .descendant(of: cover, matching: find.byType(ClipRRect))
+              .first;
+          expect(tester.widget<ClipRRect>(clip).borderRadius, InkRadius.small);
+          expect(tester.getRect(clip), tester.getRect(cover));
+        }
+
         final landscape = size.width > size.height;
         for (final count in landscape ? [5, 6, 7] : [2, 3, 4]) {
           await tester.runAsync(
@@ -83,6 +92,7 @@ void main() {
               )
               .first;
           final shelfWidth = tester.getSize(shelfCover).width;
+          expectFrameless(shelfCover);
           for (
             var attempt = 0;
             covers.evaluate().isEmpty && attempt < 5;
@@ -110,6 +120,7 @@ void main() {
             expect(tester.getTopLeft(covers.at(i)).dy, top);
           }
           expect(shelfWidth, closeTo(tester.getSize(covers.first).width, .01));
+          expectFrameless(covers.first);
           final position = tester
               .state<ScrollableState>(
                 find
@@ -164,6 +175,7 @@ void main() {
             .descendant(of: grid, matching: find.byType(BookCover))
             .first;
         final width = tester.getSize(cover).width;
+        expect(tester.widget<BookCover>(cover).framed, isTrue);
         await tester.runAsync(
           () => store.update(
             (p) => p.copyWith(homePortraitColumns: 2, homeLandscapeColumns: 5),

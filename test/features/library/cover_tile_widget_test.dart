@@ -10,6 +10,7 @@ import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_filters.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/catalogue_card.dart';
+import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/offline/data/download_store.dart';
 
@@ -71,8 +72,10 @@ void main() {
         downloaded: {'book:b1'},
       );
       expect(find.byKey(const ValueKey('cover-volume-b1')), findsNothing);
-      expect(find.byKey(const Key('cover-read')), findsOneWidget);
+      expect(find.byKey(const Key('cover-completed')), findsOneWidget);
+      expect(find.text('Completed'), findsOneWidget);
       expect(find.byKey(const Key('cover-offline')), findsOneWidget);
+      expect(find.text('Ready offline'), findsOneWidget);
       expect(find.byKey(const Key('cover-unavailable')), findsNothing);
       // The former per-cover overflow button is gone.
       expect(find.byType(PopupMenuButton<String>), findsNothing);
@@ -121,6 +124,8 @@ void main() {
           onOpen: (_) {},
         ),
       );
+      expect(find.byKey(const Key('cover-in-progress')), findsOneWidget);
+      expect(find.text('In progress'), findsOneWidget);
       expect(find.text('book-a · 45 %'), findsOneWidget);
       expect(
         tester
@@ -149,6 +154,7 @@ void main() {
         ),
       );
       expect(find.byKey(const Key('cover-unavailable')), findsOneWidget);
+      expect(find.text('Item unavailable'), findsOneWidget);
       expect(
         tester
             .getSemantics(find.byType(InkCoverTile))
@@ -159,6 +165,53 @@ void main() {
       semantics.dispose();
     });
   }
+
+  testWidgets('thumbnail corner encodes reading and download independently', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    const unread = Key('cover-unread');
+    const offline = Key('cover-offline');
+    const book = CatalogueItem(
+      kind: CatalogueKind.book,
+      id: 'b1',
+      title: 'Moonlit District',
+    );
+    await _pump(
+      tester,
+      const Size(390, 844),
+      const Row(
+        children: [
+          BookCover(item: book, width: 32),
+          BookCover(
+            item: book,
+            width: 32,
+            readingStatus: ReadingStatus.completed,
+            downloaded: true,
+          ),
+          BookCover(
+            item: book,
+            width: 32,
+            readingStatus: ReadingStatus.completed,
+          ),
+        ],
+      ),
+    );
+    final covers = find.byType(BookCover);
+    final first = tester.getRect(covers.at(0));
+    final badge = tester.getRect(find.byKey(unread));
+    expect(badge.top - first.top, 3);
+    expect(first.right - badge.right, 3);
+    expect(find.bySemanticsLabel('Unread'), findsOneWidget);
+    expect(find.text('Unread'), findsNothing);
+    expect(find.bySemanticsLabel('Ready offline'), findsOneWidget);
+    expect(find.byKey(offline), findsOneWidget);
+    expect(find.byKey(const Key('cover-completed')), findsNWidgets(2));
+    expect(find.bySemanticsLabel('Completed'), findsNWidgets(2));
+    expect(find.text('Completed'), findsNothing);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
 
   testWidgets('shelf announces skeleton loading once', (tester) async {
     await _pump(

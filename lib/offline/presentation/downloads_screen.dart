@@ -457,7 +457,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 key: ValueKey('download-${item.identity}'),
                 item: item,
                 coverItem: groupFor(item).artwork,
-                offlineBadge: false,
+                downloaded: true,
                 openLabel: book ? 'Read offline' : null,
                 downloadedJob: book ? groupFor(item).books.single.job : null,
                 onRemoveDownload: widget.onRemoveDownload,
@@ -591,7 +591,12 @@ class DownloadGroupRow extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(vertical: InkSpace.sm),
                   child: Row(
                     children: [
-                      BookCover(item: group.artwork, width: 40),
+                      BookCover(
+                        item: group.artwork,
+                        width: 40,
+                        readingStatus: group.item.readingStatus,
+                        downloaded: true,
+                      ),
                       const SizedBox(width: InkSpace.md),
                       Expanded(
                         child: Column(

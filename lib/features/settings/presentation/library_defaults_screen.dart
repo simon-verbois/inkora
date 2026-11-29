@@ -1,4 +1,3 @@
-import '../../../app/widgets/ink_screen_header.dart';
 import 'settings_adaptive_layout.dart';
 import 'library_visibility_panel.dart';
 import '../application/ui_preferences_provider.dart';
@@ -91,184 +90,160 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
         ? null
         : ref.watch(catalogueItemProvider((CatalogueKind.library, libraryId)));
     final database = ref.watch(settingsDatabaseProvider);
-    return Scaffold(
-      appBar: widget.embedded || SettingsPaneScope.wideOf(context)
-          ? null
-          : InkScreenHeader(
-              title: Text(
-                library?.asData?.value?.title ?? context.tr('Reading profiles'),
-              ),
+    return SettingsPage(
+      title: Text(
+        library?.asData?.value?.title ??
+            context.tr(
+              libraryId == null ? 'Reading profiles' : 'Library defaults',
             ),
-      body: SafeArea(
-        top: false,
-        child: InkContent(
-          maxWidth: InkoraLayout.maxSettingsWidth,
-          child: database.when(
-            error: (_, _) => const InkEmptyState(
-              icon: InkIcons.warningCircle,
-              title: "Settings unavailable",
-              message: "Unable to open saved reading settings.",
-            ),
-            loading: () => const Align(
+      ),
+      embedded: widget.embedded,
+      detail: libraryId != null,
+      child: database.when(
+        error: (_, _) => const InkEmptyState(
+          icon: InkIcons.warningCircle,
+          title: "Settings unavailable",
+          message: "Unable to open saved reading settings.",
+        ),
+        loading: () => const Align(
+          alignment: Alignment.topCenter,
+          child: LinearProgressIndicator(),
+        ),
+        data: (database) {
+          if (account == null) {
+            return const Align(
               alignment: Alignment.topCenter,
               child: LinearProgressIndicator(),
-            ),
-            data: (database) {
-              if (account == null) {
+            );
+          }
+          if (_store?.database != database || _store?.accountId != account) {
+            _store = ReaderStore(database, account);
+            _defaults = _store!.libraryDefaults();
+          }
+          if (libraryId != null) {
+            return ReaderSettingsSheet(
+              key: widget.editorKey ?? ValueKey((account, libraryId)),
+
+              showScope: false,
+              showLibraryApply: !widget.embedded,
+
+              store: _store!,
+              libraryId: libraryId,
+              onSaved: widget.onSaved,
+            );
+          }
+          return StreamBuilder<Map<String, ReadingOverrides>>(
+            stream: _defaults,
+            builder: (context, defaults) {
+              final items =
+                  (libraries?.asData?.value.page.items ??
+                          const <CatalogueItem>[])
+                      .where(
+                        (item) =>
+                            visibility == null || visibility.contains(item.id),
+                      )
+                      .toList(growable: false);
+              final firstPublicationPending =
+                  libraries?.asData?.value.page.lastUpdated == null &&
+                  (refresh?.isLoading == true ||
+                      refresh?.asData?.value.busy == true);
+              if (libraries?.hasError == true ||
+                  defaults.hasError ||
+                  (items.isEmpty &&
+                      (refresh?.hasError == true ||
+                          refresh?.asData?.value.message != null))) {
+                final error = InkEmptyState(
+                  icon: InkIcons.warningCircle,
+                  title: "Library defaults unavailable",
+                  message: "Unable to load saved libraries or settings.",
+                  label: "Retry",
+                  action: () {
+                    final repository = ref
+                        .read(catalogueRepositoryProvider)
+                        .asData
+                        ?.value;
+                    repository?.refresh();
+                    ref.invalidate(catalogueFeedProvider(_query));
+                    setState(() => _defaults = _store!.libraryDefaults());
+                  },
+                );
+                return error;
+              }
+              if ((!defaults.hasData && items.isNotEmpty) ||
+                  (items.isEmpty &&
+                      (firstPublicationPending ||
+                          libraries?.isLoading == true ||
+                          libraries?.asData?.value.loading == true))) {
                 return const Align(
                   alignment: Alignment.topCenter,
                   child: LinearProgressIndicator(),
                 );
               }
-              if (_store?.database != database ||
-                  _store?.accountId != account) {
-                _store = ReaderStore(database, account);
-                _defaults = _store!.libraryDefaults();
-              }
-              if (libraryId != null) {
-                final editor = ReaderSettingsSheet(
-                  key: widget.editorKey ?? ValueKey((account, libraryId)),
-
-                  showScope: false,
-                  showLibraryApply: !widget.embedded,
-
-                  store: _store!,
-                  libraryId: libraryId,
-                  onSaved: widget.onSaved,
+              if (items.isEmpty) {
+                return InkEmptyState(
+                  icon: InkIcons.books,
+                  title: "No saved libraries",
+                  message:
+                      "Refresh the catalogue to manage your library defaults.",
                 );
-                return Column(
-                  children: [
-                    Offstage(
-                      offstage:
-                          widget.embedded || !SettingsPaneScope.wideOf(context),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(
-                          library?.asData?.value?.title ??
-                              context.tr('Library defaults'),
-                          style: Theme.of(context).textTheme.titleLarge,
+              }
+              return ListView.builder(
+                controller: _scroll,
+                padding: InkoraLayout.settingsPagePadding,
+                itemCount: items.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 16),
+                          child: LText(
+                            'Choose a library to set its default reading profile and page settings. Specific series and book settings still take priority.',
+                          ),
                         ),
-                      ),
-                    ),
-                    Expanded(child: editor),
-                  ],
-                );
-              }
-              return StreamBuilder<Map<String, ReadingOverrides>>(
-                stream: _defaults,
-                builder: (context, defaults) {
-                  final items =
-                      (libraries?.asData?.value.page.items ??
-                              const <CatalogueItem>[])
-                          .where(
-                            (item) =>
-                                visibility == null ||
-                                visibility.contains(item.id),
-                          )
-                          .toList(growable: false);
-                  final firstPublicationPending =
-                      libraries?.asData?.value.page.lastUpdated == null &&
-                      (refresh?.isLoading == true ||
-                          refresh?.asData?.value.busy == true);
-                  if (libraries?.hasError == true ||
-                      defaults.hasError ||
-                      (items.isEmpty &&
-                          (refresh?.hasError == true ||
-                              refresh?.asData?.value.message != null))) {
-                    final error = InkEmptyState(
-                      icon: InkIcons.warningCircle,
-                      title: "Library defaults unavailable",
-                      message: "Unable to load saved libraries or settings.",
-                      label: "Retry",
-                      action: () {
-                        final repository = ref
-                            .read(catalogueRepositoryProvider)
-                            .asData
-                            ?.value;
-                        repository?.refresh();
-                        ref.invalidate(catalogueFeedProvider(_query));
-                        setState(() => _defaults = _store!.libraryDefaults());
-                      },
-                    );
-                    return error;
-                  }
-                  if ((!defaults.hasData && items.isNotEmpty) ||
-                      (items.isEmpty &&
-                          (firstPublicationPending ||
-                              libraries?.isLoading == true ||
-                              libraries?.asData?.value.loading == true))) {
-                    return const Align(
-                      alignment: Alignment.topCenter,
-                      child: LinearProgressIndicator(),
+                        if (items.isEmpty) const LText('No saved libraries'),
+                      ],
                     );
                   }
-                  if (items.isEmpty) {
-                    return InkEmptyState(
-                      icon: InkIcons.books,
-                      title: "No saved libraries",
-                      message: "Refresh the catalogue to manage your library defaults.",
-                    );
-                  }
-                  return ListView.builder(
-                    controller: _scroll,
-                    padding: const EdgeInsets.all(16),
-                    itemCount: items.length + 1,
-                    itemBuilder: (context, index) {
-                      if (index == 0) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: 16),
-                              child: LText(
-                                'Choose a library to set its default reading profile and page settings. Specific series and book settings still take priority.',
-                              ),
-                            ),
-                            if (items.isEmpty)
-                              const LText('No saved libraries'),
-                          ],
+                  final item = items[index - 1];
+                  final value = defaults.data?[item.id];
+                  final profile = value?.mode;
+                  final customized =
+                      value?.toJson().entries.any(
+                        (entry) =>
+                            entry.key != 'libraryDefaults' &&
+                            entry.value != null,
+                      ) ??
+                      false;
+                  return InkSettingsRow(
+                    icon: InkIcons.books,
+                    title: item.title,
+                    subtitle: profile == null
+                        ? customized
+                              ? 'Custom settings'
+                              : 'Global defaults'
+                        : switch (profile) {
+                            ReadingMode.manga => 'Manga',
+                            ReadingMode.comics => 'Comics',
+                            ReadingMode.webtoon => 'Webtoon',
+                            ReadingMode.ebook => 'Ebooks',
+                          },
+                    onTap: () {
+                      if (widget.onLibrarySelected != null) {
+                        widget.onLibrarySelected!(item.id);
+                      } else {
+                        context.push(
+                          '/settings/library-defaults/${Uri.encodeComponent(item.id)}',
                         );
                       }
-                      final item = items[index - 1];
-                      final value = defaults.data?[item.id];
-                      final profile = value?.mode;
-                      final customized =
-                          value?.toJson().entries.any(
-                            (entry) =>
-                                entry.key != 'libraryDefaults' &&
-                                entry.value != null,
-                          ) ??
-                          false;
-                      return InkSettingsRow(
-                        icon: InkIcons.books,
-                        title: item.title,
-                        subtitle: profile == null
-                            ? customized
-                                  ? 'Custom settings'
-                                  : 'Global defaults'
-                            : switch (profile) {
-                                ReadingMode.manga => 'Manga',
-                                ReadingMode.comics => 'Comics',
-                                ReadingMode.webtoon => 'Webtoon',
-                                ReadingMode.ebook => 'Ebooks',
-                              },
-                        onTap: () {
-                          if (widget.onLibrarySelected != null) {
-                            widget.onLibrarySelected!(item.id);
-                          } else {
-                            context.push(
-                              '/settings/library-defaults/${Uri.encodeComponent(item.id)}',
-                            );
-                          }
-                        },
-                      );
                     },
                   );
                 },
               );
             },
-          ),
-        ),
+          );
+        },
       ),
     );
   }

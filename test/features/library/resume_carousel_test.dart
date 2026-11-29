@@ -174,12 +174,16 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          final positionLabel = scale == 1
+              ? 'A long saved book title for volume 2 · In progress'
+              : 'In progress';
           expect(
             find
-                .text(
-                  scale == 1
-                      ? 'A long saved book title for volume 2 · In progress'
-                      : 'In progress',
+                .byWidgetPredicate(
+                  (widget) =>
+                      widget is Text &&
+                      widget.data == positionLabel &&
+                      widget.maxLines == 1,
                 )
                 .hitTestable(),
             findsOneWidget,

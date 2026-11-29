@@ -19,7 +19,6 @@ import '../application/catalogue_providers.dart';
 import '../domain/catalogue_filters.dart';
 import '../domain/volume_progress.dart';
 import 'book_cover.dart';
-import 'catalogue_card.dart';
 import 'progress_format.dart';
 import 'series_header.dart';
 
@@ -751,6 +750,8 @@ class VolumeRow extends ConsumerWidget with _VolumeState {
                             item: volume.item,
                             width: coverWidth,
                             muted: progress.read,
+                            readingStatus: progress.status,
+                            downloaded: downloaded,
                           ),
                           const SizedBox(width: InkSpace.md),
                           Expanded(
@@ -939,31 +940,11 @@ class VolumeTile extends ConsumerWidget with _VolumeState {
                   ),
                   child: Stack(
                     children: [
-                      BookCover(item: volume.item, muted: progress.read),
-                      PositionedDirectional(
-                        top: InkSpace.xs,
-                        end: InkSpace.xs,
-                        child: Column(
-                          children: [
-                            if (progress.read)
-                              InkCoverIconBadge(
-                                key: ValueKey('volume-read-${volume.id}'),
-                                icon: InkIcons.check,
-                                background: colors.success,
-                                foreground: theme.colorScheme.surface,
-                              ),
-                            if (downloaded)
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  top: InkSpace.xs,
-                                ),
-                                child: InkCoverIconBadge(
-                                  key: ValueKey('volume-offline-${volume.id}'),
-                                  icon: InkIcons.downloadSimple,
-                                ),
-                              ),
-                          ],
-                        ),
+                      BookCover(
+                        item: volume.item,
+                        muted: progress.read,
+                        readingStatus: progress.status,
+                        downloaded: downloaded,
                       ),
                       if (progress.reading && progress.ratio != null)
                         Positioned(

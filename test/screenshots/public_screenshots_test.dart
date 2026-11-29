@@ -12,6 +12,7 @@ import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_filters.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
+import 'package:inkora/features/library/presentation/volume_browser.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
@@ -61,6 +62,8 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      final reviewDirectory =
+          Platform.environment['INKORA_SETTINGS_CAPTURE_DIR'];
       final artwork = <String, Uint8List>{};
       late Directory temporary;
       await tester.runAsync(() async {
@@ -180,12 +183,17 @@ void main() {
       });
       final harness = await UiHarness.create(
         tester,
-        preferences: const UiPreferences(
-          locale: 'en',
+        preferences: UiPreferences(
+          locale: reviewDirectory == null
+              ? 'en'
+              : Platform.environment['INKORA_REVIEW_LOCALE'] ?? 'en',
           appearance: AppAppearance.ocean,
           reduceMotion: true,
         ),
         covers: covers,
+        downloadedIdentities: reviewDirectory == null
+            ? null
+            : {'book:book-0', 'book:demo-volume-3', 'series:series-0'},
         resumeEntries: [
           for (final index in [0, 1, 2])
             ResumeEntry(
@@ -225,7 +233,9 @@ void main() {
           final image = await boundary.toImage(pixelRatio: 2);
           final data = await image.toByteData(format: ui.ImageByteFormat.png);
           final output = File(
-            public
+            reviewDirectory != null
+                ? '$reviewDirectory/$filename.png'
+                : public
                 ? 'docs/screenshots/$filename.png'
                 : 'artifacts/app-chrome/$filename.png',
           );
@@ -233,6 +243,68 @@ void main() {
           await output.writeAsBytes(data!.buffer.asUint8List());
           image.dispose();
         });
+      }
+
+      if (reviewDirectory != null) {
+        final router = harness.container.read(routerProvider);
+        for (final (device, size) in [
+          ('phone', const Size(390, 844)),
+          ('tablet', const Size(1280, 900)),
+          ('tablet-portrait', const Size(800, 1200)),
+        ]) {
+          tester.view.physicalSize = size;
+          for (final (name, path) in [
+            ('home', '/'),
+            ('volumes', '/catalogue/series/series-0'),
+            ('settings', '/settings'),
+            ('servers', '/settings/servers'),
+            ('appearance', '/settings/appearance'),
+            ('gestures', '/settings/gestures'),
+            ('quality', '/settings/quality'),
+            ('reading', '/settings/reading'),
+            ('library-defaults', '/settings/library-defaults/library-a'),
+            ('global-defaults', '/settings/reading-defaults'),
+            ('language', '/settings/language'),
+            ('downloads', '/settings/downloads'),
+            ('transfer', '/settings/transfer'),
+            ('accessibility', '/settings/accessibility'),
+            ('about', '/settings/about'),
+          ]) {
+            router.go(path);
+            await tester.pumpAndSettle();
+            await capture('$device-$name', public: false);
+            if (name == 'volumes') {
+              final tab = find.byKey(const Key('series-tab-volumes'));
+              if (tab.hitTestable().evaluate().isNotEmpty) {
+                await tester.tap(tab);
+                await tester.pumpAndSettle();
+              }
+              Future<void> captureVolumeLayout() => capture(
+                '$device-volume-${find.byType(VolumeTile).evaluate().isEmpty ? 'list' : 'grid'}',
+                public: false,
+              );
+              final view = find.byKey(const Key('volume-view'));
+              if (view.hitTestable().evaluate().isNotEmpty) {
+                await captureVolumeLayout();
+                await tester.tap(view);
+                await tester.pumpAndSettle();
+                await captureVolumeLayout();
+              }
+            }
+          }
+        }
+        tester.view.physicalSize = const Size(1200, 510);
+        router.go('/settings/quality');
+        await tester.pumpAndSettle();
+        await capture('tablet-short-sidebar', public: false);
+        await tester.drag(
+          find.byKey(const PageStorageKey('settings-sidebar-scroll')),
+          const Offset(0, -700),
+        );
+        await tester.pumpAndSettle();
+        await capture('tablet-short-sidebar-end', public: false);
+        await harness.close(tester);
+        return;
       }
 
       expect(find.text('Continue reading'), findsOneWidget);

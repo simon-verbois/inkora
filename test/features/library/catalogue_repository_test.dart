@@ -7,6 +7,9 @@ import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/library/data/catalogue_repository.dart';
 import 'package:inkora/features/library/data/catalogue_store.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:inkora/features/library/domain/catalogue_filters.dart';
+import 'package:inkora/offline/data/progress_store.dart';
+import 'package:inkora/offline/domain/progress.dart';
 
 import '../../support/catalogue_fakes.dart';
 
@@ -54,6 +57,46 @@ void main() {
       hasLength(4),
     );
   });
+
+  test(
+    'catalogue covers follow book and series reading classifications',
+    () async {
+      remote.items[CatalogueKind.series] = [
+        entry('series-a', kind: CatalogueKind.series),
+      ];
+      remote.items[CatalogueKind.book] = [entry('a'), entry('b')];
+      await repository.refresh();
+      const query = CatalogueQuery(kind: CatalogueKind.series);
+      final pages = StreamIterator(store.watch(query));
+      addTearDown(pages.cancel);
+      final book = StreamIterator(store.item(CatalogueKind.book, 'a'));
+      addTearDown(book.cancel);
+
+      Future<void> expectSeries(ReadingStatus status) async {
+        expect(await pages.moveNext(), isTrue);
+        expect(pages.current.items.single.readingStatus, status);
+      }
+
+      final progress = ProgressStore(database, store.accountId);
+      const a = ProgressMark(bookId: 'a', pageCount: 10);
+      const b = ProgressMark(bookId: 'b', pageCount: 10);
+      await expectSeries(ReadingStatus.unread);
+      expect(await book.moveNext(), isTrue);
+      expect(book.current!.readingStatus, ReadingStatus.unread);
+
+      await progress.mark([a], read: true);
+      await expectSeries(ReadingStatus.inProgress);
+      expect(await book.moveNext(), isTrue);
+      expect(book.current!.readingStatus, ReadingStatus.completed);
+
+      expect(await progress.mark([a], read: true), 0);
+      await progress.mark([b], read: true);
+      await expectSeries(ReadingStatus.completed);
+
+      await progress.mark([a], read: false);
+      await expectSeries(ReadingStatus.inProgress);
+    },
+  );
 
   test(
     'failed later page retains snapshot and does not infer deletion',

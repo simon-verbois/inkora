@@ -9,6 +9,7 @@ import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/library/application/cover_providers.dart';
 import 'package:inkora/features/library/data/cover_repository.dart';
 import 'package:inkora/features/library/presentation/book_cover.dart';
+import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/domain/page_source.dart';
 
@@ -50,6 +51,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           coverRepositoryProvider.overrideWithValue(AsyncData(repository)),
+          downloadedIdentitiesProvider.overrideWith((ref) => Stream.value({})),
         ],
       );
       addTearDown(() async {

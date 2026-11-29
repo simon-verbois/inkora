@@ -66,7 +66,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   Widget _sidebar(BuildContext context) {
     final selected = settingsSectionForPath(widget.path);
     final heading = Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 24),
       child: SizedBox(
         height: MediaQuery.textScalerOf(context).scale(24) + 32,
         child: Stack(
@@ -149,30 +149,56 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
         width: 248,
         child: Padding(
           key: const Key('settings-sidebar'),
-          padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
-          child: ListView(
-            controller: _scrollController,
-            primary: false,
-            key: const PageStorageKey('settings-sidebar-scroll'),
-            padding: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsetsDirectional.only(start: 16, top: 16),
+          child: Stack(
             children: [
-              heading,
-              ...settingsMenu(
-                context,
-                query: _query,
-                entry: (entry, path) => SettingsNavTile(
-                  key: ValueKey('settings-category-${entry.id}'),
-                  selected: selected == entry.id,
-                  leading: Icon(entry.icon, size: 22),
-                  title: LText(entry.title),
-                  subtitle: path == null ? null : Text(path),
-                  onTap: () {
-                    if (widget.path != '/settings/${entry.id}' &&
-                        !(widget.path == '/settings' &&
-                            entry.id == 'servers')) {
-                      context.go('/settings/${entry.id}');
-                    }
-                  },
+              ListView(
+                controller: _scrollController,
+                primary: false,
+                key: const PageStorageKey('settings-sidebar-scroll'),
+                padding: const EdgeInsets.only(bottom: 24),
+                children: [
+                  heading,
+                  ...settingsMenu(
+                    context,
+                    query: _query,
+                    entry: (entry, path) => SettingsNavTile(
+                      key: ValueKey('settings-category-${entry.id}'),
+                      selected: selected == entry.id,
+                      leading: Icon(entry.icon, size: 22),
+                      title: LText(entry.title),
+                      subtitle: path == null ? null : Text(path),
+                      onTap: () {
+                        if (widget.path != '/settings/${entry.id}' &&
+                            !(widget.path == '/settings' &&
+                                entry.id == 'servers')) {
+                          context.go('/settings/${entry.id}');
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              PositionedDirectional(
+                start: 0,
+                end: 0,
+                bottom: 0,
+                height: 18,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    key: const Key('settings-sidebar-bottom-fade'),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Theme.of(context).scaffoldBackgroundColor
+                              .withValues(alpha: 0),
+                          Theme.of(context).scaffoldBackgroundColor,
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -185,7 +211,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      final wide = useWideSettings(context, bounds.maxWidth);
+      final wide = useSettingsSidebar(context, bounds.maxWidth);
       final layout = ScrollConfiguration(
         behavior: wide
             ? ScrollConfiguration.of(context).copyWith(scrollbars: false)

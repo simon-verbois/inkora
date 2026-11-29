@@ -233,7 +233,11 @@ class SeriesHero extends ConsumerWidget {
               final stacked =
                   constraints.maxWidth < 300 ||
                   MediaQuery.textScalerOf(context).scale(1) > 1.5;
-              final cover = BookCover(item: item, width: coverWidth);
+              final cover = BookCover(
+                item: item,
+                width: coverWidth,
+                showStatus: false,
+              );
               return stacked
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

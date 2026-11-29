@@ -576,7 +576,10 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                                 itemCount: items.length,
                                 itemBuilder: (_, index) => volumesOnly
                                     ? VolumeListTile(item: items[index])
-                                    : CatalogueItemTile(item: items[index]),
+                                    : CatalogueItemTile(
+                                        item: items[index],
+                                        framedCover: !widget.embedded,
+                                      ),
                                 separatorBuilder: (_, _) =>
                                     const SizedBox(height: 8),
                               ),
@@ -588,8 +591,10 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                         topPadding: cataloguePadding.top,
                         itemCount: items.length,
                         artwork: items,
-                        itemBuilder: (_, index) =>
-                            InkCoverTile(item: items[index]),
+                        itemBuilder: (_, index) => InkCoverTile(
+                          item: items[index],
+                          framedCover: !widget.embedded,
+                        ),
                       )
                   else if (data.isLoading || state?.loading == true)
                     if (listView ||

@@ -226,7 +226,16 @@ void main() {
       router.go('/settings/appearance');
       await tester.pumpAndSettle();
       final field = find.byKey(const Key('catalogue-layout'));
-      await tester.scrollUntilVisible(field, 300);
+      await tester.scrollUntilVisible(
+        field,
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('settings-page-content')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.ensureVisible(field);
       await tester.pumpAndSettle();
       await tester.tap(field);

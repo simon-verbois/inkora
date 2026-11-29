@@ -7,6 +7,7 @@ import '../test/reader/presentation/reader_settings_order_test.dart'
 import 'package:inkora/reader/presentation/ebook_font_picker.dart';
 import 'package:inkora/reader/presentation/ebook_presentation.dart';
 import 'package:inkora/reader/presentation/ebook_paper_background.dart';
+import 'package:inkora/reader/presentation/ebook_selection.dart';
 import 'package:inkora/reader/presentation/reader_system_ui.dart';
 import 'package:inkora/reader/presentation/ebook_pdf_surface.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
@@ -311,6 +312,27 @@ void main() {
           expect(size[1], closeTo(bounds.height * ratio, 1));
           expect(content.top, greaterThan(bounds.top));
           expect(content.bottom, lessThan(bounds.bottom));
+          final firstText = (before['firstText'] as List).cast<num>();
+          final cssScale = (before['devicePixelRatio'] as num) / ratio;
+          final word =
+              content.topLeft +
+              Offset(
+                (firstText[0] + firstText[2] * .28) * cssScale,
+                (firstText[1] + firstText[3] / 2) * cssScale,
+              );
+          expect(content.contains(word), isTrue);
+          final wordX = (word.dx * ratio).round();
+          final wordY = (word.dy * ratio).round();
+          debugPrint('EPUB_CURL_SELECT_READY $wordX $wordY $wordX $wordY');
+          for (var i = 0; i < 30; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+            if ((await epubLayout())['hasTextSelection'] == true) break;
+          }
+          expect((await epubLayout())['hasTextSelection'], true);
+          expect((await epubLayout())['curlCaptures'], before['curlCaptures']);
+          await clearEbookSelection();
+          await tester.pump(const Duration(milliseconds: 250));
+          expect((await epubLayout())['hasTextSelection'], false);
           final beforeTurn = updates.length;
           await EbookPresentation.turn(1, animated: true);
           await tester.pump(const Duration(milliseconds: 60));
@@ -340,6 +362,38 @@ void main() {
             );
           }
 
+          // Readium may emit intermediate positions while its instant native
+          // jump reaches the spread shown by the completed overlay.
+          await tester.pump(const Duration(milliseconds: 700));
+          final beforeCenter = await readyNeighbor();
+          final centerLocator = updates.last;
+          final centerUpdates = updates.length;
+          requestSwipe(
+            'CENTER',
+            Offset(bounds.left + bounds.width * .68, bounds.center.dy),
+            .13,
+          );
+          Map<String, dynamic> afterCenter = {};
+          for (var i = 0; i < 30; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+            afterCenter = await epubLayout();
+            if (afterCenter['curlIgnoredCenterDrags'] !=
+                beforeCenter['curlIgnoredCenterDrags']) {
+              break;
+            }
+          }
+          expect(
+            afterCenter['curlIgnoredCenterDrags'],
+            (beforeCenter['curlIgnoredCenterDrags'] as int) + 1,
+          );
+          await tester.pump(const Duration(milliseconds: 600));
+          afterCenter = await epubLayout();
+          expect(afterCenter['curlCaptures'], beforeCenter['curlCaptures']);
+          expect(afterCenter['curlActive'], false);
+          expect(afterCenter['scrollX'], beforeCenter['scrollX']);
+          expect(updates, hasLength(centerUpdates));
+          expect(updates.last, centerLocator);
+
           final edge = bounds.left + bounds.width * .9;
           await readyNeighbor();
           final beforeCancel = updates.last;
@@ -353,6 +407,7 @@ void main() {
           final afterCancel = await settledCurl(
             (afterButton['curlCaptures'] as int) + 1,
           );
+          expect(afterCancel['curlReleaseProgress'], inExclusiveRange(.4, .6));
           expect(updates.last, beforeCancel);
           expect(
             afterCancel['curlRenderedFrames'],
@@ -374,6 +429,7 @@ void main() {
           final afterDrag = await settledCurl(
             (afterCancel['curlCaptures'] as int) + 1,
           );
+          expect(afterDrag['curlReleaseProgress'], greaterThanOrEqualTo(.6));
           expect(
             afterDrag['curlRenderedFrames'],
             greaterThan(afterCancel['curlRenderedFrames'] as int),

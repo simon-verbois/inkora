@@ -13,6 +13,7 @@ import '../../../offline/application/offline_coordinator.dart';
 import '../../../offline/data/download_store.dart';
 import '../../../offline/presentation/download_book_action.dart';
 import '../domain/catalogue.dart';
+import '../domain/catalogue_filters.dart';
 import '../domain/resume_entry.dart';
 import 'book_cover.dart';
 import 'catalogue_presentation.dart';
@@ -43,14 +44,16 @@ class InkCoverTile extends ConsumerWidget {
     this.titleMaxLines = 2,
     this.onOpen,
     this.coverItem,
+    this.framedCover = true,
     this.openLabel,
     this.downloadedJob,
     this.onRemoveDownload,
-    this.offlineBadge = true,
+    this.downloaded = false,
     this.onMarkReading,
   });
   final CatalogueItem item;
   final CatalogueItem? coverItem;
+  final bool framedCover;
   final ResumeEntry? resume;
   final int titleMaxLines;
   final ValueChanged<CatalogueItem>? onOpen;
@@ -63,8 +66,8 @@ class InkCoverTile extends ConsumerWidget {
   final DownloadJob? downloadedJob;
   final Future<void> Function(String jobId)? onRemoveDownload;
 
-  /// Whether to show the offline badge (redundant inside Downloads).
-  final bool offlineBadge;
+  /// The caller already knows that this book or series is available offline.
+  final bool downloaded;
 
   /// Optional explicit book status actions supplied by Continue reading.
   final ValueChanged<bool>? onMarkReading;
@@ -220,15 +223,15 @@ class InkCoverTile extends ConsumerWidget {
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
     final colors = InkoraColors.of(context);
-    final identity = item.identity;
+    final identity = resume?.item.identity ?? item.identity;
     final downloaded =
         downloadedJob != null ||
-        offlineBadge &&
-            ref.watch(
-              downloadedIdentitiesProvider.select(
-                (value) => value.asData?.value.contains(identity) ?? false,
-              ),
-            );
+        this.downloaded ||
+        ref.watch(
+          downloadedIdentitiesProvider.select(
+            (value) => value.asData?.value.contains(identity) ?? false,
+          ),
+        );
     final progress = resume == null
         ? formatItemProgress(strings, item)
         : formatResumeProgress(strings, resume!);
@@ -238,14 +241,12 @@ class InkCoverTile extends ConsumerWidget {
     final description = resume == null
         ? catalogueDescription(item, context: context)
         : progress.label;
-    final read = resume == null && progress.state == ReadingState.read;
     final ratio = resume == null ? null : progress.ratio;
     final actions = _actions(context, ref, downloaded);
     final semantics = [
       title,
       description,
-      if (resume == null && progress.state != ReadingState.unread)
-        progress.label,
+      if (resume == null && item.canOpen) progress.label,
       if (resume != null) strings.text(readingStateLabel(progress.state)),
       if (downloaded) strings.text('Ready offline'),
     ].join(', ');
@@ -277,34 +278,16 @@ class InkCoverTile extends ConsumerWidget {
               children: [
                 Stack(
                   children: [
-                    BookCover(item: coverItem ?? item),
-                    PositionedDirectional(
-                      top: InkSpace.xs,
-                      end: InkSpace.xs,
-                      child: Column(
-                        children: [
-                          if (!item.canOpen)
-                            const InkCoverIconBadge(
-                              key: Key('cover-unavailable'),
-                              icon: InkIcons.prohibit,
-                            )
-                          else if (read)
-                            InkCoverIconBadge(
-                              key: const Key('cover-read'),
-                              icon: InkIcons.check,
-                              background: colors.success,
-                              foreground: theme.colorScheme.surface,
-                            ),
-                          if (downloaded && item.canOpen)
-                            const Padding(
-                              padding: EdgeInsets.only(top: InkSpace.xs),
-                              child: InkCoverIconBadge(
-                                key: Key('cover-offline'),
-                                icon: InkIcons.downloadSimple,
-                              ),
-                            ),
-                        ],
-                      ),
+                    BookCover(
+                      item: coverItem ?? item,
+                      framed: framedCover,
+                      readingStatus: switch (progress.state) {
+                        ReadingState.unread => ReadingStatus.unread,
+                        ReadingState.reading => ReadingStatus.inProgress,
+                        ReadingState.read => ReadingStatus.completed,
+                      },
+                      available: item.canOpen,
+                      downloaded: downloaded,
                     ),
                     if (ratio != null)
                       Positioned(
@@ -359,34 +342,6 @@ class InkCoverBadge extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: InkSpace.sm, vertical: 2),
       child: child,
-    ),
-  );
-}
-
-/// Round scrim (or [background]) icon badge over artwork: read, offline,
-/// unavailable.
-class InkCoverIconBadge extends StatelessWidget {
-  const InkCoverIconBadge({
-    super.key,
-    required this.icon,
-    this.background,
-    this.foreground,
-  });
-  final IconData icon;
-  final Color? background, foreground;
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: background ?? InkoraColors.of(context).scrim,
-      shape: BoxShape.circle,
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(InkSpace.xs),
-      child: Icon(
-        icon,
-        size: 14,
-        color: foreground ?? InkoraColors.of(context).onScrim,
-      ),
     ),
   );
 }
@@ -516,6 +471,7 @@ class CatalogueShelf extends StatelessWidget {
                 ? _ShelfViewAllCard(label: viewAllLabel, onTap: onViewAll!)
                 : InkCoverTile(
                     item: visible[index],
+                    framedCover: false,
                     titleMaxLines: 1,
                     resume:
                         resumeEntries[visible[index].identity] ??

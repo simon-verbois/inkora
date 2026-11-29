@@ -92,7 +92,7 @@ void main() {
 
   for (final reduceMotion in [false, true]) {
     testWidgets(
-      'nested server Back stays in settings (reduced=$reduceMotion)',
+      'add server dialog Back stays in settings (reduced=$reduceMotion)',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1;
@@ -106,11 +106,15 @@ void main() {
         addTearDown(() => harness.close(tester));
         await harness.mount(tester);
         final router = harness.container.read(routerProvider);
-        router.go('/settings/servers/add');
+        router.go('/settings/servers');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('add-server')));
         await tester.pumpAndSettle();
         expect(find.byType(ConnectionScreen), findsOneWidget);
+        expect(find.byType(Dialog), findsOneWidget);
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsNothing);
         expect(
           router.routeInformationProvider.value.uri.path,
           '/settings/servers',

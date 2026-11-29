@@ -567,6 +567,11 @@ class _PagedViewportState extends State<_PagedViewport>
     if (_dragDelta == null) {
       if (_curl != null) return false;
       if (movement.dx.abs() <= math.max(8, movement.dy.abs())) return true;
+      final edge = _viewportSize.width * .28;
+      final fromEdge = movement.dx < 0
+          ? origin.dx >= _viewportSize.width - edge
+          : origin.dx <= edge;
+      if (!fromEdge) return false;
       final rtl = widget.settings.direction == ReadingDirection.rightToLeft;
       _dragDelta = (rtl ? movement.dx > 0 : movement.dx < 0) ? 1 : -1;
       _dragLength = _viewportSize.width / widget.layout.groups[_group].length;

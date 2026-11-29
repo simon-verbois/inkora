@@ -10,6 +10,19 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.48.3] - 2026-11-29
+
+### Changed
+
+- Center Add server below the saved connections and open the connection form in a dialog.
+- Align Settings pages to the Image quality layout and show the category menu on tablets in portrait and landscape, with more space above the form.
+- Round the artwork on Home and show readable corner labels for unread, in-progress, completed and downloaded covers in browsing views. Use “Téléchargé” for completed downloads in French.
+
+### Fixed
+
+- Fade the bottom of the tablet Settings menu at the safe screen edge and keep the last item fully reachable.
+- Keep page turns crisp and smooth at the binding in manga, comics and Android EPUBs, shade both sides of the fold across the margins, and prevent center swipes from sliding pages in curl mode.
+
 ## [2026.48.2] - 2026-11-28
 
 ### Changed

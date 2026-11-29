@@ -61,6 +61,10 @@ void main() {
   testWidgets('settings groups and category rows have no panel surfaces', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final harness = await UiHarness.create(tester);
     addTearDown(() => harness.close(tester));
     await harness.mount(tester);

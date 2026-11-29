@@ -19,8 +19,10 @@ internal data class EbookPaperFrame(
 ) {
     val center: Float get() = left + contentWidth / 2f
 
-    fun capture(content: View, paper: Int, textured: Boolean, maxPixels: Int): Bitmap {
-        val scale = minOf(1.0, sqrt(maxPixels.toDouble() / (width.toDouble() * height)))
+    fun capture(content: View, paper: Int, textured: Boolean): Bitmap {
+        // One current sheet and two adjacent sheets retain up to 48 MiB of
+        // RGBA pixels. Common phone and tablet surfaces fit at native size.
+        val scale = minOf(1.0, sqrt(MAX_PIXELS / (width.toDouble() * height)))
         val bitmap = Bitmap.createBitmap(
             (width * scale).toInt().coerceAtLeast(1),
             (height * scale).toInt().coerceAtLeast(1),
@@ -49,6 +51,8 @@ internal data class EbookPaperFrame(
     }
 
     companion object {
+        private const val MAX_PIXELS = 4_194_304
+
         fun of(host: View, content: View): EbookPaperFrame? {
             if (host.width <= 0 || host.height <= 0 || content.width <= 0 || content.height <= 0) return null
             return EbookPaperFrame(host.width, host.height, content.left, content.top, content.width, content.height)

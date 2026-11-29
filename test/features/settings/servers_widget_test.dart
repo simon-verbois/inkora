@@ -33,12 +33,13 @@ void expectCenteredDialog(WidgetTester tester, Finder dialog) {
 
 void main() {
   testWidgets(
-    'server actions and Add server align to the right on phone and tablet',
+    'server actions stay right and Add server opens a centered dialog',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetViewInsets);
       final harness = await UiHarness.create(tester);
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
@@ -52,18 +53,44 @@ void main() {
       final identity = find.byKey(ValueKey(account));
       final actions = find.byKey(ValueKey('server-actions-$account'));
       final add = find.byKey(const Key('add-server'));
-      for (final size in [const Size(390, 844), const Size(1280, 800)]) {
+      for (final size in [const Size(390, 640), const Size(1280, 800)]) {
         tester.view.physicalSize = size;
         await tester.pumpAndSettle();
         expect(tester.getCenter(actions).dy, tester.getCenter(identity).dy);
         expect(tester.getRect(actions).left, tester.getRect(identity).right);
         expect(tester.getRect(actions).right, tester.getRect(card).right - 12);
-        expect(tester.getRect(add).right, tester.getRect(card).right);
+        expect(tester.getCenter(add).dx, tester.getCenter(card).dx);
         final buttons = find.descendant(
           of: actions,
           matching: find.byType(IconButton),
         );
         expect(buttons.hitTestable(), findsNWidgets(3));
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+        final dialog = find.byType(Dialog);
+        expectCenteredDialog(tester, dialog);
+        expect(find.byType(ServersScreen), findsOneWidget);
+        expect(find.text('Connect another server'), findsOneWidget);
+        if (size.width == 390) {
+          await tester.enterText(
+            find.byKey(const Key('server-url')),
+            'https://second.test',
+          );
+          tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+          await tester.pumpAndSettle();
+          final save = find.text('Save server');
+          await tester.ensureVisible(save);
+          await tester.pumpAndSettle();
+          expect(save.hitTestable(), findsOneWidget);
+        }
+        final cancel = find.text('Cancel');
+        await tester.ensureVisible(cancel);
+        await tester.pumpAndSettle();
+        await tester.tap(cancel);
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+        expect(dialog, findsNothing);
+        expect(find.byType(ServersScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
       await harness.close(tester);
@@ -98,6 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('add-server')));
     await tester.pumpAndSettle();
+    expectCenteredDialog(tester, find.byType(Dialog));
     final original = harness.container.read(sessionProvider).session!.accountId;
     await tester.enterText(
       find.byKey(const Key('server-url')),
@@ -122,6 +150,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
     }
     await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
     expect(find.text('Saved servers'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('second.test'),

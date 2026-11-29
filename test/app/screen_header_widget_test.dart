@@ -149,7 +149,7 @@ void main() {
 
   for (final size in [_phone, _tabletLandscape, _tabletPortrait]) {
     final wideSeries = size.width >= 840;
-    final wideSettings = size.width >= 1000 && size.width > size.height;
+    final wideSettings = size.width >= 800;
 
     testWidgets('every shell page has exactly one header level at $size', (
       tester,
@@ -241,18 +241,17 @@ void main() {
         ('/settings/servers', 'Servers and account'),
         ('/settings/library-defaults/library-a', 'Manga shelf'),
       ]) {
-        await check(path, back: true, title: title, header: !wideSettings);
+        await check(
+          path,
+          back: true,
+          title: title,
+          header:
+              !wideSettings || path.startsWith('/settings/library-defaults/'),
+        );
         if (wideSettings) {
           expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
         }
       }
-      await check(
-        '/settings/servers/add',
-        back: true,
-        title: 'Add server',
-        push: true,
-      );
-      expect(find.byType(AppBar), findsOneWidget);
       await harness.close(tester);
     });
 

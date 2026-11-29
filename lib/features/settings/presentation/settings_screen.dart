@@ -85,9 +85,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     : null,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    16,
+                    InkoraLayout.settingsPageInset,
                     InkScreenHeader.extent + InkSpace.xs,
-                    16,
+                    InkoraLayout.settingsPageInset,
                     4,
                   ),
                   child: SettingsSearchField(
@@ -100,10 +100,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
-                  16,
+                  InkoraLayout.settingsPageInset,
                   0,
-                  16,
-                  16 + MediaQuery.paddingOf(context).bottom,
+                  InkoraLayout.settingsPageInset,
+                  InkoraLayout.settingsPagePadding.bottom +
+                      MediaQuery.paddingOf(context).bottom,
                 ),
                 sliver: SliverList.list(
                   children: settingsMenu(
@@ -134,264 +135,241 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         sessionProvider.select((state) => state.session?.accountId),
       );
       final database = ref.watch(settingsDatabaseProvider);
-      return Scaffold(
-        // Categories have no page header beside the wide category pane, but
-        // the Global defaults subpage keeps its title and Back there too.
-        appBar: widget.embedded || (wide && section == 'quality')
-            ? null
-            : InkScreenHeader(
-                title: LText(
-                  section == 'quality'
-                      ? settingsSectionTitle('quality')
-                      : 'Global defaults',
-                ),
-              ),
-        body: InkContent(
-          maxWidth: InkoraLayout.maxSettingsWidth,
-          child: database.when(
-            error: (_, _) => const Center(
-              child: InkEmptyState(
-                icon: InkIcons.warningCircle,
-                title: 'Unable to open reading preferences.',
-              ),
+      return SettingsPage(
+        title: LText(
+          section == 'quality'
+              ? settingsSectionTitle(section)
+              : 'Global defaults',
+        ),
+        embedded: widget.embedded,
+        detail: section == 'reading-defaults',
+        child: database.when(
+          error: (_, _) => const Center(
+            child: InkEmptyState(
+              icon: InkIcons.warningCircle,
+              title: 'Unable to open reading preferences.',
             ),
-            loading: () => const Align(
-              alignment: Alignment.topCenter,
-              child: LinearProgressIndicator(),
-            ),
-            data: (database) => account == null
-                ? const Align(
-                    alignment: Alignment.topCenter,
-                    child: LinearProgressIndicator(),
-                  )
-                : ReaderSettingsSheet(
-                    key: widget.editorKey ?? ValueKey(account),
-                    store: ReaderStore(database, account),
-                    qualityOnly: section == 'quality',
-                    upscalingControls: section == 'quality'
-                        ? const ImageEnhancementControl()
-                        : null,
-                    onSaved: widget.onSaved,
-                  ),
           ),
+          loading: () => const Align(
+            alignment: Alignment.topCenter,
+            child: LinearProgressIndicator(),
+          ),
+          data: (database) => account == null
+              ? const Align(
+                  alignment: Alignment.topCenter,
+                  child: LinearProgressIndicator(),
+                )
+              : ReaderSettingsSheet(
+                  key: widget.editorKey ?? ValueKey(account),
+                  store: ReaderStore(database, account),
+                  qualityOnly: section == 'quality',
+                  upscalingControls: section == 'quality'
+                      ? const ImageEnhancementControl()
+                      : null,
+                  onSaved: widget.onSaved,
+                ),
         ),
       );
     }
-    return Scaffold(
-      appBar: widget.embedded || wide
-          ? null
-          : InkScreenHeader(title: LText(settingsSectionTitle(section))),
-      body: InkContent(
-        maxWidth: wide && (section == 'appearance' || section == 'gestures')
-            ? 960
-            : InkoraLayout.maxSettingsWidth,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            20,
-            20,
-            20 + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: [
-            if (data.hasError)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: LText(
-                  'Saved appearance unavailable. Default settings are active.',
-                ),
+    return SettingsPage(
+      title: LText(settingsSectionTitle(section)),
+      embedded: widget.embedded,
+      child: ListView(
+        padding: InkoraLayout.settingsPagePadding,
+        children: [
+          if (data.hasError)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: LText(
+                'Saved appearance unavailable. Default settings are active.',
               ),
-            if (section == 'appearance') ...[
-              InkSettingsSection(
-                first: true,
-                title: 'Application theme',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppearancePicker(
-                      preferences: preferences,
-                      onSelect: _saving || !data.hasValue
-                          ? null
-                          : (value) => _save(
-                              (current) => current.copyWith(appearance: value),
-                            ),
-                      onSystemLightSelect: _saving || !data.hasValue
-                          ? null
-                          : (value) => _save(
-                              (current) =>
-                                  current.copyWith(systemLightTheme: value),
-                            ),
-                      onSystemDarkSelect: _saving || !data.hasValue
-                          ? null
-                          : (value) => _save(
-                              (current) =>
-                                  current.copyWith(systemDarkTheme: value),
-                            ),
-                    ),
-                    const SizedBox(height: 16),
-                    const LText(
-                      'Reader backgrounds are configured separately in Reading.',
-                    ),
-                  ],
-                ),
-              ),
-              InkSettingsSection(
-                title: 'Libraries',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    InkDropdown<bool>(
-                      key: const Key('catalogue-layout'),
-                      value: preferences.catalogueListView,
-                      decoration: InputDecoration(
-                        labelText: context.tr('Layout'),
-                      ),
-                      items: const [
-                        InkDropdownOption(
-                          value: false,
-                          child: LText('Show grid'),
-                        ),
-                        InkDropdownOption(
-                          value: true,
-                          child: LText('Show list'),
-                        ),
-                      ],
-                      onChanged: _saving || !data.hasValue
-                          ? null
-                          : (value) {
-                              if (value != preferences.catalogueListView) {
-                                _save(
-                                  (p) => p.copyWith(catalogueListView: value),
-                                );
-                              }
-                            },
-                    ),
-                    const SizedBox(height: 16),
-                    const LText('Home covers per row'),
-                    const SizedBox(height: 16),
-                    _HomeCoverCount(
-                      key: const Key('home-portrait-columns'),
-                      label: 'Portrait',
-                      choices: const [2, 3, 4],
-                      selected: preferences.homePortraitColumns,
-                      onChanged: _saving || !data.hasValue
-                          ? null
-                          : (value) => _save(
-                              (current) =>
-                                  current.copyWith(homePortraitColumns: value),
-                            ),
-                    ),
-                    const SizedBox(height: 16),
-                    _HomeCoverCount(
-                      key: const Key('home-landscape-columns'),
-                      label: 'Landscape',
-                      choices: const [5, 6, 7],
-                      selected: preferences.homeLandscapeColumns,
-                      onChanged: _saving || !data.hasValue
-                          ? null
-                          : (value) => _save(
-                              (current) =>
-                                  current.copyWith(homeLandscapeColumns: value),
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            if (section == 'appearance' && !widget.embedded)
-              InkSettingsSection(
-                title: 'Visible metadata',
-                child: Column(
-                  children: [
-                    for (final field in MetadataField.values)
-                      Padding(
-                        padding: EdgeInsetsDirectional.only(
-                          start: field.isCredit ? 16 : 0,
-                        ),
-                        child: SwitchListTile.adaptive(
-                          key: Key(
-                            field == MetadataField.tags
-                                ? 'hide-tags'
-                                : 'metadata-${field.name}',
+            ),
+          if (section == 'appearance') ...[
+            InkSettingsSection(
+              first: true,
+              title: 'Application theme',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppearancePicker(
+                    preferences: preferences,
+                    onSelect: _saving || !data.hasValue
+                        ? null
+                        : (value) => _save(
+                            (current) => current.copyWith(appearance: value),
                           ),
-                          contentPadding: EdgeInsets.zero,
-                          title: LText(field.label),
-                          value: preferences.metadataVisibility.shows(field),
-                          onChanged:
-                              _saving ||
-                                  !data.hasValue ||
-                                  (field.isCredit &&
-                                      !preferences.metadataVisibility.shows(
-                                        MetadataField.authors,
-                                      ))
-                              ? null
-                              : (visible) => _save(
-                                  (current) => field == MetadataField.tags
-                                      ? current.copyWith(hideTags: !visible)
-                                      : current.copyWith(
-                                          metadata: current.metadata
-                                              .withVisible(field, visible),
-                                        ),
-                                ),
-                        ),
-                      ),
-                  ],
-                ),
+                    onSystemLightSelect: _saving || !data.hasValue
+                        ? null
+                        : (value) => _save(
+                            (current) =>
+                                current.copyWith(systemLightTheme: value),
+                          ),
+                    onSystemDarkSelect: _saving || !data.hasValue
+                        ? null
+                        : (value) => _save(
+                            (current) =>
+                                current.copyWith(systemDarkTheme: value),
+                          ),
+                  ),
+                  const SizedBox(height: 16),
+                  const LText(
+                    'Reader backgrounds are configured separately in Reading.',
+                  ),
+                ],
               ),
-            if (section == 'gestures')
-              GestureSettings(showTitle: widget.embedded && !wide),
-            if (section == 'language')
-              LanguageSettings(showTitle: widget.embedded && !wide),
-            if (section == 'transfer') const SettingsTransferPanel(),
-            if (section == 'downloads') const DownloadSettingsPanel(),
-            if (section == 'accessibility')
-              InkSettingsSection(
-                first: true,
-                title: "Reading comfort",
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    InkSlider(
-                      sliderKey: const Key('interface-text-scale'),
-                      label: context.tr('Interface text size'),
-                      value: preferences.textScale,
-                      min: UiPreferences.minTextScale,
-                      max: UiPreferences.maxTextScale,
-                      divisions: 9,
-                      enabled: !_saving,
-                      formatValue: (value) =>
-                          context.tr('{0} %', [(value * 100).round()]),
-                      onCommitted: (value) => _save(
-                        (current) => current.copyWith(textScale: value),
+            ),
+            InkSettingsSection(
+              title: 'Libraries',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  InkDropdown<bool>(
+                    key: const Key('catalogue-layout'),
+                    value: preferences.catalogueListView,
+                    decoration: InputDecoration(
+                      labelText: context.tr('Layout'),
+                    ),
+                    items: const [
+                      InkDropdownOption(
+                        value: false,
+                        child: LText('Show grid'),
                       ),
-                    ),
-                    const LText(
-                      'Applied in addition to your device text size.',
-                    ),
-                    const SizedBox(height: 16),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const LText('Reduce motion'),
-                      subtitle: const LText(
-                        'Disable theme and navigation transition animations.',
-                      ),
-                      value: preferences.reduceMotion,
-                      onChanged: _saving
-                          ? null
-                          : (value) => _save(
-                              (current) =>
-                                  current.copyWith(reduceMotion: value),
-                            ),
-                    ),
-                    const SizedBox(height: 16),
-                    const LText(
-                      'Navigation uses labels and icons. Reading controls appear on a single tap.',
-                    ),
-                  ],
-                ),
+                      InkDropdownOption(value: true, child: LText('Show list')),
+                    ],
+                    onChanged: _saving || !data.hasValue
+                        ? null
+                        : (value) {
+                            if (value != preferences.catalogueListView) {
+                              _save(
+                                (p) => p.copyWith(catalogueListView: value),
+                              );
+                            }
+                          },
+                  ),
+                  const SizedBox(height: 16),
+                  const LText('Home covers per row'),
+                  const SizedBox(height: 16),
+                  _HomeCoverCount(
+                    key: const Key('home-portrait-columns'),
+                    label: 'Portrait',
+                    choices: const [2, 3, 4],
+                    selected: preferences.homePortraitColumns,
+                    onChanged: _saving || !data.hasValue
+                        ? null
+                        : (value) => _save(
+                            (current) =>
+                                current.copyWith(homePortraitColumns: value),
+                          ),
+                  ),
+                  const SizedBox(height: 16),
+                  _HomeCoverCount(
+                    key: const Key('home-landscape-columns'),
+                    label: 'Landscape',
+                    choices: const [5, 6, 7],
+                    selected: preferences.homeLandscapeColumns,
+                    onChanged: _saving || !data.hasValue
+                        ? null
+                        : (value) => _save(
+                            (current) =>
+                                current.copyWith(homeLandscapeColumns: value),
+                          ),
+                  ),
+                ],
               ),
-            if (section == 'about') const AboutContent(),
+            ),
           ],
-        ),
+          if (section == 'appearance' && !widget.embedded)
+            InkSettingsSection(
+              title: 'Visible metadata',
+              child: Column(
+                children: [
+                  for (final field in MetadataField.values)
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: field.isCredit ? 16 : 0,
+                      ),
+                      child: SwitchListTile.adaptive(
+                        key: Key(
+                          field == MetadataField.tags
+                              ? 'hide-tags'
+                              : 'metadata-${field.name}',
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                        title: LText(field.label),
+                        value: preferences.metadataVisibility.shows(field),
+                        onChanged:
+                            _saving ||
+                                !data.hasValue ||
+                                (field.isCredit &&
+                                    !preferences.metadataVisibility.shows(
+                                      MetadataField.authors,
+                                    ))
+                            ? null
+                            : (visible) => _save(
+                                (current) => field == MetadataField.tags
+                                    ? current.copyWith(hideTags: !visible)
+                                    : current.copyWith(
+                                        metadata: current.metadata.withVisible(
+                                          field,
+                                          visible,
+                                        ),
+                                      ),
+                              ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          if (section == 'gestures')
+            GestureSettings(showTitle: widget.embedded && !wide),
+          if (section == 'language')
+            LanguageSettings(showTitle: widget.embedded && !wide),
+          if (section == 'transfer') const SettingsTransferPanel(),
+          if (section == 'downloads') const DownloadSettingsPanel(),
+          if (section == 'accessibility')
+            InkSettingsSection(
+              first: true,
+              title: "Reading comfort",
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  InkSlider(
+                    sliderKey: const Key('interface-text-scale'),
+                    label: context.tr('Interface text size'),
+                    value: preferences.textScale,
+                    min: UiPreferences.minTextScale,
+                    max: UiPreferences.maxTextScale,
+                    divisions: 9,
+                    enabled: !_saving,
+                    formatValue: (value) =>
+                        context.tr('{0} %', [(value * 100).round()]),
+                    onCommitted: (value) =>
+                        _save((current) => current.copyWith(textScale: value)),
+                  ),
+                  const LText('Applied in addition to your device text size.'),
+                  const SizedBox(height: 16),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const LText('Reduce motion'),
+                    subtitle: const LText(
+                      'Disable theme and navigation transition animations.',
+                    ),
+                    value: preferences.reduceMotion,
+                    onChanged: _saving
+                        ? null
+                        : (value) => _save(
+                            (current) => current.copyWith(reduceMotion: value),
+                          ),
+                  ),
+                  const SizedBox(height: 16),
+                  const LText(
+                    'Navigation uses labels and icons. Reading controls appear on a single tap.',
+                  ),
+                ],
+              ),
+            ),
+          if (section == 'about') const AboutContent(),
+        ],
       ),
     );
   }

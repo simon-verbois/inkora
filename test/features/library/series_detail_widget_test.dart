@@ -463,6 +463,21 @@ void main() {
           expect(pills.children, hasLength(2));
           expect(find.byKey(const Key('series-status')), findsOneWidget);
           expect(
+            find.descendant(
+              of: hero,
+              matching: find.byWidgetPredicate(
+                (widget) => switch (widget.key) {
+                  const Key('cover-unread') ||
+                  const Key('cover-in-progress') ||
+                  const Key('cover-completed') ||
+                  const Key('cover-offline') => true,
+                  _ => false,
+                },
+              ),
+            ),
+            findsNothing,
+          );
+          expect(
             find.descendant(of: hero, matching: find.text('Fixture Press')),
             findsNothing,
           );
@@ -566,7 +581,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(VolumeTile), findsWidgets);
       expect(find.byType(VolumeRow), findsNothing);
-      expect(find.byKey(const ValueKey('volume-read-v1')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('volume-tile-v1')),
+          matching: find.byKey(const Key('cover-completed')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('volume-tile-v3')),
+          matching: find.byKey(const Key('cover-in-progress')),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('volume-view')));
       await tester.pumpAndSettle();
       expect(find.byType(VolumeRow), findsWidgets);

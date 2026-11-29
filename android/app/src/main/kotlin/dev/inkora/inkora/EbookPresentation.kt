@@ -5,6 +5,7 @@ import android.graphics.PointF
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.View
+import android.webkit.WebView
 import android.content.pm.ApplicationInfo
 import androidx.core.view.doOnNextLayout
 import androidx.fragment.app.Fragment
@@ -26,7 +27,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.readium.r2.navigator.OverflowableNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
-import org.readium.r2.navigator.input.DragEvent
 import org.readium.r2.navigator.preferences.ReadingProgression
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.KeyEvent
@@ -38,8 +38,12 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import kotlin.math.abs
 
-/** UI-only extension of the pinned navigator, using its public input/CSS APIs. */
-class EbookPresentation(private val activity: FlutterFragmentActivity, messenger: BinaryMessenger) {
+/** UI-only extension of the pinned navigator, including its Android touch surface. */
+class EbookPresentation(
+    private val activity: FlutterFragmentActivity,
+    messenger: BinaryMessenger,
+    private val selectingText: () -> Boolean,
+) {
     private val channel = MethodChannel(messenger, "inkora/ebook_presentation")
     private var animations = true
     private var separator = false
@@ -81,20 +85,18 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
                 override fun onTap(event: TapEvent) =
                     !tapToTurnPages || (if (animations) animated else instant).onTap(event)
                 override fun onKey(event: KeyEvent) = (if (animations) animated else instant).onKey(event)
-                private var ownsDrag = false
-
-                override fun onDrag(event: DragEvent): Boolean = when (event.type) {
-                    DragEvent.Type.Start -> dragCurl(fragment, event).also { ownsDrag = it }
-                    DragEvent.Type.Move -> ownsDrag.also { if (it) dragCurl(fragment, event) }
-                    DragEvent.Type.End -> ownsDrag.also {
-                        ownsDrag = false
-                        if (it) dragCurl(fragment, event)
-                    }
-                }
             })
         }
 
         override fun onFragmentViewCreated(manager: FragmentManager, fragment: Fragment, view: View, state: Bundle?) {
+            val navigator = fragment.parentFragment as? EpubNavigatorFragment
+            val parentCurl = curls[navigator]
+            if (navigator != null && parentCurl != null) {
+                // The pinned reflowable page fragment owns its WebView's
+                // native paginator, independent of the DOM input listener.
+                val webView = view.findViewById<WebView>(org.readium.r2.navigator.R.id.webView)
+                if (webView != null) listenForCurlDrags(navigator, parentCurl, webView)
+            }
             if (fragment is EpubNavigatorFragment && !EbookBookPagination.isCounter(fragment)) {
                 dividers.remove(fragment)?.close()
                 curls.remove(fragment)?.close()
@@ -106,7 +108,7 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
                 }
                 curls[fragment] = curl
                 applyPageInsets(fragment, curl)
-                listenForMarginDrags(fragment, view, curl)
+                listenForCurlDrags(fragment, curl, host, marginContent = view)
                 curlPreviews.remove(fragment)?.clear()
                 val counter = pagination.getOrPut(fragment) { EbookBookPagination(fragment) }
                 curlPreviews[fragment] = EbookCurlPreview(
@@ -130,6 +132,9 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
         }
 
         override fun onFragmentViewDestroyed(manager: FragmentManager, fragment: Fragment) {
+            if (fragment.parentFragment in curls) {
+                fragment.view?.findViewById<WebView>(org.readium.r2.navigator.R.id.webView)?.setOnTouchListener(null)
+            }
             if (fragment is EpubNavigatorFragment) {
                 dividers.remove(fragment)?.close()
                 curls.remove(fragment)?.close()
@@ -306,7 +311,7 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
                                       if (rect.width > 0 && rect.left < middle - 1 && rect.right > middle + 1) crossingLines++;
                                     }
                                   }
-                                  return JSON.stringify({backgroundColor:style.backgroundColor,textColor:body.color,paperBackgroundSize:style.backgroundSize,paperTexture:!!document.getElementById('inkora-paper-style'),paperImage:getComputedStyle(root).backgroundImage.includes('data:image/png'),devicePixelRatio,visualScale:visualViewport?.scale ?? 1,rootTransform:style.transform,bodyTransform:body.transform,textRendering:body.textRendering,rootZoom:style.zoom,firstText,fontsLoaded:document.fonts.status === 'loaded',fontFamily:body.fontFamily,fontSize:parseFloat(body.fontSize),loadedFontFamilies:Array.from(document.fonts).filter(face => face.status === 'loaded').slice(0,32).map(face => face.family),lateLayoutStyle:!!document.getElementById('inkora-spread-style'),columns:style.columnCount,rule:style.columnRuleStyle,width:style.columnRuleWidth,paddingLeft:body.paddingLeft,paddingRight:body.paddingRight,crossingLines,viewportWidth:innerWidth,viewportHeight:innerHeight,enhancedImages:document.querySelectorAll('.inkora-enhanced-image').length});
+                                  return JSON.stringify({backgroundColor:style.backgroundColor,textColor:body.color,paperBackgroundSize:style.backgroundSize,paperTexture:!!document.getElementById('inkora-paper-style'),paperImage:getComputedStyle(root).backgroundImage.includes('data:image/png'),devicePixelRatio,visualScale:visualViewport?.scale ?? 1,rootTransform:style.transform,bodyTransform:body.transform,textRendering:body.textRendering,rootZoom:style.zoom,firstText,fontsLoaded:document.fonts.status === 'loaded',fontFamily:body.fontFamily,fontSize:parseFloat(body.fontSize),loadedFontFamilies:Array.from(document.fonts).filter(face => face.status === 'loaded').slice(0,32).map(face => face.family),lateLayoutStyle:!!document.getElementById('inkora-spread-style'),columns:style.columnCount,rule:style.columnRuleStyle,width:style.columnRuleWidth,paddingLeft:body.paddingLeft,paddingRight:body.paddingRight,crossingLines,scrollX,hasTextSelection:!!window.getSelection()?.toString(),viewportWidth:innerWidth,viewportHeight:innerHeight,enhancedImages:document.querySelectorAll('.inkora-enhanced-image').length});
                                 })()"""
                             )
                             val decoded = JSONTokener(raw ?: "null").nextValue()
@@ -325,6 +330,8 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
                             probe.put("curlVersoFrames", curl?.versoFrames ?: 0)
                             probe.put("curlRenderedFrames", curl?.renderedFrames ?: 0)
                             probe.put("curlDiagonalFrames", curl?.diagonalFrames ?: 0)
+                            probe.put("curlIgnoredCenterDrags", curl?.ignoredCenterDrags ?: 0)
+                            probe.put("curlReleaseProgress", curl?.lastDragReleaseProgress ?: 0f)
                             probe.put("curlActive", curl?.busy == true)
                             probe.put("paginationCalculations", counter?.calculations ?: 0)
                             probe.put("paginationResourcesMeasured", counter?.resourcesMeasured ?: 0)
@@ -369,39 +376,78 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
         }
     }
 
-    private fun listenForMarginDrags(navigator: EpubNavigatorFragment, view: View, curl: EbookPageCurl) {
-        val slop = ViewConfiguration.get(view.context).scaledTouchSlop
+    private fun listenForCurlDrags(
+        navigator: EpubNavigatorFragment,
+        curl: EbookPageCurl,
+        surface: View,
+        marginContent: View? = null,
+    ) {
+        val slop = ViewConfiguration.get(surface.context).scaledTouchSlop
+        val inMargin = marginContent != null
+        val surfaceLocation = IntArray(2)
+        val paperLocation = IntArray(2)
         var start: PointF? = null
-        var dragging = false
-        curl.host.setOnTouchListener { _, event ->
+        var grab: PointF? = null
+        var ownsDrag = false
+        var folding = false
+        var moved = false
+        surface.setOnTouchListener { _, event ->
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                val x = event.x
-                val y = event.y
-                val margin = x < view.left || x >= view.right || y < view.top || y >= view.bottom
-                start = if (margin && canCurl(navigator)) PointF(x - view.left, y - view.top) else null
-                dragging = false
-                return@setOnTouchListener start != null
+                start = null
+                grab = null
+                ownsDrag = false
+                folding = false
+                moved = false
+                if (!canCurl(navigator) || (!inMargin && selectingText())) return@setOnTouchListener false
+                if (marginContent != null && event.x >= marginContent.left && event.x < marginContent.right &&
+                    event.y >= marginContent.top && event.y < marginContent.bottom) return@setOnTouchListener false
+
+                surface.getLocationInWindow(surfaceLocation)
+                curl.host.getLocationInWindow(paperLocation)
+                grab = PointF(
+                    event.x + surfaceLocation[0] - paperLocation[0],
+                    event.y + surfaceLocation[1] - paperLocation[1],
+                )
+                start = PointF(event.x, event.y)
+                if (!inMargin) surface.parent?.requestDisallowInterceptTouchEvent(true)
+                return@setOnTouchListener inMargin
             }
-            val origin = start ?: return@setOnTouchListener false
-            val offset = PointF(event.x - view.left - origin.x, event.y - view.top - origin.y)
+            val origin = start ?: return@setOnTouchListener ownsDrag
+            val paperGrab = grab ?: return@setOnTouchListener ownsDrag
+            val dx = event.x - origin.x
+            val dy = event.y - origin.y
             when (event.actionMasked) {
                 MotionEvent.ACTION_MOVE -> {
-                    if (dragging) dragCurl(navigator, DragEvent(DragEvent.Type.Move, origin, offset))
-                    else if (abs(offset.x) > slop || abs(offset.y) > slop) {
-                        dragging = dragCurl(navigator, DragEvent(DragEvent.Type.Start, origin, offset))
-                        if (!dragging) start = null
+                    if (ownsDrag) {
+                        if (folding) curl.move(dx, dy)
+                    } else if (!inMargin && (selectingText() || !moved &&
+                        event.eventTime - event.downTime >= ViewConfiguration.getLongPressTimeout())) {
+                        start = null
+                    } else if (abs(dx) > slop && abs(dx) > abs(dy) && canCurl(navigator)) {
+                        ownsDrag = true
+                        if (!inMargin) {
+                            // End WebView's tap/selection stream before its
+                            // native paginator sees the horizontal movement.
+                            val cancel = MotionEvent.obtain(event)
+                            cancel.action = MotionEvent.ACTION_CANCEL
+                            surface.onTouchEvent(cancel)
+                            cancel.recycle()
+                        }
+                        folding = beginCurlDrag(navigator, curl, paperGrab, dx, dy)
+                    } else if (abs(dx) > slop || abs(dy) > slop) {
+                        moved = true
                     }
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (dragging) dragCurl(navigator, DragEvent(DragEvent.Type.End, origin, offset))
+                    if (folding && curl.dragging) curl.releaseDrag(dx, dy)
                     start = null
                 }
                 MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
-                    if (dragging) curl.cancel()
+                    if (folding && curl.dragging) curl.cancel()
                     start = null
                 }
             }
-            true
+            ownsDrag || inMargin
         }
     }
 
@@ -431,40 +477,20 @@ class EbookPresentation(private val activity: FlutterFragmentActivity, messenger
         return true
     }
 
-    private fun dragCurl(navigator: EpubNavigatorFragment, event: DragEvent): Boolean {
-        if (!canCurl(navigator)) return false
-        val curl = curls[navigator] ?: return false
+    private fun beginCurlDrag(navigator: EpubNavigatorFragment, curl: EbookPageCurl, grab: PointF, dx: Float, dy: Float): Boolean {
+        if (curl.busy) return false
         val frame = curl.frame() ?: return false
-        return when (event.type) {
-            DragEvent.Type.Start -> {
-                val dx = event.offset.x
-                if (abs(dx) <= abs(event.offset.y)) return false
-                if (curl.busy && !curl.dragging) return true
-                val edge = maxOf(frame.width * .28f, frame.left.toFloat(), (frame.width - frame.left - frame.contentWidth).toFloat())
-                val x = frame.left + event.start.x
-                val side = if (dx < 0) 1 else -1
-                val fromEdge = if (side > 0) x >= frame.width - edge else x <= edge
-                if (curl.dragging) curl.cancel()
-                if (!fromEdge) return false
-                val rtl = navigator.settings.value.readingProgression == ReadingProgression.RTL
-                val forward = (side > 0) != rtl
-                val grab = PointF(x, frame.top + event.start.y)
-                if (startCurl(navigator, curl, side, grab, forward)) {
-                    curl.move(dx, event.offset.y)
-                }
-                true
-            }
-            DragEvent.Type.Move -> {
-                if (!curl.dragging) return false
-                curl.move(event.offset.x, event.offset.y)
-                true
-            }
-            DragEvent.Type.End -> {
-                if (!curl.dragging) return false
-                curl.releaseDrag(event.offset.x, event.offset.y)
-                true
-            }
+        val edge = maxOf(frame.width * .28f, frame.left.toFloat(), (frame.width - frame.left - frame.contentWidth).toFloat())
+        val side = if (dx < 0) 1 else -1
+        val fromEdge = if (side > 0) grab.x >= frame.width - edge else grab.x <= edge
+        if (!fromEdge) {
+            curl.ignoredCenterDrags++
+            return false
         }
+        val rtl = navigator.settings.value.readingProgression == ReadingProgression.RTL
+        if (!startCurl(navigator, curl, side, grab, (side > 0) != rtl)) return false
+        curl.move(dx, dy)
+        return true
     }
 
     private fun startCurl(

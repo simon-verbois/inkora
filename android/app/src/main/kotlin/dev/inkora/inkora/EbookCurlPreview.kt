@@ -141,7 +141,7 @@ internal class EbookCurlPreview(
                     val view = navigator.view ?: return@withTimeoutOrNull null
                     if (view.width != requested.frame.contentWidth || view.height != requested.frame.contentHeight) return@withTimeoutOrNull null
                     val paper = navigator.settings.value.backgroundColor?.int ?: 0xfff3eee3.toInt()
-                    Neighbor(requested.frame.capture(view, paper, textured(), MAX_PIXELS))
+                    Neighbor(requested.frame.capture(view, paper, textured()))
                 } ?: continue
                 if (key != requested || current() != requested) break
                 neighbors[forward] = neighbor
@@ -180,9 +180,5 @@ internal class EbookCurlPreview(
         key = null
         // An in-flight curl may still be drawing the same immutable bitmaps.
         neighbors.clear()
-    }
-
-    companion object {
-        private const val MAX_PIXELS = 786_432
     }
 }

@@ -118,19 +118,21 @@ void main() {
             transform.value = Matrix4.identity();
             await tester.pump();
           }
-          await tester.drag(
-            find.byKey(
-              Key(
-                mode == ReadingMode.webtoon ? 'webtoon-reader' : 'paged-reader',
-              ),
-            ),
-            mode == ReadingMode.webtoon
-                ? const Offset(0, -500)
-                : Offset(
-                    mode == ReadingMode.manga ? size.width : -size.width,
-                    0,
-                  ),
-          );
+          if (mode == ReadingMode.webtoon) {
+            await tester.drag(
+              find.byKey(const Key('webtoon-reader')),
+              const Offset(0, -500),
+            );
+          } else {
+            final bounds = tester.getRect(
+              find.byKey(const Key('paged-reader')),
+            );
+            final direction = mode == ReadingMode.manga ? 1 : -1;
+            await tester.dragFrom(
+              bounds.center - Offset(direction * bounds.width * .4, 0),
+              Offset(direction * bounds.width * .8, 0),
+            );
+          }
           await settleReaderImages(tester);
           expect(find.byType(ReaderTopBar), findsNothing);
           expect(position(), greaterThan(advanced));

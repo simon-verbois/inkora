@@ -1235,7 +1235,7 @@ const Map<String, Map<String, String>> messages = {
         "Étagère de lecture modifiée lors de la pagination",
     "Reading shelf exceeds safety bound":
         "L’étagère de lecture dépasse la limite de sécurité",
-    "Ready offline": "Prêt hors ligne",
+    "Ready offline": "Téléchargé",
     "Ready to read": "Prêt à lire",
     "Recently updated": "Mises à jour récentes",
     "Recommended · sharp strips with smooth scrolling.":

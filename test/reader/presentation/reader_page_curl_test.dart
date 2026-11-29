@@ -94,36 +94,48 @@ void main() {
 
     expect(pixel(20, 50), Color(Colors.yellow.toARGB32()));
     expect(pixel(70, 50), Color(Colors.blue.toARGB32()));
+    expect(pixel(110, 50).b, lessThan(pixel(70, 50).b));
+    expect(pixel(110, 50).b, greaterThan(pixel(110, 50).g));
     expect(pixel(160, 50), Color(Colors.green.toARGB32()));
+
+    // The verso covers the binding as the leaf comes down. A separately
+    // interpolated verso can briefly expose the old (yellow) print here.
+    final late = await renderCurl(tester, curl, .95);
+    expect(late(99, 50).b, greaterThan(.8));
+    expect(late(99, 50).r, lessThan(.16));
   });
-  testWidgets(
-    'diagonal shadow stays on the incoming paper in both directions',
-    (tester) async {
-      const size = Size(250, 160);
-      const bounds = Rect.fromLTWH(25, 20, 200, 120);
-      const background = Color(0xFFCECED8);
-      for (final sign in [-1.0, 1.0]) {
-        final curl = ReaderPageCurl(
-          from: [await solidPage(tester, Colors.red, bounds)],
-          to: [await solidPage(tester, Colors.white, bounds)],
-          target: 1,
-          size: size,
-          background: background,
-          sign: sign,
-          grabY: bounds.bottom,
-          twoPages: false,
-        )..dragY = -25;
-        addTearDown(curl.dispose);
-        final frame = await renderCurl(tester, curl, .28);
-        final outerX = sign > 0 ? 230 : 20;
-        expect(frame(outerX, 100), background);
-        expect(frame(210, 145), background);
-        final greens = [for (var x = 25; x < 225; x++) frame(x, 100).g];
-        expect(greens, contains(1.0));
-        expect(greens.any((green) => green > .72 && green < .98), isTrue);
-      }
-    },
-  );
+  testWidgets('the cast shadow crosses artwork margins in both directions', (
+    tester,
+  ) async {
+    const size = Size(250, 160);
+    const bounds = Rect.fromLTWH(25, 20, 200, 120);
+    const background = Color(0xFFCECED8);
+    for (final sign in [-1.0, 1.0]) {
+      final curl = ReaderPageCurl(
+        from: [await solidPage(tester, Colors.red, bounds)],
+        to: [await solidPage(tester, Colors.white, bounds)],
+        target: 1,
+        size: size,
+        background: background,
+        sign: sign,
+        grabY: bounds.bottom,
+        twoPages: false,
+      )..dragY = -25;
+      addTearDown(curl.dispose);
+      final frame = await renderCurl(tester, curl, .28);
+      final outerX = sign > 0 ? 230 : 20;
+      expect(frame(outerX, 100), background);
+      expect(frame(210, 145), background);
+      final shadowOverMargin = [for (var x = 25; x < 225; x++) frame(x, 154)];
+      expect(
+        shadowOverMargin.any((color) => color.g < background.g - .04),
+        isTrue,
+      );
+      final greens = [for (var x = 25; x < 225; x++) frame(x, 100).g];
+      expect(greens, contains(1.0));
+      expect(greens.any((green) => green > .72 && green < .98), isTrue);
+    }
+  });
 
   testWidgets('fold and underlay keep the resting raster effects', (
     tester,

@@ -117,6 +117,15 @@ void main() {
         rect.top + rect.height * .3,
       );
       final requests = [...source.requests];
+      final centerDrag = await tester.startGesture(rect.center);
+      await centerDrag.moveBy(Offset(sign * rect.width * .44, 0));
+      await tester.pump();
+      expect(pageView.controller!.page, 0);
+      expect(await curlOverlayAlpha(tester), 0);
+      await centerDrag.up();
+      await settleReaderImages(tester);
+      expect(pageView.controller!.page, 0);
+      expect(saved, isEmpty);
       for (final outcome in [
         'short',
         'partial',
@@ -383,9 +392,10 @@ void main() {
       [],
     );
     await settleReaderImages(tester);
-    await tester.drag(
-      find.byKey(const Key('paged-reader')),
-      const Offset(600, 0),
+    final bounds = tester.getRect(find.byKey(const Key('paged-reader')));
+    await tester.dragFrom(
+      Offset(bounds.left + bounds.width * .1, bounds.center.dy),
+      Offset(bounds.width * .75, 0),
     );
     await settleReaderImages(tester);
     expect(find.text('p. 2'), findsOneWidget);

@@ -343,15 +343,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'settings/servers',
                     pageBuilder: (_, state) =>
                         page(state, const ServersScreen()),
-                    routes: [
-                      GoRoute(
-                        path: 'add',
-                        pageBuilder: (_, state) => page(
-                          state,
-                          const ConnectionScreen(addServer: true),
-                        ),
-                      ),
-                    ],
                   ),
                   GoRoute(
                     path: 'settings/library-defaults',

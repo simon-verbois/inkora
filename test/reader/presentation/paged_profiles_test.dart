@@ -291,9 +291,10 @@ void main() {
           expect(color(right.left + 4, 0), greaterThan(200));
           capture.dispose();
         });
-        await tester.drag(
-          find.byKey(const Key('paged-reader')),
-          Offset(size.width, 0),
+        final bounds = tester.getRect(find.byKey(const Key('paged-reader')));
+        await tester.dragFrom(
+          Offset(bounds.left + bounds.width * .1, bounds.center.dy),
+          Offset(bounds.width * .8, 0),
         );
         await settleReaderImages(tester);
         expect(
@@ -364,9 +365,10 @@ void main() {
           .001,
         ),
       );
-      await tester.drag(
-        find.byKey(const Key('paged-reader')),
-        const Offset(-1024, 0),
+      final bounds = tester.getRect(find.byKey(const Key('paged-reader')));
+      await tester.dragFrom(
+        Offset(bounds.right - bounds.width * .1, bounds.center.dy),
+        Offset(-bounds.width * .8, 0),
       );
       await settleReaderImages(tester);
       expect(

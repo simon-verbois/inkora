@@ -188,9 +188,12 @@ void main() {
         await _asyncFrames(tester);
         Future<void> finish() async {
           if (automatic) {
-            await tester.drag(
+            final bounds = tester.getRect(
               find.byKey(const Key('paged-reader')),
-              const Offset(-290, 0),
+            );
+            await tester.dragFrom(
+              Offset(bounds.right - bounds.width * .1, bounds.center.dy),
+              Offset(-bounds.width * .75, 0),
             );
             // A repeated advance while the catalogue/save is pending coalesces.
             tester.widget<ReaderViewport>(find.byType(ReaderViewport)).onEnd!();

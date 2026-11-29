@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
@@ -54,7 +55,7 @@ void main() {
       // Settings keeps its own title; Home owns the shared logo band.
       void checkShellHeader() {
         final size = tester.view.physicalSize;
-        final wide = size.width >= 1000 && size.width > size.height;
+        final wide = size.width >= 800;
         final rail = find.byKey(const Key('navigation-rail'));
         expect(rail, findsNothing);
         expect(find.byType(InkoraWordmark), findsNothing);
@@ -99,6 +100,7 @@ void main() {
       tester.view.resetViewInsets();
       await tester.pumpAndSettle();
       for (final viewport in [
+        const Size(799, 1200),
         const Size(800, 1200),
         const Size(999, 700),
         const Size(1000, 700),
@@ -118,9 +120,7 @@ void main() {
         );
         expect(
           find.byKey(const Key('settings-sidebar')),
-          viewport.width >= 1000 && viewport.width > viewport.height
-              ? findsOneWidget
-              : findsNothing,
+          viewport.width >= 800 ? findsOneWidget : findsNothing,
         );
         expect(tester.takeException(), isNull);
       }
@@ -137,6 +137,111 @@ void main() {
       expect(
         saved!.imageQuality![RasterFormat.jpeg]!.sampling,
         ImageSampling.nearest,
+      );
+      await harness.close(tester);
+    },
+  );
+
+  testWidgets(
+    'all tablet settings pages share the image quality content column',
+    (tester) async {
+      size(tester, const Size(1280, 900));
+      resetView(tester);
+      final harness = await UiHarness.create(tester);
+      addTearDown(() => harness.close(tester));
+      await harness.mount(tester);
+      final router = harness.container.read(routerProvider);
+      Rect? reference;
+      for (final path in [
+        'quality',
+        'servers',
+        'appearance',
+        'gestures',
+        'reading',
+        'library-defaults/library-a',
+        'reading-defaults',
+        'language',
+        'downloads',
+        'transfer',
+        'accessibility',
+        'about',
+      ]) {
+        router.go('/settings/$path');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
+        final frame = find.byKey(const Key('settings-page-content'));
+        final column = find
+            .descendant(of: frame, matching: find.byType(ConstrainedBox))
+            .first;
+        final rect = tester.getRect(column);
+        final detail =
+            path.startsWith('library-defaults/') || path == 'reading-defaults';
+        expect(
+          rect.top,
+          (detail ? InkScreenHeader.extent : 0) + InkSpace.md,
+          reason: path,
+        );
+        reference ??= rect;
+        expect(rect.left, reference.left, reason: path);
+        expect(rect.width, reference.width, reason: path);
+        expect(rect.width, InkoraLayout.maxSettingsWidth);
+        expect(tester.takeException(), isNull);
+      }
+      router.go('/settings/reading');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Manga shelf'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        '/settings/reading',
+      );
+      await harness.close(tester);
+    },
+  );
+
+  testWidgets(
+    'the sidebar fades at the safe bottom and its last item clears it',
+    (tester) async {
+      size(tester, const Size(1200, 510));
+      resetView(tester);
+      tester.view.padding = const FakeViewPadding(bottom: 16);
+      addTearDown(tester.view.resetPadding);
+      final harness = await UiHarness.create(tester);
+      addTearDown(() => harness.close(tester));
+      await harness.mount(tester);
+      harness.container.read(routerProvider).go('/settings/quality');
+      await tester.pumpAndSettle();
+      final sidebar = find.byKey(
+        const PageStorageKey('settings-sidebar-scroll'),
+      );
+      final fade = find.byKey(const Key('settings-sidebar-bottom-fade'));
+      expect(tester.getRect(fade).bottom, 494);
+      expect(tester.getRect(sidebar).bottom, tester.getRect(fade).bottom);
+      final scroll = find
+          .descendant(of: sidebar, matching: find.byType(Scrollable))
+          .first;
+      final position = tester.state<ScrollableState>(scroll).position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      final last = find.byKey(const ValueKey('settings-category-about'));
+      final label = find.descendant(
+        of: last,
+        matching: find.text('About Inkora'),
+      );
+      expect(tester.getRect(label).bottom, lessThan(tester.getRect(fade).top));
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(
+        harness.container
+            .read(routerProvider)
+            .routeInformationProvider
+            .value
+            .uri
+            .path,
+        '/settings/about',
       );
       await harness.close(tester);
     },

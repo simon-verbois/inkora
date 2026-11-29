@@ -76,7 +76,11 @@ internal class EbookPageFold(
         val projected = project(point)
         val depth = depth(point)
         if (depth == 0f) return projected
-        return anchor + (projected - anchor) * (focalLength / (focalLength - depth))
+        // Keep the silhouette on the shared edge between the two faces.
+        val tangent = Point(-normal.y, normal.x)
+        val offset = projected - anchor
+        val along = offset.x * tangent.x + offset.y * tangent.y
+        return projected + tangent * (along * depth / (focalLength - depth))
     }
 
     fun band(start: Float, end: Float): List<Point> = clip(
@@ -111,10 +115,10 @@ internal class EbookPageFold(
     inline fun triangles(back: Boolean, vertex: (Point) -> Unit) {
         val strips = 12
         val step = PI.toFloat() * radius / (2 * strips)
-        val first = if (back) strips else 0
+        val first = if (back) strips else 1
         val last = if (back) 2 * strips else strips
         for (i in first..last) {
-            val start = if (!back && i == 0) Float.NEGATIVE_INFINITY else (if (back) i else i - 1) * step
+            val start = (if (back) i else i - 1) * step
             val end = if (back && i == last) Float.POSITIVE_INFINITY else (if (back) i + 1 else i) * step
             val polygon = band(start, end)
             for (index in 1 until polygon.lastIndex) {

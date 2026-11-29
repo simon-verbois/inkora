@@ -1,6 +1,7 @@
 package dev.inkora.inkora
 
 import android.os.Build
+import android.view.ActionMode
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import androidx.lifecycle.lifecycleScope
@@ -14,10 +15,23 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private var immersiveReading = false
     private var ebookPresentation: EbookPresentation? = null
+    private var selectionActionMode: ActionMode? = null
+
+    override fun onActionModeStarted(mode: ActionMode) {
+        super.onActionModeStarted(mode)
+        if (mode.type == ActionMode.TYPE_FLOATING) selectionActionMode = mode
+    }
+
+    override fun onActionModeFinished(mode: ActionMode) {
+        if (selectionActionMode === mode) selectionActionMode = null
+        super.onActionModeFinished(mode)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        ebookPresentation = EbookPresentation(this, flutterEngine.dartExecutor.binaryMessenger)
+        ebookPresentation = EbookPresentation(this, flutterEngine.dartExecutor.binaryMessenger) {
+            selectionActionMode != null
+        }
         // Fixed, read-only scalar probe for real input-device lifecycle tests.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "inkora/input_configuration")
             .setMethodCallHandler { call, result ->

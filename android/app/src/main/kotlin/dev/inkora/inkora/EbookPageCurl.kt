@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.PixelFormat
 import android.graphics.RectF
@@ -77,6 +78,7 @@ internal class EbookPageCurl(
     private val texels = FloatArray(positions.size)
     private val paperColors = IntArray(positions.size / 2)
     private val target = RectF()
+    private val flatFront = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val overlay = object : Drawable() {
         override fun draw(canvas: Canvas) {
@@ -100,11 +102,6 @@ internal class EbookPageCurl(
             val turningEnd = if (active.twoColumns && active.side < 0) spine else width
             spreadSection(canvas, neighbor, turningStart, turningEnd, width, height)
             if (active.released == null) underlayFrames++
-            if (active.twoColumns) {
-                val stationaryStart = if (active.side > 0) 0f else spine
-                val stationaryEnd = if (active.side > 0) spine else width
-                spreadSection(canvas, bitmap, stationaryStart, stationaryEnd, width, height)
-            }
             var grab = (active.grab?.y ?: height).coerceIn(0f, height)
             if (grab < height * .14f) grab = 0f
             if (grab > height * .86f) grab = height
@@ -121,7 +118,21 @@ internal class EbookPageCurl(
             }
             val fold = EbookPageFold(length, height, grab, progress, pull)
             if (active.released == null && kotlin.math.abs(fold.normal.y) > .04f) diagonalFrames++
-            shadow(canvas, fold, active, turningStart, turningEnd)
+            // The stationary column still comes from the live WebView.
+            shadow(canvas, fold, active, 0f, width)
+            val flat = fold.band(Float.NEGATIVE_INFINITY, 0f)
+            if (flat.size >= 3) {
+                flatFront.rewind()
+                flatFront.moveTo(spine + active.side * flat[0].x, flat[0].y)
+                for (i in 1 until flat.size) {
+                    flatFront.lineTo(spine + active.side * flat[i].x, flat[i].y)
+                }
+                flatFront.close()
+                canvas.save()
+                canvas.clipPath(flatFront)
+                spreadSection(canvas, bitmap, turningStart, turningEnd, width, height)
+                canvas.restore()
+            }
             face(canvas, active, fold, bitmap, spine, back = false)
             face(canvas, active, fold, bitmap, spine, back = true)
         }
@@ -175,8 +186,6 @@ internal class EbookPageCurl(
         val actualVerso = back && active.twoColumns && active.neighborShader != null
         val print = if (actualVerso) active.neighbor!! else bitmap
         val showsThrough = back && !actualVerso
-        val landing = if (actualVerso) ((active.progress - .85f) / .15f).coerceIn(0f, 1f) else 0f
-        val blend = landing * landing * (3 - 2 * landing)
         var count = 0
         fold.triangles(back) { point ->
             val projected = fold.perspective(point)
@@ -185,19 +194,21 @@ internal class EbookPageCurl(
             } else {
                 spine + active.side * point.x
             }
-            val x = spine + active.side * projected.x
-            positions[count * 2] = x + (sample - x) * blend
-            positions[count * 2 + 1] = projected.y + (point.y - projected.y) * blend
+            positions[count * 2] = spine + active.side * projected.x
+            positions[count * 2 + 1] = projected.y
             texels[count * 2] = sample * print.width / active.width
             texels[count * 2 + 1] = point.y * print.height / active.height
-            if (showsThrough) {
-                val shade = 1 - .13f * fold.lift * sin(fold.angle(point))
-                paperColors[count] = Color.argb(
+            val shadow = fold.lift * sin(fold.angle(point))
+            val shade = 1 - .17f * shadow
+            paperColors[count] = if (showsThrough) {
+                Color.argb(
                     218,
                     (Color.red(active.paper) * shade).roundToInt(),
                     (Color.green(active.paper) * shade).roundToInt(),
                     (Color.blue(active.paper) * shade).roundToInt(),
                 )
+            } else {
+                (shadow * (if (back) 82 else 58)).roundToInt() shl 24
             }
             count++
         }
@@ -210,7 +221,7 @@ internal class EbookPageCurl(
             texels, 0, null, 0, null, 0, 0, paint,
         )
         paint.shader = null
-        if (showsThrough) canvas.drawVertices(
+        canvas.drawVertices(
             Canvas.VertexMode.TRIANGLES, count * 2, positions, 0,
             null, 0, paperColors, 0, null, 0, 0, paint,
         )
@@ -225,6 +236,9 @@ internal class EbookPageCurl(
     var captures = 0
         private set
     var renderedFrames = 0
+        private set
+    var ignoredCenterDrags = 0
+    var lastDragReleaseProgress = 0f
         private set
     var columns = 1
     val busy: Boolean get() = turn != null
@@ -265,7 +279,7 @@ internal class EbookPageCurl(
             return
         }
         try {
-            val bitmap = active.frame.capture(view, active.paper, active.textured, MAX_PIXELS)
+            val bitmap = active.frame.capture(view, active.paper, active.textured)
             active.bitmap = bitmap
             active.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
             active.resolveNeighbor()
@@ -301,6 +315,7 @@ internal class EbookPageCurl(
     fun releaseDrag(dx: Float, dy: Float) {
         val active = turn ?: return
         move(dx, dy)
+        lastDragReleaseProgress = active.progress
         release(active.progress >= COMMIT_PROGRESS)
     }
 
@@ -387,7 +402,6 @@ internal class EbookPageCurl(
     companion object {
         val supported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         private const val COMMIT_PROGRESS = .60f
-        private const val MAX_PIXELS = 1_048_576
         private const val MAX_VERTICES = 13 * 12
         private val SHADOW_STOPS = floatArrayOf(0f, .23f, .60f, 1f)
         private const val PI = 3.1415927f

@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,12 +19,13 @@ import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/presentation/volume_browser.dart';
 import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/offline/data/download_store.dart';
-import 'package:inkora/offline/presentation/downloads_screen.dart';
 import 'package:inkora/offline/presentation/download_queue_card.dart';
+import 'package:inkora/offline/presentation/downloads_screen.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 
 import '../support/accessibility.dart';
 import '../support/catalogue_fakes.dart';
+import '../support/localized_app.dart';
 import '../support/reader_fakes.dart';
 import 'download_summary_test.dart' show asset;
 
@@ -158,24 +158,14 @@ Future<void> _mount(
             reserved: 24 * _mib,
             cached: 51 * _mib,
             quota: 2048 * _mib,
+            otherAccounts: 0,
           ),
         ),
       ],
-      child: MaterialApp.router(
+      child: localizedApp(
         routerConfig: router,
         locale: AppStrings.localeFor(locale),
-        supportedLocales: AppStrings.supportedLocales,
-        localizationsDelegates: const [
-          AppStrings.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
-        ),
+        textScale: scale,
       ),
     ),
   );

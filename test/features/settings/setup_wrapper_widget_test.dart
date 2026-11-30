@@ -1,5 +1,3 @@
-import '../../support/reader_preferences.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
@@ -8,14 +6,16 @@ import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
+import 'package:inkora/features/settings/presentation/setup_introduction.dart';
+import 'package:inkora/offline/presentation/download_settings_panel.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
-import 'package:inkora/offline/presentation/download_settings_panel.dart';
-import 'package:inkora/features/settings/presentation/setup_introduction.dart';
 
-import '../../support/ui_harness.dart';
 import '../../support/onboarding_visuals.dart' show chooseSetupMode;
+import '../../support/polling.dart';
+import '../../support/reader_preferences.dart';
+import '../../support/ui_harness.dart';
 
 void main() {
   for (final (size, scale, language) in [
@@ -156,10 +156,7 @@ void main() {
         );
 
         await chooseSetupMode(tester, 'webtoon');
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pumpAndSettle();
+        await settleAsync(tester, delay: const Duration(milliseconds: 50));
         await tester.tap(find.byKey(const Key('setup-library-back')));
         await tester.pumpAndSettle();
         checkWrapper();
@@ -213,10 +210,7 @@ void main() {
           tester,
           'reader-choice-quality-all-sampling-nearest',
         );
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pumpAndSettle();
+        await settleAsync(tester, delay: const Duration(milliseconds: 50));
         await tester.tap(next);
         await tester.pumpAndSettle();
         checkWrapper();

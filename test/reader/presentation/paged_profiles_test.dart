@@ -10,8 +10,8 @@ import 'package:inkora/reader/domain/page_source.dart';
 import 'package:inkora/reader/domain/paged_layout.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
-import 'package:inkora/reader/presentation/reader_viewport.dart';
 import 'package:inkora/reader/presentation/reader_page_image.dart';
+import 'package:inkora/reader/presentation/reader_viewport.dart';
 
 import '../../support/reader_fakes.dart';
 import '../../support/reader_widget_support.dart';

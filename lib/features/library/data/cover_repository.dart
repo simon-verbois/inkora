@@ -5,8 +5,8 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:dio/dio.dart';
 
+import '../../../core/network/cancel_token_link.dart';
 import '../../../core/network/komga/komga_client.dart';
 import '../../../reader/data/page_network_gate.dart';
 import '../../../reader/domain/page_source.dart';
@@ -228,8 +228,10 @@ final class CoverRepository {
       } on FileSystemException {
         /* Posters remain usable without disk cache. */
       }
-      final token = CancelToken();
-      unawaited(signal.whenCancelled.then((_) => token.cancel()));
+      final token = linkedCancelToken(
+        signal.whenCancelled,
+        isCancelled: signal.isCancelled,
+      );
       await gate.acquire(signal, request);
       late Uint8List bytes;
       String? etag;

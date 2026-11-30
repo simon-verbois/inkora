@@ -1,27 +1,27 @@
-import '../../app/widgets/ink_dropdown.dart';
-import '../../app/widgets/ink_settings_section.dart';
-import 'reader_settings_scope_selector.dart';
-import '../../app/icons/inkora_icons.dart';
-import 'ebook_style_picker.dart';
-import 'ebook_colors_dialog.dart';
-import 'ebook_background_picker.dart';
-import 'ebook_settings_controls.dart';
-import 'ebook_presentation.dart';
-import 'reader_settings_layout.dart';
-import '../../app/l10n/app_strings.dart';
-import '../../app/widgets/inkora_widgets.dart';
-
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../app/icons/inkora_icons.dart';
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/inkora_theme.dart';
+import '../../app/widgets/ink_dropdown.dart';
+import '../../app/widgets/ink_settings_section.dart';
+import '../../app/widgets/inkora_widgets.dart';
 import '../data/reader_store.dart';
 import '../domain/reader_manifest.dart';
 import '../domain/reading_settings.dart';
-import '../domain/webtoon_layout.dart';
+import 'ebook_background_picker.dart';
+import 'ebook_colors_dialog.dart';
+import 'ebook_presentation.dart';
+import 'ebook_settings_controls.dart';
+import 'ebook_style_picker.dart';
+import 'library_apply_dialog.dart';
+import 'reader_settings_editor.dart';
+import 'reader_settings_layout.dart';
+import 'reader_settings_scope_selector.dart';
+import 'webtoon_quality_controls.dart';
 
 /// Scoped reading preferences. Every change applies immediately: it is
 /// persisted to the selected scope (latest value wins, unchanged values are
@@ -59,8 +59,6 @@ class ReaderSettingsSheet extends StatefulWidget {
   ReaderSettingsSheetState createState() => ReaderSettingsSheetState();
 }
 
-typedef _Target = (SettingsScope, String);
-
 class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
   late SettingsScope _scope;
   Map<SettingsScope, ReadingOverrides> _layers = {};
@@ -69,12 +67,21 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
   late final double _maximumStripRatio;
   int _generation = 0;
   String? _message;
+  final _resolver = ReaderSettingsResolver();
+  static const _saveFailure = 'Unable to save reading preferences.';
 
   // Live persistence: one writer, latest value per change, no duplicate rows.
-  final _persisted = <_Target, String>{};
-  (_Target, ReadingOverrides)? _queued;
-  Future<void>? _writer;
-  bool _writeFailed = false;
+  late final _writer = ReaderSettingsWriter(
+    (scope, id, overrides) => widget.store.saveOverrides(scope, id, overrides),
+    onFailure: () {
+      if (mounted) setState(() => _message = _saveFailure);
+    },
+    onSaved: () {
+      if (mounted && _message == _saveFailure) {
+        setState(() => _message = null);
+      }
+    },
+  );
 
   bool get _supportsTypography =>
       _effective.mode == ReadingMode.ebook &&
@@ -117,31 +124,19 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
     });
     try {
       // Read layers only after earlier live writes reached the store.
-      await _flush();
-      final layers = await widget.store.preferenceLayers(
-        libraryId: widget.libraryId ?? widget.manifest?.libraryId,
-        seriesId: widget.manifest?.seriesId,
-        bookId: widget.manifest?.bookId,
+      await _writer.flush();
+      final loaded = await loadReaderSettings(
+        widget.store,
+        scope,
+        libraryId: widget.libraryId,
+        manifest: widget.manifest,
       );
-      final ebookConfigured = layers.values.any(
-        (layer) => layer.mode == ReadingMode.ebook,
-      );
-      final stored = layers[scope];
-      final value =
-          stored ??
-          (widget.manifest?.isDocument == true
-              ? ReadingOverrides(
-                  mode: ReadingMode.ebook,
-                  background: ebookConfigured ? null : ReadingBackground.sepia,
-                )
-              : const ReadingOverrides());
       if (mounted && generation == _generation) {
-        if (stored != null) {
-          _persisted[(scope, _id(scope))] = jsonEncode(stored.toJson());
-        }
+        final stored = loaded.stored;
+        if (stored != null) _writer.remember((scope, _id(scope)), stored);
         setState(() {
-          _layers = layers;
-          _overrides = value;
+          _layers = loaded.layers;
+          _overrides = loaded.overrides;
           _loading = false;
         });
       }
@@ -161,67 +156,19 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
       _overrides = next;
       _message = null;
     });
-    _queued = ((_scope, _id(_scope)), next);
-    _writer ??= _drain();
+    _writer.apply((_scope, _id(_scope)), next);
   }
 
-  Future<void> _drain() async {
-    try {
-      while (_queued != null) {
-        final (target, value) = _queued!;
-        _queued = null;
-        final encoded = jsonEncode(value.toJson());
-        if (_persisted[target] == encoded) continue;
-        await widget.store.saveOverrides(target.$1, target.$2, value);
-        _persisted[target] = encoded;
-        _writeFailed = false;
-      }
-    } catch (_) {
-      _queued = null;
-      _writeFailed = true;
-      if (mounted) {
-        setState(() => _message = 'Unable to save reading preferences.');
-      }
-    } finally {
-      _writer = null;
-    }
-  }
+  void _change(String key, Object? value) =>
+      _apply(changeReaderOverride(_overrides, key, value));
 
-  Future<void> _flush() async {
-    while (_writer != null) {
-      await _writer;
-    }
-  }
-
-  void _change(String key, Object? value) {
-    final values = {..._overrides.toJson(), key: value};
-    if (key == 'layout') values['spreads'] = null;
-    if (key == 'spreadPairing') values['spreadOffset'] = null;
-    if (key == 'mode' && value != _overrides.mode?.name) {
-      if (value == 'ebook') values['background'] = 'sepia';
-      for (final field in [
-        'direction',
-        'fit',
-        'spacing',
-        'spreads',
-        'layout',
-        'spreadOffset',
-        'spreadPairing',
-      ]) {
-        values[field] = null;
-      }
-    }
-    _apply(ReadingOverrides.fromJson(values));
-  }
-
-  ReadingSettings get _effective => ReadingSettings.resolveScopes({
-    for (final scope in SettingsScope.values)
-      if (scope.index < _scope.index && _layers[scope] != null)
-        scope: _layers[scope]!,
-    _scope: widget.manifest?.isDocument == true
-        ? ReadingOverrides.fromJson({..._overrides.toJson(), 'mode': 'ebook'})
-        : _overrides,
-  });
+  /// Resolved once per change of scope, layers or overrides.
+  ReadingSettings get _effective => _resolver.resolve(
+    scope: _scope,
+    layers: _layers,
+    overrides: _overrides,
+    document: widget.manifest?.isDocument == true,
+  );
 
   Widget _select(String label, String key, Map<String, String> choices) {
     final settings = _effective;
@@ -319,140 +266,12 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
           },
   );
 
-  Widget _webtoonQuality(BuildContext context) {
-    final settings = _effective;
-    final quality = settings.webtoonQuality;
-    final custom = settings.customWebtoon;
-    final profile = settings.webtoonProfile;
-    final size = MediaQuery.sizeOf(context);
-    final ratio = MediaQuery.devicePixelRatioOf(context);
-    final width = WebtoonLayout.readingWidth(
-      size.width,
-      size.height,
-      fullWidth: settings.fit == ReadingFit.width,
-    );
-    final budget = WebtoonBudget.resolve(
-      profile,
-      physicalWidth: width * ratio,
-      physicalHeight: size.height * ratio,
-      maximumStripScreens: width * _maximumStripRatio / size.height,
-    );
-    final theme = Theme.of(context);
-    Widget slider({
-      required String key,
-      required String label,
-      required String value,
-      required double current,
-      required double min,
-      required double max,
-      required int divisions,
-      required ValueChanged<double> onChanged,
-    }) => InkSlider(
-      sliderKey: Key('webtoon-$key'),
-      label: label,
-      value: current.clamp(min, max),
-      min: min,
-      max: max,
-      divisions: divisions,
-      enabled: !_loading,
-      formatValue: (v) => switch (key) {
-        'sharpness' => context.tr('{0} %', [(v * 100).round()]),
-        'preload' => AppStrings.of(context).quantity(v.round(), 'screen'),
-        _ => context.tr('{0} MiB', [v.round()]),
-      },
-      onCommitted: onChanged,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 12),
-        ReaderChoiceGroup(
-          id: 'webtoon-quality',
-          label: 'Webtoon image quality',
-          choices: const {
-            'saver': 'Saver',
-            'balanced': 'Balanced',
-            'sharp': 'Sharp',
-            'custom': 'Custom',
-          },
-          selected: quality.name,
-          onSelected: _loading
-              ? null
-              : (value) => _change('webtoonQuality', value),
-        ),
-        const SizedBox(height: 6),
-        LText(switch (quality) {
-          WebtoonQuality.saver =>
-            'Lightest on memory and data · softer images, less preloading.',
-          WebtoonQuality.balanced =>
-            'Recommended · sharp strips with smooth scrolling.',
-          WebtoonQuality.sharp => 'Full screen resolution · uses more memory.',
-          WebtoonQuality.custom => 'Adjust each control to your device.',
-        }, style: theme.textTheme.bodySmall),
-        if (quality == WebtoonQuality.custom) ...[
-          const SizedBox(height: 8),
-          slider(
-            key: 'sharpness',
-            label: context.tr("Sharpness"),
-            value: context.tr('{0} %', [(custom.sharpness * 100).round()]),
-            current: custom.sharpness,
-            min: WebtoonQualityProfile.minSharpness,
-            max: WebtoonQualityProfile.maxSharpness,
-            divisions: 10,
-            onChanged: (v) =>
-                _change('webtoonSharpness', (v * 20).round() / 20),
-          ),
-          slider(
-            key: 'preload',
-            label: context.tr("Preload ahead"),
-            value: AppStrings.of(context)
-                .quantity(custom.preloadScreens, 'screen'),
-            current: custom.preloadScreens.toDouble(),
-            min: WebtoonQualityProfile.minPreload.toDouble(),
-            max: WebtoonQualityProfile.maxPreload.toDouble(),
-            divisions:
-                WebtoonQualityProfile.maxPreload -
-                WebtoonQualityProfile.minPreload,
-            onChanged: (v) => _change('webtoonPreload', v.round()),
-          ),
-          slider(
-            key: 'memory',
-            label: context.tr("Image memory"),
-            value: context.tr('{0} MiB', [custom.memoryMiB]),
-            current: custom.memoryMiB.toDouble(),
-            min: WebtoonQualityProfile.minMemoryMiB.toDouble(),
-            max: WebtoonQualityProfile.maxMemoryMiB.toDouble(),
-            divisions:
-                (WebtoonQualityProfile.maxMemoryMiB -
-                    WebtoonQualityProfile.minMemoryMiB) ~/
-                16,
-            onChanged: (v) =>
-                _change('webtoonMemoryMiB', (v / 16).round() * 16),
-          ),
-        ],
-        LText(
-          budget.preloadScreens < profile.preloadScreens ||
-                  budget.sharpness < profile.sharpness
-              ? 'On this screen: {0} % sharpness · preload: {1} · up to {2} MiB (limited by memory)'
-              : 'On this screen: {0} % sharpness · preload: {1} · up to {2} MiB',
-          arguments: [
-            (budget.sharpness * 100).round(),
-            AppStrings.of(context).quantity(budget.preloadScreens, 'screen'),
-            profile.memoryMiB,
-          ],
-          key: const Key('webtoon-quality-estimate'),
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
-    );
-  }
-
   /// Waits until every live change reached the store, then notifies the
   /// owner (setup Next, library return) or closes the editor.
   Future<bool> savePreferences() async {
     if (_loading) return false;
-    await _flush();
-    if (!mounted || _writeFailed) return false;
+    await _writer.flush();
+    if (!mounted || _writer.failed) return false;
     if (widget.onSaved != null) {
       widget.onSaved!();
     } else {
@@ -468,49 +287,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
     setState(() => _libraryConfirmationOpen = true);
     final bool? confirmed;
     try {
-      confirmed = await showInkPopup<bool>(
-        context: context,
-        heightFactor: .45,
-        child: Builder(
-          builder: (sheetContext) => SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const InkSheetHeader(title: 'Apply to all series and books?'),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const LText(
-                        'Apply these preferences to every series and book in this library, replacing their custom reading preferences.',
-                      ),
-                      const SizedBox(height: 24),
-                      OverflowBar(
-                        alignment: MainAxisAlignment.end,
-                        spacing: 12,
-                        overflowSpacing: 12,
-                        children: [
-                          OutlinedButton(
-                            key: const Key('library-apply-cancel'),
-                            onPressed: () => Navigator.pop(sheetContext, false),
-                            child: const LText('Cancel'),
-                          ),
-                          FilledButton(
-                            key: const Key('library-apply-confirm'),
-                            onPressed: () => Navigator.pop(sheetContext, true),
-                            child: const LText('Apply'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+      confirmed = await showLibraryApplyDialog(context);
     } finally {
       if (mounted) setState(() => _libraryConfirmationOpen = false);
     }
@@ -520,13 +297,15 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
       _message = null;
     });
     try {
-      await _flush();
+      await _writer.flush();
       await widget.store.applyLibraryDefaults(
         _id(SettingsScope.library),
         _overrides,
       );
-      _persisted[(SettingsScope.library, _id(SettingsScope.library))] =
-          jsonEncode(_overrides.toJson());
+      _writer.remember((
+        SettingsScope.library,
+        _id(SettingsScope.library),
+      ), _overrides);
       if (mounted) {
         setState(() => _loading = false);
         if (widget.onSaved != null) {
@@ -826,7 +605,11 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
         if (widget.upscalingControls != null) ...[widget.upscalingControls!],
         if (widget.qualityOnly || _effective.mode == ReadingMode.webtoon) ...[
           _sectionHeading('Preloading'),
-          _webtoonQuality(context),
+          WebtoonQualityControls(
+            settings: _effective,
+            maximumStripRatio: _maximumStripRatio,
+            onChanged: _loading ? null : _change,
+          ),
         ],
       ],
     ],

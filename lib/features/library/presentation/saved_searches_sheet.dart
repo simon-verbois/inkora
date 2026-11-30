@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/widgets/inkora_widgets.dart';
+import '../../connection/application/session_controller.dart';
 import '../data/saved_search_store.dart';
 import '../domain/catalogue.dart';
 import '../domain/saved_catalogue_search.dart';
-import '../../connection/application/session_controller.dart';
 
 /// A named search is a reusable query: results always come from the current
 /// account catalogue and its current library-visibility rules.

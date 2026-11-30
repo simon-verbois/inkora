@@ -1,20 +1,19 @@
-import 'package:inkora/app/widgets/ink_dropdown.dart';
-
-import '../../support/reader_preferences.dart';
-
-import 'package:inkora/features/library/presentation/library_screen.dart';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
-import 'package:inkora/features/settings/data/ui_preferences_store.dart';
+import 'package:inkora/features/library/presentation/library_screen.dart';
 import 'package:inkora/features/settings/application/ui_preferences_provider.dart';
+import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
-import 'package:inkora/reader/presentation/reader_screen.dart';
-import 'package:inkora/reader/presentation/reader_gesture_guard.dart';
 import 'package:inkora/reader/domain/gesture_zones.dart';
+import 'package:inkora/reader/presentation/reader_gesture_guard.dart';
+import 'package:inkora/reader/presentation/reader_screen.dart';
 
+import '../../support/reader_preferences.dart';
 import '../../support/ui_harness.dart';
 
 void main({bool includeLifecycle = true}) {
@@ -32,7 +31,7 @@ void main({bool includeLifecycle = true}) {
         final router = harness.container.read(routerProvider);
         router.go('/');
         await tester.pumpAndSettle();
-        router.push<void>('/catalogue/series/series-a');
+        unawaited(router.push<void>('/catalogue/series/series-a'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('detail-read')));
         await tester.pumpAndSettle();
@@ -242,24 +241,29 @@ void main({bool includeLifecycle = true}) {
       final harness = await UiHarness.create(tester);
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
-      final dynamic state = tester.state(find.byType(LibraryScreen));
-      expect(state.pollingActive, isTrue);
+      // The state class is private to the library screen; read its
+      // @visibleForTesting getter through one checked dynamic access.
+      final State<StatefulWidget> state = tester.state(
+        find.byType(LibraryScreen),
+      );
+      bool pollingActive() => (state as dynamic).pollingActive as bool;
+      expect(pollingActive(), isTrue);
       harness.container.read(routerProvider).go('/settings');
       await tester.pumpAndSettle();
-      expect(state.pollingActive, isFalse);
+      expect(pollingActive(), isFalse);
       harness.container.read(routerProvider).go('/');
       await tester.pumpAndSettle();
-      expect(state.pollingActive, isTrue);
+      expect(pollingActive(), isTrue);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
-      expect(state.pollingActive, isFalse);
+      expect(pollingActive(), isFalse);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
-      expect(state.pollingActive, isTrue);
+      expect(pollingActive(), isTrue);
       await harness.close(tester);
     });
   }

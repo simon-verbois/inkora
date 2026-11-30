@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import '../../core/errors/failure_kind.dart';
-import '../domain/page_source.dart';
 import '../domain/content_key.dart';
-import '../domain/reader_trace.dart';
+import '../domain/page_source.dart';
 import '../domain/prefetch_policy.dart';
 import '../domain/reader_manifest.dart';
+import '../domain/reader_trace.dart';
 
 enum PagePriority { visible, lookahead, chapter, download }
 

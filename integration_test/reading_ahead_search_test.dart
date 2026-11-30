@@ -1,10 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/library/data/catalogue_store.dart';
@@ -23,6 +23,7 @@ import 'package:inkora/offline/data/progress_sync.dart';
 import 'package:inkora/offline/domain/progress.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/data/reader_asset_store.dart';
+import 'package:integration_test/integration_test.dart';
 
 import '../test/features/library/series_detail_widget_test.dart'
     show seedSeries;
@@ -148,7 +149,7 @@ void main() {
       await harness.mount(tester);
       await binding.convertFlutterSurfaceToImage();
       final router = harness.container.read(routerProvider);
-      router.push<void>('/catalogue/series/series-a');
+      unawaited(router.push<void>('/catalogue/series/series-a'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('detail-download')));
       await tester.pumpAndSettle();

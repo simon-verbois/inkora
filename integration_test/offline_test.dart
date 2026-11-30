@@ -2,8 +2,6 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/offline/data/download_scheduler.dart';
 import 'package:inkora/offline/data/download_store.dart';
@@ -15,6 +13,8 @@ import 'package:inkora/reader/data/reader_asset_store.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/page_source.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../test/support/connection_fakes.dart';
 import '../test/support/reader_fakes.dart';

@@ -26,11 +26,11 @@ void main() {
   late FixtureAdapter adapter;
   setUp(() {
     book =
-        (jsonDecode(
+        ((jsonDecode(
                       File(
                         'test/fixtures/komga/1.28.1/catalogue/local-book-0.json',
                       ).readAsStringSync(),
-                    )['content']
+                    ) as Map)['content']
                     as List)
                 .first
             as Map<String, dynamic>;

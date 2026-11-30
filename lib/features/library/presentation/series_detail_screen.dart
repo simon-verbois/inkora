@@ -1,5 +1,3 @@
-import '../../../app/widgets/ink_divider.dart';
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,23 +8,22 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_divider.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../app/widgets/route_visibility.dart';
 import '../../../offline/application/offline_coordinator.dart';
-import '../../../offline/data/download_store.dart';
-import '../../../offline/data/download_retention_store.dart';
 import '../application/catalogue_providers.dart';
+import '../application/series_actions.dart';
 import '../domain/catalogue.dart';
-import '../domain/catalogue_filters.dart';
 import '../domain/volume_progress.dart';
-import 'catalogue_widgets.dart';
-import 'series_header.dart';
 import 'book_detail_screen.dart';
+import 'catalogue_widgets.dart';
 import 'series_download_dialog.dart';
-import '../../../offline/data/download_ahead_store.dart';
-import 'volume_actions.dart';
+import 'series_header.dart';
 import 'volume_browser.dart';
+
+part 'series_detail_layout.dart';
 
 /// Series details. Compact and medium windows: blurred hero,
 /// reading action, then tabs About (first, default) and Volumes. Windows of
@@ -69,11 +66,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_browserInitialized) {
-      _browser = VolumeBrowserController(
-        grid:
-            MediaQuery.sizeOf(context).width >=
-            SeriesDetailScreen.paneBreakpoint,
-      )..addListener(_browserChanged);
+      _browser = VolumeBrowserController()..addListener(_browserChanged);
       _browserInitialized = true;
     }
     final reduced = MediaQuery.disableAnimationsOf(context);
@@ -182,9 +175,15 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
 
   AppStrings get _strings => AppStrings.of(context);
 
-  Future<void> _mark(List<SeriesVolume> volumes, {required bool read}) async {
+  /// [accountId], captured before any confirmation dialog, refuses an
+  /// account switched while the dialog was open.
+  Future<void> _mark(
+    List<SeriesVolume> volumes, {
+    required bool read,
+    String? accountId,
+  }) async {
     try {
-      await markVolumes(ref, volumes, read: read);
+      await markVolumes(ref, volumes, read: read, accountId: accountId);
       if (mounted) {
         notifyInk(
           context,
@@ -197,6 +196,22 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     }
   }
 
+  /// The one confirmation of a batch status change ([unit] counts targets).
+  Future<bool> _confirmMark(
+    int count, {
+    required bool read,
+    required String unit,
+  }) => confirmInk(
+    context,
+    title: read ? 'Mark as read?' : 'Mark as unread?',
+    message: read
+        ? 'Selection: {0}. Reading progress is saved on this device and synchronized with Komga when connected.'
+        : 'Selection: {0}. Their reading progress is reset on this device and on Komga.',
+    messageArguments: [_strings.quantity(count, unit)],
+    confirmLabel: read ? 'Mark read' : 'Mark unread',
+    destructive: !read,
+  );
+
   List<SeriesVolume> _selected() {
     final selection = _browser.selection.value;
     return [
@@ -208,40 +223,23 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   Future<void> _markSelection({required bool read}) async {
     final progress = _progress;
     if (progress == null) return;
-    final targets = [
-      for (final volume in _selected())
-        if (read
-            ? !progress.of(volume.id).read
-            : progress.of(volume.id).status != ReadingStatus.unread)
-          volume,
-    ];
+    final targets = markTargets(progress, _selected(), read: read);
     if (targets.isEmpty) return;
+    final account = await libraryAccount(ref);
+    if (account == null || !mounted) return;
     if (targets.length > 1 &&
-        !await confirmInk(
-          context,
-          title: read ? 'Mark as read?' : 'Mark as unread?',
-          message: read
-              ? 'Selection: {0}. Reading progress is saved on this device and synchronized with Komga when connected.'
-              : 'Selection: {0}. Their reading progress is reset on this device and on Komga.',
-          messageArguments: [_strings.quantity(targets.length, 'volume')],
-          confirmLabel: read ? 'Mark read' : 'Mark unread',
-          destructive: !read,
-        )) {
+        !await _confirmMark(targets.length, read: read, unit: 'volume')) {
       return;
     }
     if (!mounted) return;
     _browser.endSelection();
-    await _mark(targets, read: read);
+    await _mark(targets, read: read, accountId: account);
   }
 
   Future<void> _markPrevious(SeriesVolume volume) async {
     final progress = _progress;
     if (progress == null) return;
-    final index = progress.volumes.indexWhere((v) => v.id == volume.id);
-    final targets = [
-      for (final previous in progress.volumes.take(math.max(index, 0)))
-        if (previous.available && !progress.of(previous.id).read) previous,
-    ];
+    final targets = previousUnread(progress, volume);
     if (targets.isEmpty) {
       notifyInk(
         context,
@@ -250,41 +248,30 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
       );
       return;
     }
+    final account = await libraryAccount(ref);
+    if (account == null || !mounted) return;
     if (!await confirmInk(
-      context,
-      title: 'Mark previous volumes as read?',
-      message: 'Unread volumes before this one: {0}. Reading progress is saved on this device and synchronized with Komga when connected.',
-      messageArguments: [_strings.quantity(targets.length, 'volume')],
-      confirmLabel: 'Mark read',
-    )) {
+          context,
+          title: 'Mark previous volumes as read?',
+          message: 'Unread volumes before this one: {0}. Reading progress is saved on this device and synchronized with Komga when connected.',
+          messageArguments: [_strings.quantity(targets.length, 'volume')],
+          confirmLabel: 'Mark read',
+        ) ||
+        !mounted) {
       return;
     }
-    await _mark(targets, read: true);
+    await _mark(targets, read: true, accountId: account);
   }
 
-  /// Book ids already downloaded or waiting in the download queue.
-  Set<String> _downloadedOrQueued() => {
-    for (final identity
-        in ref.read(downloadedIdentitiesProvider).asData?.value ??
-            const <String>{})
-      if (identity.startsWith('book:')) identity.substring(5),
-    for (final job
-        in ref.read(downloadsProvider).asData?.value ?? const <DownloadJob>[])
-      if (job.state != DownloadState.cancelled &&
-          job.state != DownloadState.failed &&
-          job.state != DownloadState.paused)
-        job.bookId,
-  };
-
   Future<void> _downloadSelection() async {
-    final skip = _downloadedOrQueued();
+    final skip = downloadedOrQueued(ref);
     final targets = [
       for (final volume in _selected())
-        if ((volume.isEbook || volume.pageCount > 0) &&
-            !skip.contains(volume.id))
-          volume.id,
+        if (volume.canDownload && !skip.contains(volume.id)) volume.id,
     ];
     if (targets.isEmpty) return;
+    final account = await libraryAccount(ref);
+    if (account == null || !mounted) return;
     if (targets.length > 1 &&
         !await confirmInk(
           context,
@@ -298,8 +285,17 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     }
     if (!mounted) return;
     _browser.endSelection();
+    await _queue(targets, account);
+  }
+
+  /// Queues [targets] for [accountId] and reports the batch result.
+  Future<void> _queue(List<String> targets, String accountId) async {
     try {
-      final result = await queueVolumeDownloads(ref, targets);
+      final result = await queueVolumeDownloads(
+        ref,
+        targets,
+        accountId: accountId,
+      );
       if (mounted) {
         notifyInk(
           context,
@@ -321,36 +317,28 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   Future<void> _downloadSeries() async {
     final progress = _progress;
     if (progress == null) return;
-    final skip = _downloadedOrQueued();
+    final skip = downloadedOrQueued(ref);
     try {
-      final repository = await ref.read(catalogueRepositoryProvider.future);
-      if (repository == null || !mounted) return;
-      final retention = DownloadRetentionStore(
-        repository.store.database,
-        repository.store.accountId,
-      );
-      final enabled = await retention.enabled(_id);
-      final ahead = DownloadAheadStore(
-        repository.store.database,
-        repository.store.accountId,
-      );
-      final keepAhead = await ahead.count(_id);
+      final actions = await ref.read(seriesActionsProvider.future);
+      if (actions == null || !mounted) return;
+      final rules = await actions.downloadRules(_id);
       if (!mounted) return;
       final choice = await showDialog<SeriesDownloadChoice>(
         context: context,
         builder: (_) => SeriesDownloadDialog(
           progress: progress,
           skip: skip,
-          removeFinished: enabled,
-          keepAhead: keepAhead,
+          removeFinished: rules.removeFinished,
+          keepAhead: rules.keepAhead,
         ),
       );
       if (choice == null || !mounted) return;
       // A dialog must not carry an old account's series operation across login.
-      final current = await ref.read(catalogueRepositoryProvider.future);
-      if (!identical(current, repository) || !mounted) return;
-      await retention.configure(_id, choice.removeFinished);
-      await ahead.configure(_id, choice.keepAhead);
+      if (await libraryAccount(ref) != actions.accountId || !mounted) return;
+      await actions.saveDownloadRules(_id, (
+        removeFinished: choice.removeFinished,
+        keepAhead: choice.keepAhead,
+      ));
       if (!choice.downloadNow) {
         // The coordinator observes the durable rule and admits its bounded
         // window under the current network policy.
@@ -362,22 +350,11 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
       if (latest == null) return;
       final targets = seriesDownloadTargets(
         latest,
-        _downloadedOrQueued(),
+        downloadedOrQueued(ref),
         unreadOnly: choice.unreadOnly,
       );
       if (targets.isEmpty) return;
-      final result = await queueVolumeDownloads(
-        ref,
-        targets,
-        accountId: repository.store.accountId,
-      );
-      if (mounted) {
-        notifyInk(
-          context,
-          'Queued: {0} · Failed: {1}',
-          arguments: [result.done, result.failed],
-        );
-      }
+      await _queue(targets, actions.accountId);
     } catch (_) {
       if (mounted) {
         notifyInk(
@@ -423,29 +400,19 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     if (read == null || !mounted) return;
     final progress = _progress;
     if (progress == null) return;
-    final targets = [
-      for (final volume in progress.volumes)
-        if (volume.available &&
-            (read
-                ? !progress.of(volume.id).read
-                : progress.of(volume.id).status != ReadingStatus.unread))
-          volume,
-    ];
+    final targets = markTargets(
+      progress,
+      progress.volumes.where((volume) => volume.available),
+      read: read,
+    );
     if (targets.isEmpty) return;
-    if (!await confirmInk(
-          context,
-          title: read ? 'Mark as read?' : 'Mark as unread?',
-          message: read
-              ? 'Selection: {0}. Reading progress is saved on this device and synchronized with Komga when connected.'
-              : 'Selection: {0}. Their reading progress is reset on this device and on Komga.',
-          messageArguments: [_strings.quantity(targets.length, 'book')],
-          confirmLabel: read ? 'Mark read' : 'Mark unread',
-          destructive: !read,
-        ) ||
+    final account = await libraryAccount(ref);
+    if (account == null || !mounted) return;
+    if (!await _confirmMark(targets.length, read: read, unit: 'book') ||
         !mounted) {
       return;
     }
-    await _mark(targets, read: read);
+    await _mark(targets, read: read, accountId: account);
   }
 
   List<String> _visibleIds() {
@@ -502,12 +469,29 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
         ? (toolbar is RenderBox && toolbar.hasSize ? toolbar.size.height : 0.0)
         : _pinnedExtent(context);
     final position = controller.position;
-    final start = render.constraints.precedingScrollExtent + offset - pinned;
+    final start =
+        render.constraints.precedingScrollExtent +
+        offset -
+        pinned -
+        InkSpace.md;
     if (initial && !_positionedVolumes) {
       final canPosition =
           routeVisible &&
           position.pixels == position.minScrollExtent &&
           !position.isScrollingNotifier.value;
+      // A current volume already fully visible on entry stays in place:
+      // moving it would only push earlier rows under the pinned toolbar.
+      final extent = _sliverKey.currentState?.itemExtent;
+      if (canPosition &&
+          extent != null &&
+          render.constraints.precedingScrollExtent + offset + extent <=
+              position.pixels + position.viewportDimension) {
+        setState(() {
+          _positionedVolumes = true;
+          _volumeEndClearance = 0;
+        });
+        return;
+      }
       // Leave enough room below the final row to align it on entry.
       final extra = canPosition && offset > 0
           ? math.max(0.0, start - position.maxScrollExtent)
@@ -531,10 +515,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
         return;
       }
     }
-    final target = (start - (initial ? 0 : InkSpace.sm)).clamp(
-      0.0,
-      position.maxScrollExtent,
-    );
+    final target = start.clamp(0.0, position.maxScrollExtent);
     if (initial || MediaQuery.disableAnimationsOf(context)) {
       controller.jumpTo(target);
     } else {
@@ -639,314 +620,4 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
       ),
     );
   }
-
-  Widget _readingBlock(CatalogueItem item) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: InkSpace.lg),
-    child: item.canOpen
-        ? SeriesReadAction(
-            seriesId: _id,
-            onDownload: _downloadSeries,
-            onMark: _markSeries,
-          )
-        : const LText('Unavailable or removed. Saved metadata is retained.'),
-  );
-
-  List<Widget> _volumeSlivers(CatalogueItem item, {required bool wide}) => [
-    if (wide)
-      PinnedHeaderSliver(
-        child: ColoredBox(
-          key: _volumeToolbarKey,
-          color: Theme.of(context).scaffoldBackgroundColor,
-          child: VolumeToolbar(controller: _browser),
-        ),
-      )
-    else
-      SliverToBoxAdapter(child: VolumeToolbar(controller: _browser)),
-    VolumeSection(
-      seriesId: _id,
-      seriesTitle: item.title,
-      focusedId: _focusedVolume?.id,
-      controller: _browser,
-      actions: _actions,
-      sliverKey: _sliverKey,
-      onJump: (index) => _jump(index, wide: wide),
-      onInitialJump: wide && !_positionedVolumes
-          ? (index) {
-              if (!_positionedVolumes) _jump(index, wide: true, initial: true);
-            }
-          : null,
-    ),
-  ];
-
-  Widget _single(
-    BuildContext context,
-    CatalogueItem item,
-    int count, {
-    CatalogueItem? focusedBook,
-  }) {
-    final extent = _pinnedExtent(context);
-    final bottom =
-        MediaQuery.paddingOf(context).bottom +
-        InkSpace.xl +
-        (_selecting ? VolumeSelectionBar.clearance : 0);
-    return InkContent(
-      child: CustomScrollView(
-        key: ValueKey('series-$_id'),
-        controller: _scroll,
-        scrollCacheExtent: const ScrollCacheExtent.viewport(1),
-        slivers: [
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const CatalogueRefreshStatus(),
-                if (focusedBook != null)
-                  _focusedHero(focusedBook, wide: false)
-                else ...[
-                  SeriesHero(
-                    item: item,
-                    volumeCount: count,
-                    showBackdrop: false,
-                  ),
-                  _readingBlock(item),
-                ],
-                const SizedBox(height: InkSpace.lg),
-              ],
-            ),
-          ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _PinnedDelegate(
-              extent: extent,
-              child: _TabStrip(
-                key: _tabsKey,
-                controller: _tabs,
-                volumes: count,
-                onTap: _selectTab,
-                // TabBar adds its indicator weight below the tabs.
-                height: extent - 2,
-              ),
-            ),
-          ),
-          for (final sliver in <Widget>[
-            if (_tabs.index == 0)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  InkSpace.lg,
-                  InkSpace.lg,
-                  InkSpace.lg,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  key: const Key('series-about'),
-                  child: SeriesAbout(item: focusedBook ?? item),
-                ),
-              )
-            else if (item.canOpen)
-              ..._volumeSlivers(item, wide: false),
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: SizedBox(height: bottom),
-            ),
-          ])
-            DecoratedSliver(
-              decoration: BoxDecoration(
-                color: Theme.of(context).scaffoldBackgroundColor,
-              ),
-              sliver: sliver,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _panes(
-    BuildContext context,
-    CatalogueItem item,
-    int count, {
-    CatalogueItem? focusedBook,
-  }) {
-    final width = MediaQuery.sizeOf(context).width;
-    final left = (width * .38).clamp(336.0, 480.0);
-    final bottom =
-        MediaQuery.paddingOf(context).bottom +
-        InkSpace.xl +
-        (_selecting ? VolumeSelectionBar.clearance : 0);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: left,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Positioned.fill(child: SeriesBackdrop(item: focusedBook ?? item)),
-              ScrollConfiguration(
-                behavior: ScrollConfiguration.of(context)
-                    .copyWith(overscroll: false),
-                child: CustomScrollView(
-                  key: const Key('series-about-pane'),
-                  controller: _scroll,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const CatalogueRefreshStatus(),
-                          if (focusedBook != null)
-                            _focusedHero(
-                              focusedBook,
-                              wide: true,
-                              showBackdrop: false,
-                            )
-                          else ...[
-                            SeriesHero(
-                              item: item,
-                              volumeCount: count,
-                              coverWidth: 120,
-                              topInset: InkFloatingHeader.contentInset(context),
-                              showBackdrop: false,
-                            ),
-                            _readingBlock(item),
-                          ],
-                        ],
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.all(InkSpace.lg),
-                      sliver: SliverToBoxAdapter(
-                        key: const Key('series-about'),
-                        child: SeriesAbout(item: focusedBook ?? item),
-                      ),
-                    ),
-                    SliverToBoxAdapter(child: SizedBox(height: bottom)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const InkVerticalDivider(key: Key('series-pane-divider'), width: 1),
-        Expanded(
-          // The left pane drives the floating header (title and bar state);
-          // the volume pane's scroll notifications stop here.
-          child: SafeArea(
-            bottom: false,
-            child: _ScrollIsolation(
-              child: CustomScrollView(
-                key: const Key('series-volumes-pane'),
-                controller: _volumesScroll,
-                scrollCacheExtent: const ScrollCacheExtent.viewport(1),
-                slivers: [
-                  if (item.canOpen) ..._volumeSlivers(item, wide: true),
-                  SliverToBoxAdapter(
-                    child: SizedBox(height: bottom + _volumeEndClearance),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _focusedHero(
-    CatalogueItem item, {
-    required bool wide,
-    bool showBackdrop = true,
-  }) => Stack(
-    children: [
-      if (wide && showBackdrop)
-        Positioned.fill(child: SeriesBackdrop(item: item)),
-      Padding(
-        padding: EdgeInsets.fromLTRB(
-          InkSpace.lg,
-          (wide ? InkFloatingHeader.contentInset(context) : 0) + InkSpace.sm,
-          InkSpace.lg,
-          InkSpace.lg,
-        ),
-        child: BookDetailHero(item: item),
-      ),
-    ],
-  );
-}
-
-class _ScrollIsolation extends StatelessWidget {
-  const _ScrollIsolation({required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) =>
-      NotificationListener<ScrollNotification>(
-        onNotification: (_) => true,
-        child: NotificationListener<ScrollMetricsNotification>(
-          onNotification: (_) => true,
-          child: child,
-        ),
-      );
-}
-
-class _PinnedDelegate extends SliverPersistentHeaderDelegate {
-  _PinnedDelegate({required this.extent, required this.child});
-  final double extent;
-  final Widget child;
-  @override
-  double get minExtent => extent;
-  @override
-  double get maxExtent => extent;
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
-      child;
-  @override
-  bool shouldRebuild(_PinnedDelegate old) =>
-      old.extent != extent || old.child != child;
-}
-
-/// About (first, default) and Volumes tabs on the page background.
-class _TabStrip extends StatelessWidget {
-  const _TabStrip({
-    super.key,
-    required this.controller,
-    required this.volumes,
-    required this.onTap,
-    required this.height,
-  });
-  final TabController controller;
-  final int volumes;
-  final double height;
-  final ValueChanged<int> onTap;
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).scaffoldBackgroundColor,
-    child: Align(
-      alignment: AlignmentDirectional.bottomStart,
-      // Fixed tabs keep both labels on screen at any text size; long labels
-      // wrap to a second line instead of scrolling out of view.
-      child: InkBottomDivider(
-        child: TabBar(
-          dividerColor: Colors.transparent,
-          key: const Key('series-tabs'),
-          controller: controller,
-          padding: const EdgeInsets.symmetric(horizontal: InkSpace.sm),
-          onTap: onTap,
-          tabs: [
-            for (final (key, label) in [
-              ('series-tab-about', context.tr('About')),
-              ('series-tab-volumes', context.tr('Volumes ({0})', [volumes])),
-            ])
-              Tab(
-                key: Key(key),
-                height: height,
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
 }

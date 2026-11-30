@@ -1,9 +1,8 @@
-import '../../features/settings/domain/ui_preferences.dart';
-import 'appearance_palette.dart';
-
 import 'package:flutter/material.dart';
 
+import '../../features/settings/domain/ui_preferences.dart';
 import '../icons/inkora_icons.dart';
+import 'appearance_palette.dart';
 
 /// Spacing scale (multiples of 4). Odd historical values (6, 10, 20) round to
 /// the nearest step; see docs/design/UI_STANDARDS.md.

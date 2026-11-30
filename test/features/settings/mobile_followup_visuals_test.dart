@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
@@ -7,9 +9,9 @@ import 'package:inkora/features/library/presentation/resume_carousel.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 
 import '../../support/catalogue_fakes.dart';
-import '../../support/ui_harness.dart';
 import '../../support/onboarding_visuals.dart';
 import '../../support/reader_preferences.dart';
+import '../../support/ui_harness.dart';
 
 void main() {
   for (final size in [
@@ -92,7 +94,7 @@ void main() {
           );
         }
         final router = harness.container.read(routerProvider);
-        router.push<void>('/settings/quality');
+        unawaited(router.push<void>('/settings/quality'));
         await tester.pumpAndSettle();
         expect(find.byType(TabBar), findsNothing);
         expect(find.byType(ChoiceChip), findsNothing);
@@ -104,7 +106,7 @@ void main() {
         );
         router.pop();
         await tester.pumpAndSettle();
-        router.push<void>('/settings/gestures');
+        unawaited(router.push<void>('/settings/gestures'));
         await tester.pumpAndSettle();
         await chooseGesturePreset(tester, 'custom');
         final surface = find.byKey(const Key('ink-sheet-surface'));

@@ -1,5 +1,3 @@
-import 'package:inkora/features/connection/application/session_controller.dart';
-
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide Column;
@@ -9,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/core/storage/app_database.dart';
+import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/library/application/catalogue_providers.dart';
 import 'package:inkora/features/library/application/cover_providers.dart';
 import 'package:inkora/features/library/data/catalogue_repository.dart';
@@ -25,10 +24,10 @@ import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
 
-import '../../support/reader_fakes.dart';
-import '../../support/reader_widget_support.dart';
 import '../../support/catalogue_fakes.dart';
 import '../../support/connection_fakes.dart';
+import '../../support/reader_fakes.dart';
+import '../../support/reader_widget_support.dart';
 
 class _SequenceQueries extends QueryInterceptor {
   int count = 0;

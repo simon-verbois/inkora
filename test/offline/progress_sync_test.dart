@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/core/diagnostics/diagnostic_log.dart';
 import 'package:inkora/core/errors/failure_kind.dart';
 import 'package:inkora/core/network/komga/api_failure.dart';
 import 'package:inkora/core/storage/app_database.dart';
@@ -11,8 +12,8 @@ import 'package:inkora/offline/data/progress_sync.dart';
 import 'package:inkora/offline/domain/progress.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/data/reader_store.dart';
-import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/page_source.dart';
+import 'package:inkora/reader/domain/reader_manifest.dart';
 
 import '../support/reader_fakes.dart';
 
@@ -284,6 +285,48 @@ void main() {
       expect(event.state, 'queued');
       expect(event.attempt, 1);
       expect(event.retryAt, 12000);
+    },
+  );
+  test(
+    'a preempted replay requeues without attempt, backoff or warning',
+    () async {
+      final previous = DiagnosticLog.shared;
+      final log = DiagnosticLog();
+      DiagnosticLog.shared = log;
+      addTearDown(() => DiagnosticLog.shared = previous);
+      final entered = Completer<void>();
+      remote.onRead = () async {
+        entered.complete();
+        // The fake honours cancellation as the Komga remote does.
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+        throw const ApiFailure(FailureKind.cancelled, 'Request cancelled.');
+      };
+      await save(1);
+      final replay = sync.replay();
+      await entered.future;
+      sync.paused = true;
+      await replay;
+      var event = (await store.pending()).single;
+      expect(event.state, 'queued');
+      expect(event.attempt, 0);
+      expect(event.retryAt, 10250);
+      expect(
+        log.recentForTest.where((e) => e.event == 'progress_replay_failed'),
+        isEmpty,
+      );
+      // A real failure afterwards still counts and backs off.
+      sync.paused = false;
+      remote.onRead = () async =>
+          throw const ApiFailure(FailureKind.transientNetwork, 'Down');
+      await store.state(event, 'queued');
+      await sync.replay();
+      event = (await store.pending()).single;
+      expect(event.attempt, 1);
+      expect(event.retryAt, 12000);
+      expect(
+        log.recentForTest.where((e) => e.event == 'progress_replay_failed'),
+        hasLength(1),
+      );
     },
   );
   test('account switch rejects late read/write completion and never acknowledges another account', () async {

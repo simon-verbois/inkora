@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
+import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/connection/data/secure_session_store.dart';
 import 'package:inkora/features/connection/domain/session.dart';
 

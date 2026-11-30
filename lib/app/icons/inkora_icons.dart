@@ -92,6 +92,9 @@ abstract final class InkIcons {
   /// Settings: import/export (distinct from the reader spread-offset arrows).
   static const arrowsDownUp = IconData(0xe098, fontFamily: 'PhosphorRegular');
 
+  /// Hands a file to the system share sheet.
+  static const shareNetwork = IconData(0xe408, fontFamily: 'PhosphorRegular');
+
   /// Reader "More" actions in the bottom action row.
   static const dotsThree = IconData(0xe1fe, fontFamily: 'PhosphorRegular');
   static const globe = IconData(0xe288, fontFamily: 'PhosphorRegular');

@@ -1,18 +1,18 @@
-import '../../../app/widgets/ink_settings_section.dart';
-import 'settings_adaptive_layout.dart';
-import '../../../app/l10n/app_strings.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/icons/inkora_icons.dart';
-import '../../../app/widgets/inkora_widgets.dart';
+import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_settings_section.dart';
+import '../../../app/widgets/inkora_widgets.dart';
+import '../../../offline/application/offline_providers.dart';
 import '../../connection/application/session_controller.dart';
 import '../../connection/domain/session.dart';
-import 'library_visibility_panel.dart';
 import '../../connection/presentation/connection_screen.dart';
+import 'library_visibility_panel.dart';
+import 'settings_adaptive_layout.dart';
 
 class ServersScreen extends ConsumerStatefulWidget {
   const ServersScreen({super.key});
@@ -55,9 +55,41 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     } catch (_) {
       if (mounted) {
         notifyInk(context, 'Unable to remove this connection. Try again.');
+        setState(() => _busy = false);
       }
+      return;
+    }
+    try {
+      await _offerDownloadRemoval(saved.accountId);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// A removed server's downloads stay on the device and keep counting
+  /// against the storage quota, so offer to delete them right away.
+  Future<void> _offerDownloadRemoval(String accountId) async {
+    final int count;
+    try {
+      count = await ref.read(accountDownloadCountProvider(accountId).future);
+    } catch (_) {
+      return;
+    }
+    if (count < 1 || !mounted) return;
+    final remove = await confirmInk(
+      context,
+      title: 'Remove these downloads?',
+      message: 'Downloads from this server still use storage on this device. Your reading progress is kept.',
+      confirmLabel: 'Remove downloads',
+      destructive: true,
+    );
+    if (!remove || !mounted) return;
+    try {
+      await ref.read(accountDownloadsRemoverProvider)(accountId);
+    } catch (_) {
+      if (mounted) {
+        notifyInk(context, 'Unable to remove this download. Try again.');
+      }
     }
   }
 
@@ -94,14 +126,14 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
           for (final session in visibleSessions)
             Padding(
               key: ValueKey(('saved-server', session.accountId)),
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.only(bottom: InkSpace.lg),
               child: _serverCard(
                 context,
                 session,
                 selected: session.accountId == active?.accountId,
               ),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: InkSpace.md),
           Center(
             child: OutlinedButton.icon(
               key: const Key('add-server'),
@@ -183,7 +215,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
               children: [
                 Expanded(child: identity),
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 12),
+                  padding: const EdgeInsetsDirectional.only(end: InkSpace.md),
                   child: actions,
                 ),
               ],
@@ -194,7 +226,10 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             children: [
               identity,
               Padding(
-                padding: const EdgeInsetsDirectional.only(end: 12, bottom: 8),
+                padding: const EdgeInsetsDirectional.only(
+                  end: InkSpace.md,
+                  bottom: InkSpace.sm,
+                ),
                 child: Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: actions,
@@ -215,7 +250,10 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     builder: (context) => Dialog(
       clipBehavior: Clip.antiAlias,
       constraints: const BoxConstraints(maxWidth: 528),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: InkSpace.lg,
+        vertical: InkSpace.xl,
+      ),
       child: SizedBox(
         width: 528,
         height: MediaQuery.sizeOf(context).height * .72,
@@ -230,7 +268,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
         builder: (context) => InkDialog(
           title: 'Libraries to display',
           scrollable: true,
-          contentPadding: const EdgeInsets.only(top: 12),
+          contentPadding: const EdgeInsets.only(top: InkSpace.md),
           content: SizedBox(
             width: 440,
             child: LibraryVisibilityPanel(

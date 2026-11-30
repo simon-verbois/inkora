@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -9,10 +10,10 @@ import '../../core/network/komga/komga_client.dart';
 import '../../core/network/komga/komga_models.dart';
 import '../domain/content_key.dart';
 import '../domain/page_source.dart';
-import '../domain/reader_manifest.dart';
-import 'reader_asset_store.dart';
-import 'page_network_gate.dart';
 import '../domain/prefetch_policy.dart';
+import '../domain/reader_manifest.dart';
+import 'page_network_gate.dart';
+import 'reader_asset_store.dart';
 
 final class KomgaReaderRemote implements BudgetedPageSource {
   KomgaReaderRemote(this.client, this.manifest);
@@ -163,7 +164,7 @@ final class KomgaReaderRemote implements BudgetedPageSource {
     }
     CancelToken? ownedToken = CancelToken();
     final token = ownedToken;
-    cancellation.whenCancelled.then((_) => ownedToken?.cancel());
+    unawaited(cancellation.whenCancelled.then((_) => ownedToken?.cancel()));
     try {
       final image = await client.pageImage(
         key.bookId,

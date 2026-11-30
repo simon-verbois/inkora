@@ -1,10 +1,9 @@
-import '../../app/l10n/app_strings.dart';
-import '../icons/inkora_icons.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/l10n/app_strings.dart';
 import '../../features/connection/application/session_controller.dart';
+import '../icons/inkora_icons.dart';
 import '../theme/inkora_theme.dart';
 
 /// Shared offline framing around the Home-backed page stack.

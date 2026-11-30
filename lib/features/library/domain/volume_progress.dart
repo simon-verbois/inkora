@@ -34,6 +34,13 @@ final class SeriesVolume {
   bool get isEbook =>
       mediaType == 'application/epub+zip' || mediaType == 'application/pdf';
 
+  /// Whether this volume can be queued for download ([isDownloadableBook]).
+  bool get canDownload => isDownloadableBook(
+    available: available,
+    ebook: isEbook,
+    pageCount: pageCount,
+  );
+
   /// Catalogue item used to open the volume and to load its cover.
   CatalogueItem get item => CatalogueItem(
     kind: CatalogueKind.book,

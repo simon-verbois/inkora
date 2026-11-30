@@ -1,50 +1,48 @@
-import 'package:inkora/app/icons/inkora_icons.dart';
-import 'package:inkora/app/widgets/ink_surface.dart';
-import 'package:inkora/features/library/domain/catalogue_metadata.dart';
-
 import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:inkora/features/library/presentation/catalogue_grid.dart';
-import 'package:inkora/features/library/presentation/volume_browser.dart';
-import 'package:inkora/features/library/presentation/volume_actions.dart';
-import 'package:inkora/features/library/presentation/volume_list_tile.dart';
-import 'package:inkora/features/library/application/cover_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/widgets/ink_filter_bar.dart';
+import 'package:inkora/app/widgets/ink_surface.dart';
 import 'package:inkora/core/storage/app_database.dart';
+import 'package:inkora/features/connection/application/session_controller.dart';
+import 'package:inkora/features/library/application/cover_providers.dart';
+import 'package:inkora/features/library/data/catalogue_store.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:inkora/features/library/domain/catalogue_metadata.dart';
+import 'package:inkora/features/library/presentation/catalogue_grid.dart';
+import 'package:inkora/features/library/presentation/volume_actions.dart';
+import 'package:inkora/features/library/presentation/volume_browser.dart';
+import 'package:inkora/features/library/presentation/volume_list_tile.dart';
 import 'package:inkora/offline/application/background_transfer.dart';
 import 'package:inkora/offline/application/offline_coordinator.dart';
+import 'package:inkora/offline/data/download_retention_store.dart';
 import 'package:inkora/offline/data/download_scheduler.dart';
 import 'package:inkora/offline/data/download_store.dart';
-import 'package:inkora/offline/data/download_retention_store.dart';
 import 'package:inkora/offline/data/progress_store.dart';
 import 'package:inkora/offline/data/progress_sync.dart';
 import 'package:inkora/offline/domain/progress.dart';
-import 'package:inkora/offline/presentation/downloads_screen.dart';
 import 'package:inkora/offline/presentation/download_settings_panel.dart';
-import 'package:inkora/features/connection/application/session_controller.dart';
+import 'package:inkora/offline/presentation/downloads_screen.dart';
 import 'package:inkora/offline/presentation/progress_sheet.dart';
+import 'package:inkora/reader/application/reader_providers.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/data/reader_asset_store.dart';
-import 'package:inkora/reader/data/reader_store.dart';
-import 'package:inkora/reader/domain/reader_manifest.dart';
-import 'package:inkora/reader/domain/page_source.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
-import 'package:inkora/reader/application/reader_providers.dart';
+import 'package:inkora/reader/data/reader_store.dart';
+import 'package:inkora/reader/domain/page_source.dart';
+import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 
-import '../support/reader_widget_support.dart';
 import '../support/catalogue_fakes.dart';
-
-import 'package:inkora/features/library/data/catalogue_store.dart';
-import 'package:inkora/features/library/domain/catalogue.dart';
-
 import '../support/connection_fakes.dart';
+import '../support/polling.dart';
 import '../support/reader_fakes.dart';
+import '../support/reader_widget_support.dart';
 import 'progress_sync_test.dart' show FakeRemote;
 
 void main() {
@@ -116,22 +114,12 @@ void main() {
     await database.close();
     await root.delete(recursive: true);
   });
-  Future<void> settle(WidgetTester tester) async {
-    for (var turn = 0; turn < 6; turn++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-      await tester.pump(const Duration(milliseconds: 20));
-    }
-    await tester.pumpAndSettle();
-  }
-
   Future<void> tap(WidgetTester tester, Finder target) async {
     await tester.runAsync(() async {
       await tester.tap(target);
       await Future<void>.delayed(const Duration(milliseconds: 40));
     });
-    await settle(tester);
+    await pumpAsync(tester, turns: 6, settle: true);
   }
 
   testWidgets('series confirmation cannot enqueue into a different account', (
@@ -190,7 +178,7 @@ void main() {
         );
         await Future<void>.delayed(const Duration(milliseconds: 150));
       });
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       await tester.runAsync(() async {
         expect(await service.store.stateOf(id), DownloadState.cancelled);
         final head = await database
@@ -223,7 +211,7 @@ void main() {
           );
           await Future<void>.delayed(const Duration(milliseconds: 100));
         });
-        await settle(tester);
+        await pumpAsync(tester, turns: 6, settle: true);
         expect(
           calls,
           containsAllInOrder([
@@ -257,7 +245,7 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(find.text('Fixture reader'), findsNothing);
       expect(find.text('Browse libraries'), findsNothing);
       expect(find.text('Pause'), findsNothing);
@@ -273,7 +261,7 @@ void main() {
       expect(find.text('Download storage quota'), findsOneWidget);
       final previous = service.store.wifiOnly;
       await tap(tester, find.byType(SwitchListTile));
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(service.store.wifiOnly, !previous);
       expect(
         (await tester.runAsync(() => service.store.job(id)))!.state,
@@ -294,7 +282,7 @@ void main() {
           child: const MaterialApp(home: DownloadsScreen()),
         ),
       );
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       // A queued book shows an empty transfer bar beside its controls.
       expect(find.byKey(ValueKey('download-transfer-$id')), findsOneWidget);
       expect(find.text('Fixture reader'), findsOneWidget);
@@ -307,7 +295,7 @@ void main() {
       expect(find.byKey(const Key('download-storage')), findsNothing);
       expect(find.text('Download storage quota'), findsNothing);
       await tap(tester, find.byTooltip('Pause'));
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(
         (await tester.runAsync(() => service.store.job(id)))!.state,
         DownloadState.paused,
@@ -315,7 +303,7 @@ void main() {
       expect(find.text('Paused'), findsOneWidget);
       expect(find.byTooltip('Resume download'), findsOneWidget);
       await tap(tester, find.byTooltip('Cancel'));
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(
         (await tester.runAsync(() => service.store.job(id)))!.state,
         DownloadState.cancelled,
@@ -374,7 +362,7 @@ void main() {
         child: const MaterialApp(home: DownloadsScreen()),
       ),
     );
-    await settle(tester);
+    await pumpAsync(tester, turns: 6, settle: true);
     expect(find.text('Fantasy book'), findsOneWidget);
     expect(find.text('Adventure book'), findsOneWidget);
     // Reading choices may be direct or in the status menu on a phone.
@@ -518,7 +506,7 @@ void main() {
               ),
             ),
           );
-          await settle(tester);
+          await pumpAsync(tester, turns: 6, settle: true);
           final scrollable = find
               .descendant(
                 of: find.byType(CustomScrollView),
@@ -548,11 +536,11 @@ void main() {
           await Scrollable.ensureVisible(tester.element(alpha), alignment: .55);
           await tester.pumpAndSettle();
           await tester.tap(alpha.hitTestable());
-          await settle(tester);
+          await pumpAsync(tester, turns: 6, settle: true);
           expect(find.text('Reader alpha'), findsOneWidget);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox.shrink());
-          await settle(tester);
+          await pumpAsync(tester, turns: 6, settle: true);
           router.dispose();
         },
       );
@@ -602,7 +590,7 @@ void main() {
         ),
       ),
     );
-    await settle(tester);
+    await pumpAsync(tester, turns: 6, settle: true);
     await tester.tap(find.byKey(const Key('downloads-sort')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Title Z–A').last);
@@ -652,7 +640,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();
-    await settle(tester);
+    await pumpAsync(tester, turns: 6, settle: true);
   });
 
   testWidgets(
@@ -689,7 +677,7 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(find.text('Alpha'), findsOneWidget);
       expect(find.text('1 book'), findsOneWidget);
       await tester.tap(find.byTooltip('Remove download'));
@@ -702,7 +690,7 @@ void main() {
       );
       expect(find.text('Alpha'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
     },
   );
 
@@ -739,7 +727,7 @@ void main() {
           child: MaterialApp.router(routerConfig: router),
         ),
       );
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       await tap(tester, find.byTooltip('Download volume'));
       expect(find.text('Volume name'), findsOneWidget);
       expect(find.text('Reading volume-book'), findsNothing);
@@ -749,7 +737,7 @@ void main() {
       await tester.runAsync(
         () => service.store.state(jobs.single.id, DownloadState.queued),
       );
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       final action = find.byKey(const ValueKey('volume-download-volume-book'));
       double? ringValue() => tester
           .widget<CircularProgressIndicator>(
@@ -772,22 +760,22 @@ void main() {
         () => service.store.state(id, DownloadState.running),
       );
       service.downloads.progress.begin(id, 4, [0]);
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(ringValue(), .25);
       service.downloads.progress.verified(id, 1);
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(ringValue(), .5);
 
       await tester.runAsync(
         () => service.store.state(id, DownloadState.verifying),
       );
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(ringValue(), 1);
 
       await tester.runAsync(
         () => service.store.state(id, DownloadState.failed),
       );
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(find.byTooltip('Retry download'), findsOneWidget);
       expect(
         find.descendant(
@@ -800,7 +788,7 @@ void main() {
       await tester.runAsync(
         () => service.store.state(id, DownloadState.complete),
       );
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(find.byTooltip('Remove download'), findsOneWidget);
       expect(
         find.descendant(
@@ -816,7 +804,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       container.dispose();
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
     },
   );
 
@@ -853,7 +841,7 @@ void main() {
         ),
       );
 
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
 
       await tester.tap(find.byTooltip('Remove download'));
       await tester.pumpAndSettle();
@@ -878,7 +866,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
 
       container.dispose();
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
     },
   );
 
@@ -920,7 +908,7 @@ void main() {
         ),
       ),
     );
-    await settle(tester);
+    await pumpAsync(tester, turns: 6, settle: true);
     expect(find.text('Storage and network'), findsOneWidget);
     final quotaSlider = find.byKey(const Key('download-quota'));
     await tester.ensureVisible(quotaSlider);
@@ -930,7 +918,7 @@ void main() {
     await tester.pump();
     expect(service.store.quota, defaultDownloadQuota);
     tester.widget<Slider>(quotaSlider).onChangeEnd!(512);
-    await settle(tester);
+    await pumpAsync(tester, turns: 6, settle: true);
     expect(service.store.quota, 512 * 1024 * 1024);
     await tester.ensureVisible(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
@@ -946,7 +934,36 @@ void main() {
     expect(reopened.wifiOnly, isFalse);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
-    await settle(tester);
+    await pumpAsync(tester, turns: 6, settle: true);
+  });
+
+  testWidgets('download settings name the storage of other servers', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => DownloadStore(database, 'removed-account', service.store.directory)
+          .enqueue(
+            readerManifest(
+              account: 'removed-account',
+              dimensions: [PageDimensions(100, 150, sizeBytes: 1024 * 1024)],
+            ),
+          ),
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: DownloadSettingsPanel()),
+          ),
+        ),
+      ),
+    );
+    await pumpAsync(tester, turns: 6, settle: true);
+    expect(find.byKey(const Key('download-other-accounts')), findsOneWidget);
+    expect(find.text('Including 3 MiB from other servers'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpAsync(tester, turns: 6, settle: true);
   });
 
   testWidgets(
@@ -979,9 +996,9 @@ void main() {
         ),
       );
       await tester.tap(find.text('Open progress'));
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       await tap(tester, find.text('Mark unread and restart'));
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(changed, isTrue);
       expect(
         (await tester.runAsync(
@@ -1040,10 +1057,10 @@ void main() {
         ),
       );
       await tester.tap(find.text('Open progress'));
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(find.textContaining('Server: Page 3'), findsOneWidget);
       await tap(tester, find.text('Use server progress'));
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(await tester.runAsync(service.sync.store.pending), isEmpty);
       expect(
         (await tester.runAsync(
@@ -1103,19 +1120,19 @@ void main() {
           child: MaterialApp(home: ReaderScreen(bookId: manifest.bookId)),
         ),
       );
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       await settleReaderImages(tester);
       await tester.tapAt(
         Offset(20, tester.getCenter(find.byType(ReaderScreen)).dy),
       );
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       expect(find.text('p. 3–4'), findsOneWidget);
       await tester.tap(find.byKey(const Key('reader-more')));
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       await tester.tap(find.text('Reading progress').last);
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       await tap(tester, find.text('Mark unread and restart'));
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       await settleReaderImages(tester);
       expect(find.text('p. 1–2'), findsOneWidget);
       expect(
@@ -1128,7 +1145,7 @@ void main() {
         ProgressOperation.markUnread,
       );
       await tester.pumpWidget(const SizedBox.shrink());
-      await settle(tester);
+      await pumpAsync(tester, turns: 6, settle: true);
       repository.close();
       client.close();
     },

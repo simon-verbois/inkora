@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -143,15 +145,22 @@ void registerReaderSheetGestureTests() {
         );
         await tester.pumpAndSettle();
         expect(panel, findsNothing);
-        showInkSheet<void>(
-          context: context,
-          child: const Text('Outside fixture'),
+        unawaited(
+          showInkSheet<void>(
+            context: context,
+            child: const Text('Outside fixture'),
+          ),
         );
         await tester.pumpAndSettle();
         await tester.tapAt(const Offset(4, 4));
         await tester.pumpAndSettle();
         expect(find.text('Outside fixture'), findsNothing);
-        showInkSheet<void>(context: context, child: const Text('Back fixture'));
+        unawaited(
+          showInkSheet<void>(
+            context: context,
+            child: const Text('Back fixture'),
+          ),
+        );
         await tester.pumpAndSettle();
         final accepted = await _backEvent(tester, 'startBackGesture');
         if (accepted == true) {
@@ -179,13 +188,17 @@ void main() {
       tester,
     ) async {
       final context = await _pump(tester, size);
-      showInkSheet<void>(
-        context: context,
-        title: 'Reading progress',
-        action: TextButton(onPressed: () {}, child: const Text('Reset')),
-        footer: FilledButton(onPressed: () {}, child: const Text('Apply')),
-        scrollable: true,
-        child: Column(children: [for (var i = 0; i < 60; i++) Text('Row $i')]),
+      unawaited(
+        showInkSheet<void>(
+          context: context,
+          title: 'Reading progress',
+          action: TextButton(onPressed: () {}, child: const Text('Reset')),
+          footer: FilledButton(onPressed: () {}, child: const Text('Apply')),
+          scrollable: true,
+          child: Column(
+            children: [for (var i = 0; i < 60; i++) Text('Row $i')],
+          ),
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.byType(InkSheetHeader), findsOneWidget);
@@ -209,10 +222,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(InkSheetHeader), findsNothing);
 
-      showInkSheet<void>(
-        context: context,
-        heightFactor: .5,
-        child: const Text('Fixed'),
+      unawaited(
+        showInkSheet<void>(
+          context: context,
+          heightFactor: .5,
+          child: const Text('Fixed'),
+        ),
       );
       await tester.pumpAndSettle();
       expect(

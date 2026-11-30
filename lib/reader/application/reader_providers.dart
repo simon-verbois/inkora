@@ -1,21 +1,19 @@
-import '../../core/diagnostics/diagnostic_log.dart';
-
 import 'dart:async';
 import 'dart:io';
-
-import '../../offline/application/offline_coordinator.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/diagnostics/diagnostic_log.dart';
 import '../../features/connection/application/session_controller.dart';
+import '../../offline/application/offline_coordinator.dart';
 import '../data/reader_asset_store.dart';
 import '../data/reader_repository.dart';
 import '../data/reader_store.dart';
 import '../data/reading_history.dart';
 import '../data/tiered_page_source.dart';
-import '../domain/reading_settings.dart';
 import '../domain/page_source.dart';
+import '../domain/reading_settings.dart';
 import '../presentation/reader_image_provider.dart';
 
 final readerAssetStoreProvider = Provider<Future<ReaderAssetStore>>((
@@ -107,10 +105,20 @@ final openReaderProvider = FutureProvider.autoDispose
       if (!alive) {
         repository.release(opened);
       } else {
-        await ReadingHistoryStore(
-          repository.store.database,
-          repository.store.accountId,
-        ).opened(opened.manifest);
+        try {
+          await ReadingHistoryStore(
+            repository.store.database,
+            repository.store.accountId,
+          ).opened(opened.manifest);
+        } catch (error) {
+          // History is optional bookkeeping; it never blocks reading.
+          DiagnosticLog.shared.warning(
+            'reader',
+            'history_failed',
+            fields: {'book': bookId},
+            error: error,
+          );
+        }
       }
       return opened;
     }, retry: (_, _) => null);

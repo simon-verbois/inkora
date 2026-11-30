@@ -53,7 +53,6 @@ final class DiagnosticLog {
   List<DiagnosticEntry> get recentForTest => _memory.toList();
 
   bool get enabled => _enabled;
-  bool get attached => _directory != null;
 
   File _file(int index) => File('${_directory!.path}/log.$index.jsonl');
 

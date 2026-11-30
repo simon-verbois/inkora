@@ -1,7 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
@@ -12,6 +11,7 @@ import 'package:inkora/features/connection/domain/session.dart';
 import 'package:inkora/features/connection/presentation/connection_screen.dart';
 
 import '../../support/connection_fakes.dart';
+import '../../support/localized_app.dart';
 import '../../support/onboarding_visuals.dart';
 
 void main() {
@@ -39,19 +39,12 @@ void main() {
                 databaseProvider.overrideWithValue(Future.value(database)),
                 sessionStoreProvider.overrideWithValue(MemorySessionStore()),
               ],
-              child: MaterialApp(
+              child: localizedApp(
                 theme: InkoraTheme.dark(),
                 locale: locale,
-                supportedLocales: AppStrings.supportedLocales,
-                localizationsDelegates: const [
-                  AppStrings.delegate,
-                  ...GlobalMaterialLocalizations.delegates,
-                ],
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.linear(scale)),
-                  child: RepaintBoundary(key: capture, child: child!),
-                ),
+                textScale: scale,
+                builder: (context, child) =>
+                    RepaintBoundary(key: capture, child: child),
                 home: const ConnectionScreen(),
               ),
             ),

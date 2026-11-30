@@ -1,5 +1,3 @@
-import '../../support/reader_preferences.dart';
-
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -7,9 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
-import 'package:inkora/reader/presentation/reader_settings_layout.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/domain/content_key.dart';
 import 'package:inkora/reader/domain/page_source.dart';
@@ -17,9 +13,12 @@ import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_content_bounds.dart';
 import 'package:inkora/reader/presentation/reader_page_image.dart';
+import 'package:inkora/reader/presentation/reader_settings_layout.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
 
+import '../../support/localized_app.dart';
 import '../../support/reader_fakes.dart';
+import '../../support/reader_preferences.dart';
 import '../../support/reader_widget_support.dart';
 
 class _PaperSource implements PageSource {
@@ -70,15 +69,8 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         String? chosen;
         await tester.pumpWidget(
-          MaterialApp(
+          localizedApp(
             locale: AppStrings.localeFor(language),
-            supportedLocales: AppStrings.supportedLocales,
-            localizationsDelegates: const [
-              AppStrings.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
             home: MediaQuery(
               data: const MediaQueryData(textScaler: TextScaler.linear(2)),
               child: Scaffold(

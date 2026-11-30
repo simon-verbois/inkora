@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -5,11 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/features/settings/domain/ui_preferences.dart';
-import 'package:inkora/features/settings/presentation/settings_workspace.dart';
-import 'package:inkora/features/settings/presentation/settings_screen.dart';
 import 'package:inkora/features/connection/presentation/connection_screen.dart';
+import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/servers_screen.dart';
+import 'package:inkora/features/settings/presentation/settings_screen.dart';
+import 'package:inkora/features/settings/presentation/settings_workspace.dart';
 
 import '../../app/home_navigation_widget_test.dart' show backEvent;
 import '../../support/ui_harness.dart';
@@ -33,7 +34,7 @@ void main() {
         if (wide) {
           await tester.tap(find.byKey(const Key('settings-category-language')));
         } else {
-          router.push<void>('/settings/language');
+          unawaited(router.push<void>('/settings/language'));
         }
         await tester.pumpAndSettle();
         final workspace = tester.state(find.byType(SettingsWorkspace));

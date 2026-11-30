@@ -1,11 +1,10 @@
-import '../../app/widgets/inkora_widgets.dart';
-import '../../features/library/presentation/progress_format.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
-import '../../app/l10n/app_strings.dart';
 import '../../app/icons/inkora_icons.dart';
+import '../../app/l10n/app_strings.dart';
+import '../../app/widgets/inkora_widgets.dart';
+import '../../features/library/presentation/progress_format.dart';
 import '../data/raster_bookmarks.dart';
 import '../data/reader_repository.dart';
 import '../domain/reader_manifest.dart';

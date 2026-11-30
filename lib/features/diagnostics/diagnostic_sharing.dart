@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app/release_information.dart';
 import '../../core/diagnostics/diagnostic_log.dart';
@@ -51,19 +52,44 @@ final class DiagnosticSharing {
   Future<void> copy(String text) =>
       Clipboard.setData(ClipboardData(text: text));
 
-  /// Returns false when the user dismissed the file picker.
-  Future<bool> save(String text, {String? book}) async {
+  static String _fileName(String? book) {
     final now = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
     final stamp =
         '${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}';
     final scope = book == null ? 'diagnostics' : 'download-$book';
+    return 'inkora-$scope-$stamp.txt';
+  }
+
+  /// Returns false when the user dismissed the file picker.
+  Future<bool> save(String text, {String? book}) async {
     final saved = await FilePicker.saveFile(
-      fileName: 'inkora-$scope-$stamp.txt',
+      fileName: _fileName(book),
       bytes: Uint8List.fromList(utf8.encode(text)),
       mimeType: 'text/plain',
     );
     return saved != null;
+  }
+
+  /// Opens the system share sheet with the report as a text file. [origin]
+  /// anchors the iPad popover. Returns false when the user dismissed it.
+  Future<bool> share(String text, {String? book, Rect? origin}) async {
+    final name = _fileName(book);
+    final result = await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(
+            Uint8List.fromList(utf8.encode(text)),
+            mimeType: 'text/plain',
+            name: name,
+          ),
+        ],
+        fileNameOverrides: [name],
+        subject: name,
+        sharePositionOrigin: origin,
+      ),
+    );
+    return result.status != ShareResultStatus.dismissed;
   }
 }
 

@@ -1,29 +1,28 @@
-import 'dart:typed_data';
-import 'dart:io';
-
-import 'package:inkora/features/library/data/komga_catalogue_remote.dart';
-
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/library/data/catalogue_store.dart';
+import 'package:inkora/features/library/data/komga_catalogue_remote.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_filters.dart';
 import 'package:inkora/features/settings/data/settings_transfer.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
-import 'package:inkora/reader/data/reader_store.dart';
-import 'package:inkora/reader/data/raster_bookmarks.dart';
+import 'package:inkora/offline/data/download_retention_store.dart';
+import 'package:inkora/offline/data/progress_store.dart';
+import 'package:inkora/offline/domain/progress.dart';
 import 'package:inkora/reader/data/ebook_bookmarks.dart';
+import 'package:inkora/reader/data/raster_bookmarks.dart';
+import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/data/reading_history.dart';
 import 'package:inkora/reader/domain/ebook_locator.dart';
-import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
-import 'package:inkora/offline/data/progress_store.dart';
-import 'package:inkora/offline/data/download_retention_store.dart';
-import 'package:inkora/offline/domain/progress.dart';
+import 'package:inkora/reader/domain/reading_settings.dart';
 
 import '../../support/reader_fakes.dart';
 
@@ -177,7 +176,7 @@ void main() {
       'portable': true,
       'preferences': [
         for (final preference in backup['preferences'] as List)
-          if (preference['scope'] == 'global') preference,
+          if ((preference as Map)['scope'] == 'global') preference,
       ],
       'bookmarks': <Object>[],
     }..remove('account');
@@ -279,31 +278,27 @@ void main() {
   test(
     'page saves do not wake state observers until classification changes',
     () async {
-      final values = <List<BookReadingState>>[];
-      final subscription = db
-          .select(db.bookReadingStates)
-          .watch()
-          .listen(values.add);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final values = _Emissions(db.select(db.bookReadingStates).watch());
+      await values.reach(1);
       final manifest = readerManifest(count: 6);
       final progress = ProgressStore(db, manifest.accountId);
       await progress.save(manifest, ReaderLocator(0));
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      final before = values.length;
+      await values.reach(2);
+      final before = values.values.length;
       for (var page = 1; page < 5; page++) {
         await progress.save(manifest, ReaderLocator(page));
       }
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(values.length, before);
+      // The classifying save is the next emission only if page saves
+      // emitted nothing: drift delivers query results in order.
       await progress.save(
         manifest,
         ReaderLocator(5),
         operation: ProgressOperation.complete,
       );
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(values.length, before + 1);
-      expect(values.last.single.status, 'completed');
-      await subscription.cancel();
+      await values.reach(before + 1);
+      expect(values.values.length, before + 1);
+      expect(values.values.last.single.status, 'completed');
+      await values.cancel();
     },
   );
   test('backup size/corruption checks precede all writes and merge overflow rolls back', () async {
@@ -327,7 +322,7 @@ void main() {
     }
     final value = await transfer.inspect(await transfer.export());
     (value['ui'] as Map)['appearance'] = 'light';
-    (value['bookmarks'] as List).single['values'] = [
+    ((value['bookmarks'] as List).single as Map)['values'] = [
       const RasterBookmark('v', 201, 0, 'new').toJson(),
     ];
     await expectLater(transfer.apply(value), throwsFormatException);
@@ -367,3 +362,30 @@ void main() {
 
 // Helper keeps tests independent from viewport mechanics.
 ReaderLocator manifestLocator(int page) => ReaderLocator(page);
+
+/// Records a stream and waits for emissions without real-time sleeps.
+final class _Emissions<T> {
+  _Emissions(Stream<T> stream) {
+    _subscription = stream.listen((value) {
+      values.add(value);
+      _waiters.removeWhere((waiter) {
+        if (values.length < waiter.$1) return false;
+        waiter.$2.complete();
+        return true;
+      });
+    });
+  }
+  final values = <T>[];
+  final _waiters = <(int, Completer<void>)>[];
+  late final StreamSubscription<T> _subscription;
+
+  /// Completes once [count] values have been received.
+  Future<void> reach(int count) {
+    if (values.length >= count) return Future.value();
+    final waiter = Completer<void>();
+    _waiters.add((count, waiter));
+    return waiter.future;
+  }
+
+  Future<void> cancel() => _subscription.cancel();
+}

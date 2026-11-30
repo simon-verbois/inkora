@@ -1,5 +1,3 @@
-import 'download_log_dialog.dart';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -16,6 +14,7 @@ import '../../features/library/presentation/volume_browser.dart'
     show volumeTitleStyle;
 import '../application/offline_coordinator.dart';
 import '../data/download_store.dart';
+import 'download_log_dialog.dart';
 import 'download_status.dart';
 
 typedef TransferBook = ({String id, String bookId, String title});

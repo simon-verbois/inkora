@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
@@ -88,7 +90,7 @@ void main() {
         await expectAccessibilityGuidelines(tester);
       }
       // A settings subpage keeps its title and Back beside the wide pane.
-      router.push('/settings/reading-defaults');
+      unawaited(router.push('/settings/reading-defaults'));
       await tester.pumpAndSettle();
       expect(find.text('Global defaults'), findsWidgets);
       expect(find.byType(BackButton), findsOneWidget);

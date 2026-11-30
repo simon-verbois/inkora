@@ -1,0 +1,75 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/theme/appearance_palette.dart';
+import 'package:inkora/features/settings/domain/ui_preferences.dart';
+
+double contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  final (high, low) = la > lb ? (la, lb) : (lb, la);
+  return (high + .05) / (low + .05);
+}
+
+void main() {
+  test('System previews the Light palette', () {
+    final system = AppearancePalette.of(AppAppearance.system);
+    final light = AppearancePalette.of(AppAppearance.light);
+    expect(system.background, light.background);
+    expect(system.accent, light.accent);
+  });
+
+  for (final appearance in AppAppearance.values) {
+    test('$appearance palette matches its brightness and stays legible', () {
+      final palette = AppearancePalette.of(appearance);
+      final dark = appearance.isDark;
+      final brightness = ThemeData.estimateBrightnessForColor(
+        palette.background,
+      );
+      expect(brightness, dark ? Brightness.dark : Brightness.light);
+      // Background, panel and raised surfaces stay distinguishable.
+      expect({palette.background, palette.panel, palette.raised}, hasLength(3));
+      expect(
+        contrast(palette.accent, palette.background),
+        greaterThanOrEqualTo(4.5),
+        reason: 'accent',
+      );
+      for (final (role, color) in [
+        ('success', palette.success(dark)),
+        ('danger', palette.danger(dark)),
+      ]) {
+        expect(
+          contrast(color, palette.background),
+          greaterThanOrEqualTo(4.5),
+          reason: role,
+        );
+      }
+      // Custom buttons are either fully specified or fully inherited.
+      expect(palette.button == null, palette.onButton == null);
+      if (palette.button case final button?) {
+        expect(
+          contrast(palette.onButton!, button),
+          greaterThanOrEqualTo(4.5),
+          reason: 'button label',
+        );
+      }
+      if (palette.heading case final heading?) {
+        expect(
+          contrast(heading, palette.background),
+          greaterThanOrEqualTo(4.5),
+          reason: 'heading',
+        );
+      }
+    });
+  }
+
+  test('artwork overlays do not depend on the appearance', () {
+    final scrimOverWhite = Color.alphaBlend(
+      AppearancePalette.scrim,
+      Colors.white,
+    );
+    expect(
+      contrast(AppearancePalette.onScrim, scrimOverWhite),
+      greaterThan(4.5),
+    );
+    expect(AppearancePalette.barrier.a, lessThan(1));
+  });
+}

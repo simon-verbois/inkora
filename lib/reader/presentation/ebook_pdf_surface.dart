@@ -1,15 +1,15 @@
-import '../../app/theme/appearance_palette.dart';
-import '../domain/ebook_locator.dart';
-import 'reading_colors.dart';
-import '../../app/l10n/app_strings.dart';
-import '../../app/widgets/image_enhancement.dart';
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../app/l10n/app_strings.dart';
+import '../../app/theme/appearance_palette.dart';
+import '../../app/widgets/image_enhancement.dart';
+import '../domain/ebook_locator.dart';
 import '../domain/reading_settings.dart';
+import 'ebook_locators.dart';
+import 'reading_colors.dart';
 
 /// PDFium renders visible tiles at display/zoom size with a bounded image cache.
 class EbookPdfSurface extends StatefulWidget {
@@ -75,7 +75,7 @@ class _EbookPdfSurfaceState extends State<EbookPdfSurface>
     );
     final rect = bounded.bounds;
     final bookmark = EbookLocator.bookmark({
-      'href': 'document.pdf',
+      'href': ebookPdfHref,
       'type': 'application/pdf',
       'locations': {
         'position': first.pageNumber,

@@ -1,13 +1,12 @@
-import '../../app/theme/inkora_theme.dart';
-
 import 'package:flutter/material.dart';
 
+import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/theme/inkora_theme.dart';
 import '../domain/ebook_style.dart';
 import '../domain/reading_settings.dart';
-import 'reading_colors.dart';
 import 'ebook_fonts.dart';
-import '../../app/icons/inkora_icons.dart';
+import 'reading_colors.dart';
 
 class EbookStylePicker extends StatelessWidget {
   const EbookStylePicker({

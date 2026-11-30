@@ -8,24 +8,24 @@ import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:inkora/reader/application/reader_network_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/core/errors/failure_kind.dart';
+import 'package:inkora/core/storage/app_database.dart';
+import 'package:inkora/reader/application/reader_network_policy.dart';
+import 'package:inkora/reader/data/encoded_page_cache.dart';
+import 'package:inkora/reader/data/prefetch_session.dart';
 import 'package:inkora/reader/data/reader_asset_store.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/data/tiered_page_source.dart';
-import 'package:inkora/reader/data/prefetch_session.dart';
-import 'package:inkora/reader/data/encoded_page_cache.dart';
 import 'package:inkora/reader/domain/content_key.dart';
 import 'package:inkora/reader/domain/page_source.dart';
 import 'package:inkora/reader/domain/prefetch_policy.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
-import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/domain/reader_trace.dart';
+import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../test/reader/presentation/webtoon_decode_admission_test.dart'
     as admission;
@@ -36,7 +36,7 @@ import '../test/reader/presentation/webtoon_decode_admission_test.dart'
 class ProbeSource implements BudgetedPageSource {
   ProbeSource(this.rows, this.config);
   final Map<String, dynamic> config;
-  final List<dynamic> rows;
+  final List<Map<String, dynamic>> rows;
   final http = HttpClient();
   bool offline = false;
   Future<Uint8List> get(
@@ -118,8 +118,11 @@ void main() {
     final response = await (await client.getUrl(
       Uri.parse('http://127.0.0.1:18765/manifest.json'),
     )).close();
-    final rows =
-        jsonDecode(await utf8.decoder.bind(response).join()) as List<dynamic>;
+    final rows = [
+      for (final row
+          in jsonDecode(await utf8.decoder.bind(response).join()) as List)
+        row as Map<String, dynamic>,
+    ];
     final configResponse = await (await client.getUrl(
       Uri.parse('http://127.0.0.1:18765/probe-config.json'),
     )).close();

@@ -1,9 +1,8 @@
-import 'support/ui_fixture_binding.dart';
-
+import '../test/app/predictive_back_widget_test.dart' as predictive;
 import '../test/features/settings/landscape_settings_widget_test.dart'
     as landscape;
 import '../test/features/settings/setup_wrapper_widget_test.dart' as setup;
-import '../test/app/predictive_back_widget_test.dart' as predictive;
+import 'support/ui_fixture_binding.dart';
 
 void main() {
   UiFixtureIntegrationBinding();

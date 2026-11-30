@@ -1,60 +1,55 @@
-import 'dart:math' as math;
-
-import '../../app/theme/inkora_theme.dart';
-import '../../app/widgets/inkora_widgets.dart';
-import '../../features/library/presentation/progress_format.dart';
-import '../../app/theme/appearance_palette.dart';
-import 'reader_chrome.dart';
-import 'reader_details.dart';
-import 'ebook_presentation.dart';
-import 'ebook_paper_background.dart';
-import 'ebook_selection.dart';
-import 'ebook_page_frame.dart';
-import 'ebook_page_numbers.dart';
-import 'ebook_fonts.dart';
-import 'reading_colors.dart';
-
+import 'dart:async';
 import 'dart:isolate';
 
-import 'package:flutter/services.dart';
-
-import 'ebook_search_sheet.dart';
-import '../domain/gesture_zones.dart';
-import 'reader_gesture_guard.dart';
-import '../application/reader_providers.dart';
-import '../../offline/presentation/progress_sheet.dart';
-import '../domain/page_source.dart';
-
-import 'package:pdfrx/pdfrx.dart';
-
-import 'ebook_pdf_surface.dart';
-
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_readium/flutter_readium.dart' hide ReadiumReaderWidget;
 import 'package:flutter_readium/reader_widget.dart' as native;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pdfrx/pdfrx.dart';
 
-import '../../app/icons/inkora_icons.dart';
-import '../../app/widgets/image_enhancement.dart';
-import '../../core/images/image_enhancement.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/theme/appearance_palette.dart';
+import '../../app/widgets/image_enhancement.dart';
+import '../../app/widgets/inkora_widgets.dart';
+import '../../core/diagnostics/diagnostic_log.dart';
+import '../../core/images/image_enhancement.dart';
 import '../../offline/application/offline_coordinator.dart';
 import '../../offline/data/download_store.dart';
 import '../../offline/data/progress_store.dart';
 import '../../offline/domain/progress.dart';
+import '../application/reader_providers.dart';
 import '../data/ebook_bookmarks.dart';
 import '../data/ebook_text_search.dart';
 import '../data/manifest_codec.dart';
 import '../data/reader_repository.dart';
 import '../domain/ebook_locator.dart';
+import '../domain/gesture_zones.dart';
+import '../domain/page_source.dart';
 import '../domain/reader_manifest.dart';
 import '../domain/reading_settings.dart';
+import 'ebook_bookmarks_sheet.dart';
+import 'ebook_document_loader.dart';
+import 'ebook_fonts.dart';
+import 'ebook_locators.dart';
+import 'ebook_native_config.dart';
+import 'ebook_page_frame.dart';
+import 'ebook_page_numbers.dart';
+import 'ebook_paper_background.dart';
+import 'ebook_pdf_surface.dart';
+import 'ebook_presentation.dart';
+import 'ebook_reader_chrome.dart';
+import 'ebook_search_sheet.dart';
+import 'ebook_selection.dart';
+import 'ebook_toc_sheet.dart';
+import 'reader_chrome.dart';
+import 'reader_gesture_guard.dart';
+import 'reader_progress_hold.dart';
+import 'reader_progress_writer.dart';
 import 'reader_settings_sheet.dart';
 import 'reader_system_ui.dart';
+import 'reading_colors.dart';
 
 /// Local native publication surface. Position events update only the footer;
 /// native reflow and navigation never reconstruct the platform view.
@@ -67,6 +62,7 @@ class EbookReaderScreen extends ConsumerStatefulWidget {
     this.gestureZones = const GestureZones(),
     this.onSeries,
     this.active = true,
+    this.systemUi,
   });
   final OpenReader reader;
   final ReaderRepository repository;
@@ -74,6 +70,10 @@ class EbookReaderScreen extends ConsumerStatefulWidget {
   final GestureZones gestureZones;
   final VoidCallback? onSeries;
   final bool active;
+
+  /// The enclosing reader route's system-bar ownership. A standalone ebook
+  /// surface acquires and releases its own.
+  final ReaderSystemUiOwner? systemUi;
   @override
   ConsumerState<EbookReaderScreen> createState() => _EbookReaderScreenState();
 }
@@ -85,8 +85,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   final _position = ValueNotifier<(int, double)>((0, 0));
   final _pageNumbers = EbookPageNumbersController();
   StreamSubscription<Locator>? _locations;
-  StreamSubscription<List<DownloadJob>>? _downloadWatch;
-  Completer<void>? _downloadDone;
+  final _download = EbookDownloadWait();
   StreamSubscription<ReadiumError>? _errors;
   Publication? _publication;
   EbookPositionMap? _positionMap;
@@ -95,9 +94,8 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   Widget? _surface;
   String? _message;
   Locator? _current;
-  ReaderLocator? _pending;
-  Timer? _saveTimer;
-  Future<void> _writes = Future.value();
+  late final ReaderProgressWriter<({ReaderLocator locator, bool rewind})>
+  _progressWriter;
   Future<void> _preferences = Future.value();
   Future<void> _bookmarkWrites = Future.value();
   bool _bookmarkDecorationsReady = false;
@@ -117,7 +115,16 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   EPUBPreferences? _lastEPUBPreferences;
   bool _backgrounded = false;
   bool _rewind = false;
-  bool _savingSuppressed = false;
+
+  /// Queued positions land before the sheet; a failed change resumes saving.
+  late final _hold = ReaderProgressHold(
+    recovery: ReaderProgressRecovery.resume,
+    settle: () {
+      _progressWriter.flush();
+      return _progressWriter.idle;
+    },
+    onHold: () => _progressWriter.discard(),
+  );
   ReaderLocator? _lastLocator;
   bool get _epub =>
       widget.reader.manifest.documentType == 'application/epub+zip';
@@ -128,6 +135,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
     _manifest.bookId,
   );
   List<EbookLocator> _saved = [];
+  ReaderSystemUiOwner? _ownSystemUi;
 
   // Readium's API owns one native publication. Serialize close/open across
   // route replacement so disposal cannot close the following book.
@@ -142,6 +150,27 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _progressWriter = ReaderProgressWriter(
+      save: (entry) =>
+          ProgressStore(
+            widget.repository.store.database,
+            _manifest.accountId,
+          ).save(
+            _manifest,
+            entry.locator,
+            operation: entry.rewind
+                ? ProgressOperation.rewind
+                : ProgressOperation.advance,
+          ),
+      delay: const Duration(milliseconds: 350),
+      // A jump marks only the next committed position as a rewind.
+      seal: (entry) {
+        final rewind = _rewind;
+        _rewind = false;
+        return (locator: entry.locator, rewind: rewind);
+      },
+      onError: () => _showError('Unable to save reading position.'),
+    );
     _chromeChanged();
     _position.value = (
       widget.reader.locator.pageIndex,
@@ -152,9 +181,18 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
 
   // Controls overlay the publication. Changing system insets here would reflow
   // EPUB text and shift PDF geometry on every control toggle.
-  void _chromeChanged() {
+  // [reclaim] when this reader's route is known to be on top again.
+  void _chromeChanged({bool reclaim = false}) {
     if (!widget.active) return;
-    unawaited(ReaderSystemUi.setImmersive(!widget.gestureZones.showSystemBars));
+    final immersive = !widget.gestureZones.showSystemBars;
+    final owner = widget.systemUi ?? _ownSystemUi;
+    if (owner == null) {
+      _ownSystemUi = ReaderSystemUi.acquire(immersive);
+    } else if (reclaim) {
+      ReaderSystemUi.reacquire(owner, immersive);
+    } else {
+      unawaited(ReaderSystemUi.setImmersive(immersive, owner: owner));
+    }
   }
 
   Future<void> _open() async {
@@ -170,32 +208,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
         final id = await coordinator.downloads.enqueue(_manifest.bookId);
         final job = await coordinator.store.job(id);
         if (job?.state != DownloadState.complete) {
-          final done = _downloadDone = Completer<void>();
-          _downloadWatch = coordinator.store.watch().listen(
-            (jobs) {
-              if (done.isCompleted) return;
-              final current = jobs.where((j) => j.id == id).firstOrNull;
-              if (current?.state == DownloadState.failed ||
-                  current?.state == DownloadState.cancelled ||
-                  current?.state == DownloadState.paused) {
-                done.completeError(
-                  const FormatException('Ebook download interrupted'),
-                );
-              } else if (current?.state == DownloadState.complete) {
-                done.complete();
-              }
-            },
-            onError: (Object error, StackTrace trace) {
-              if (!done.isCompleted) done.completeError(error, trace);
-            },
-          );
-          try {
-            await done.future;
-          } finally {
-            await _downloadWatch?.cancel();
-            _downloadWatch = null;
-            _downloadDone = null;
-          }
+          await _download.until(coordinator.store, id);
         }
         if (!mounted) return;
         file = await widget.repository.assets.documentFile(_manifest);
@@ -203,7 +216,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
       if (file == null || !mounted) {
         throw const FormatException('Missing ebook file');
       }
-      _saved = await _bookmarks.read();
+      _saved = await readOptionalEbookBookmarks(_bookmarks, _manifest.bookId);
       if (_epub) {
         _positionMap = await buildEbookPositionMap(_manifest.positions);
       }
@@ -234,12 +247,6 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
         );
       } else if (_epub && restored.pageIndex > 0) {
         initial = Locator.fromJson(_manifest.positions[restored.pageIndex]);
-      } else if (!_epub && publication.readingOrder.isNotEmpty) {
-        initial = Locator(
-          href: publication.readingOrder.first.href,
-          type: 'application/pdf',
-          locations: Locations(position: restored.pageIndex + 1),
-        );
       }
       _current = initial;
       _locations = _engine.onTextLocatorChanged.listen(_locationChanged);
@@ -282,8 +289,15 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
         },
       );
       setState(() {});
-    } catch (_) {
+    } catch (error) {
+      // Closing the reader while it opens is not a failure.
       if (mounted) {
+        DiagnosticLog.shared.warning(
+          'reader',
+          'ebook_open_failed',
+          fields: {'book': _manifest.bookId},
+          error: error,
+        );
         setState(
           () => _message = 'Unable to open this ebook. Check the download and file permissions.',
         );
@@ -299,13 +313,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
     bookmarks: _saved,
     onBookmark: (locator) => _addBookmark(Locator.fromJson(locator.value)!),
     onTextSelected: () => _controls.value = false,
-    onPage: (page) => _locationChanged(
-      Locator(
-        href: 'document.pdf',
-        type: 'application/pdf',
-        locations: Locations(position: page),
-      ),
-    ),
+    onPage: (page) => _locationChanged(pdfPageLocator(page)),
     onToggleControls: () => _controls.value = !_controls.value,
   );
 
@@ -374,34 +382,17 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
     return _bookmarkWrites;
   }
 
+  /// Runs inside [_native]: the shared engine may already serve the next book.
   Future<void> _applyPreferences() async {
-    final settings = widget.settings;
-    final ebook = settings.ebook;
-    final background = settings.ebookPaperColor;
+    if (!mounted) return;
     if (_epub) {
-      final prefs = EPUBPreferences(
-        fontFamily: ebook.fontChoice.nativeFamily,
-        fontSize: ebook.fontSize,
-        lineHeight: ebook.lineHeight,
-        // Reserve the spread gutter before native pagination, including
-        // preloaded chapters. Late DOM padding used to visibly reflow text.
-        pageMargins: !ebook.scroll && ebook.columns != 'one'
-            ? math.max(.8, ebook.pageInsets == null ? ebook.margins : 0)
-            : ebook.pageInsets == null
-            ? ebook.margins
-            : 0,
-        scroll: ebook.scroll,
-        columnCount: EpubColumnCount.values.byName(ebook.columns),
-        publisherStyles: ebook.publisherStyles,
-        textAlign: ebook.justify ? TextAlign.justify : TextAlign.start,
-        backgroundColor: background,
-        textColor: settings.ebookInkColor,
-      );
+      final prefs = epubPreferencesFor(widget.settings);
       if (_lastEPUBPreferences != prefs) {
         _pageNumbers.hide();
         _engine.setDefaultPreferences(prefs);
         await _engine.setEPUBPreferences(prefs);
         _lastEPUBPreferences = prefs;
+        if (!mounted) return;
       }
       await _configurePresentation();
       _refreshPageNumbers();
@@ -485,7 +476,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
     }
     if (oldWidget.settings != widget.settings && _publication != null) {
       _preferences = _preferences
-          .then((_) => _applyPreferences())
+          .then((_) => _native(_applyPreferences))
           .catchError(
             (Object _) => _showError('Unable to apply ebook settings.'),
           );
@@ -509,8 +500,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
     }
     try {
       _current = locator;
-      final raw =
-          jsonDecode(jsonEncode(locator.toJson())) as Map<String, dynamic>;
+      final raw = locatorJson(locator);
       int page;
       String? exact;
       double fraction = 0;
@@ -529,47 +519,21 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
       _position.value = position;
       _refreshPageNumbers();
       final next = ReaderLocator(page, fraction, exact);
-      if (_pending?.pageIndex == page &&
-          _pending?.fraction == fraction &&
-          _pending?.documentLocator == exact) {
+      final pending = _progressWriter.pending?.locator;
+      if (pending?.pageIndex == page &&
+          pending?.fraction == fraction &&
+          pending?.documentLocator == exact) {
         return;
       }
       _lastLocator = next;
-      if (_savingSuppressed) return;
-      _pending = next;
-      _saveTimer?.cancel();
-      _saveTimer = Timer(const Duration(milliseconds: 350), _flush);
+      if (_hold.active) return;
+      _progressWriter.schedule((locator: next, rewind: false));
     } catch (_) {
       _showError('Unable to save reading position.');
     }
   }
 
-  void _flush() {
-    _saveTimer?.cancel();
-    _saveTimer = null;
-    final locator = _pending;
-    _pending = null;
-    if (locator == null) return;
-    final rewind = _rewind;
-    _rewind = false;
-    _writes = _writes
-        .then(
-          (_) =>
-              ProgressStore(
-                widget.repository.store.database,
-                _manifest.accountId,
-              ).save(
-                _manifest,
-                locator,
-                operation: rewind
-                    ? ProgressOperation.rewind
-                    : ProgressOperation.advance,
-              ),
-        )
-        .catchError(
-          (Object _) => _showError('Unable to save reading position.'),
-        );
-  }
+  void _flush() => _progressWriter.flush();
 
   void _showError(String message) {
     if (mounted) notifyInk(context, message);
@@ -587,9 +551,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
           1,
           _manifest.pages.length,
         );
-        final bookmark = EbookLocator(
-          jsonDecode(jsonEncode(locator.toJson())) as Map<String, dynamic>,
-        );
+        final bookmark = EbookLocator(locatorJson(locator));
         final rect = bookmark.pdfRectangle;
         if (rect == null) {
           await _pdfController.goToPage(
@@ -624,139 +586,22 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   }
 
   Future<void> _toc() async {
-    final publication = _publication;
-    final entries = <(String, Locator)>[];
-    if (publication != null) {
-      for (final link in publication.tocFlattened) {
-        final locator = publication.locatorFromLink(link);
-        if (locator != null) entries.add((link.title ?? link.href, locator));
-      }
-    } else if (_pdfController.isReady) {
-      void add(List<PdfOutlineNode> nodes) {
-        for (final node in nodes) {
-          if (node.dest != null) {
-            entries.add((
-              node.title,
-              Locator(
-                href: 'document.pdf',
-                type: 'application/pdf',
-                locations: Locations(position: node.dest!.pageNumber),
-              ),
-            ));
-          }
-          add(node.children);
-        }
-      }
-
-      add(await _pdfController.document.loadOutline());
-    }
+    final entries = await ebookTocEntries(_publication, _pdfController);
     if (!mounted) return;
-    await showInkSheet<void>(
-      context: context,
-      title: 'Table of contents',
-      heightFactor: .7,
-      child: entries.isEmpty
-          ? const SingleChildScrollView(
-              child: InkEmptyState(
-                icon: InkIcons.list,
-                title: 'No table of contents available.',
-              ),
-            )
-          : ListView.builder(
-              itemCount: entries.length,
-              itemBuilder: (context, i) => ListTile(
-                title: Text(entries[i].$1),
-                onTap: () {
-                  Navigator.pop(context);
-                  unawaited(_jump(entries[i].$2));
-                },
-              ),
-            ),
-    );
+    await showEbookTocSheet(context, entries, (locator) => _jump(locator));
   }
 
-  Future<void> _bookmarkList() async {
-    await showInkSheet<void>(
-      context: context,
-      heightFactor: .7,
-      child: StatefulBuilder(
-        builder: (context, update) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            InkSheetHeader(
-              title: 'Bookmarks',
-              action: IconButton(
-                tooltip: context.tr('Add bookmark'),
-                icon: const Icon(Icons.add),
-                onPressed: _current == null
-                    ? null
-                    : () async {
-                        await _addBookmark(_current!);
-                        if (context.mounted) update(() {});
-                      },
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: InkSpace.lg,
-                vertical: InkSpace.sm,
-              ),
-              child: LText('Hold a word or line, then choose Add bookmark.'),
-            ),
-            Expanded(
-              child: _saved.isEmpty
-                  ? const SingleChildScrollView(
-                      child: InkEmptyState(
-                        icon: InkIcons.bookmarks,
-                        title: 'No bookmarks yet.',
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: _saved.length,
-                      itemBuilder: (context, i) {
-                        final bookmark = _saved[i];
-                        return ListTile(
-                          title: Text(
-                            bookmark.value['title'] as String? ??
-                                context.tr('Bookmark {0}', [i + 1]),
-                          ),
-                          subtitle: bookmark.excerpt.isEmpty
-                              ? null
-                              : Text(
-                                  bookmark.excerpt,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                          onTap: () async {
-                            final route = ModalRoute.of(context);
-                            final locator = Locator.fromJson(bookmark.value);
-                            Navigator.pop(context);
-                            // Native layout restoration during sheet dismissal
-                            // can overwrite a jump within the same chapter.
-                            await route?.completed;
-                            if (mounted && locator != null) {
-                              await _jump(locator);
-                            }
-                          },
-                          trailing: IconButton(
-                            tooltip: context.tr('Remove bookmark'),
-                            icon: const Icon(Icons.close),
-                            onPressed: () async {
-                              await _mutateBookmarks(
-                                () => _bookmarks.remove(bookmark),
-                              );
-                              if (context.mounted) update(() {});
-                            },
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Future<void> _bookmarkList() => showEbookBookmarksSheet(
+    context,
+    bookmarks: () => _saved,
+    canAdd: () => _current != null,
+    onAdd: () => _addBookmark(_current!),
+    onOpen: (bookmark) async {
+      final locator = Locator.fromJson(bookmark.value);
+      if (mounted && locator != null) await _jump(locator);
+    },
+    onRemove: (bookmark) => _mutateBookmarks(() => _bookmarks.remove(bookmark)),
+  );
 
   Future<List<TextSearchResult>> _searchBook(
     String query,
@@ -776,12 +621,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
       results.add(
         TextSearchResult(
           chapterTitle: context.tr('Page {0}', [page.pageNumber]),
-          locator: Locator(
-            href: 'document.pdf',
-            type: 'application/pdf',
-            locations: Locations(position: page.pageNumber),
-            text: LocatorText(highlight: snippet),
-          ),
+          locator: pdfPageLocator(page.pageNumber, highlight: snippet),
         ),
       );
       if (results.length >= 200) break;
@@ -818,11 +658,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   Future<void> _seek(int index) async {
     final locator = _epub
         ? Locator.fromJson(_manifest.positions[index])
-        : Locator(
-            href: 'document.pdf',
-            type: 'application/pdf',
-            locations: Locations(position: index + 1),
-          );
+        : pdfPageLocator(index + 1);
     if (locator == null) {
       _showError('Unable to navigate to this position.');
       return;
@@ -838,29 +674,12 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
     if (locator != null && mounted) await _jump(locator);
   }
 
-  Future<void> _progress() async {
-    _flush();
-    await _writes;
-    if (!mounted) return;
-    final changed = await showInkSheet<bool>(
-      context: context,
-      child: ProgressSheet(
-        manifest: _manifest,
-        currentLocator: _lastLocator ?? widget.reader.locator,
-        onChanging: () {
-          _savingSuppressed = true;
-          _pending = null;
-          _saveTimer?.cancel();
-        },
-      ),
-    );
-    if (!mounted) return;
-    if (changed == true) {
-      ref.invalidate(openReaderProvider(_manifest.bookId));
-    } else {
-      _savingSuppressed = false;
-    }
-  }
+  Future<void> _progress() => _hold.show(
+    context,
+    reader: widget.reader,
+    current: () => _lastLocator ?? widget.reader.locator,
+    reopen: () => ref.invalidate(openReaderProvider(_manifest.bookId)),
+  );
 
   Future<void> _settings() async {
     await showInkSheet<void>(
@@ -883,11 +702,11 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached;
+    // The progress writer flushes itself when the app is not resumed.
     if (state != AppLifecycleState.resumed) {
-      _flush();
       if (_backgrounded) _pageNumbers.hide();
     } else if (ModalRoute.of(context)?.isCurrent == true) {
-      _chromeChanged();
+      _chromeChanged(reclaim: true);
       _refreshPageNumbers();
     }
   }
@@ -895,41 +714,27 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _flush();
+    _progressWriter.dispose();
     unawaited(_locations?.cancel());
     unawaited(_errors?.cancel());
-    unawaited(_downloadWatch?.cancel());
-    final done = _downloadDone;
-    if (done != null && !done.isCompleted) {
-      done.completeError(const FormatException('Reader closed'));
-    }
+    _download.cancel();
     _controls.dispose();
     _position.dispose();
     _pageNumbers.dispose();
     if (_epub) unawaited(_native(_engine.closePublication));
+    final ownSystemUi = _ownSystemUi;
+    if (ownSystemUi != null) unawaited(ReaderSystemUi.release(ownSystemUi));
     super.dispose();
   }
 
-  /// EPUB: "Chapter · 42 %" (or the percent alone); PDF: "p. 3/120".
-  String _positionSubtitle(AppStrings strings, int index) {
-    if (!_epub) {
-      return readerPositionLabel(
+  String _positionSubtitle(AppStrings strings, int index) =>
+      ebookPositionSubtitle(
         strings,
+        _manifest,
+        epub: _epub,
         index: index,
-        count: _manifest.pages.length,
+        chapter: _current?.title,
       );
-    }
-    final positions = _manifest.positions;
-    if (positions.isEmpty) return strings.text('Reading progress');
-    final percent = percentLabel(
-      strings,
-      EbookLocator(positions[index.clamp(0, positions.length - 1)]).total,
-    );
-    final chapter = _current?.title;
-    return chapter == null || chapter.isEmpty
-        ? percent
-        : strings.text('{0} · {1}', [chapter, percent]);
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -983,28 +788,11 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
           builder: (context, visible, _) => visible || _surface == null
               ? Align(
                   alignment: Alignment.topCenter,
-                  child: ReaderTopBar(
-                    title: _manifest.title,
-                    onBack: () => context.pop(),
-                    subtitle: _surface == null
-                        ? null
-                        : ValueListenableBuilder<(int, double)>(
-                            valueListenable: _position,
-                            builder: (context, position, _) => Text(
-                              _positionSubtitle(
-                                AppStrings.of(context),
-                                position.$1,
-                              ),
-                              key: const Key('reader-subtitle'),
-                            ),
-                          ),
-                    actions: [
-                      ReaderSeriesButton(
-                        manifest: _manifest,
-                        onPressed: widget.onSeries,
-                      ),
-                      ReaderDetailsButton(manifest: _manifest),
-                    ],
+                  child: EbookTopBar(
+                    manifest: _manifest,
+                    position: _surface == null ? null : _position,
+                    subtitle: _positionSubtitle,
+                    onSeries: widget.onSeries,
                   ),
                 )
               : const SizedBox.shrink(),
@@ -1015,86 +803,18 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
               ? const SizedBox.shrink()
               : Align(
                   alignment: Alignment.bottomCenter,
-                  child: ReaderPanel(
-                    child: ValueListenableBuilder<(int, double)>(
-                      valueListenable: _position,
-                      builder: (context, position, _) {
-                        final count = _epub
-                            ? _manifest.positions.length
-                            : _manifest.pages.length;
-                        final strings = AppStrings.of(context);
-                        String progressLabel(int index) => _epub
-                            ? percentLabel(
-                                strings,
-                                EbookLocator(_manifest.positions[index]).total,
-                              )
-                            : pagePositionLabel(strings, index, count);
-                        return Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ReaderProgressLine(
-                              position: count == 0
-                                  ? context.tr('Reading progress')
-                                  : _epub
-                                  ? progressLabel(position.$1)
-                                  : pageShortLabel(strings, position.$1),
-                              detail: _epub
-                                  ? _current?.title ?? ''
-                                  : readerRemainingLabel(
-                                      strings,
-                                      last: position.$1,
-                                      count: count,
-                                    ),
-                            ),
-                            ReaderSeekBar(
-                              position: position.$1,
-                              count: count,
-                              previewLabel: count == 0 ? null : progressLabel,
-                              onPrevious: position.$1 > 0 || position.$2 > 0
-                                  ? () => _turn(-1)
-                                  : null,
-                              onNext: _epub || position.$1 < count - 1
-                                  ? () => _turn(1)
-                                  : null,
-                              onSeek: _seek,
-                            ),
-                            ReaderActionRow(
-                              children: [
-                                ReaderQuickAction(
-                                  label: 'Contents',
-                                  icon: InkIcons.list,
-                                  onPressed: _toc,
-                                ),
-                                ReaderQuickAction(
-                                  label: 'Bookmarks',
-                                  icon: InkIcons.bookmarks,
-                                  onPressed: _bookmarkList,
-                                ),
-                                ReaderQuickAction(
-                                  label: 'Settings',
-                                  icon: InkIcons.slidersHorizontal,
-                                  onPressed: _settings,
-                                ),
-                                ReaderMoreAction(
-                                  entries: [
-                                    ReaderMenuEntry(
-                                      label: 'Search in book',
-                                      icon: InkIcons.magnifyingGlass,
-                                      onSelected: _search,
-                                    ),
-                                    ReaderMenuEntry(
-                                      label: 'Reading progress',
-                                      icon: InkIcons.clockCounterClockwise,
-                                      onSelected: () => unawaited(_progress()),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ],
-                        );
-                      },
-                    ),
+                  child: EbookControlsPanel(
+                    manifest: _manifest,
+                    epub: _epub,
+                    position: _position,
+                    chapter: () => _current?.title,
+                    onTurn: _turn,
+                    onSeek: _seek,
+                    onContents: _toc,
+                    onBookmarks: _bookmarkList,
+                    onSettings: _settings,
+                    onSearch: _search,
+                    onProgress: () => unawaited(_progress()),
                   ),
                 ),
         ),
@@ -1107,7 +827,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
 Future<EbookLocator> _selectedBookmark(Locator locator, String? selectedText) =>
     Isolate.run(
       () => EbookLocator.bookmark(
-        jsonDecode(jsonEncode(locator.toJson())) as Map<String, dynamic>,
+        locatorJson(locator),
         selectedText: selectedText,
       ),
     );

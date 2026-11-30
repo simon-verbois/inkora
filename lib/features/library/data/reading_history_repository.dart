@@ -165,6 +165,10 @@ final class ReadingHistoryRepository {
     return _parsed;
   }
 
+  /// Removes this device's opens of the account; server progress is kept.
+  Future<void> clearDevice() =>
+      ReadingHistoryStore(database, accountId).clear();
+
   /// Fetches the newest server page and replaces the cached pages.
   Future<void> refresh() => _run((token) async {
     final page = await fetch!(0, pageSize, token);
@@ -224,12 +228,46 @@ final class ReadingHistoryRepository {
   /// Merged history, re-read when a device open, the cached server pages,
   /// a catalogue publication or a book's reading classification changes
   /// (not on every page turn). Emits only changed views.
-  Stream<ReadingHistoryView> watch() => watchTables(database, {
-    database.readingHistory,
-    database.appPreferences,
-    database.catalogueSnapshots,
-    database.bookReadingStates,
-  }).asyncMap((_) => read()).distinct();
+  Stream<ReadingHistoryView> watch() =>
+      changes().asyncMap((_) => read()).distinct();
+
+  /// Inputs of [read]: device opens and reading classifications, plus only
+  /// this account's cached server pages, library selection and published
+  /// generation among app preferences and snapshots. Other preference writes
+  /// (settings, discovery, other accounts) do not wake the history.
+  @visibleForTesting
+  Stream<void> changes() => Stream<void>.multi((controller) {
+    final values = database
+        .customSelect(
+          '''SELECT (SELECT payload FROM app_preferences WHERE key=?) AS history,
+            (SELECT payload FROM app_preferences WHERE key=?) AS visibility,
+            s.generation, s.updated_at
+          FROM (SELECT 1) seed LEFT JOIN catalogue_snapshots s ON s.account_id=?''',
+          variables: [
+            Variable(key),
+            Variable(catalogue.visibility.key),
+            Variable(accountId),
+          ],
+          readsFrom: {database.appPreferences, database.catalogueSnapshots},
+        )
+        .watchSingle()
+        .map(
+          (row) => (
+            row.readNullable<String>('history'),
+            row.readNullable<String>('visibility'),
+            row.readNullable<String>('generation'),
+            row.readNullable<String>('updated_at'),
+          ),
+        )
+        .distinct()
+        .listen((_) => controller.add(null), onError: controller.addError);
+    final tables = watchTables(database, {
+      database.readingHistory,
+      database.bookReadingStates,
+    }).listen(controller.add, onError: controller.addError);
+    // Both cancellations start together, so neither waits on the other.
+    controller.onCancel = () => Future.wait([values.cancel(), tables.cancel()]);
+  });
 
   Future<ReadingHistoryView> read() async {
     final device = await ReadingHistoryStore(

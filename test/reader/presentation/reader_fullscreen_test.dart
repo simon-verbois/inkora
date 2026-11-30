@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/widgets/ink_surface.dart';
 import 'package:inkora/reader/application/reader_providers.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
-import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:inkora/reader/presentation/reader_chrome.dart';
+import 'package:inkora/reader/presentation/reader_page_image.dart';
+import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:inkora/reader/presentation/reader_system_ui.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
 
@@ -15,6 +19,79 @@ import '../../support/reader_fakes.dart';
 import '../../support/reader_widget_support.dart';
 
 void main() {
+  testWidgets(
+    'replacing a reader route keeps the successor immersive (next volume)',
+    (tester) async {
+      final calls = <bool>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        ReaderSystemUi.channel,
+        (call) async {
+          calls.add(call.arguments as bool);
+          return true;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          ReaderSystemUi.channel,
+          null,
+        ),
+      );
+      final first = readerManifest(book: 'volume-1');
+      final next = readerManifest(book: 'volume-2');
+      final container = ProviderContainer(
+        overrides: [
+          for (final manifest in [first, next]) ...[
+            openReaderProvider(manifest.bookId).overrideWith(
+              (ref) async =>
+                  OpenReader(manifest, FixturePageSource(), ReaderLocator(0)),
+            ),
+            readingSettingsProvider(manifest.bookId)
+                .overrideWith((ref) => Stream.value(const ReadingSettings())),
+          ],
+          readerRepositoryProvider.overrideWith((ref) async => null),
+        ],
+      );
+      addTearDown(container.dispose);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: navigator,
+            home: const Scaffold(body: SizedBox.shrink()),
+          ),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (_) => ReaderScreen(bookId: first.bookId),
+          ),
+        ),
+      );
+      await settleReaderImages(tester);
+      expect(calls, [true]);
+      unawaited(
+        // "Read next volume" and auto-continue replace the reader route: the
+        // successor mounts before the replaced reader is disposed.
+        navigator.currentState!.pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => ReaderScreen(bookId: next.bookId),
+          ),
+        ),
+      );
+      await settleReaderImages(tester);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect(calls, [true, true]);
+      expect(calls.last, isTrue);
+      navigator.currentState!.pop();
+      await settleReaderImages(tester);
+      expect(find.byType(ReaderScreen), findsNothing);
+      expect(calls, [true, true, false]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final mode in ReadingMode.values) {
     for (final size in [const Size(390, 844), const Size(1024, 768)]) {
       testWidgets(
@@ -22,6 +99,8 @@ void main() {
         (tester) async {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
+          tester.view.padding = const FakeViewPadding(top: 24);
+          addTearDown(tester.view.resetPadding);
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           final calls = <bool>[];
@@ -74,6 +153,38 @@ void main() {
                     .controller!
                     .page!;
           final initial = position();
+          if (mode == ReadingMode.webtoon) {
+            final list = tester.widget<ListView>(
+              find.byKey(const Key('webtoon-reader')),
+            );
+            final imageWidth = tester
+                .getSize(find.byType(ReaderPageImage).first)
+                .width;
+            expect(
+              imageWidth,
+              closeTo(
+                size.width <= size.height ? size.width : size.height * .85,
+                .01,
+              ),
+            );
+            for (final x in [1.0, 32.0, size.width - 32, size.width - 1]) {
+              final before = position();
+              await tester.dragFrom(
+                Offset(x, size.height / 2),
+                const Offset(0, -180),
+              );
+              await settleReaderImages(tester);
+              expect(
+                position(),
+                greaterThan(before),
+                reason: 'vertical drag at x=$x',
+              );
+              expect(find.byType(ReaderTopBar), findsNothing);
+            }
+            list.controller!.jumpTo(initial);
+            await settleReaderImages(tester);
+          }
+
           expect(find.byType(ReaderTopBar), findsNothing);
           expect(find.byKey(const Key('reader-page-slider')), findsNothing);
           expect(calls, [true]);
@@ -81,6 +192,12 @@ void main() {
           await tester.tapAt(Offset(20, size.height / 2));
           await settleReaderImages(tester);
           expect(find.byType(ReaderTopBar), findsOneWidget);
+          final topSurface = find.descendant(
+            of: find.byType(ReaderTopBar),
+            matching: find.byType(InkOverlaySurface),
+          );
+          expect(tester.getTopLeft(topSurface).dy, 32);
+
           final doublePages =
               mode != ReadingMode.webtoon &&
               ReadingSettings(

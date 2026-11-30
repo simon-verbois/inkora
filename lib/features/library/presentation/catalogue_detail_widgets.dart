@@ -10,6 +10,40 @@ import '../domain/catalogue_metadata.dart';
 import 'catalogue_link_button.dart';
 import 'catalogue_presentation.dart';
 
+/// Cover beside the information of a series or book hero, aligned to the
+/// cover's bottom; stacked below it in narrow panes or at large text sizes.
+class DetailHeroLayout extends StatelessWidget {
+  const DetailHeroLayout({
+    super.key,
+    required this.cover,
+    required this.information,
+  });
+  final Widget cover, information;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        constraints.maxWidth < 300 ||
+            MediaQuery.textScalerOf(context).scale(1) > 1.5
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              cover,
+              const SizedBox(height: InkSpace.lg),
+              information,
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              cover,
+              const SizedBox(width: InkSpace.lg),
+              Expanded(child: information),
+            ],
+          ),
+  );
+}
+
 /// Lighter hero of library, collection and reading-list pages: kind icon,
 /// title, member count and synopsis, matching the series hero layout.
 class GroupHero extends StatelessWidget {

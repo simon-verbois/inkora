@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/core/errors/failure_kind.dart';
 import 'package:inkora/core/network/komga/api_failure.dart';
 import 'package:inkora/core/network/komga/komga_client.dart';
-import 'package:inkora/core/errors/failure_kind.dart';
 import 'package:inkora/features/connection/domain/session.dart';
 
 import '../../../support/connection_fakes.dart';

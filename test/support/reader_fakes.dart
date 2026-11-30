@@ -56,14 +56,16 @@ class FixturePageSource implements PageSource {
     if (!hold) return page;
     final completer = Completer<EncodedPage>();
     pending[key] = completer;
-    cancellation.whenCancelled.then((_) {
-      if (!completer.isCompleted) {
-        cancelled.add(key);
-        completer.completeError(
-          const ReaderFailure(FailureKind.cancelled, 'Cancelled'),
-        );
-      }
-    });
+    unawaited(
+      cancellation.whenCancelled.then((_) {
+        if (!completer.isCompleted) {
+          cancelled.add(key);
+          completer.completeError(
+            const ReaderFailure(FailureKind.cancelled, 'Cancelled'),
+          );
+        }
+      }),
+    );
     return completer.future;
   }
 

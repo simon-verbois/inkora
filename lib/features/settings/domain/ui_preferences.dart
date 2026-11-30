@@ -1,5 +1,5 @@
-import '../../../reader/domain/gesture_zones.dart';
 import '../../../core/images/image_enhancement.dart';
+import '../../../reader/domain/gesture_zones.dart';
 
 enum AppAppearance {
   system,

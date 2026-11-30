@@ -1,13 +1,14 @@
-import '../../app/widgets/inkora_widgets.dart';
-import '../../reader/domain/ebook_locator.dart';
-import '../../app/l10n/app_strings.dart';
-import '../../features/library/presentation/progress_format.dart';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../reader/domain/reader_manifest.dart';
+import '../../app/l10n/app_strings.dart';
+import '../../app/widgets/inkora_widgets.dart';
+import '../../features/library/presentation/progress_format.dart';
 import '../../reader/data/reader_store.dart';
+import '../../reader/domain/ebook_locator.dart';
+import '../../reader/domain/reader_manifest.dart';
 import '../application/offline_coordinator.dart';
 import '../domain/progress.dart';
 
@@ -55,7 +56,7 @@ class _ProgressSheetState extends ConsumerState<ProgressSheet> {
         locator,
         operation: operation,
       );
-      service.sync.replay();
+      unawaited(service.sync.replay());
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
       if (mounted) {
@@ -73,7 +74,7 @@ class _ProgressSheetState extends ConsumerState<ProgressSheet> {
       if (service == null) return;
       widget.onChanging();
       await service.sync.store.resolve(event, keepLocal: keepLocal);
-      service.sync.replay();
+      unawaited(service.sync.replay());
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
       if (mounted) {

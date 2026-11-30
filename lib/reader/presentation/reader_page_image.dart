@@ -1,27 +1,26 @@
-import '../../app/theme/inkora_theme.dart';
-import '../../app/l10n/app_strings.dart';
-import '../../app/widgets/image_enhancement.dart';
-
-import 'dart:math' as math;
 import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
+import '../../app/l10n/app_strings.dart';
+import '../../app/theme/inkora_theme.dart';
+import '../../app/widgets/image_enhancement.dart';
 import '../../core/errors/failure_kind.dart';
+import '../data/page_network_gate.dart';
+import '../data/prefetch_session.dart';
+import '../domain/content_key.dart';
+import '../domain/page_content_bounds.dart';
 import '../domain/page_source.dart';
 import '../domain/reader_manifest.dart';
-import '../domain/reading_settings.dart';
 import '../domain/reader_telemetry.dart';
 import '../domain/reader_trace.dart';
-import 'reader_paint_probe.dart';
-import '../data/prefetch_session.dart';
-import '../data/page_network_gate.dart';
-import 'reader_image_provider.dart';
-import 'reader_image_effects.dart';
+import '../domain/reading_settings.dart';
 import 'reader_content_bounds.dart';
-import '../domain/page_content_bounds.dart';
-import '../domain/content_key.dart';
+import 'reader_image_effects.dart';
+import 'reader_image_provider.dart';
+import 'reader_paint_probe.dart';
 
 /// Zoomed pages get their own decoded allowance (per visible page), so a
 /// pinch re-decode never borrows from the normal reading budget.

@@ -1,18 +1,18 @@
-import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/app/widgets/ink_surface.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
-import 'package:inkora/features/settings/domain/ui_preferences.dart';
-import 'package:inkora/features/settings/presentation/settings_screen.dart';
 import 'package:inkora/core/images/image_enhancement.dart';
 import 'package:inkora/features/settings/application/ui_preferences_provider.dart';
+import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/image_enhancement_control.dart';
+import 'package:inkora/features/settings/presentation/settings_screen.dart';
 
+import '../../support/localized_app.dart';
 import '../../support/ui_harness.dart';
 
 void main() {
@@ -119,13 +119,8 @@ void main() {
           await tester.pumpWidget(
             UncontrolledProviderScope(
               container: harness.container,
-              child: MaterialApp(
+              child: localizedApp(
                 locale: locale,
-                supportedLocales: AppStrings.supportedLocales,
-                localizationsDelegates: const [
-                  AppStrings.delegate,
-                  ...GlobalMaterialLocalizations.delegates,
-                ],
                 home: MediaQuery(
                   data: MediaQueryData(
                     size: Size(width, 1000),

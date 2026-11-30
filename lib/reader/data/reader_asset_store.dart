@@ -10,121 +10,16 @@ import 'package:drift/drift.dart';
 import '../../core/errors/failure_kind.dart';
 import '../../core/storage/app_database.dart';
 import '../domain/content_key.dart';
-import 'manifest_codec.dart';
 import '../domain/page_source.dart';
 import '../domain/reader_manifest.dart';
+import 'manifest_codec.dart';
+import 'raster_validation.dart';
 
-const maximumEncodedPageBytes = 32 * 1024 * 1024;
-const maximumDocumentBytes = 512 * 1024 * 1024;
-const _inlineHashBytes = 256 * 1024;
+export 'raster_validation.dart';
+
+part 'reader_download_install.dart';
+
 const _touchInterval = Duration(minutes: 1);
-
-Future<String> rasterChecksum(Uint8List bytes) async {
-  if (bytes.length < _inlineHashBytes) return sha256.convert(bytes).toString();
-  return Isolate.run(() => sha256.convert(bytes).toString());
-}
-
-void validateRaster(Uint8List bytes, String mediaType) {
-  if (bytes.isEmpty || bytes.length > maximumEncodedPageBytes) {
-    throw const ReaderFailure(
-      FailureKind.corruptContent,
-      'Image exceeds the encoded page budget.',
-    );
-  }
-  bool starts(List<int> prefix) =>
-      bytes.length >= prefix.length &&
-      List.generate(
-        prefix.length,
-        (i) => bytes[i] == prefix[i],
-      ).every((v) => v);
-  final valid = switch (mediaType) {
-    'image/png' => starts([137, 80, 78, 71, 13, 10, 26, 10]),
-    'image/jpeg' => starts([255, 216, 255]),
-    'image/gif' => starts([71, 73, 70, 56]),
-    'image/webp' =>
-      starts([82, 73, 70, 70]) &&
-          bytes.length >= 12 &&
-          ascii.decode(bytes.sublist(8, 12), allowInvalid: true) == 'WEBP',
-    _ => false,
-  };
-  if (!valid) {
-    throw const ReaderFailure(
-      FailureKind.corruptContent,
-      'Invalid or unsupported page image.',
-    );
-  }
-}
-
-final class DownloadAsset {
-  const DownloadAsset(
-    this.file,
-    this.checksum,
-    this.mediaType,
-    this.byteLength,
-  );
-  final File file;
-  final String checksum;
-  final String mediaType;
-  final int byteLength;
-}
-
-/// Hash file streams off the UI isolate; inspections retain at most one chunk.
-Future<DownloadAsset> inspectDownloadAsset(
-  File file,
-  String mediaType, {
-  int maximumBytes = maximumEncodedPageBytes,
-}) async {
-  final path = file.path;
-  final document =
-      mediaType == 'application/epub+zip' || mediaType == 'application/pdf';
-  final hardLimit = document ? maximumDocumentBytes : maximumEncodedPageBytes;
-  final result = await Isolate.run(() async {
-    final source = File(path);
-    final length = await source.length();
-    if (length < 1 || length > maximumBytes || length > hardLimit) {
-      throw const FileSystemException('Invalid download length');
-    }
-    final handle = await source.open();
-    try {
-      final header = await handle.read(12);
-      if (document) {
-        final prefix = mediaType == 'application/pdf'
-            ? [37, 80, 68, 70, 45]
-            : [80, 75, 3, 4];
-        if (header.length < prefix.length ||
-            !List.generate(
-              prefix.length,
-              (i) => header[i] == prefix[i],
-            ).every((v) => v)) {
-          throw const FormatException('Invalid document signature');
-        }
-      } else {
-        validateRaster(header, mediaType);
-      }
-    } finally {
-      await handle.close();
-    }
-    var count = 0;
-    final digest = await sha256
-        .bind(
-          source.openRead().map((chunk) {
-            count += chunk.length;
-            if (count > maximumBytes || count > hardLimit) {
-              throw const FileSystemException(
-                'Download exceeds byte reservation',
-              );
-            }
-            return chunk;
-          }),
-        )
-        .first;
-    if (count != length) {
-      throw const FileSystemException('Download changed during verification');
-    }
-    return (count, digest.toString());
-  });
-  return DownloadAsset(file, result.$2, mediaType, result.$1);
-}
 
 /// Immutable hashed file names prevent traversal and bind bytes to full identity.
 final class ReaderAssetStore {
@@ -223,7 +118,7 @@ final class ReaderAssetStore {
       FailureKind.corruptContent,
       'Saved page failed integrity verification.',
     );
-    if (expectedLength < _inlineHashBytes) {
+    if (expectedLength < rasterInlineHashBytes) {
       final bytes = await _boundedRead(file, maximumBytes: maximumBytes);
       if (bytes.length != expectedLength ||
           sha256.convert(bytes).toString() != checksum) {
@@ -638,133 +533,4 @@ final class ReaderAssetStore {
       }
     }
   });
-
-  /// Publish a completed download through this verified boundary.
-  /// Incomplete/mismatched imports never make a book available as downloaded.
-  Future<void> installVerifiedDownload(
-    ReaderManifest manifest,
-    Map<int, DownloadAsset> assets,
-    CancellationSignal cancellation,
-  ) async {
-    if (assets.length != manifest.assetCount ||
-        [for (var i = 0; i < manifest.assetCount; i++) i]
-            .any((i) => !assets.containsKey(i))) {
-      throw const ReaderFailure(
-        FailureKind.corruptContent,
-        'Download manifest is incomplete.',
-      );
-    }
-    void check() {
-      if (cancellation.isCancelled) {
-        throw const ReaderFailure(
-          FailureKind.cancelled,
-          'Download verification cancelled.',
-        );
-      }
-    }
-
-    final promoted = <String>{};
-    try {
-      for (var page = 0; page < manifest.assetCount; page++) {
-        check();
-        final asset = assets[page]!;
-        final inspected = await inspectDownloadAsset(
-          asset.file,
-          asset.mediaType,
-          maximumBytes: manifest.maximumAssetBytes,
-        );
-        if (inspected.byteLength != asset.byteLength ||
-            inspected.checksum != asset.checksum) {
-          throw const ReaderFailure(
-            FailureKind.corruptContent,
-            'Download checksum does not match.',
-          );
-        }
-        final key = manifest.key(page);
-        final finalFile = _file('download', assetId(key), asset.checksum);
-        final partial = File('${finalFile.path}.part');
-        promoted.add(finalFile.path);
-        promoted.add(partial.path);
-        _promotions.add(finalFile.path);
-        _promotions.add(partial.path);
-        await finalFile.parent.create(recursive: true);
-        try {
-          check();
-          await asset.file.copy(partial.path);
-          final copied = await inspectDownloadAsset(
-            partial,
-            asset.mediaType,
-            maximumBytes: manifest.maximumAssetBytes,
-          );
-          if (copied.byteLength != asset.byteLength ||
-              copied.checksum != asset.checksum) {
-            throw const ReaderFailure(
-              FailureKind.corruptContent,
-              'Copied download failed verification.',
-            );
-          }
-          final handle = await partial.open(mode: FileMode.append);
-          try {
-            await handle.flush();
-          } finally {
-            await handle.close();
-          }
-          check();
-          await partial.rename(finalFile.path);
-        } finally {
-          if (await partial.exists()) await partial.delete();
-        }
-      }
-      check();
-      final payload = manifest.isDocument
-          ? await encodeReaderManifest(manifest)
-          : jsonEncode(manifest.toJson());
-      // File inspection/copying never holds the cache-write serialization tail.
-      // Only the short publication transaction excludes index mutations.
-      await _serial(
-        () => database.transaction(() async {
-          check();
-          final accessed = DateTime.now().toUtc();
-          await database.batch((batch) {
-            batch.insertAllOnConflictUpdate(database.readerAssets, [
-              for (var page = 0; page < manifest.assetCount; page++)
-                ReaderAssetsCompanion.insert(
-                  assetId: assetId(manifest.key(page)),
-                  tier: 'download',
-                  accountId: manifest.accountId,
-                  bookId: manifest.bookId,
-                  revision: manifest.revision,
-                  pageIndex: page,
-                  representation: manifest.key(page).representation,
-                  checksum: assets[page]!.checksum,
-                  mediaType: assets[page]!.mediaType,
-                  byteLength: assets[page]!.byteLength,
-                  lastAccess: accessed,
-                ),
-            ]);
-            batch.insertAllOnConflictUpdate(database.readerDownloads, [
-              ReaderDownloadsCompanion.insert(
-                accountId: manifest.accountId,
-                bookId: manifest.bookId,
-                revision: manifest.revision,
-              ),
-            ]);
-            if (manifest.documentType != 'application/epub+zip' ||
-                manifest.positions.isNotEmpty) {
-              batch.insertAllOnConflictUpdate(database.readerManifests, [
-                ReaderManifestsCompanion.insert(
-                  accountId: manifest.accountId,
-                  bookId: manifest.bookId,
-                  payload: payload,
-                ),
-              ]);
-            }
-          });
-          check();
-        }),
-      );
-    } finally {
-      _promotions.removeAll(promoted);
-    }
-  }
 }

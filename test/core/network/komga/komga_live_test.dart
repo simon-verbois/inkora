@@ -1,17 +1,16 @@
-import 'package:drift/native.dart';
-import 'package:inkora/core/storage/app_database.dart';
-import 'package:inkora/features/library/data/catalogue_store.dart';
-import 'package:inkora/features/library/data/catalogue_repository.dart';
-import 'package:inkora/features/library/data/komga_catalogue_remote.dart';
-import 'package:inkora/features/library/domain/catalogue.dart';
-
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/network/komga/komga_client.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
+import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/connection/domain/session.dart';
+import 'package:inkora/features/library/data/catalogue_repository.dart';
+import 'package:inkora/features/library/data/catalogue_store.dart';
+import 'package:inkora/features/library/data/komga_catalogue_remote.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/reader/data/reader_asset_store.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/data/reader_store.dart';
@@ -58,7 +57,11 @@ void main() {
         isCurrent: () => true,
       );
       try {
-        final books = await client.books(size: 2);
+        final books = await client.cataloguePage(
+          'book',
+          catalogueItemParser(CatalogueKind.book),
+          size: 2,
+        );
         final opened = await repository.open(books.items.first.id);
         final page = await opened.source.read(
           opened.manifest.key(0),
@@ -110,8 +113,20 @@ void main() {
       final capabilities = await client.negotiateCapabilities(user);
       expect(capabilities.version, '1.28.1');
       expect(capabilities.schemaAvailable, isTrue);
-      final first = await client.books(size: 2);
-      final second = await client.books(page: 1, size: 2);
+      final parser = catalogueItemParser(CatalogueKind.book);
+      final first = await client.cataloguePage(
+        'book',
+        parser,
+        size: 2,
+        parseInBackground: true,
+      );
+      final second = await client.cataloguePage(
+        'book',
+        parser,
+        page: 1,
+        size: 2,
+        parseInBackground: true,
+      );
       expect(first.number, 0);
       expect(second.number, 1);
       expect(first.items, hasLength(2));

@@ -93,7 +93,7 @@ final class CatalogueRepository {
       _set(
         CatalogueRefreshState(
           message: switch (error) {
-            ApiFailure failure => failure.message,
+            final ApiFailure failure => failure.message,
             _ => 'Unable to refresh the local catalogue. Please retry.',
           },
         ),

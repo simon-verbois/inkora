@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
@@ -8,10 +10,10 @@ import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/presentation/reader_system_ui.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
 
-import '../support/ui_harness.dart';
 import '../support/catalogue_fakes.dart';
 import '../support/reader_fakes.dart';
 import '../support/reader_widget_support.dart';
+import '../support/ui_harness.dart';
 
 void main() {
   for (final size in [const Size(390, 844), const Size(1280, 800)]) {
@@ -58,7 +60,7 @@ void main() {
             addTearDown(() => harness.close(tester));
             await harness.mount(tester);
             final router = harness.container.read(routerProvider);
-            router.push<void>('/reader/book-a');
+            unawaited(router.push<void>('/reader/book-a'));
             await settleReaderImages(tester);
             await tester.tapAt(Offset(size.width / 2, size.height / 2));
             await settleReaderImages(tester);

@@ -1,15 +1,15 @@
-import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
 
+import '../../support/localized_app.dart';
 import '../../support/onboarding_visuals.dart';
 
 void main() {
@@ -38,19 +38,10 @@ void main() {
           );
           final editorKey = GlobalKey<ReaderSettingsSheetState>();
           await tester.pumpWidget(
-            MaterialApp(
+            localizedApp(
               theme: InkoraTheme.dark(),
               locale: locale,
-              supportedLocales: AppStrings.supportedLocales,
-              localizationsDelegates: const [
-                AppStrings.delegate,
-                ...GlobalMaterialLocalizations.delegates,
-              ],
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
-              ),
+              textScale: scale,
               home: Scaffold(
                 body: ReaderSettingsSheet(
                   key: editorKey,

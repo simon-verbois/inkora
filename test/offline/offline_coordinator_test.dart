@@ -1,16 +1,19 @@
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/core/diagnostics/diagnostic_log.dart';
 import 'package:inkora/core/storage/app_database.dart';
-import 'package:inkora/offline/application/background_transfer.dart';
-import 'package:inkora/offline/application/offline_coordinator.dart';
-import 'package:inkora/offline/data/download_scheduler.dart';
-import 'package:inkora/offline/data/download_ahead_store.dart';
 import 'package:inkora/features/library/data/catalogue_store.dart';
+import 'package:inkora/offline/application/background_transfer.dart';
+import 'package:inkora/offline/application/native_transfer_handoff.dart';
+import 'package:inkora/offline/application/offline_coordinator.dart';
+import 'package:inkora/offline/data/download_ahead_store.dart';
+import 'package:inkora/offline/data/download_scheduler.dart';
 import 'package:inkora/offline/data/download_store.dart';
 import 'package:inkora/offline/data/progress_store.dart';
 import 'package:inkora/offline/data/progress_sync.dart';
@@ -20,9 +23,9 @@ import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/data/reader_asset_store.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 
+import '../support/catalogue_fakes.dart';
 import '../support/connection_fakes.dart';
 import '../support/reader_fakes.dart';
-import '../support/catalogue_fakes.dart';
 import 'progress_sync_test.dart' show FakeRemote;
 
 class _Queries extends QueryInterceptor {
@@ -127,6 +130,101 @@ void main() {
     ReaderNetworkPolicy.pollInterval = previousInterval;
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   });
+
+  test('a native start failure closes the coordinator and is logged', () async {
+    final previous = DiagnosticLog.shared;
+    final log = DiagnosticLog();
+    DiagnosticLog.shared = log;
+    addTearDown(() => DiagnosticLog.shared = previous);
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(BackgroundTransfer.channel, (
+      call,
+    ) async {
+      calls.add(call.method);
+      if (call.method == 'foreground') {
+        throw PlatformException(code: 'busy');
+      }
+      return call.method == 'results' ? [] : null;
+    });
+    await expectLater(coordinator.start(), throwsA(isA<PlatformException>()));
+    expect(coordinator.current, isFalse);
+    expect(
+      log.recentForTest.map((entry) => entry.event),
+      contains('offline_start_failed'),
+    );
+    final before = calls.length;
+    // No lifecycle observer is left behind to restart a closed coordinator.
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle();
+    expect(calls.skip(before).where((m) => m == 'foreground'), isEmpty);
+    expect(calls.where((m) => m == 'foreground'), hasLength(1));
+  });
+
+  test(
+    'a rejected native result is logged, acknowledged and not published',
+    () async {
+      final previous = DiagnosticLog.shared;
+      final log = DiagnosticLog();
+      DiagnosticLog.shared = log;
+      addTearDown(() => DiagnosticLog.shared = previous);
+      final id = await coordinator.store.enqueue(readerManifest());
+      final acknowledged = <Object?>[];
+      messenger.setMockMethodCallHandler(BackgroundTransfer.channel, (
+        call,
+      ) async {
+        if (call.method == 'acknowledge') acknowledged.add(call.arguments);
+        return call.method == 'results'
+            ? [
+                {
+                  'id': '$id-0',
+                  'account': 'reader-account',
+                  'job': id,
+                  'page': 0,
+                  'state': 'complete',
+                  'path': '/elsewhere/0.native',
+                  'byteLength': 3,
+                  'mediaType': 'image/png',
+                },
+              ]
+            : null;
+      });
+      await coordinator.start();
+      expect(acknowledged, ['$id-0']);
+      expect(await coordinator.store.parts(id), isEmpty);
+      expect(
+        log.recentForTest.map((entry) => entry.event),
+        contains('native_result_rejected'),
+      );
+    },
+  );
+
+  test(
+    'native handoff targets missing pages through the transfer URL',
+    () async {
+      final store = coordinator.store;
+      final id = await store.enqueue(readerManifest(count: 3));
+      final staged = store.file(id, 1);
+      await staged.parent.create(recursive: true);
+      await staged.writeAsBytes(fixtureRaster);
+      await store.record(
+        id,
+        1,
+        DownloadAsset(staged, 'a' * 64, 'image/png', fixtureRaster.length),
+      );
+      final tasks = await nativeHandoffTasks(store, savedSession.endpoint);
+      expect(tasks.map((task) => task['page']), [0, 2]);
+      expect(
+        tasks.first['url'],
+        'https://example.test/komga/api/v1/books/reader-book/pages/1',
+      );
+      expect(tasks.first['path'], '${store.file(id, 0).path}.native');
+      expect(
+        await nativeHandoffTasks(store, savedSession.endpoint, limit: 1),
+        hasLength(1),
+      );
+    },
+  );
 
   test('idle queues perform no periodic queries or policy polling', () async {
     await coordinator.start();

@@ -1,12 +1,9 @@
-import 'package:inkora/app/widgets/ink_dropdown.dart';
-
-import '../../support/reader_preferences.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/app/widgets/ink_settings_section.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
@@ -20,8 +17,10 @@ import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
 
-import '../../support/ui_harness.dart';
 import '../../support/onboarding_visuals.dart' show chooseSetupMode;
+import '../../support/polling.dart';
+import '../../support/reader_preferences.dart';
+import '../../support/ui_harness.dart';
 
 void main() {
   void size(WidgetTester tester, Size value) {
@@ -308,10 +307,7 @@ void main() {
       );
       final mode = find.byKey(const Key('reader-mode-selector'));
       await chooseSetupMode(tester, 'webtoon');
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pumpAndSettle();
+      await settleAsync(tester, delay: const Duration(milliseconds: 50));
       for (final viewport in [
         const Size(800, 1200),
         const Size(650, 700),

@@ -1,7 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/app/widgets/ink_snap_sheet.dart';
+import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 
 import '../support/ui_harness.dart';
@@ -74,14 +76,16 @@ void main() {
             ),
           ),
         );
-        showInkPopup<void>(
-          context: owner,
-          child: ListView(
-            controller: explicit ? custom : null,
-            children: [
-              for (var i = 0; i < 40; i++)
-                SizedBox(height: 56, child: Text('Row $i')),
-            ],
+        unawaited(
+          showInkPopup<void>(
+            context: owner,
+            child: ListView(
+              controller: explicit ? custom : null,
+              children: [
+                for (var i = 0; i < 40; i++)
+                  SizedBox(height: 56, child: Text('Row $i')),
+              ],
+            ),
           ),
         );
         await tester.pumpAndSettle();

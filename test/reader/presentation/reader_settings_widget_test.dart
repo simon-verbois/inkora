@@ -1,6 +1,4 @@
-import 'package:inkora/app/widgets/ink_dropdown.dart';
-
-import '../../support/reader_preferences.dart';
+import 'dart:async';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:drift/native.dart';
@@ -9,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/settings/application/ui_preferences_provider.dart';
@@ -18,6 +17,7 @@ import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
 
 import '../../support/reader_fakes.dart';
+import '../../support/reader_preferences.dart';
 import '../../support/reader_widget_support.dart';
 
 Future<Object?> _backEvent(WidgetTester tester, String method) async {
@@ -85,12 +85,14 @@ void main() {
       }
 
       Future<void> open() async {
-        showInkSheet<void>(
-          context: root,
-          child: ReaderSettingsSheet(
-            modal: true,
-            store: store,
-            manifest: manifest,
+        unawaited(
+          showInkSheet<void>(
+            context: root,
+            child: ReaderSettingsSheet(
+              modal: true,
+              store: store,
+              manifest: manifest,
+            ),
           ),
         );
         await settle();

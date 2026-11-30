@@ -1,18 +1,17 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
-import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
+import 'package:integration_test/integration_test.dart';
 
-import '../test/support/reader_fakes.dart';
 import '../test/reader/presentation/paged_profiles_test.dart' as profiles;
+import '../test/support/localized_app.dart';
+import '../test/support/reader_fakes.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -48,17 +47,10 @@ void main() {
       ),
     );
     await tester.pumpWidget(
-      MaterialApp(
+      localizedApp(
         debugShowCheckedModeBanner: false,
         theme: InkoraTheme.ocean(),
         locale: const Locale('fr'),
-        supportedLocales: AppStrings.supportedLocales,
-        localizationsDelegates: const [
-          AppStrings.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
         home: Scaffold(
           body: ReaderSettingsSheet(store: store, manifest: manifest),
         ),

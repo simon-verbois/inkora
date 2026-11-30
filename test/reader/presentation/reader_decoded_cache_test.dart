@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inkora/reader/presentation/reader_image_provider.dart';
 import 'package:inkora/reader/domain/page_source.dart';
+import 'package:inkora/reader/presentation/reader_image_provider.dart';
 
 import '../../support/reader_fakes.dart';
 

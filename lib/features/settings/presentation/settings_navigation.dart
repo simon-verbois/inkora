@@ -1,10 +1,9 @@
-import '../../../app/widgets/ink_settings_section.dart';
-
 import 'package:flutter/material.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_settings_section.dart';
 import 'settings_sections.dart';
 
 /// The single settings search field, shared by the phone index and the wide
@@ -44,16 +43,19 @@ class SettingsSearchField extends StatelessWidget {
             ),
       filled: true,
       fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(999)),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: InkSpace.lg,
+        vertical: InkSpace.md,
+      ),
+      border: OutlineInputBorder(borderRadius: InkRadius.round),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: InkRadius.round,
         borderSide: BorderSide(
           color: Theme.of(context).colorScheme.outlineVariant,
         ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: InkRadius.round,
         borderSide: BorderSide(
           color: Theme.of(context).colorScheme.primary,
           width: 2,

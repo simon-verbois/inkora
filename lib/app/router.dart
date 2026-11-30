@@ -1,27 +1,26 @@
-import '../features/library/presentation/reading_history_screen.dart';
-import 'inkora_page.dart';
-import '../app/l10n/app_strings.dart';
-import '../features/settings/presentation/setup_screen.dart';
-import 'icons/inkora_icons.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/l10n/app_strings.dart';
 import '../features/connection/application/session_controller.dart';
 import '../features/connection/presentation/connection_screen.dart';
-import '../features/library/presentation/library_screen.dart';
-import '../features/library/presentation/catalogue_screen.dart';
-import '../features/library/presentation/catalogue_detail_screen.dart';
 import '../features/library/domain/catalogue.dart';
 import '../features/library/domain/catalogue_filters.dart';
+import '../features/library/presentation/catalogue_detail_screen.dart';
+import '../features/library/presentation/catalogue_screen.dart';
+import '../features/library/presentation/library_screen.dart';
+import '../features/library/presentation/reading_history_screen.dart';
 import '../features/settings/application/ui_preferences_provider.dart';
-import '../features/settings/presentation/settings_screen.dart';
-import '../features/settings/presentation/servers_screen.dart';
 import '../features/settings/presentation/library_defaults_screen.dart';
+import '../features/settings/presentation/servers_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/settings_workspace.dart';
-import '../reader/presentation/configured_reader_screen.dart';
+import '../features/settings/presentation/setup_screen.dart';
 import '../offline/presentation/downloads_screen.dart';
+import '../reader/presentation/configured_reader_screen.dart';
+import 'icons/inkora_icons.dart';
+import 'inkora_page.dart';
 import 'widgets/inkora_shell.dart';
 import 'widgets/inkora_widgets.dart';
 
@@ -101,12 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 currentPath: state.uri.path,
                 child: CatalogueScreen(
                   kind: CatalogueKind.series,
-                  initialFilters: state.uri.queryParameters['genre'] == null
-                      ? const MetadataFilters()
-                      : MetadataFilters.from({
-                          CatalogueFacet.genres:
-                              state.uri.queryParameters['genre']!,
-                        }),
+                  initialFilters: _genreFilters(state.uri.queryParameters),
                 ),
               ),
             ),
@@ -116,15 +110,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'detail/:kind/:itemId',
                 pageBuilder: (_, state) => page(
                   state,
-                  InkoraShell(
-                    currentPath:
-                        '/catalogue/${state.pathParameters['kind']}/${state.pathParameters['itemId']}',
-                    child: CatalogueDetailScreen(
-                      kind: CatalogueKind.values.byName(
-                        state.pathParameters['kind']!,
-                      ),
-                      id: state.pathParameters['itemId']!,
-                    ),
+                  _readerParentShell(
+                    state.pathParameters['kind']!,
+                    state.pathParameters['itemId']!,
                   ),
                 ),
               ),
@@ -135,25 +123,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'book/:bookId',
             pageBuilder: (_, state) => page(
               state,
-              InkoraShell(
-                currentPath:
-                    '/catalogue/book/${state.pathParameters['bookId']!}',
-                child: CatalogueDetailScreen(
-                  kind: CatalogueKind.book,
-                  id: state.pathParameters['bookId']!,
-                ),
+              _readerParentShell(
+                CatalogueKind.book.name,
+                state.pathParameters['bookId']!,
               ),
             ),
           ),
         ],
         pageBuilder: (_, state) => page(
           state,
-          InkoraShell(
-            currentPath: '/catalogue/series/${state.pathParameters['id']!}',
-            child: CatalogueDetailScreen(
-              kind: CatalogueKind.series,
-              id: state.pathParameters['id']!,
-            ),
+          _readerParentShell(
+            CatalogueKind.series.name,
+            state.pathParameters['id']!,
           ),
           // Native reader surfaces stay live through the platform transition.
           allowSnapshotting: false,
@@ -223,11 +204,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   return '/catalogue/series/${Uri.encodeComponent(series)}';
                 },
                 pageBuilder: (_, state) {
-                  final kind = CatalogueKind.values
-                      .where(
-                        (value) => value.name == state.pathParameters['kind'],
-                      )
-                      .firstOrNull;
+                  final kind = _catalogueKind(state.pathParameters['kind']);
                   if (kind == null) {
                     return page(
                       state,
@@ -260,11 +237,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                       initialSort: CatalogueSort.values
                           .where((value) => value.name == query['sort'])
                           .firstOrNull,
-                      initialFilters: query['genre'] == null
-                          ? const MetadataFilters()
-                          : MetadataFilters.from({
-                              CatalogueFacet.genres: query['genre']!,
-                            }),
+                      initialFilters: _genreFilters(query),
                     ),
                   );
                 },
@@ -285,27 +258,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                 ],
-                pageBuilder: (_, state) {
-                  final kind = CatalogueKind.values
-                      .where(
-                        (value) => value.name == state.pathParameters['kind'],
-                      )
-                      .firstOrNull;
-                  return page(
-                    state,
-                    kind == null
-                        ? const Center(
-                            child: InkEmptyState(
-                              icon: InkIcons.compass,
-                              title: 'Unknown catalogue item.',
-                            ),
-                          )
-                        : CatalogueDetailScreen(
-                            kind: kind,
-                            id: state.pathParameters['id']!,
-                          ),
-                  );
-                },
+                pageBuilder: (_, state) => page(
+                  state,
+                  _catalogueDetail(
+                    state.pathParameters['kind'],
+                    state.pathParameters['id']!,
+                  ),
+                ),
               ),
               GoRoute(
                 name: 'downloads',
@@ -413,6 +372,38 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
+
+CatalogueKind? _catalogueKind(String? name) =>
+    CatalogueKind.values.where((value) => value.name == name).firstOrNull;
+
+MetadataFilters _genreFilters(Map<String, String> query) {
+  final genre = query['genre'];
+  return genre == null
+      ? const MetadataFilters()
+      : MetadataFilters.from({CatalogueFacet.genres: genre});
+}
+
+/// Shared detail body for the Home tree and the reader-parent tree. Unknown
+/// kinds from stale or hand-written links render an empty state instead of
+/// throwing.
+Widget _catalogueDetail(String? kindName, String id) {
+  final kind = _catalogueKind(kindName);
+  return kind == null
+      ? const Center(
+          child: InkEmptyState(
+            icon: InkIcons.compass,
+            title: 'Unknown catalogue item.',
+          ),
+        )
+      : CatalogueDetailScreen(kind: kind, id: id);
+}
+
+/// Reader-parent pages sit above the root reader, outside the Home shell, so
+/// each carries its own shell highlighting the equivalent catalogue path.
+Widget _readerParentShell(String kindName, String id) => InkoraShell(
+  currentPath: '/catalogue/$kindName/$id',
+  child: _catalogueDetail(kindName, id),
+);
 
 class _RouterRefresh extends ChangeNotifier {
   void notify() => notifyListeners();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -103,7 +105,7 @@ void main() {
             'library-defaults',
             'servers',
           ]) {
-            router.push<void>('/settings/$section');
+            unawaited(router.push<void>('/settings/$section'));
             await tester.pump();
             for (final delta in [50, 70, 100, 150]) {
               await tester.pump(Duration(milliseconds: delta));

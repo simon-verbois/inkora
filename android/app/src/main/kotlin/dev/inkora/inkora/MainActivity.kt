@@ -130,6 +130,22 @@ class MainActivity : FlutterFragmentActivity() {
                             result.success(false)
                         }
                     }
+                    "statusBarVisible" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            result.success(window.decorView.rootWindowInsets
+                                ?.isVisible(WindowInsets.Type.statusBars()))
+                        } else {
+                            result.success(null)
+                        }
+                    }
+                    "navigationBarVisible" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            result.success(window.decorView.rootWindowInsets
+                                ?.isVisible(WindowInsets.Type.navigationBars()))
+                        } else {
+                            result.success(null)
+                        }
+                    }
                     "systemBarsHidden" -> {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                             val insets = window.decorView.rootWindowInsets
@@ -173,7 +189,8 @@ class MainActivity : FlutterFragmentActivity() {
                 controller.systemBarsBehavior =
                     WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 if (immersiveReading) {
-                    controller.hide(WindowInsets.Type.systemBars())
+                    controller.show(WindowInsets.Type.statusBars())
+                    controller.hide(WindowInsets.Type.navigationBars())
                 } else {
                     controller.show(WindowInsets.Type.systemBars())
                 }

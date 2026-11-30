@@ -1,39 +1,36 @@
-import 'raster_navigation_sheet.dart';
-import '../data/raster_bookmarks.dart';
-import '../../offline/data/progress_store.dart';
-import '../../offline/domain/progress.dart';
-import '../../features/library/application/catalogue_providers.dart';
-import '../../features/library/data/catalogue_store.dart';
-import '../../features/library/domain/catalogue.dart';
-import '../../features/library/presentation/book_cover.dart';
-import '../../features/library/presentation/progress_format.dart';
-import '../../offline/application/offline_coordinator.dart';
-import '../../app/widgets/inkora_widgets.dart';
-import 'reader_chrome.dart';
-import 'reader_details.dart';
-import 'ebook_reader_screen.dart';
-import '../domain/gesture_zones.dart';
-import '../../app/l10n/app_strings.dart';
-import 'reader_gesture_guard.dart';
-import '../../app/icons/inkora_icons.dart';
-
 import 'dart:async';
 
-import '../../offline/presentation/progress_sheet.dart';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/icons/inkora_icons.dart';
+import '../../app/l10n/app_strings.dart';
+import '../../app/widgets/inkora_widgets.dart';
+import '../../features/library/application/catalogue_providers.dart';
+import '../../features/library/domain/catalogue.dart';
+import '../../offline/data/progress_store.dart';
+import '../../offline/domain/progress.dart';
 import '../application/reader_providers.dart';
-import '../domain/reader_manifest.dart';
+import '../data/raster_bookmarks.dart';
 import '../data/reader_repository.dart';
 import '../data/reader_store.dart';
+import '../domain/gesture_zones.dart';
+import '../domain/reader_manifest.dart';
 import '../domain/reading_settings.dart';
+import 'ebook_reader_screen.dart';
+import 'raster_navigation_sheet.dart';
+import 'raster_top_bar.dart';
+import 'reader_chrome.dart';
+import 'reader_details.dart';
+import 'reader_gesture_guard.dart';
+import 'reader_progress_hold.dart';
 import 'reader_settings_sheet.dart';
-import 'reader_viewport.dart';
 import 'reader_system_ui.dart';
+import 'reader_viewport.dart';
+import 'volume_end_flow.dart';
+
+export 'raster_top_bar.dart' show ReaderHeading, loadReaderHeading;
 
 class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({
@@ -49,9 +46,16 @@ class ReaderScreen extends ConsumerStatefulWidget {
 
 class _ReaderScreenState extends ConsumerState<ReaderScreen>
     with WidgetsBindingObserver {
-  OpenReader? _suppressedReader, _locatorOwner;
+  OpenReader? _locatorOwner;
   ReaderLocator? _currentLocator;
   int _positionRevision = 0;
+
+  /// Holds saves from a reader whose position was set explicitly. A held
+  /// reader keeps its viewport until the reopened book replaces it.
+  late final _hold = ReaderProgressHold(
+    recovery: ReaderProgressRecovery.reopen,
+    onHold: () => _positionRevision++,
+  );
   final _navigation = ValueNotifier<ReaderLocator?>(null);
 
   /// Visible page for the top-bar subtitle. Only the subtitle listens; the
@@ -60,13 +64,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   bool _ending = false;
   bool _refreshing = false;
   bool _changingChapter = false;
-  bool _controlsVisible = false;
+
+  /// Overlay visibility. Only the chrome listens, so toggling never rebuilds
+  /// the page stack.
+  final _controls = ValueNotifier(false);
   bool _parentOpen = false;
   bool _parentPopped = false;
   bool _parentBarsShown = false;
   bool _parentWasImmersive = false;
   ModalRoute<dynamic>? _route;
   Animation<double>? _coverAnimation;
+  late final ReaderSystemUiOwner _systemUi;
 
   bool get _immersive => !widget.gestureZones.showSystemBars;
 
@@ -93,7 +101,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           _route?.isCurrent == false &&
           _coverAnimation?.isAnimating != true) {
         _parentBarsShown = true;
-        if (_parentWasImmersive) unawaited(ReaderSystemUi.setImmersive(false));
+        if (_parentWasImmersive) {
+          unawaited(ReaderSystemUi.setImmersive(false, owner: _systemUi));
+        }
       }
     } else if (_route?.isCurrent == true &&
         _coverAnimation?.isDismissed != false) {
@@ -103,7 +113,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         _parentPopped = false;
         _parentBarsShown = false;
       });
-      if (restoreBars) unawaited(ReaderSystemUi.setImmersive(_immersive));
+      // This reader is on top again: reclaim bars released by a reader that
+      // was opened from the parent page in the meantime.
+      if (restoreBars) ReaderSystemUi.reacquire(_systemUi, _immersive);
     }
   }
 
@@ -111,7 +123,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(ReaderSystemUi.setImmersive(_immersive));
+    _systemUi = ReaderSystemUi.acquire(_immersive);
   }
 
   /// Book-scoped: pairing depends on this volume's page order. Other book
@@ -145,9 +157,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     return _heading;
   }
 
-  void _toggleControls() {
-    setState(() => _controlsVisible = !_controlsVisible);
-  }
+  void _toggleControls() => _controls.value = !_controls.value;
 
   @override
   void didUpdateWidget(ReaderScreen oldWidget) {
@@ -155,7 +165,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (!_parentOpen &&
         oldWidget.gestureZones.showSystemBars !=
             widget.gestureZones.showSystemBars) {
-      unawaited(ReaderSystemUi.setImmersive(_immersive));
+      unawaited(ReaderSystemUi.setImmersive(_immersive, owner: _systemUi));
     }
   }
 
@@ -164,7 +174,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (state == AppLifecycleState.resumed &&
         !_parentOpen &&
         ModalRoute.of(context)?.isCurrent == true) {
-      unawaited(ReaderSystemUi.setImmersive(_immersive));
+      ReaderSystemUi.reacquire(_systemUi, _immersive);
     }
   }
 
@@ -173,8 +183,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _coverAnimation?.removeStatusListener(_parentTransitionChanged);
     _navigation.dispose();
     _page.dispose();
+    _controls.dispose();
     WidgetsBinding.instance.removeObserver(this);
-    unawaited(ReaderSystemUi.setImmersive(false));
+    unawaited(ReaderSystemUi.release(_systemUi));
     super.dispose();
   }
 
@@ -268,25 +279,25 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         if (!mounted) return;
         action = await showInkSheet<String>(
           context: context,
-          child: _VolumeEndSheet(next: nextItem),
+          child: VolumeEndSheet(next: nextItem),
         );
       }
       if (action == null || !mounted) return;
       final last = ReaderLocator(reader.manifest.pages.length - 1, 1);
-      final previous = _suppressedReader;
-      _suppressedReader = reader;
+      final previous = _hold.held;
+      _hold.held = reader;
       try {
         await ProgressStore(
           repository.store.database,
           repository.store.accountId,
         ).save(reader.manifest, last, operation: ProgressOperation.complete);
       } catch (_) {
-        _suppressedReader = previous;
+        _hold.held = previous;
         rethrow;
       }
       if (!mounted) return;
       if (action == 'next' && nextId != null) {
-        if (!await _nextChapter(reader, nextId)) _suppressedReader = previous;
+        if (!await _nextChapter(reader, nextId)) _hold.held = previous;
       } else {
         final seriesId = reader.manifest.seriesId;
         if (seriesId == null || seriesId.isEmpty) {
@@ -355,25 +366,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     }
   }
 
-  Future<void> _progress(OpenReader reader) async {
-    final previousSuppression = _suppressedReader;
-    final changed = await showInkSheet<bool>(
-      context: context,
-      child: ProgressSheet(
-        manifest: reader.manifest,
-        currentLocator: _currentLocator ?? reader.locator,
-        onChanging: () {
-          _suppressedReader = reader;
-          _positionRevision++;
-        },
-      ),
-    );
-    if (mounted &&
-        (changed == true ||
-            !identical(previousSuppression, _suppressedReader))) {
-      ref.invalidate(openReaderProvider(widget.bookId));
-    }
-  }
+  Future<void> _progress(OpenReader reader) => _hold.show(
+    context,
+    reader: reader,
+    current: () => _currentLocator ?? reader.locator,
+    reopen: () => ref.invalidate(openReaderProvider(widget.bookId)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -386,6 +384,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       return EbookReaderScreen(
         key: ObjectKey(opened),
         reader: opened,
+        systemUi: _systemUi,
         onSeries: () => _parent(opened),
         active: !_parentOpen,
         gestureZones: zones,
@@ -401,26 +400,33 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         children: [
           ReaderGestureGuard(
             zones: zones,
+            reserveSideBands:
+                preferences.asData?.value.mode != ReadingMode.webtoon,
             child: _body(data, preferences, repository),
           ),
-          if (_controlsVisible || data.hasError || preferences.hasError)
-            Align(
-              alignment: Alignment.topCenter,
-              child: opened == null
-                  ? ReaderTopBar(
-                      title: context.tr('Reader'),
-                      onBack: () => context.pop(),
-                      actions: const [],
-                    )
-                  : _RasterTopBar(
-                      manifest: opened.manifest,
-                      heading: _headingFor(opened, repository),
-                      page: _page,
-                      onBack: () => context.pop(),
-                      onDetails: () => _details(opened),
-                      onSeries: () => _parent(opened),
-                    ),
-            ),
+          ValueListenableBuilder<bool>(
+            valueListenable: _controls,
+            builder: (context, visible, _) =>
+                !visible && !data.hasError && !preferences.hasError
+                ? const SizedBox.shrink()
+                : Align(
+                    alignment: Alignment.topCenter,
+                    child: opened == null
+                        ? ReaderTopBar(
+                            title: context.tr('Reader'),
+                            onBack: () => context.pop(),
+                            actions: const [],
+                          )
+                        : RasterTopBar(
+                            manifest: opened.manifest,
+                            heading: _headingFor(opened, repository),
+                            page: _page,
+                            onBack: () => context.pop(),
+                            onDetails: () => _details(opened),
+                            onSeries: () => _parent(opened),
+                          ),
+                  ),
+          ),
         ],
       ),
     );
@@ -454,9 +460,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       return ReaderViewport(
         key: ValueKey((
           reader.manifest.key(0),
-          identical(reader, _suppressedReader)
-              ? _positionRevision - 1
-              : _positionRevision,
+          _hold.holds(reader) ? _positionRevision - 1 : _positionRevision,
         )),
         navigation: _navigation,
         active: !_parentOpen,
@@ -467,7 +471,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         },
         reader: reader,
         settings: preferences.asData?.value ?? const ReadingSettings(),
-        controlsVisible: _controlsVisible,
+        controls: _controls,
         controlsActions: ReaderActionRow(
           children: [
             ReaderQuickAction(
@@ -508,7 +512,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         ),
         onToggleControls: _toggleControls,
         saveLocator: (locator) async {
-          if (repository != null && !identical(_suppressedReader, reader)) {
+          if (repository != null && !_hold.holds(reader)) {
             await repository.store.saveLocator(reader.manifest, locator);
           }
         },
@@ -520,150 +524,4 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       );
     },
   );
-}
-
-/// Series title and volume number for the top bar.
-typedef ReaderHeading = ({String? series, String title, double number});
-
-/// One local catalogue lookup per opened book (titles do not change while
-/// reading): no per-page or per-frame query, and no network request.
-Future<ReaderHeading> loadReaderHeading(
-  ReaderRepository repository,
-  ReaderManifest manifest,
-) async {
-  try {
-    final store = CatalogueStore(
-      repository.store.database,
-      manifest.accountId,
-      applyLibraryVisibility: false,
-    );
-    final seriesId = manifest.seriesId;
-    final (book, series) = await (
-      store.item(CatalogueKind.book, manifest.bookId).first,
-      seriesId == null || seriesId.isEmpty
-          ? Future<CatalogueItem?>.value()
-          : store.item(CatalogueKind.series, seriesId).first,
-    ).wait;
-    return (
-      series: series?.title,
-      title: book?.title ?? manifest.title,
-      number: book?.number ?? 0.0,
-    );
-  } catch (_) {
-    return (series: null, title: manifest.title, number: 0.0);
-  }
-}
-
-/// Series (or book) title with the volume/page subtitle.
-class _RasterTopBar extends StatelessWidget {
-  const _RasterTopBar({
-    required this.manifest,
-    required this.heading,
-    required this.page,
-    required this.onBack,
-    required this.onDetails,
-    required this.onSeries,
-  });
-  final ReaderManifest manifest;
-  final Future<ReaderHeading>? heading;
-  final ValueListenable<int> page;
-  final VoidCallback onBack, onDetails, onSeries;
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<ReaderHeading>(
-    future: heading,
-    builder: (context, snapshot) {
-      final seriesTitle = snapshot.data?.series;
-      final volume = seriesTitle == null ? 0.0 : snapshot.data!.number;
-      final count = manifest.pages.length;
-      return ReaderTopBar(
-        title: seriesTitle ?? manifest.title,
-        onBack: onBack,
-        subtitle: ValueListenableBuilder<int>(
-          valueListenable: page,
-          builder: (context, index, _) => Text(
-            readerPositionLabel(
-              AppStrings.of(context),
-              index: index,
-              count: count,
-              volume: volume,
-              lead: seriesTitle == null
-                  ? null
-                  : snapshot.data?.title ?? manifest.title,
-            ),
-            key: const Key('reader-subtitle'),
-          ),
-        ),
-        actions: [
-          ReaderSeriesButton(manifest: manifest, onPressed: onSeries),
-          ReaderDetailsButton(manifest: manifest, onPressed: onDetails),
-        ],
-      );
-    },
-  );
-}
-
-class _VolumeEndSheet extends ConsumerWidget {
-  const _VolumeEndSheet({required this.next});
-  final CatalogueItem? next;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final downloaded = ref.watch(
-      downloadedBooksProvider.select(
-        (value) =>
-            value.asData?.value.any((b) => b.item.id == next?.id) ?? false,
-      ),
-    );
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: LText(
-                    'Finish volume',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                const CloseButton(),
-              ],
-            ),
-            if (next != null) ...[
-              Center(
-                child: SizedBox(
-                  width: 120,
-                  height: 180,
-                  child: BookCover(item: next!),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(next!.title, textAlign: TextAlign.center),
-              LText(
-                downloaded
-                    ? 'Available offline'
-                    : 'Download required for offline reading',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: next!.canOpen
-                    ? () => Navigator.pop(context, 'next')
-                    : null,
-                child: const LText('Read next volume'),
-              ),
-            ] else
-              const LText('No next chapter is available.'),
-            TextButton(
-              onPressed: () => Navigator.pop(context, 'series'),
-              child: const LText('Return to series'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

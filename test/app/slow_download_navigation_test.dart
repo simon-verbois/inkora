@@ -1,5 +1,3 @@
-import '../support/home_navigation.dart';
-
 import 'dart:async';
 import 'dart:io';
 
@@ -18,6 +16,8 @@ import 'package:inkora/reader/data/reader_asset_store.dart';
 
 import '../offline/progress_sync_test.dart' show FakeRemote;
 import '../support/connection_fakes.dart';
+import '../support/home_navigation.dart';
+import '../support/polling.dart';
 import '../support/reader_fakes.dart';
 import '../support/ui_harness.dart';
 
@@ -125,12 +125,7 @@ void main() {
         () => service.start().timeout(const Duration(seconds: 5)),
       );
       await harness.mount(tester, settle: false);
-      for (var turn = 0; turn < 6; turn++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 20));
-      }
+      await pumpAsync(tester, turns: 6);
       Object? transferError;
       await tester.runAsync(() async {
         unawaited(
@@ -139,12 +134,10 @@ void main() {
           }),
         );
       });
-      for (var turn = 0; turn < 100 && !started.isCompleted; turn++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 20));
-      }
+      await pumpUntil(
+        tester,
+        () => started.isCompleted || transferError != null,
+      );
       expect(transferError, isNull);
       expect(started.isCompleted, isTrue);
       final router = harness.container.read(routerProvider);
@@ -156,12 +149,7 @@ void main() {
         'downloads',
       ]) {
         await openHomeDestination(tester, branch);
-        for (var turn = 0; turn < 4; turn++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)),
-          );
-          await tester.pump(const Duration(milliseconds: 20));
-        }
+        await pumpAsync(tester, turns: 4);
         await tester.pumpAndSettle();
         expect(
           router.routeInformationProvider.value.uri.path,
@@ -180,12 +168,7 @@ void main() {
         response.complete();
         unawaited(service.downloads.idle.then((_) => completed = true));
       });
-      for (var turn = 0; turn < 100 && !completed; turn++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 20));
-      }
+      await pumpUntil(tester, () => completed);
       expect(completed, isTrue);
       await tester.pumpAndSettle();
       expect(

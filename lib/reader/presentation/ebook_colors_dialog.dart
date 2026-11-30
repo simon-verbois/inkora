@@ -147,15 +147,7 @@ class _ColorEditorState extends State<_ColorEditor> {
   }
 
   List<Color> _ramp(String channel) => switch (channel) {
-    'hue' => const [
-      Colors.red,
-      Colors.yellow,
-      Colors.green,
-      Colors.cyan,
-      Colors.blue,
-      Colors.purple,
-      Colors.red,
-    ],
+    'hue' => customColorHues,
     'saturation' => [
       _color.withSaturation(0).toColor(),
       _color.withSaturation(1).toColor(),

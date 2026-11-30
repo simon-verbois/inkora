@@ -10,6 +10,42 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.49.1] - 2026-11-30
+
+### Added
+
+- Share the diagnostic report directly through the system share sheet from Settings → Diagnostics.
+- Offer to delete a removed server's downloads, and show how much download storage other servers still use.
+
+### Changed
+
+- Open series in list view by default on phones and tablets; the grid remains available.
+- Use the same white and sepia paper colours in the comic reader as in the ebook reader and the background preview.
+- Stop retrying downloads the server permanently refuses, such as certificate errors and most client errors.
+- Offer ebook downloads from cover tiles, as series lists and selections already did.
+- Filter large catalogues by reading status much faster (about 1.4 s to 12 ms for 5,000 books on the host).
+- Refresh Continue reading without rereading the whole reading history when nothing has changed.
+
+### Fixed
+
+- Allow webtoon scrolling from the side margins and screen edges without widening the artwork.
+- Keep the system status bar visible during reading and position reader controls below it, while preserving the bottom system-navigation preference.
+- Keep space below the series filters when jumping to the current volume, including the initial tablet position.
+- Offer individual volume downloads from the long-press menu in series grids and lists.
+- Limit cover-tile touch feedback to the artwork while keeping captions tappable.
+- Stop page downloads from failing as incomplete when a server or proxy compresses the image response.
+- Place downloaded badges at the top left of covers and reading-status badges at the top right.
+- Keep cancelled or paused downloads from restarting while another volume of the queue downloads.
+- Return immediately when pausing or cancelling the active download instead of waiting for the rest of the queue.
+- Keep fullscreen reading when moving to the next volume.
+- Keep in-progress books in offline Continue reading after many books have been opened.
+- Upload reading progress promptly after the reader briefly takes over the network, without a retry delay.
+- Clear the "Reading position could not be saved" message after the next successful save, and save the comic reading position when the app goes to the background.
+- Keep a change made in reader settings when an earlier save fails.
+- Open books even when reading history or bookmarks cannot be read.
+- Add a Retry button when the catalogue cannot be loaded, and keep Home available when one cached book is unreadable.
+- Avoid scrolling the series page on entry when the current volume is already visible.
+
 ## [2026.48.4] - 2026-11-29
 
 ### Added

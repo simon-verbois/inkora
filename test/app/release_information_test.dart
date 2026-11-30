@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/release_information.dart';
 import 'package:inkora/features/settings/presentation/about_content.dart';
+
+import '../support/localized_app.dart';
 
 void main() {
   test(
@@ -79,20 +79,9 @@ void main() {
             overrides: [
               releaseInformationProvider.overrideWith((ref) async => info),
             ],
-            child: MaterialApp(
+            child: localizedApp(
               locale: Locale(locale),
-              localizationsDelegates: const [
-                AppStrings.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-              ],
-              supportedLocales: AppStrings.supportedLocales,
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
-              ),
+              textScale: scale,
               home: const Scaffold(
                 body: SingleChildScrollView(
                   child: Padding(

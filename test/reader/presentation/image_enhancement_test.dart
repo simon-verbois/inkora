@@ -5,9 +5,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/widgets/image_enhancement.dart';
 import 'package:inkora/core/images/image_enhancement.dart';
-import 'package:inkora/reader/presentation/reader_page_image.dart';
-import 'package:inkora/reader/presentation/reader_image_effects.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
+import 'package:inkora/reader/presentation/reader_image_effects.dart';
+import 'package:inkora/reader/presentation/reader_page_image.dart';
 
 import '../../support/reader_fakes.dart';
 import '../../support/reader_widget_support.dart';

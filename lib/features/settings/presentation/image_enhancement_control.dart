@@ -1,10 +1,10 @@
-import '../../../app/widgets/ink_dropdown.dart';
-import '../../../app/widgets/ink_settings_section.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_dropdown.dart';
+import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../core/images/image_enhancement.dart';
 import '../application/ui_preferences_provider.dart';
@@ -49,7 +49,7 @@ class _ImageEnhancementControlState
           const LText(
             'Sharpen enlarged images and covers on this device. Missing detail cannot be reconstructed.',
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: InkSpace.lg),
           InkDropdown<ImageEnhancement>(
             value: value,
             decoration: InputDecoration(labelText: context.tr('Strength')),

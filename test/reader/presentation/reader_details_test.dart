@@ -1,15 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:inkora/app/l10n/app_strings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:inkora/reader/domain/reader_manifest.dart';
-import 'package:inkora/reader/presentation/reader_details.dart';
+import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/presentation/series_header.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:inkora/reader/domain/reader_manifest.dart';
+import 'package:inkora/reader/presentation/reader_details.dart';
 
+import '../../support/localized_app.dart';
 import '../../support/reader_fakes.dart';
 import '../../support/ui_harness.dart';
 
@@ -51,16 +53,9 @@ void main() {
           ],
         );
         await tester.pumpWidget(
-          MaterialApp.router(
+          localizedApp(
             routerConfig: router,
             locale: AppStrings.localeFor(locale),
-            supportedLocales: AppStrings.supportedLocales,
-            localizationsDelegates: const [
-              AppStrings.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
           ),
         );
         await tester.pumpAndSettle();
@@ -116,11 +111,13 @@ void main() {
         addTearDown(router.dispose);
         await tester.pumpWidget(MaterialApp.router(routerConfig: router));
         if (coveredSeries) {
-          router.push<void>('/catalogue/series/series');
+          unawaited(router.push<void>('/catalogue/series/series'));
           await tester.pumpAndSettle();
-          router.push<void>('/catalogue/series/series/read/reader-book');
+          unawaited(
+            router.push<void>('/catalogue/series/series/read/reader-book'),
+          );
         } else {
-          router.push<void>('/reader/reader-book');
+          unawaited(router.push<void>('/reader/reader-book'));
         }
         await tester.pumpAndSettle();
         final readerElement = tester.element(find.byType(ReaderSeriesButton));

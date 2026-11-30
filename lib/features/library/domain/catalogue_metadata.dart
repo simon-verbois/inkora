@@ -107,26 +107,6 @@ final class CatalogueMetadata {
       for (final link in links) {'label': link.label, 'url': link.url},
     ],
   };
-
-  /// Books retain their own credits/tags/links; series-only fields fill gaps.
-  CatalogueMetadata withSeries(CatalogueMetadata? series) => series == null
-      ? this
-      : CatalogueMetadata(
-          mediaType: mediaType,
-          status: status.isEmpty ? series.status : status,
-          publisher: publisher.isEmpty ? series.publisher : publisher,
-          language: language.isEmpty ? series.language : language,
-          readingDirection: readingDirection.isEmpty
-              ? series.readingDirection
-              : readingDirection,
-          ageRating: ageRating ?? series.ageRating,
-          releaseDate: releaseDate,
-          isbn: isbn,
-          genres: genres.isEmpty ? series.genres : genres,
-          tags: tags,
-          authors: authors,
-          links: links,
-        );
 }
 
 final class CatalogueAuthor {

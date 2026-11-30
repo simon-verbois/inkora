@@ -1,15 +1,16 @@
-import '../support/home_navigation.dart';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
+import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 
 import '../support/catalogue_fakes.dart';
+import '../support/home_navigation.dart';
 import '../support/ui_harness.dart';
 
 Future<Object?> _backEvent(WidgetTester tester, String method, int edge) async {
@@ -62,7 +63,7 @@ void main() {
             if (fromHome) {
               await tester.tap(find.byKey(const ValueKey('resume-book-a')));
             } else {
-              router.push<void>('/catalogue/series/series-a');
+              unawaited(router.push<void>('/catalogue/series/series-a'));
               await tester.pumpAndSettle();
               await tester.tap(find.byKey(const Key('detail-read')));
             }

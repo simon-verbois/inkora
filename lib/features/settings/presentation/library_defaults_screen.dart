@@ -1,21 +1,20 @@
-import 'settings_adaptive_layout.dart';
-import 'library_visibility_panel.dart';
-import '../application/ui_preferences_provider.dart';
-import '../../../app/l10n/app_strings.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/icons/inkora_icons.dart';
-import '../../../app/widgets/inkora_widgets.dart';
+import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/inkora_widgets.dart';
 import '../../../reader/data/reader_store.dart';
 import '../../../reader/domain/reading_settings.dart';
 import '../../../reader/presentation/reader_settings_sheet.dart';
 import '../../connection/application/session_controller.dart';
 import '../../library/application/catalogue_providers.dart';
 import '../../library/domain/catalogue.dart';
+import '../application/ui_preferences_provider.dart';
+import 'library_visibility_panel.dart';
+import 'settings_adaptive_layout.dart';
 
 class LibraryDefaultsScreen extends ConsumerStatefulWidget {
   const LibraryDefaultsScreen({
@@ -197,7 +196,7 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Padding(
-                          padding: EdgeInsets.only(bottom: 16),
+                          padding: EdgeInsets.only(bottom: InkSpace.lg),
                           child: LText(
                             'Choose a library to set its default reading profile and page settings. Specific series and book settings still take priority.',
                           ),

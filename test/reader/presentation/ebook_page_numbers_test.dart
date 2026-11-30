@@ -3,14 +3,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/ebook_page_frame.dart';
 import 'package:inkora/reader/presentation/ebook_page_numbers.dart';
-import 'package:inkora/reader/presentation/ebook_settings_controls.dart';
 import 'package:inkora/reader/presentation/ebook_presentation.dart';
+import 'package:inkora/reader/presentation/ebook_settings_controls.dart';
+
+import '../../support/localized_app.dart';
 
 void main() {
   testWidgets(
@@ -28,12 +29,14 @@ void main() {
       );
       Future<void> reflow() async {
         final done = Completer<void>();
-        messenger.handlePlatformMessage(
-          EbookPresentation.channel.name,
-          const StandardMethodCodec().encodeMethodCall(
-            const MethodCall('paginationChanged'),
+        unawaited(
+          messenger.handlePlatformMessage(
+            EbookPresentation.channel.name,
+            const StandardMethodCodec().encodeMethodCall(
+              const MethodCall('paginationChanged'),
+            ),
+            (_) => done.complete(),
           ),
-          (_) => done.complete(),
         );
         await done.future;
         await tester.pump();
@@ -278,13 +281,8 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       var settings = const EbookSettings();
       await tester.pumpWidget(
-        MaterialApp(
+        localizedApp(
           locale: locale,
-          supportedLocales: AppStrings.supportedLocales,
-          localizationsDelegates: const [
-            AppStrings.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
           home: MediaQuery(
             data: const MediaQueryData(
               size: Size(320, 800),

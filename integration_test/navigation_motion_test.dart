@@ -1,5 +1,4 @@
-import '../test/support/home_navigation.dart';
-
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -8,21 +7,22 @@ import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
+import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/library/data/cover_repository.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/library_screen.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../test/support/catalogue_artwork.dart';
 import '../test/support/catalogue_fakes.dart';
 import '../test/support/connection_fakes.dart';
+import '../test/support/home_navigation.dart';
 import '../test/support/ui_harness.dart';
 
 void main() {
@@ -121,7 +121,7 @@ void main() {
       router.go(path);
       await tester.pumpAndSettle();
     }
-    router.push<void>('/catalogue/series/series-0');
+    unawaited(router.push<void>('/catalogue/series/series-0'));
     await tester.pumpAndSettle();
     router.pop();
     await tester.pumpAndSettle();
@@ -156,17 +156,19 @@ void main() {
               await tester.pump(const Duration(milliseconds: 280));
             }
           } else if (phase == 'details') {
-            router.push<void>('/catalogue/series/series-0');
+            unawaited(router.push<void>('/catalogue/series/series-0'));
             await tester.pump(const Duration(milliseconds: 300));
             router.pop();
             await tester.pump(const Duration(milliseconds: 260));
           } else if (phase == 'sheets') {
             final context = tester.element(find.byType(LibraryScreen));
-            showInkSheet<void>(
-              context: context,
-              child: const SizedBox(
-                height: 200,
-                child: Center(child: Text('Fixture panel')),
+            unawaited(
+              showInkSheet<void>(
+                context: context,
+                child: const SizedBox(
+                  height: 200,
+                  child: Center(child: Text('Fixture panel')),
+                ),
               ),
             );
             await tester.pump(const Duration(milliseconds: 300));

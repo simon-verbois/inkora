@@ -1,21 +1,21 @@
-import '../../../app/widgets/ink_screen_header.dart';
-import '../../../app/icons/inkora_icons.dart';
-import 'library_defaults_screen.dart';
-import 'setup_introduction.dart';
-import '../../../app/l10n/app_strings.dart';
-import '../../../reader/presentation/reader_settings_sheet.dart';
-import '../../connection/application/session_controller.dart';
-import '../../library/application/catalogue_providers.dart';
-import '../../library/domain/catalogue.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/icons/inkora_icons.dart';
+import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_screen_header.dart';
+import '../../../reader/presentation/reader_settings_sheet.dart';
+import '../../connection/application/session_controller.dart';
+import '../../library/application/catalogue_providers.dart';
+import '../../library/domain/catalogue.dart';
 import '../application/ui_preferences_provider.dart';
-import 'settings_screen.dart';
+import 'library_defaults_screen.dart';
 import 'settings_adaptive_layout.dart';
 import 'settings_navigation.dart';
+import 'settings_screen.dart';
+import 'setup_introduction.dart';
 
 class SetupScreen extends ConsumerStatefulWidget {
   const SetupScreen({super.key, this.editing = false});
@@ -165,7 +165,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               constraints: const BoxConstraints(maxWidth: 420),
               child: Padding(
                 key: const Key('setup-footer'),
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(InkSpace.sm),
                 child: IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -182,7 +182,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: InkSpace.lg),
                       Expanded(
                         child: FilledButton(
                           key: const Key('setup-next'),
@@ -244,7 +244,12 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                       width: 248,
                       child: Padding(
                         key: const Key('setup-sidebar'),
-                        padding: const EdgeInsets.fromLTRB(24, 16, 8, 16),
+                        padding: const EdgeInsets.fromLTRB(
+                          InkSpace.xl,
+                          InkSpace.lg,
+                          InkSpace.sm,
+                          InkSpace.lg,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -252,12 +257,12 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                               'Make Inkora yours',
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: InkSpace.sm),
                             LText(
                               'Step {0} of {1}',
                               arguments: [step + 1, _sections.length],
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: InkSpace.lg),
                             Expanded(
                               child: ListView(
                                 children: [
@@ -305,7 +310,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                                   'Step {0} of {1}',
                                   arguments: [step + 1, _sections.length],
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: InkSpace.sm),
                                 LinearProgressIndicator(
                                   semanticsLabel: context.tr(stepTitle),
                                   value: (step + 1) / (_sections.length),
@@ -333,7 +338,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                                 : completion
                                 ? Center(
                                     child: SingleChildScrollView(
-                                      padding: const EdgeInsets.all(24),
+                                      padding: const EdgeInsets.all(
+                                        InkSpace.xl,
+                                      ),
                                       child: ConstrainedBox(
                                         constraints: const BoxConstraints(
                                           maxWidth: 560,
@@ -357,7 +364,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                                                     .headlineMedium,
                                                 textAlign: TextAlign.center,
                                               ),
-                                            const SizedBox(height: 12),
+                                            const SizedBox(height: InkSpace.md),
                                             const LText(
                                               'Setup is complete. Enjoy your reading!',
                                               textAlign: TextAlign.center,
@@ -382,7 +389,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                         ),
                         if (_error != null)
                           Padding(
-                            padding: const EdgeInsets.all(8),
+                            padding: const EdgeInsets.all(InkSpace.sm),
                             child: LText(_error!),
                           ),
                         if (!introduction && _libraryId == null) footer,

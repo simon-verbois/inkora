@@ -1,8 +1,7 @@
-import '../../app/widgets/inkora_widgets.dart';
-
 import 'package:flutter/material.dart';
 
 import '../../app/l10n/app_strings.dart';
+import '../../app/widgets/inkora_widgets.dart';
 import '../domain/ebook_settings.dart';
 import 'reader_settings_layout.dart';
 

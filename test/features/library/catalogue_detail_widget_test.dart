@@ -1,19 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/features/library/presentation/book_detail_screen.dart';
 import 'package:inkora/features/library/application/catalogue_providers.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/book_cover.dart';
-import 'package:inkora/features/library/presentation/series_header.dart';
+import 'package:inkora/features/library/presentation/book_detail_screen.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:inkora/features/library/presentation/catalogue_presentation.dart';
-import 'package:inkora/reader/presentation/reader_screen.dart';
+import 'package:inkora/features/library/presentation/series_header.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
+import 'package:inkora/reader/presentation/reader_screen.dart';
 
 import '../../support/ui_harness.dart';
 import 'series_detail_widget_test.dart' show showVolumeList;
@@ -103,7 +105,7 @@ void main() {
       await seed(harness, tester, volumes: 30);
       await harness.mount(tester);
       final router = harness.container.read(routerProvider);
-      router.push('/catalogue/series/series-a');
+      unawaited(router.push('/catalogue/series/series-a'));
       await tester.pumpAndSettle();
       final bubble = find.byKey(const Key('floating-header-back'));
       final position = tester.getTopLeft(bubble);

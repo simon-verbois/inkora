@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
+
+import '../support/localized_app.dart';
 
 Future<BuildContext> mountNotification(
   WidgetTester tester, {
@@ -19,23 +20,12 @@ Future<BuildContext> mountNotification(
   addTearDown(tester.view.resetViewInsets);
   late BuildContext captured;
   await tester.pumpWidget(
-    MaterialApp(
+    localizedApp(
       theme: InkoraTheme.light(),
       locale: AppStrings.localeFor(locale),
-      supportedLocales: AppStrings.supportedLocales,
-      localizationsDelegates: const [
-        AppStrings.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          textScaler: TextScaler.linear(textScale),
-          accessibleNavigation: accessible,
-        ),
-        child: InkNotificationTheme(child: child!),
-      ),
+      textScale: textScale,
+      media: (media) => media.copyWith(accessibleNavigation: accessible),
+      builder: (context, child) => InkNotificationTheme(child: child!),
       home: Scaffold(
         body: Builder(
           builder: (context) {

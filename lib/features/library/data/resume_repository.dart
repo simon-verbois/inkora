@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 
 import '../../../core/network/komga/komga_client.dart';
 import '../../../core/network/komga/komga_models.dart';
@@ -59,17 +60,35 @@ final class ResumeRepository {
   Future<void>? _refresh;
   DateTime? _lastAttempt;
 
-  Future<Map<String, String?>> _baselines() async {
-    final heads = database.progressHeads;
-    final query = database.selectOnly(heads)
-      ..addColumns([heads.bookId, heads.baseline])
-      ..where(heads.accountId.equals(accountId))
-      ..orderBy([OrderingTerm.asc(heads.bookId)]);
-    return {
-      for (final row in await query.get())
-        row.read(heads.bookId)!: row.read(heads.baseline),
-    };
-  }
+  /// The account's progress-head change counter (see `ProgressHeadCounters`).
+  /// One primary-key row, independent of the reading history size.
+  Future<int> _headRevision() async =>
+      (await database
+              .customSelect(
+                'SELECT counter FROM progress_head_counters WHERE account_id = ?',
+                variables: [Variable(accountId)],
+              )
+              .getSingleOrNull())
+          ?.read<int>('counter') ??
+      0;
+
+  /// Observed baselines that changed after a snapshot captured [revision];
+  /// the `progress_heads_changes` index reads only those heads.
+  Future<List<({String bookId, String baseline})>> _changedBaselines(
+    int revision,
+  ) async => [
+    for (final row
+        in await database
+            .customSelect(
+              'SELECT book_id, baseline FROM progress_heads WHERE account_id = ? AND change_stamp > ? AND baseline IS NOT NULL ORDER BY book_id',
+              variables: [Variable(accountId), Variable(revision)],
+            )
+            .get())
+      (
+        bookId: row.read<String>('book_id'),
+        baseline: row.read<String>('baseline'),
+      ),
+  ];
 
   Future<void> refresh({bool force = false}) {
     if (_closed || !isCurrent()) return Future.value();
@@ -86,7 +105,7 @@ final class ResumeRepository {
   Future<void> _fetch() async {
     final token = _token = CancelToken();
     try {
-      final before = await _baselines();
+      final before = await _headRevision();
       final (books, onDeck) = await (
         _fetchShelf(token, onDeck: false),
         _fetchShelf(token, onDeck: true),
@@ -95,22 +114,13 @@ final class ResumeRepository {
       final payload = jsonEncode({
         'books': books,
         'onDeck': onDeck,
-        'baselines': before,
+        'revision': before,
       });
       await database.transaction(() async {
-        final after = await _baselines();
-        // A replay completed while either GET was in flight. Keep the previous
+        // A head was added, removed or re-observed (replay acknowledgement,
+        // remote revision) while either GET was in flight. Keep the previous
         // complete snapshot until a refresh can observe the acknowledged state.
-        if (_closed ||
-            !isCurrent() ||
-            before.length != after.length ||
-            before.entries.any(
-              (entry) =>
-                  !after.containsKey(entry.key) ||
-                  after[entry.key] != entry.value,
-            )) {
-          return;
-        }
+        if (_closed || !isCurrent() || await _headRevision() != before) return;
         // An unchanged poll result must not wake every Home watcher.
         final stored = await (database.select(
           database.resumeSnapshots,
@@ -173,38 +183,53 @@ final class ResumeRepository {
     return books;
   }
 
+  /// Re-read on reading writes; entries have value equality, so a write that
+  /// leaves the shelf unchanged (most page saves) emits nothing.
   Stream<List<ResumeEntry>> watch() => catalogue
       .watchReadingChanges(includeServerShelf: true)
-      .asyncMap((_) => _read());
+      .asyncMap((_) => _read())
+      .distinct(listEquals);
 
   /// Local reading writes re-run [_read] often (each page turn while the
   /// reader is open), but the server shelf payload changes only on refresh.
   /// Decode/parse it once per distinct payload.
   String? _parsedPayload;
-  ({Map<String, dynamic> captured, Map<String, ResumeEntry> entries})?
-  _parsedShelf;
+  ({int captured, Map<String, ResumeEntry> entries})? _parsedShelf;
 
-  ({Map<String, dynamic> captured, Map<String, ResumeEntry> entries}) _parse(
-    String payload,
-  ) {
+  ({int captured, Map<String, ResumeEntry> entries}) _parse(String payload) {
     if (_parsedShelf != null && _parsedPayload == payload) {
       return _parsedShelf!;
     }
     final snapshot = jsonObject(jsonDecode(payload));
     final entries = <String, ResumeEntry>{};
+    // One unparsable cached book (for example from an older or newer server
+    // shape) is skipped instead of failing the whole Home shelf.
     for (final book in snapshot['books'] as List) {
-      final entry = parseResumeEntry(book);
-      entries[entry.item.id] = entry;
+      final entry = _tryParse(book, onDeck: false);
+      if (entry != null) entries[entry.item.id] = entry;
     }
     for (final book in snapshot['onDeck'] as List? ?? const []) {
-      final entry = parseResumeEntry(book, onDeck: true);
-      entries.putIfAbsent(entry.item.id, () => entry);
+      final entry = _tryParse(book, onDeck: true);
+      if (entry != null) entries.putIfAbsent(entry.item.id, () => entry);
     }
     _parsedPayload = payload;
     return _parsedShelf = (
-      captured: jsonObject(snapshot['baselines']),
+      // The head counter when the shelf was fetched. A payload without one
+      // captured no baseline, so every observed head bridges it.
+      captured: switch (snapshot['revision']) {
+        final int revision => revision,
+        _ => 0,
+      },
       entries: Map.unmodifiable(entries),
     );
+  }
+
+  static ResumeEntry? _tryParse(Object? book, {required bool onDeck}) {
+    try {
+      return parseResumeEntry(book, onDeck: onDeck);
+    } on Object {
+      return null;
+    }
   }
 
   Future<List<ResumeEntry>> _read() => database.transaction(() async {
@@ -235,23 +260,20 @@ final class ResumeRepository {
         if (entry != null) entries[event.bookId] = entry;
       }
     }
-    // Bridge an acknowledged write until the next server shelf arrives. Version
-    // equality is used only to detect a local change, never to order clocks.
-    for (final head in (await _baselines()).entries) {
-      if (latest.containsKey(head.key) ||
-          head.value == null ||
-          captured[head.key] == head.value) {
-        continue;
-      }
-      final baseline = ProgressSnapshot.decode(head.value!);
+    // Bridge an acknowledged write until the next server shelf arrives. Heads
+    // stamped after the captured counter were observed after the shelf was
+    // fetched; the stamp detects a change, it never orders server clocks.
+    for (final head in await _changedBaselines(captured)) {
+      if (latest.containsKey(head.bookId)) continue;
+      final baseline = ProgressSnapshot.decode(head.baseline);
       if (baseline.completed || baseline.pageIndex == null) {
-        entries.remove(head.key);
+        entries.remove(head.bookId);
       } else {
         final entry = baseline.documentLocator != null
-            ? localById[head.key] ?? entries[head.key]
-            : entries[head.key] ?? localById[head.key];
+            ? localById[head.bookId] ?? entries[head.bookId]
+            : entries[head.bookId] ?? localById[head.bookId];
         if (entry != null && baseline.pageIndex! < entry.pageCount) {
-          entries[head.key] = ResumeEntry(
+          entries[head.bookId] = ResumeEntry(
             item: entry.item,
             pageIndex: baseline.pageIndex!,
             pageCount: entry.pageCount,

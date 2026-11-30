@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
@@ -185,7 +187,7 @@ void main() {
         await tester.pumpAndSettle();
         final workspace = find.byType(SettingsWorkspace, skipOffstage: false);
         final original = tester.getRect(workspace);
-        router.push<void>('/reader/book-a');
+        unawaited(router.push<void>('/reader/book-a'));
         await tester.pumpAndSettle();
         final reader = find.byType(ReaderScreen);
         expect(reader, findsOneWidget);

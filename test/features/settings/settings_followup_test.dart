@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/l10n/app_strings.dart';
+import 'package:inkora/app/router.dart';
+import 'package:inkora/app/widgets/ink_divider.dart';
+import 'package:inkora/app/widgets/ink_screen_header.dart';
+import 'package:inkora/app/widgets/ink_settings_section.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/connection/domain/session.dart';
-import 'package:inkora/app/router.dart';
-import 'package:inkora/app/l10n/app_strings.dart';
-import 'package:inkora/app/widgets/ink_screen_header.dart';
-import 'package:inkora/app/widgets/ink_divider.dart';
-import 'package:inkora/app/widgets/ink_settings_section.dart';
-import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/presentation/catalogue_grid.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
 
-import '../../support/ui_harness.dart';
 import '../../support/onboarding_visuals.dart';
+import '../../support/ui_harness.dart';
 
 void main() {
   setUpAll(loadOnboardingFonts);

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/reader/presentation/reader_chrome.dart';
+
+import '../../support/localized_app.dart';
 
 void main() {
   for (final size in [
@@ -23,15 +24,8 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         final actions = <String>[];
         await tester.pumpWidget(
-          MaterialApp(
+          localizedApp(
             locale: const Locale('de'),
-            supportedLocales: AppStrings.supportedLocales,
-            localizationsDelegates: const [
-              AppStrings.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
             home: MediaQuery(
               data: MediaQueryData(
                 size: size,

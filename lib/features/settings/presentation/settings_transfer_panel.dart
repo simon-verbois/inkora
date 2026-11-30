@@ -1,12 +1,12 @@
-import '../../../app/icons/inkora_icons.dart';
-
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:file_picker/file_picker.dart';
 
+import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../connection/application/session_controller.dart';
 import '../data/settings_transfer.dart';
@@ -101,7 +101,7 @@ class _SettingsTransferPanelState extends ConsumerState<SettingsTransferPanel> {
         const LText(
           'Files contain interface preferences, reading preferences and local bookmarks for the active account. Passwords, API keys, books and reading progress are excluded.',
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: InkSpace.md),
         OutlinedButton.icon(
           icon: const Icon(InkIcons.arrowsDownUp),
           onPressed: _busy
@@ -119,7 +119,7 @@ class _SettingsTransferPanelState extends ConsumerState<SettingsTransferPanel> {
                 }),
           label: const LText('Export to file'),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: InkSpace.lg),
         OutlinedButton.icon(
           icon: const Icon(InkIcons.downloadSimple),
           onPressed: _busy
@@ -151,7 +151,7 @@ class _SettingsTransferPanelState extends ConsumerState<SettingsTransferPanel> {
         if (_busy && !_presenting) const LinearProgressIndicator(),
         if (_message != null)
           Padding(
-            padding: const EdgeInsets.only(top: 16),
+            padding: const EdgeInsets.only(top: InkSpace.lg),
             child: Semantics(liveRegion: true, child: LText(_message!)),
           ),
       ],

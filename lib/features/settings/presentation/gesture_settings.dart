@@ -1,14 +1,14 @@
-import '../../../app/widgets/ink_dropdown.dart';
-import '../../../app/widgets/ink_settings_section.dart';
-import '../../../app/widgets/inkora_widgets.dart';
-import 'preference_labels.dart';
-import '../../../app/l10n/app_strings.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_dropdown.dart';
+import '../../../app/widgets/ink_settings_section.dart';
+import '../../../app/widgets/inkora_widgets.dart';
 import '../../../reader/domain/gesture_zones.dart';
 import '../application/ui_preferences_provider.dart';
+import 'preference_labels.dart';
 
 class GestureSettings extends ConsumerWidget {
   const GestureSettings({super.key, this.showTitle = true});
@@ -120,7 +120,7 @@ class _CustomGestureSheetState extends State<_CustomGestureSheet> {
                     color: Theme.of(context).colorScheme.primaryContainer,
                     child: Center(
                       child: Padding(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(InkSpace.sm),
                         child: LText(
                           'Swipe and zoom area',
                           textAlign: TextAlign.center,
@@ -138,7 +138,7 @@ class _CustomGestureSheetState extends State<_CustomGestureSheet> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: InkSpace.lg),
         for (final edge in [
           ('Left edge', _zones.left),
           ('Right edge', _zones.right),
@@ -178,7 +178,7 @@ class _CustomGestureSheetState extends State<_CustomGestureSheet> {
         const LText(
           'Your device controls the physical back gesture. These bands keep reader gestures away from its edges.',
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: InkSpace.lg),
         Wrap(
           alignment: WrapAlignment.end,
           spacing: 12,

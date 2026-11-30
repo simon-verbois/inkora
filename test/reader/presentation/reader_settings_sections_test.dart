@@ -1,33 +1,24 @@
-import 'package:inkora/app/widgets/ink_dropdown.dart';
-
-import '../../support/reader_preferences.dart';
-
-import 'package:inkora/reader/presentation/ebook_font_picker.dart';
-
 import 'dart:io';
 import 'dart:ui' show ImageByteFormat;
 
 import 'package:drift/native.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
+import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
-import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
+import 'package:inkora/reader/presentation/ebook_font_picker.dart';
 import 'package:inkora/reader/presentation/reader_settings_layout.dart';
+import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
 
-Future<void> settle(WidgetTester tester) async {
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 30)),
-  );
-  await tester.pumpAndSettle();
-}
+import '../../support/localized_app.dart';
+import '../../support/polling.dart';
+import '../../support/reader_preferences.dart';
 
 Future<void> chooseBackground(WidgetTester tester, String color) async {
   final option = find.byKey(Key('reader-background-$color'));
@@ -52,14 +43,9 @@ Future<void> openSheet(
   await tester.pumpWidget(
     RepaintBoundary(
       key: const Key('preferences-capture'),
-      child: MaterialApp(
+      child: localizedApp(
         debugShowCheckedModeBanner: false,
         locale: locale,
-        supportedLocales: AppStrings.supportedLocales,
-        localizationsDelegates: const [
-          AppStrings.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
         theme: InkoraTheme.dark(),
         home: Builder(
           builder: (context) => Scaffold(
@@ -90,7 +76,7 @@ Future<void> openSheet(
     ),
   );
   await tester.tap(find.text('Open preferences'));
-  await settle(tester);
+  await settleAsync(tester, delay: const Duration(milliseconds: 30));
 }
 
 void main() {
@@ -344,12 +330,12 @@ void main() {
 
       await tester.ensureVisible(find.text('Tap to turn pages'));
       await tester.tap(find.text('Tap to turn pages'));
-      await settle(tester);
+      await settleAsync(tester, delay: const Duration(milliseconds: 30));
 
       tester
           .widget<Slider>(find.byKey(const ValueKey('ebook-lineHeight')))
           .onChangeEnd!(1.8);
-      await settle(tester);
+      await settleAsync(tester, delay: const Duration(milliseconds: 30));
       // Applied without Save: the book scope already holds the value.
       expect(
         (await tester.runAsync(
@@ -360,17 +346,17 @@ void main() {
       await tester.ensureVisible(find.text('Page layout').last);
 
       await chooseBackground(tester, 'black');
-      await settle(tester);
+      await settleAsync(tester, delay: const Duration(milliseconds: 30));
       await tester.ensureVisible(find.text('Page layout').last);
 
       await tester.ensureVisible(find.text('Center page divider'));
       await tester.tap(find.text('Center page divider'));
-      await settle(tester);
+      await settleAsync(tester, delay: const Duration(milliseconds: 30));
       await tester.ensureVisible(find.text('Navigation'));
 
       await tester.ensureVisible(find.text('Page turn animation'));
       await tester.tap(find.text('Page turn animation'));
-      await settle(tester);
+      await settleAsync(tester, delay: const Duration(milliseconds: 30));
 
       expect(
         tester

@@ -8,13 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/errors/failure_kind.dart';
 import 'package:inkora/core/network/komga/api_failure.dart';
 import 'package:inkora/core/storage/app_database.dart';
-import 'package:inkora/offline/data/download_store.dart';
-import 'package:inkora/offline/data/download_scheduler.dart';
 import 'package:inkora/offline/data/download_retention_store.dart';
+import 'package:inkora/offline/data/download_scheduler.dart';
+import 'package:inkora/offline/data/download_store.dart';
 import 'package:inkora/offline/data/progress_store.dart';
 import 'package:inkora/offline/domain/progress.dart';
-import 'package:inkora/reader/data/reader_asset_store.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
+import 'package:inkora/reader/data/reader_asset_store.dart';
 import 'package:inkora/reader/domain/page_source.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 
@@ -101,6 +101,42 @@ void main() {
     expect(await assets.isDownloaded(manifest), isFalse);
     expect(await store.occupied(), 0);
   });
+  test(
+    'removing an account deletes its downloads, staging and reservations',
+    () async {
+      final complete = await scheduler.enqueue(manifest.bookId);
+      await scheduler.idle;
+      final pending = readerManifest(book: 'pending-book');
+      final queued = await store.enqueue(pending);
+      final staged = store.file(queued, 0);
+      await staged.parent.create(recursive: true);
+      await staged.writeAsBytes(fixtureRaster);
+      await store.record(
+        queued,
+        0,
+        DownloadAsset(
+          staged,
+          sha256.convert(fixtureRaster).toString(),
+          'image/png',
+          fixtureRaster.length,
+        ),
+      );
+      final active = DownloadStore(database, 'active', store.directory);
+      final before = await active.storage();
+      expect(before.otherAccounts, greaterThan(fixtureRaster.length * 4));
+      scheduler.close();
+      await scheduler.idle;
+      expect(await store.removeAccountDownloads(assets), 2);
+      expect(await store.jobs(), isEmpty);
+      expect(await store.parts(queued), isEmpty);
+      expect(await assets.isDownloaded(manifest), isFalse);
+      expect(await store.file(complete, 0).parent.exists(), isFalse);
+      expect(await staged.parent.exists(), isFalse);
+      expect(await store.occupied(), 0);
+      expect((await active.storage()).otherAccounts, 0);
+      expect(await database.select(database.readerAssets).get(), isEmpty);
+    },
+  );
   test('delayed removal reuses verified download cancellation and preserves pending completion', () async {
     await scheduler.enqueue(manifest.bookId);
     await scheduler.idle;
@@ -212,6 +248,131 @@ void main() {
       expect(await store.file(id, 0).parent.exists(), isFalse);
     },
   );
+  group('several queued jobs', () {
+    late Map<String, ReaderManifest> manifests;
+    late Completer<void> firstStarted, releaseFirst;
+    final transferred = <String>{};
+
+    setUp(() {
+      manifests = {
+        for (final book in ['book-1', 'book-2', 'book-3', 'book-4'])
+          book: readerManifest(book: book, count: 2),
+      };
+      firstStarted = Completer<void>();
+      releaseFirst = Completer<void>();
+      transferred.clear();
+      scheduler.close();
+      scheduler = DownloadScheduler(
+        store,
+        assets,
+        gate,
+        loadManifest: (book, _) async => manifests[book]!,
+        transfer: (m, p, f, t, b) async {
+          transferred.add(m.bookId);
+          if (m.bookId == 'book-1') {
+            if (!firstStarted.isCompleted) firstStarted.complete();
+            await Future.any([releaseFirst.future, t.whenCancel]);
+            if (t.isCancelled) {
+              throw const ApiFailure(FailureKind.cancelled, 'Cancelled');
+            }
+          }
+          return success(m, p, f, t, b);
+        },
+        isCurrent: () => true,
+      );
+    });
+
+    Future<List<String>> enqueueAll() async => [
+      for (final manifest in manifests.values) await store.enqueue(manifest),
+    ];
+
+    test(
+      'a queued job cancelled or paused while another downloads never runs',
+      () async {
+        final ids = await enqueueAll();
+        scheduler.kick();
+        await firstStarted.future;
+        await scheduler.cancel(ids[2]);
+        await scheduler.pause(ids[1]);
+        releaseFirst.complete();
+        await scheduler.idle;
+        expect((await store.job(ids[0]))!.state, DownloadState.complete);
+        expect((await store.job(ids[1]))!.state, DownloadState.paused);
+        expect((await store.job(ids[2]))!.state, DownloadState.cancelled);
+        expect((await store.job(ids[3]))!.state, DownloadState.complete);
+        expect(transferred, {'book-1', 'book-4'});
+        expect(await assets.isDownloaded(manifests['book-2']!), isFalse);
+        expect(await assets.isDownloaded(manifests['book-3']!), isFalse);
+        expect(await store.file(ids[2], 0).parent.exists(), isFalse);
+      },
+    );
+
+    test('a claimed job is never requeued over a user pause', () async {
+      final ids = await enqueueAll();
+      expect(await store.claim(ids[0]), isTrue);
+      expect(await store.claim(ids[0]), isFalse);
+      await store.state(ids[1], DownloadState.paused);
+      expect(await store.claim(ids[1]), isFalse);
+      await store.state(ids[0], DownloadState.paused);
+      expect(
+        await store.transition(
+          ids[0],
+          from: const {DownloadState.running, DownloadState.verifying},
+          to: DownloadState.queued,
+          retryAt: 1,
+        ),
+        isFalse,
+      );
+      expect((await store.job(ids[0]))!.state, DownloadState.paused);
+    });
+
+    test(
+      'pausing the active job returns without waiting for the next job',
+      () async {
+        final ids = await enqueueAll();
+        final secondStarted = Completer<void>();
+        final releaseSecond = Completer<void>();
+        scheduler.close();
+        scheduler = DownloadScheduler(
+          store,
+          assets,
+          gate,
+          loadManifest: (book, _) async => manifests[book]!,
+          transfer: (m, p, f, t, b) async {
+            if (m.bookId == 'book-1') {
+              if (!firstStarted.isCompleted) firstStarted.complete();
+              await t.whenCancel;
+              throw const ApiFailure(FailureKind.cancelled, 'Cancelled');
+            }
+            if (!secondStarted.isCompleted) secondStarted.complete();
+            await Future.any([releaseSecond.future, t.whenCancel]);
+            if (t.isCancelled) {
+              throw const ApiFailure(FailureKind.cancelled, 'Cancelled');
+            }
+            return success(m, p, f, t, b);
+          },
+          isCurrent: () => true,
+        );
+        scheduler.kick();
+        await firstStarted.future;
+        await scheduler.pause(ids[0]);
+        expect((await store.job(ids[0]))!.state, DownloadState.paused);
+        expect(await store.file(ids[0], 0, partial: true).exists(), isFalse);
+        // The queue moved on, but pause did not wait for it.
+        await secondStarted.future;
+        expect(releaseSecond.isCompleted, isFalse);
+        expect((await store.job(ids[1]))!.state, DownloadState.running);
+        await scheduler.cancel(ids[1]);
+        expect((await store.job(ids[1]))!.state, DownloadState.cancelled);
+        expect(releaseSecond.isCompleted, isFalse);
+        releaseSecond.complete();
+        await scheduler.idle;
+        expect((await store.job(ids[1]))!.state, DownloadState.cancelled);
+        expect(await assets.isDownloaded(manifests['book-2']!), isFalse);
+      },
+    );
+  });
+
   test('restart recovers durable verified parts, rejects corrupt parts and discards partials/orphan promotions', () async {
     final id = await store.enqueue(manifest);
     for (var page = 0; page < 2; page++) {
@@ -276,6 +437,35 @@ void main() {
     expect(requests, unorderedEquals([1, 2, 3]));
     expect(await assets.verifyDownloadedManifest(manifest), isTrue);
     expect(await assets.isDownloaded(manifest), isTrue);
+  });
+  test('cold recovery checks lengths only; the run re-hashes and repairs staged pages', () async {
+    final id = await store.enqueue(manifest);
+    for (var page = 0; page < 2; page++) {
+      final file = store.file(id, page);
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(fixtureRaster);
+      await store.record(
+        id,
+        page,
+        DownloadAsset(
+          file,
+          sha256.convert(fixtureRaster).toString(),
+          'image/png',
+          fixtureRaster.length,
+        ),
+      );
+    }
+    // Same length, different bytes: only a hash can tell.
+    final corrupt = List<int>.of(fixtureRaster);
+    corrupt[corrupt.length - 1] ^= 0xff;
+    await store.file(id, 1).writeAsBytes(corrupt);
+    await store.recover();
+    expect((await store.parts(id)).keys, unorderedEquals([0, 1]));
+    scheduler.kick();
+    await scheduler.idle;
+    expect(requests, unorderedEquals([1, 2, 3]));
+    expect((await store.job(id))!.state, DownloadState.complete);
+    expect(await assets.verifyDownloadedManifest(manifest), isTrue);
   });
   test(
     'changed revisions and incorrect lengths never combine or publish bytes',
@@ -419,6 +609,32 @@ void main() {
       expect(failed.error, 'Page missing.');
     },
   );
+
+  test('a rejected request fails the job; a transient one retries', () async {
+    transport = (m, p, f, t, b) async => throw const ApiFailure(
+      FailureKind.serverRejected,
+      'The server rejected the request.',
+    );
+    final id = await scheduler.enqueue('reader-book');
+    await scheduler.idle;
+    final failed = (await store.job(id))!;
+    expect(failed.state, DownloadState.failed);
+    expect(failed.retryAt, 0);
+    expect(failed.error, 'The server rejected the request.');
+    transport = (m, p, f, t, b) async => throw const ApiFailure(
+      FailureKind.transientNetwork,
+      'The server is temporarily unavailable.',
+    );
+    await scheduler.resume(id);
+    await scheduler.idle;
+    final retrying = (await store.job(id))!;
+    expect(retrying.state, DownloadState.queued);
+    expect(retrying.attempt, 1);
+    expect(
+      retrying.retryAt,
+      greaterThan(DateTime.now().millisecondsSinceEpoch),
+    );
+  });
 
   test('reader demand reclaims only the borrowed download stream; the job continues', () async {
     var loads = 0;

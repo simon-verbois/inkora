@@ -1,12 +1,12 @@
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/core/images/image_enhancement.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
-import 'package:inkora/core/images/image_enhancement.dart';
 
 void main() {
   test('catalogue layout JSON preserves explicit list preference and rejects malformed values', () {

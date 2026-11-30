@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/release_information.dart';
+import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 
 class AboutContent extends ConsumerWidget {
@@ -22,11 +23,11 @@ class AboutContent extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const InkoraWordmark(size: 36),
-              const SizedBox(height: 16),
+              const SizedBox(height: InkSpace.lg),
               const LText(
                 'A personal, offline-first reading home for your Komga libraries.',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: InkSpace.md),
               ...information.when(
                 data: (info) => [
                   LText('Version {0}', arguments: [info.version]),
@@ -43,7 +44,7 @@ class AboutContent extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: InkSpace.md),
         if (information.asData?.value case final info?) ...[
           InkPanel(
             framed: false,
@@ -60,14 +61,14 @@ class AboutContent extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: InkSpace.md),
         ],
         OutlinedButton(
           key: const Key('about-guided-setup'),
           onPressed: () => context.push('/setup?edit=true'),
           child: const LText('Guided setup'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: InkSpace.md),
         OutlinedButton(
           key: const Key('about-licenses'),
           onPressed: information.asData == null
@@ -79,7 +80,7 @@ class AboutContent extends ConsumerWidget {
                 ),
           child: const LText('Open-source licenses'),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: InkSpace.lg),
         const Center(child: _SupportButton()),
       ],
     );
@@ -158,7 +159,12 @@ class _ChangelogSection extends StatelessWidget {
     children: [
       SelectionArea(
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            InkSpace.lg,
+            0,
+            InkSpace.lg,
+            InkSpace.lg,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

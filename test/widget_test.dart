@@ -1,17 +1,16 @@
-import 'package:inkora/features/settings/data/ui_preferences_store.dart';
-import 'package:inkora/features/settings/domain/ui_preferences.dart';
-import 'package:drift/native.dart';
-import 'package:inkora/core/storage/app_database.dart';
-
 import 'dart:async';
 
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/inkora_app.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/connection/domain/session.dart';
+import 'package:inkora/features/settings/data/ui_preferences_store.dart';
+import 'package:inkora/features/settings/domain/ui_preferences.dart';
 
 import 'support/connection_fakes.dart';
 

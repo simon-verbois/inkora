@@ -1,5 +1,3 @@
-import '../../support/reader_preferences.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
@@ -7,8 +5,10 @@ import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 
-import '../../support/ui_harness.dart';
 import '../../support/onboarding_visuals.dart';
+import '../../support/polling.dart';
+import '../../support/reader_preferences.dart';
+import '../../support/ui_harness.dart';
 
 void main() {
   setUpAll(loadOnboardingFonts);
@@ -89,15 +89,9 @@ void main() {
         expect(find.text('Preference inheritance'), findsNothing);
         expect(find.text('Comics'), findsOneWidget);
         await chooseReaderPreference(tester, 'reader-choice-mode-manga');
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pumpAndSettle();
+        await settleAsync(tester, delay: const Duration(milliseconds: 50));
         await chooseReaderPreference(tester, 'reader-choice-fit-content');
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pumpAndSettle();
+        await settleAsync(tester, delay: const Duration(milliseconds: 50));
         await chooseReaderPreference(
           tester,
           'reader-choice-spreadPairing-unshifted',
@@ -125,10 +119,7 @@ void main() {
         );
         await chooseReaderPreference(tester, 'reader-choice-mode-webtoon');
         // Applied live: no Save; Back returns to the library list.
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pumpAndSettle();
+        await settleAsync(tester, delay: const Duration(milliseconds: 50));
         expect(find.text('Save'), findsNothing);
         router.pop();
         await tester.pumpAndSettle();

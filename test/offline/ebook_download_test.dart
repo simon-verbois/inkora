@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/storage/app_database.dart';
-import 'package:inkora/offline/data/download_store.dart';
 import 'package:inkora/offline/data/download_scheduler.dart';
+import 'package:inkora/offline/data/download_store.dart';
+import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/data/reader_asset_store.dart';
 import 'package:inkora/reader/data/reader_store.dart';
-import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 
 void main() {

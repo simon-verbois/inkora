@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/widgets/ink_settings_section.dart';
-
-import '../../../app/l10n/app_strings.dart';
 import '../../../app/icons/inkora_icons.dart';
+import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/appearance_palette.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_settings_section.dart';
 import '../domain/ui_preferences.dart';
 import 'preference_labels.dart';
 import 'settings_adaptive_layout.dart';
@@ -44,7 +43,7 @@ class AppearancePicker extends StatelessWidget {
                       : preferences.lightTheme,
                 ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: InkSpace.lg),
         SettingsColumns(
           first: _PaletteGroup(
             key: const Key('light-theme-group'),
@@ -88,7 +87,7 @@ class _PaletteGroup extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       LText(title, style: InkSettingsHeading.titleStyleOf(context)),
-      const SizedBox(height: 12),
+      const SizedBox(height: InkSpace.md),
       LayoutBuilder(
         builder: (context, bounds) {
           final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -175,7 +174,7 @@ class _PaletteTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: InkSpace.xs),
                     SizedBox(
                       width: 20,
                       height: 20,

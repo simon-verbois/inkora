@@ -1,11 +1,10 @@
-import '../../app/widgets/ink_settings_section.dart';
-import '../../app/widgets/ink_slider.dart';
-import '../../app/l10n/app_strings.dart';
-import '../../app/icons/inkora_icons.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/icons/inkora_icons.dart';
+import '../../app/l10n/app_strings.dart';
+import '../../app/widgets/ink_settings_section.dart';
+import '../../app/widgets/ink_slider.dart';
 import '../../app/widgets/inkora_widgets.dart';
 import '../application/offline_coordinator.dart';
 
@@ -46,6 +45,7 @@ class _DownloadSettingsPanelState extends ConsumerState<DownloadSettingsPanel> {
     final occupied = storage == null
         ? 0
         : storage.downloaded + storage.reserved;
+    final otherAccounts = (storage?.otherAccounts ?? 0) ~/ (1024 * 1024);
     return InkContent(
       child: coordinator.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -75,6 +75,14 @@ class _DownloadSettingsPanelState extends ConsumerState<DownloadSettingsPanel> {
                           "{0} MiB downloaded or reserved",
                           arguments: [occupied ~/ (1024 * 1024)],
                         ),
+                        // The quota is device-wide: name what other saved or
+                        // removed servers occupy instead of hiding it.
+                        if (otherAccounts > 0)
+                          LText(
+                            'Including {0} MiB from other servers',
+                            key: const Key('download-other-accounts'),
+                            arguments: [otherAccounts],
+                          ),
                         const SizedBox(height: 8),
                         LinearProgressIndicator(
                           value: (occupied / service.store.quota).clamp(0, 1),

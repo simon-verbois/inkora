@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/widgets/inkora_widgets.dart';
+import '../application/series_actions.dart';
 import '../domain/volume_progress.dart';
 
 typedef SeriesDownloadChoice = ({
@@ -28,19 +29,6 @@ class SeriesDownloadDialog extends StatefulWidget {
   @override
   State<SeriesDownloadDialog> createState() => _SeriesDownloadDialogState();
 }
-
-List<String> seriesDownloadTargets(
-  SeriesProgress progress,
-  Set<String> skip, {
-  required bool unreadOnly,
-}) => [
-  for (final volume in progress.volumes)
-    if (volume.available &&
-        (volume.isEbook || volume.pageCount > 0) &&
-        !skip.contains(volume.id) &&
-        (!unreadOnly || !progress.of(volume.id).read))
-      volume.id,
-];
 
 class _SeriesDownloadDialogState extends State<SeriesDownloadDialog> {
   late int _mode = widget.keepAhead;

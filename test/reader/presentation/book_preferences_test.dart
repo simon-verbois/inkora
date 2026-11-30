@@ -9,7 +9,8 @@ import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 
 import '../../support/onboarding_visuals.dart';
-import 'reader_settings_sections_test.dart' show openSheet, settle;
+import '../../support/polling.dart';
+import 'reader_settings_sections_test.dart' show openSheet;
 
 void main() {
   for (final size in [const Size(390, 844), const Size(1024, 768)]) {
@@ -60,7 +61,7 @@ void main() {
         await tester.ensureVisible(label);
         await tester.pumpAndSettle();
         await tester.tap(label);
-        await settle(tester);
+        await settleAsync(tester, delay: const Duration(milliseconds: 30));
         expect(tester.widget<SwitchListTile>(tile).value, isFalse);
         final saved = (await tester.runAsync(
           () => store.overrides(SettingsScope.book, manifest.bookId),
@@ -69,7 +70,7 @@ void main() {
         expect(saved.imageQuality, isNull);
         expect(
           (await tester.runAsync(() => store.settings(manifest).first))!
-              .qualityFor('image/png')
+              .rasterQuality
               .filter,
           VisualFilter.grayscale,
         );
@@ -152,7 +153,7 @@ void main() {
             await tester.ensureVisible(card);
             await tester.pumpAndSettle();
             await tester.tap(card);
-            await settle(tester);
+            await settleAsync(tester, delay: const Duration(milliseconds: 30));
             final saved = (await tester.runAsync(
               () => store.settings(manifest).first,
             ))!;

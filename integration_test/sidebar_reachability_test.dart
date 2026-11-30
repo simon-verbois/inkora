@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 
-import 'support/ui_fixture_binding.dart';
 import '../test/support/ui_harness.dart';
+import 'support/ui_fixture_binding.dart';
 
 void main() {
   UiFixtureIntegrationBinding();

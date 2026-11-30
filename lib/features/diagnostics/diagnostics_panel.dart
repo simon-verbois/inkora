@@ -125,6 +125,26 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
             onChanged: _busy ? null : (v) => setState(() => _includeTitles = v),
           ),
           const SizedBox(height: 8),
+          Builder(
+            builder: (button) => FilledButton.icon(
+              key: const Key('diagnostics-share'),
+              icon: const Icon(InkIcons.shareNetwork),
+              onPressed: _busy
+                  ? null
+                  : () => _run(() async {
+                      final box = button.findRenderObject() as RenderBox?;
+                      final origin = box == null || !box.hasSize
+                          ? null
+                          : box.localToGlobal(Offset.zero) & box.size;
+                      await ref
+                          .read(diagnosticSharingProvider)
+                          .share(await _report(), origin: origin);
+                      return null;
+                    }),
+              label: const LText('Share log'),
+            ),
+          ),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             key: const Key('diagnostics-export'),
             icon: const Icon(InkIcons.arrowsDownUp),

@@ -1,5 +1,3 @@
-import '../../../app/widgets/ink_divider.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,10 +6,9 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_divider.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
-import '../../../reader/data/reading_history.dart';
-import '../../connection/application/session_controller.dart';
 import '../application/catalogue_providers.dart';
 import '../application/reading_history_providers.dart';
 import '../data/reading_history_repository.dart';
@@ -44,13 +41,9 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
       destructive: true,
     );
     if (!confirmed || !mounted) return;
-    final account = ref.read(sessionProvider).session?.accountId;
-    if (account == null) return;
     try {
-      await ReadingHistoryStore(
-        await ref.read(databaseProvider),
-        account,
-      ).clear();
+      await (await ref.read(readingHistoryRepositoryProvider.future))
+          ?.clearDevice();
     } catch (_) {
       if (mounted) notifyInk(context, 'Unable to clear history.');
     }
@@ -63,6 +56,9 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
         readingHistoryRepositoryProvider.future,
       );
       await repository?.loadMore();
+    } catch (_) {
+      // loadMore keeps the cached pages on failure; an unavailable
+      // repository leaves the button available for another try.
     } finally {
       if (mounted) setState(() => _loadingMore = false);
     }

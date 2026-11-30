@@ -1,14 +1,14 @@
-import '../../../app/l10n/app_strings.dart';
-import '../../../app/icons/inkora_icons.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/icons/inkora_icons.dart';
+import '../../../app/l10n/app_strings.dart';
 import '../application/catalogue_providers.dart';
 import '../application/cover_providers.dart';
 import '../domain/catalogue.dart';
 import 'book_cover.dart';
 import 'catalogue_presentation.dart';
+
 export 'catalogue_presentation.dart';
 
 /// Refresh metadata/progress and conditionally validate currently displayed art.

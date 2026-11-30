@@ -9,7 +9,7 @@ void main() {
       ReadingOverrides.fromJson({'mode': 'webtoon'}),
     ]);
     expect(settings.webtoonQuality, WebtoonQuality.sharp);
-    expect(settings.qualityFor('image/png').sampling, ImageSampling.high);
+    expect(settings.rasterQuality.sampling, ImageSampling.high);
     expect(
       ReadingSettings.resolve([
         const ReadingOverrides(webtoonQuality: WebtoonQuality.balanced),
@@ -37,10 +37,7 @@ void main() {
     );
     final overridden = ReadingSettings.resolve([enabled, legacy, disabled]);
     expect(overridden.deepenBlacks, isFalse);
-    expect(
-      overridden.qualityFor('image/webp'),
-      inherited.qualityFor('image/webp'),
-    );
+    expect(overridden.rasterQuality, inherited.rasterQuality);
     expect(overridden, isNot(inherited));
   });
 
@@ -67,10 +64,10 @@ void main() {
       ),
       SettingsScope.book: const ReadingOverrides(mode: ReadingMode.webtoon),
     });
-    expect(resolved.qualityFor('image/jpeg').sampling, ImageSampling.high);
-    expect(resolved.qualityFor('image/png').filter, VisualFilter.sepia);
+    expect(resolved.rasterQuality.sampling, ImageSampling.high);
+    expect(resolved.rasterQuality.filter, VisualFilter.sepia);
     expect(
-      resolved.qualityFor('image/webp'),
+      resolved.rasterQuality,
       const RasterQuality(filter: VisualFilter.sepia),
     );
     expect(

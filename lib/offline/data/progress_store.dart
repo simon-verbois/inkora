@@ -1,8 +1,7 @@
-import '../../reader/domain/ebook_locator.dart';
-
 import 'package:drift/drift.dart';
 
 import '../../core/storage/app_database.dart';
+import '../../reader/domain/ebook_locator.dart';
 import '../../reader/domain/reader_manifest.dart';
 import '../domain/progress.dart';
 import 'download_retention_store.dart';
@@ -27,6 +26,12 @@ ProgressIntent _intent(QueryRow row) => ProgressIntent(
       ? null
       : ProgressSnapshot.decode(row.read<String>('remote')),
 );
+
+/// Advances a head's outbox sequence. The baseline is the value just read in
+/// the same transaction; an upsert (not REPLACE) keeps the head's change
+/// stamp, so only a new head or a changed baseline raises the counter.
+const _appendHead =
+    'INSERT INTO progress_heads (account_id, book_id, sequence, baseline) VALUES (?, ?, ?, ?) ON CONFLICT(account_id, book_id) DO UPDATE SET sequence = excluded.sequence, baseline = excluded.baseline';
 
 final class ProgressStore {
   ProgressStore(this.database, this.accountId);
@@ -150,10 +155,12 @@ final class ProgressStore {
         locator.documentLocator,
       ],
     );
-    await database.customStatement(
-      'INSERT OR REPLACE INTO progress_heads (account_id, book_id, sequence, baseline) VALUES (?, ?, ?, ?)',
-      [accountId, manifest.bookId, sequence, baseline],
-    );
+    await database.customStatement(_appendHead, [
+      accountId,
+      manifest.bookId,
+      sequence,
+      baseline,
+    ]);
     await database.customInsert(
       'INSERT INTO progress_events (account_id, book_id, sequence, revision, page_index, fraction, operation, baseline, state, page_count, document_locator) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       variables: [
@@ -206,10 +213,12 @@ final class ProgressStore {
           final sequence = (head?.read<int>('sequence') ?? 0) + 1;
           final observed = head?.readNullable<String>('baseline');
           final pages = book.pageCount < 1 ? 1 : book.pageCount;
-          await database.customStatement(
-            'INSERT OR REPLACE INTO progress_heads (account_id, book_id, sequence, baseline) VALUES (?, ?, ?, ?)',
-            [accountId, book.bookId, sequence, observed],
-          );
+          await database.customStatement(_appendHead, [
+            accountId,
+            book.bookId,
+            sequence,
+            observed,
+          ]);
           await database.customStatement(
             'INSERT INTO progress_events (account_id, book_id, sequence, revision, page_index, fraction, operation, baseline, state, page_count, document_locator) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, NULL)',
             [

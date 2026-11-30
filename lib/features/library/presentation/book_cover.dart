@@ -1,14 +1,12 @@
-import '../../../app/l10n/app_strings.dart';
-import '../../../app/icons/inkora_icons.dart';
-
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/icons/inkora_icons.dart';
+import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/image_enhancement.dart';
 import '../../../offline/application/offline_coordinator.dart';
@@ -197,47 +195,58 @@ class _CoverStatus extends ConsumerWidget {
             (value) => value.asData?.value.contains(identity) ?? false,
           ),
         );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      spacing: compact ? 2 : 4,
+    return Row(
+      textDirection: TextDirection.ltr,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
       children: [
-        if (status == ReadingStatus.unread)
-          _badge(
-            context,
-            'unread',
-            InkIcons.bookOpen,
-            colors.primary,
-            colors.onPrimary,
-            label: 'Unread',
-          ),
-        if (status == ReadingStatus.inProgress)
-          _badge(
-            context,
-            'in-progress',
-            InkIcons.circleHalf,
-            colors.tertiary,
-            colors.onTertiary,
-            label: 'In progress',
-          ),
-        if (status == ReadingStatus.completed)
-          _badge(
-            context,
-            'completed',
-            InkIcons.check,
-            colors.secondaryContainer,
-            colors.onSecondaryContainer,
-            label: 'Completed',
-          ),
         if (offline)
-          _badge(
-            context,
-            'offline',
-            InkIcons.downloadSimple,
-            colors.inverseSurface,
-            colors.onInverseSurface,
-            label: 'Ready offline',
+          Flexible(
+            child: _badge(
+              context,
+              'offline',
+              InkIcons.downloadSimple,
+              colors.inverseSurface,
+              colors.onInverseSurface,
+              label: 'Ready offline',
+            ),
           ),
+        if (!offline) const Spacer(),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (status == ReadingStatus.unread)
+                _badge(
+                  context,
+                  'unread',
+                  InkIcons.bookOpen,
+                  colors.primary,
+                  colors.onPrimary,
+                  label: 'Unread',
+                ),
+              if (status == ReadingStatus.inProgress)
+                _badge(
+                  context,
+                  'in-progress',
+                  InkIcons.circleHalf,
+                  colors.tertiary,
+                  colors.onTertiary,
+                  label: 'In progress',
+                ),
+              if (status == ReadingStatus.completed)
+                _badge(
+                  context,
+                  'completed',
+                  InkIcons.check,
+                  colors.secondaryContainer,
+                  colors.onSecondaryContainer,
+                  label: 'Completed',
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }

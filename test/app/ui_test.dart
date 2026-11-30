@@ -1,11 +1,10 @@
-import '../support/home_navigation.dart';
-import 'home_navigation_widget_test.dart' show backEvent;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
+import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/features/library/presentation/catalogue_card.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
@@ -13,7 +12,9 @@ import 'package:inkora/features/settings/application/ui_preferences_provider.dar
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/library_defaults_screen.dart';
 
+import '../support/home_navigation.dart';
 import '../support/ui_harness.dart';
+import 'home_navigation_widget_test.dart' show backEvent;
 
 void main() {
   for (final size in [
@@ -152,9 +153,11 @@ void main() {
     // The shared sheet must cover the detail Back action.
     final context = tester.element(find.byType(CatalogueDetailScreen));
     expect(Navigator.of(context).canPop(), isTrue);
-    showInkSheet<void>(
-      context: context,
-      child: const SizedBox(height: 200, child: Text('Modal publication')),
+    unawaited(
+      showInkSheet<void>(
+        context: context,
+        child: const SizedBox(height: 200, child: Text('Modal publication')),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(
@@ -167,10 +170,12 @@ void main() {
       '/catalogue/series/series-a',
     );
     expect(find.text('Modal publication'), findsNothing);
-    // Outside dismissal must close only the sheet, leaving its page below it.
-    showInkSheet<void>(
-      context: context,
-      child: const SizedBox(height: 200, child: Text('Modal publication')),
+    unawaited(
+      // Outside dismissal must close only the sheet, leaving its page below it.
+      showInkSheet<void>(
+        context: context,
+        child: const SizedBox(height: 200, child: Text('Modal publication')),
+      ),
     );
     await tester.pumpAndSettle();
     // The covered series navigator is poppable. Back must target only the root
@@ -429,7 +434,7 @@ void registerCatalogueRetentionTest() {
     // covers the header actions.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    harness.container.read(routerProvider).push<void>('/downloads');
+    unawaited(harness.container.read(routerProvider).push<void>('/downloads'));
     await tester.pumpAndSettle();
     await openHomeDestination(tester, 'libraries');
     await tester.pumpAndSettle();

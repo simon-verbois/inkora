@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/reader/data/page_content_bounds_cache.dart';
-import 'package:inkora/reader/domain/page_content_bounds.dart';
 import 'package:inkora/reader/domain/content_key.dart';
+import 'package:inkora/reader/domain/page_content_bounds.dart';
 import 'package:inkora/reader/domain/page_source.dart';
 
 EncodedPage page(

@@ -1,7 +1,6 @@
-import '../test/app/predictive_back_widget_test.dart' as predictive;
-
 import 'package:integration_test/integration_test.dart';
 
+import '../test/app/predictive_back_widget_test.dart' as predictive;
 import '../test/features/settings/configuration_widget_test.dart'
     as configuration;
 import '../test/features/settings/localization_widget_test.dart'

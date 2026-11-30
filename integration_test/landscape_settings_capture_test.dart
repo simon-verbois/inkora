@@ -1,14 +1,15 @@
-import '../test/support/reader_preferences.dart';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
+import 'package:integration_test/integration_test.dart';
 
+import '../test/support/reader_preferences.dart';
 import '../test/support/ui_harness.dart';
 
 void main() {
@@ -71,7 +72,7 @@ void main() {
       await Future<void>.delayed(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/settings');
-      router.push('/setup?edit=true');
+      unawaited(router.push('/setup?edit=true'));
       await tester.pumpAndSettle();
       for (var i = 0; i < 2; i++) {
         await tester.tap(find.byKey(const Key('setup-next')));

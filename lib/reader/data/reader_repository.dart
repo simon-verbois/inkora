@@ -1,27 +1,29 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import '../../core/errors/failure_kind.dart';
 import '../../core/network/komga/api_failure.dart';
 import '../../core/network/komga/komga_client.dart';
-import '../domain/reader_manifest.dart';
-import '../domain/ebook_locator.dart';
 import '../../core/network/komga/komga_models.dart';
+import '../../features/library/data/catalogue_store.dart';
+import '../../features/library/domain/catalogue.dart';
 import '../../offline/data/progress_store.dart';
 import '../../offline/domain/progress.dart';
 import '../domain/content_key.dart';
+import '../domain/ebook_locator.dart';
 import '../domain/page_source.dart';
+import '../domain/prefetch_policy.dart';
+import '../domain/reader_manifest.dart';
 import '../domain/reader_telemetry.dart';
+import '../domain/reading_settings.dart';
+import 'encoded_page_cache.dart';
 import 'komga_reader_remote.dart';
+import 'prefetch_session.dart';
 import 'reader_asset_store.dart';
 import 'reader_store.dart';
-import 'tiered_page_source.dart';
-import 'encoded_page_cache.dart';
 import 'spread_pairing_analysis.dart';
-import '../domain/reading_settings.dart';
-import 'prefetch_session.dart';
-import '../domain/prefetch_policy.dart';
-import '../../features/library/data/catalogue_store.dart';
-import '../../features/library/domain/catalogue.dart';
+import 'tiered_page_source.dart';
 
 final class OpenReader {
   const OpenReader(
@@ -116,15 +118,17 @@ final class ReaderRepository {
     final token = CancelToken();
     _tokens.add(token);
     if (cancellation?.isCancelled ?? false) token.cancel();
-    cancellation?.whenCancelled.then((_) {
-      if (_tokens.contains(token)) token.cancel();
-    });
+    unawaited(
+      cancellation?.whenCancelled.then((_) {
+        if (_tokens.contains(token)) token.cancel();
+      }),
+    );
     ReaderManifest manifest;
     Map<String, dynamic>? bookSnapshot;
     var offline = false;
     final admission = PageRequest(priority: priority);
     final signal = CancellationController();
-    token.whenCancel.then((_) => signal.cancel());
+    unawaited(token.whenCancel.then((_) => signal.cancel()));
     var admitted = false;
     try {
       await gate.acquire(signal, admission);

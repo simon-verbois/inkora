@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/widgets/ink_snap_sheet.dart';
@@ -25,16 +27,18 @@ void main() {
           ),
         ),
       );
-      showInkPopup<void>(
-        context: owner,
-        child: CatalogueFiltersSheet(
-          options: Future.value({}),
-          filters: const MetadataFilters(),
-          showReadingFilters: true,
-          count: (filters, unavailable) async {
-            counts++;
-            return 1;
-          },
+      unawaited(
+        showInkPopup<void>(
+          context: owner,
+          child: CatalogueFiltersSheet(
+            options: Future.value({}),
+            filters: const MetadataFilters(),
+            showReadingFilters: true,
+            count: (filters, unavailable) async {
+              counts++;
+              return 1;
+            },
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -97,23 +101,25 @@ void main() {
             ),
           ),
         );
-        showInkPopup<void>(
-          context: owner,
-          title: 'Filters',
-          child: Builder(
-            builder: (context) {
-              builds++;
-              scroll = InkSheetViewport.scrollControllerOf(context)!;
-              return SingleChildScrollView(
-                controller: scroll,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < 50; i++)
-                      SizedBox(height: 56, child: Text('Filter $i')),
-                  ],
-                ),
-              );
-            },
+        unawaited(
+          showInkPopup<void>(
+            context: owner,
+            title: 'Filters',
+            child: Builder(
+              builder: (context) {
+                builds++;
+                scroll = InkSheetViewport.scrollControllerOf(context)!;
+                return SingleChildScrollView(
+                  controller: scroll,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < 50; i++)
+                        SizedBox(height: 56, child: Text('Filter $i')),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         );
         await tester.pumpAndSettle();

@@ -1,12 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
+import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/connection/domain/session.dart';
-import 'package:inkora/features/settings/presentation/library_visibility_panel.dart';
 import 'package:inkora/features/library/data/library_visibility_store.dart';
+import 'package:inkora/features/settings/presentation/library_visibility_panel.dart';
 
 import '../../support/connection_fakes.dart';
 

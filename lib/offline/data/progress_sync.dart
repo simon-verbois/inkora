@@ -4,17 +4,18 @@ import 'dart:math';
 
 import '../../core/diagnostics/diagnostic_log.dart';
 import '../../core/errors/failure_kind.dart';
+import '../../core/network/cancel_token_link.dart';
 import '../../core/network/komga/api_failure.dart';
 import '../../core/network/komga/komga_client.dart';
 import '../../core/network/komga/komga_models.dart';
+import '../../core/network/retry_delay.dart';
 import '../../reader/data/komga_reader_remote.dart';
 import '../../reader/data/page_network_gate.dart';
-import '../../reader/domain/page_source.dart';
 import '../../reader/domain/ebook_locator.dart';
+import '../../reader/domain/page_source.dart';
+import '../../reader/domain/reader_manifest.dart';
 import '../domain/progress.dart';
 import 'progress_store.dart';
-
-import 'package:dio/dio.dart';
 
 abstract interface class ProgressRemote {
   Future<ProgressSnapshot> read(
@@ -75,9 +76,10 @@ final class KomgaProgressRemote implements ProgressRemote {
     String book, {
     CancellationSignal? cancellation,
   }) async {
-    final token = CancelToken();
-    cancellation?.whenCancelled.then((_) => token.cancel());
-    if (cancellation?.isCancelled ?? false) token.cancel();
+    final token = linkedCancelToken(
+      cancellation?.whenCancelled,
+      isCancelled: cancellation?.isCancelled ?? false,
+    );
     var cached = _revisions[book];
     if (cached != null && now() - cached.at >= _revisionLifetime) {
       _revisions.remove(book);
@@ -164,9 +166,10 @@ final class KomgaProgressRemote implements ProgressRemote {
     ProgressSnapshot target, {
     CancellationSignal? cancellation,
   }) {
-    final token = CancelToken();
-    cancellation?.whenCancelled.then((_) => token.cancel());
-    if (cancellation?.isCancelled ?? false) token.cancel();
+    final token = linkedCancelToken(
+      cancellation?.whenCancelled,
+      isCancelled: cancellation?.isCancelled ?? false,
+    );
     final content = _revisions[book];
     // A catalogue completion of an EPUB has no locator: complete it at the
     // last Readium position read just before this write.
@@ -365,10 +368,12 @@ final class ProgressSync {
           continue;
         }
         Object? writeError;
+        StackTrace? writeStack;
         try {
           await remote.write(event.bookId, target, cancellation: signal);
-        } catch (error) {
+        } catch (error, stack) {
           writeError = error;
+          writeStack = stack;
         }
         if (!current) return;
         // Always read back, including a timeout whose PATCH may have committed.
@@ -384,7 +389,7 @@ final class ProgressSync {
                 after.sameState(target),
           );
         } else if (writeError != null) {
-          throw writeError;
+          Error.throwWithStackTrace(writeError, writeStack!);
         } else {
           DiagnosticLog.shared.info(
             'sync',
@@ -396,6 +401,18 @@ final class ProgressSync {
         }
       } catch (error) {
         if (!current) return;
+        if (signal.isCancelled || _cancelled(error)) {
+          // Reader demand or an app/network pause preempted this event: not a
+          // failure, so no attempt, no growing backoff and no warning.
+          await store.state(
+            event,
+            'queued',
+            attempt: event.attempt,
+            retryAt: now() + preemptedRetryDelay.inMilliseconds,
+          );
+          blocked.add(event.bookId);
+          continue;
+        }
         DiagnosticLog.shared.warning(
           'sync',
           'progress_replay_failed',
@@ -406,14 +423,11 @@ final class ProgressSync {
           authenticationExpired = true;
         }
         final attempt = event.attempt + 1;
-        final delay =
-            (1000 * (1 << attempt.clamp(0, 8)) * (0.8 + jitter() * 0.4))
-                .round();
         await store.state(
           event,
           'queued',
           attempt: attempt,
-          retryAt: now() + delay,
+          retryAt: now() + retryDelay(attempt, jitter: jitter()).inMilliseconds,
         );
         blocked.add(event.bookId);
       } finally {
@@ -423,6 +437,10 @@ final class ProgressSync {
       }
     }
   }
+
+  static bool _cancelled(Object error) =>
+      (error is ApiFailure && error.kind == FailureKind.cancelled) ||
+      (error is ReaderFailure && error.kind == FailureKind.cancelled);
 
   void close() {
     _closed = true;

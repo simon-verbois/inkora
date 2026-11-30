@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 import '../domain/content_key.dart';
-import '../domain/reader_trace.dart';
 import '../domain/page_source.dart';
+import '../domain/reader_trace.dart';
 import 'reader_content_bounds.dart';
 
 /// Cache identity does not retain encoded bytes and includes codec dimensions.

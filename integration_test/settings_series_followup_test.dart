@@ -1,10 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/data/cover_repository.dart';
@@ -16,6 +16,7 @@ import 'package:inkora/features/settings/presentation/servers_screen.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/domain/page_source.dart';
+import 'package:integration_test/integration_test.dart';
 
 import '../test/features/library/series_detail_widget_test.dart'
     show seedSeries;
@@ -136,10 +137,10 @@ void main() {
 
     router.go('/');
     await tester.pumpAndSettle();
-    router.push<void>('/catalogue/series/series-a');
+    unawaited(router.push<void>('/catalogue/series/series-a'));
     await capture('series-before-scroll');
-    expect(find.byType(VolumeTile), findsWidgets);
-    expect(find.byType(VolumeRow), findsNothing);
+    expect(find.byType(VolumeTile), findsNothing);
+    expect(find.byType(VolumeRow), findsWidgets);
     expect(find.text('Writer Name, Artist Name'), findsOneWidget);
     expect(find.byKey(const Key('series-count')), findsOneWidget);
     expect(find.byType(SeriesSynopsis), findsOneWidget);
@@ -148,10 +149,10 @@ void main() {
     );
     expect(summary.maxLines, isNull);
     expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
-    final current = find.byKey(const ValueKey('volume-tile-v21'));
+    final current = find.byKey(const ValueKey('volume-v21'));
     expect(
       tester.getTopLeft(current).dy,
-      closeTo(tester.getBottomLeft(find.byType(VolumeToolbar)).dy, 1),
+      closeTo(tester.getBottomLeft(find.byType(VolumeToolbar)).dy + 12, 1),
     );
     final pane = find.byKey(const Key('series-about-pane'));
     final backdrop = find.byType(SeriesBackdrop);
@@ -165,8 +166,6 @@ void main() {
 
     final volumes = find.byKey(const Key('series-volumes-pane'));
     tester.widget<CustomScrollView>(volumes).controller!.jumpTo(0);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('volume-view')));
     await tester.pumpAndSettle();
     final mark = find.byKey(const Key('volume-mark-read-v1'));
     expect(tester.widget<IconButton>(mark).tooltip, 'Marquer comme non lu');

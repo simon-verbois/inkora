@@ -7,8 +7,9 @@ import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/ebook_colors_dialog.dart';
 
+import '../../support/polling.dart';
 import 'reader_settings_order_test.dart' show mount, capture;
-import 'reader_settings_sections_test.dart' show settle, chooseBackground;
+import 'reader_settings_sections_test.dart' show chooseBackground;
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -114,7 +115,7 @@ void main() {
           await capture(tester, '$stem-custom-manual');
         }
         await tapVisible(tester, find.byKey(const Key('ebook-colors-save')));
-        await settle(tester);
+        await settleAsync(tester, delay: const Duration(milliseconds: 30));
         final saved = (await tester.runAsync(
           () => store.overrides(SettingsScope.book, 'book'),
         ))!;
@@ -124,7 +125,7 @@ void main() {
         expect(saved.ebook!['paperTexture'], true);
         // A normal swatch leaves the remembered custom pair available to edit.
         await chooseBackground(tester, 'black');
-        await settle(tester);
+        await settleAsync(tester, delay: const Duration(milliseconds: 30));
         final standard = (await tester.runAsync(
           () => store.overrides(SettingsScope.book, 'book'),
         ))!;

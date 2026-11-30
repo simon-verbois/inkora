@@ -122,20 +122,6 @@ final class EbookLocator {
     if (found < 0) throw const FormatException('Unknown ebook resource');
     return found;
   }
-
-  EbookLocator forKomga(List<Map<String, dynamic>> positions) {
-    final position = positions[positionIn(positions)];
-    return EbookLocator({
-      ...value,
-      'href': position['href'],
-      'type': position['type'],
-      'locations': {
-        ...locations,
-        ...(position['locations'] as Map).cast<String, dynamic>(),
-        'progression': progression,
-      },
-    });
-  }
 }
 
 /// Built once per book, then searched in logarithmic time on native scroll

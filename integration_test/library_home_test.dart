@@ -1,5 +1,4 @@
-import '../test/support/home_navigation.dart';
-import 'support/ui_fixture_binding.dart';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,13 +6,17 @@ import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
 
-import '../test/support/ui_harness.dart';
 import '../test/app/predictive_back_widget_test.dart' as predictive;
 import '../test/app/reader_shortcut_shell_test.dart' as shortcut;
-import '../test/features/library/library_home_navigation_test.dart'
+import '../test/features/library/presentation/discovery_widget_test.dart'
+    as removed;
+import '../test/features/library/presentation/home_shelves_widget_test.dart'
+    as home;
+import '../test/features/library/presentation/library_home_navigation_test.dart'
     as navigation;
-import '../test/features/library/home_shelves_widget_test.dart' as home;
-import '../test/features/library/discovery_widget_test.dart' as removed;
+import '../test/support/home_navigation.dart';
+import '../test/support/ui_harness.dart';
+import 'support/ui_fixture_binding.dart';
 
 void main() {
   final binding = UiFixtureIntegrationBinding();
@@ -38,7 +41,7 @@ void main() {
         await tester.pumpAndSettle();
         router.go('/');
         await tester.pumpAndSettle();
-        router.push<void>('/catalogue/series/series-a');
+        unawaited(router.push<void>('/catalogue/series/series-a'));
         await tester.pumpAndSettle();
         expect(find.byType(CatalogueDetailScreen), findsOneWidget);
         debugPrint('NAV_NATIVE_EDGE_READY');

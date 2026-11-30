@@ -1,11 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/reading_history_screen.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
+import 'package:integration_test/integration_test.dart';
 
 import '../test/features/library/series_detail_widget_test.dart'
     show seedSeries;
@@ -151,7 +153,7 @@ void main() {
     await binding.takeScreenshot('history');
     router.pop();
     await tester.pumpAndSettle();
-    router.push<void>('/catalogue/series/series-a');
+    unawaited(router.push<void>('/catalogue/series/series-a'));
     await tester.pumpAndSettle();
     await binding.takeScreenshot('series');
     final mark = find.byKey(const Key('detail-mark'));

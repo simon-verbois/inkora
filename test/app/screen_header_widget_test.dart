@@ -1,10 +1,12 @@
-import 'package:inkora/features/library/presentation/book_cover.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:inkora/features/library/presentation/series_header.dart';
 
@@ -179,7 +181,7 @@ void main() {
         bool header = true,
       }) async {
         if (push) {
-          router.push<void>(location);
+          unawaited(router.push<void>(location));
         } else {
           router.go(location);
         }
@@ -267,7 +269,7 @@ void main() {
         '/catalogue/collection/collection-a',
         '/catalogue/readlist/readlist-a',
       ]) {
-        router.push<void>(location);
+        unawaited(router.push<void>(location));
         await tester.pumpAndSettle();
         expect(find.byType(InkFloatingHeader), findsOneWidget);
         expect(find.byType(InkScreenHeader), findsNothing, reason: location);
@@ -288,9 +290,11 @@ void main() {
       'series content starts below the bubble at rest and while scrolling at $size',
       (tester) async {
         final harness = await _mount(tester, size);
-        harness.container
-            .read(routerProvider)
-            .push<void>('/catalogue/series/series-a');
+        unawaited(
+          harness.container
+              .read(routerProvider)
+              .push<void>('/catalogue/series/series-a'),
+        );
         await tester.pumpAndSettle();
         final back = find.byKey(const Key('floating-header-back'));
         final bubble = tester.getRect(back);

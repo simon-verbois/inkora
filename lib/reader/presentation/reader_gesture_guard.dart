@@ -9,16 +9,21 @@ class ReaderGestureGuard extends StatelessWidget {
     super.key,
     required this.zones,
     required this.child,
+    this.reserveSideBands = true,
   });
   final GestureZones zones;
   final Widget child;
+
+  /// Vertical-only readers can scroll from the sides without competing for
+  /// Android horizontal Back gestures. Top/bottom reservations still apply.
+  final bool reserveSideBands;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) => Stack(
       fit: StackFit.expand,
       children: [
         child,
-        if (zones.left > 0)
+        if (reserveSideBands && zones.left > 0)
           Positioned(
             left: 0,
             top: 0,
@@ -29,7 +34,7 @@ class ReaderGestureGuard extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
             ),
           ),
-        if (zones.right > 0)
+        if (reserveSideBands && zones.right > 0)
           Positioned(
             right: 0,
             top: 0,

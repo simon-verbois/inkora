@@ -1,6 +1,6 @@
-import 'package:dio/dio.dart';
-
 import 'dart:io';
+
+import 'package:dio/dio.dart';
 
 import '../../diagnostics/diagnostic_errors.dart';
 import '../../errors/failure_kind.dart';
@@ -74,6 +74,10 @@ final class ApiFailure implements Exception, DiagnosticDescribable {
         'Invalid server response.',
       );
     }
+    if (error.type == DioExceptionType.badCertificate ||
+        _certificateFailure(error.error)) {
+      return _untrustedCertificate;
+    }
     return switch (status) {
       401 => const ApiFailure(
         FailureKind.authentication,
@@ -86,18 +90,17 @@ final class ApiFailure implements Exception, DiagnosticDescribable {
         'Too many requests. Try again later.',
         retryAfter: delay,
       ),
-      int s when s >= 500 => ApiFailure(
+      // A request timeout is transient like a gateway error.
+      final int s when s >= 500 || s == 408 => ApiFailure(
         FailureKind.transientNetwork,
         'The server is temporarily unavailable.',
         retryAfter: delay,
       ),
+      // Other statuses (4xx, unexpected 3xx) are final: retrying the same
+      // request cannot succeed. [FailureKind.serverRejected] is never retried.
       int _ => const ApiFailure(
         FailureKind.serverRejected,
         'The server rejected the request.',
-      ),
-      _ when error.type == DioExceptionType.badCertificate => const ApiFailure(
-        FailureKind.serverRejected,
-        'The server TLS certificate could not be verified.',
       ),
       _ => const ApiFailure(
         FailureKind.offlineUnavailable,
@@ -105,6 +108,20 @@ final class ApiFailure implements Exception, DiagnosticDescribable {
       ),
     };
   }
+
+  /// An untrusted certificate is final: it does not fix itself on retry.
+  static const _untrustedCertificate = ApiFailure(
+    FailureKind.serverRejected,
+    'The server TLS certificate could not be verified.',
+  );
+
+  /// dart:io reports a rejected certificate as a handshake failure of the
+  /// connection; other handshake failures (resets) stay transient.
+  static bool _certificateFailure(Object? error) =>
+      error is HandshakeException &&
+      ('${error.osError?.message} ${error.message}').contains(
+        'CERTIFICATE_VERIFY_FAILED',
+      );
 
   @override
   String toString() => message;

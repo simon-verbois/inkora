@@ -1,13 +1,14 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/storage/app_database.dart';
+import 'package:inkora/features/library/data/catalogue_store.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
-import 'package:inkora/features/library/data/catalogue_store.dart';
-import 'package:inkora/features/library/domain/catalogue.dart';
 
 import '../../support/reader_fakes.dart';
 
@@ -254,29 +255,37 @@ void main() {
   test(
     'identical and unrelated preference saves do not emit reader settings',
     () async {
-      final emitted = <ReadingSettings>[];
       var writes = 0;
       final changes = database.tableUpdates().listen((_) => writes++);
-      final subscription = store.settings(readerManifest()).listen(emitted.add);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final emitted = _Emissions(store.settings(readerManifest()));
+      await emitted.reach(1);
       const overrides = ReadingOverrides(mode: ReadingMode.manga);
       await store.saveOverrides(SettingsScope.library, 'library', overrides);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await emitted.reach(2);
       final before = writes;
       await store.saveOverrides(SettingsScope.library, 'library', overrides);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(writes, before);
       await store.saveOverrides(
         SettingsScope.book,
         'unrelated-book',
         const ReadingOverrides(spacing: 16),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(emitted.map((s) => s.mode), [
+      // A final relevant change proves nothing was emitted in between:
+      // drift delivers query results in order.
+      await store.saveOverrides(
+        SettingsScope.library,
+        'library',
+        const ReadingOverrides(mode: ReadingMode.webtoon),
+      );
+      await emitted.reach(3);
+      // Only the unrelated book row and the final library row were written;
+      // table notifications precede the re-run query result.
+      expect(writes, before + 2);
+      expect(emitted.values.map((s) => s.mode), [
         ReadingMode.comics,
         ReadingMode.manga,
+        ReadingMode.webtoon,
       ]);
-      await subscription.cancel();
+      await emitted.cancel();
       await changes.cancel();
     },
   );
@@ -393,25 +402,22 @@ void main() {
       manifest.bookId,
       const ReadingOverrides(spacing: 32),
     );
-    final values = <double>[];
-    final subscription = store
-        .settings(manifest)
-        .listen((s) => values.add(s.spacing));
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final values = _Emissions(store.settings(manifest).map((s) => s.spacing));
+    await values.reach(1);
     await store.saveOverrides(
       SettingsScope.book,
       manifest.bookId,
       const ReadingOverrides(),
     );
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await values.reach(2);
     await store.saveOverrides(
       SettingsScope.global,
       '',
       const ReadingOverrides(spacing: 24),
     );
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    await subscription.cancel();
-    expect(values, [32, 16, 24]);
+    await values.reach(3);
+    await values.cancel();
+    expect(values.values, [32, 16, 24]);
   });
   test(
     'scope and account isolation apply to preferences, manifests and locators',
@@ -583,4 +589,31 @@ void main() {
       }
     },
   );
+}
+
+/// Records a stream and waits for emissions without real-time sleeps.
+final class _Emissions<T> {
+  _Emissions(Stream<T> stream) {
+    _subscription = stream.listen((value) {
+      values.add(value);
+      _waiters.removeWhere((waiter) {
+        if (values.length < waiter.$1) return false;
+        waiter.$2.complete();
+        return true;
+      });
+    });
+  }
+  final values = <T>[];
+  final _waiters = <(int, Completer<void>)>[];
+  late final StreamSubscription<T> _subscription;
+
+  /// Completes once [count] values have been received.
+  Future<void> reach(int count) {
+    if (values.length >= count) return Future.value();
+    final waiter = Completer<void>();
+    _waiters.add((count, waiter));
+    return waiter.future;
+  }
+
+  Future<void> cancel() => _subscription.cancel();
 }

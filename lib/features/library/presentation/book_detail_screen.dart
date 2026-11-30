@@ -189,28 +189,9 @@ class BookDetailHero extends ConsumerWidget {
         if (!showCover)
           information
         else
-          LayoutBuilder(
-            builder: (context, bounds) {
-              final cover = BookCover(item: item, width: 112);
-              return bounds.maxWidth < 300 ||
-                      MediaQuery.textScalerOf(context).scale(1) > 1.5
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        cover,
-                        const SizedBox(height: InkSpace.lg),
-                        information,
-                      ],
-                    )
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        cover,
-                        const SizedBox(width: InkSpace.lg),
-                        Expanded(child: information),
-                      ],
-                    );
-            },
+          DetailHeroLayout(
+            cover: BookCover(item: item, width: 112),
+            information: information,
           ),
         const SizedBox(height: InkSpace.lg),
         if (item.canOpen)

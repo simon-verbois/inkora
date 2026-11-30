@@ -1,13 +1,29 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/core/network/komga/komga_client.dart';
+import 'package:inkora/core/network/server_endpoint.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/connection/domain/session.dart';
-import 'package:inkora/core/network/server_endpoint.dart';
 
 import '../../support/connection_fakes.dart';
+
+/// A decoded body whose reads throw a raw (unmapped) error.
+final class _ExplodingMap extends MapBase<String, dynamic> {
+  @override
+  dynamic operator [](Object? key) => throw StateError('Unexpected body');
+  @override
+  void operator []=(String key, dynamic value) {}
+  @override
+  void clear() {}
+  @override
+  Iterable<String> get keys => const [];
+  @override
+  dynamic remove(Object? key) => null;
+}
 
 void main() {
   late MemorySessionStore store;
@@ -421,6 +437,80 @@ void main() {
     },
   );
 
+  test(
+    'verification keeps the connections revision and clears stale state',
+    () async {
+      store.saved = savedSession;
+      await flush();
+      await controller().addServer(
+        'https://second.test/komga',
+        Credentials.apiKey('second-fixture'),
+      );
+      final second = (await store.savedSessions()).firstWhere(
+        (session) => session.endpoint.uri.host == 'second.test',
+      );
+      await controller().selectServer(second.accountId);
+      final revision = container.read(sessionProvider).connectionsRevision;
+      expect(revision, greaterThan(0));
+      await flush();
+      final state = container.read(sessionProvider);
+      expect(state.session!.accountId, second.accountId);
+      expect(state.connectionsRevision, revision);
+      expect(state.message, isNull);
+      expect(state.offline, isFalse);
+    },
+  );
+
+  test(
+    'an unexpected verification error keeps offline entry and reports it',
+    () async {
+      container.dispose();
+      container = ProviderContainer(
+        overrides: [
+          sessionStoreProvider.overrideWithValue(store),
+          komgaClientFactoryProvider.overrideWithValue(
+            (endpoint, credentials) => KomgaClient(
+              endpoint,
+              credentials,
+              dio: Dio()
+                ..httpClientAdapter = adapter
+                ..interceptors.add(
+                  InterceptorsWrapper(
+                    onResponse: (response, handler) {
+                      response.data = _ExplodingMap();
+                      handler.next(response);
+                    },
+                  ),
+                ),
+            ),
+          ),
+        ],
+      );
+      store.saved = savedSession;
+      await flush();
+      final state = container.read(sessionProvider);
+      expect(state.phase, SessionPhase.ready);
+      expect(state.session!.accountId, savedSession.accountId);
+      expect(state.offline, isFalse);
+      expect(state.message, 'Invalid server response.');
+      expect(store.clears, 0);
+    },
+  );
+
+  test('copyWith preserves omitted fields and can clear the message', () {
+    const state = SessionState(
+      SessionPhase.ready,
+      message: 'Access denied.',
+      offline: true,
+      connectionsRevision: 3,
+    );
+    final copy = state.copyWith(offline: false);
+    expect(copy.message, 'Access denied.');
+    expect(copy.connectionsRevision, 3);
+    expect(copy.offline, isFalse);
+    expect(state.copyWith(message: null).message, isNull);
+  });
+
   test('restored 401 expires credentials; 403 retains account', () async {
     store.saved = savedSession;
     adapter = FixtureAdapter((_) => jsonResponse({}, status: 401));
@@ -459,7 +549,10 @@ void main() {
       Credentials.apiKey('fixture'),
     );
     final active = controller().client!;
-    await expectLater(active.books(), throwsA(isA<Exception>()));
+    await expectLater(
+      active.cataloguePage('book', (json) => json),
+      throwsA(isA<Exception>()),
+    );
     await flush();
     expect(container.read(sessionProvider).phase, SessionPhase.expired);
     expect(store.saved, isNull);

@@ -2,6 +2,11 @@ name: inkora
 description: "A fast, offline-first Komga reader for Android and iOS."
 publish_to: 'none'
 
+# Placeholder, not the app version. The root VERSION file is canonical:
+# scripts/build.sh passes it as --build-name/--build-number (computed by
+# scripts/release_metadata.py) and android/app/build.gradle.kts reads it for
+# versionName/versionCode. 0.1.0 is the development baseline both files accept
+# (versionCode 1). Releases update VERSION only; see docs/development/RELEASING.md.
 version: 0.1.0+1
 
 environment:
@@ -22,17 +27,27 @@ dependencies:
   path_provider: ^2.1.6
   crypto: ^3.0.7
   intl: ^0.20.3
+  # Version constraints: caret ranges by default; pubspec.lock is authoritative.
+  # Exact pins need a recorded reason (docs/architecture/TECHNOLOGY_DECISIONS.md):
+  # - flutter_readium and pdfrx: pinned reader engines (ADR-031). Readium's
+  #   native Android modules must match (ADR-039), and the F-Droid preparation
+  #   verifies flutter_readium's source and the pdfium_dart build hook that pdfrx
+  #   brings in (ADR-063, fdroid/prepare.py).
+  # file_picker, url_launcher, share_plus and the dev-only
+  # url_launcher_platform_interface had no recorded pinning requirement and use
+  # caret ranges since 2026-11-30 (ADR-056 history in TECHNOLOGY_DECISIONS.md).
   flutter_readium: 0.6.2
   pdfrx: 2.6.5
-  file_picker: 13.1.0
-  url_launcher: 6.3.3
+  file_picker: ^13.1.0
+  url_launcher: ^6.3.3
   flutter_svg: ^2.5.1
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  url_launcher_platform_interface: 2.3.2
+  url_launcher_platform_interface: ^2.3.2
   flutter_lints: ^6.0.0
   build_runner: ^2.16.2
   drift_dev: ^2.35.1

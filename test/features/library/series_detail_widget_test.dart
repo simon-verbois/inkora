@@ -1,30 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
-import 'package:inkora/features/library/domain/catalogue.dart';
-import 'package:inkora/features/library/data/cover_repository.dart';
 import 'package:inkora/features/library/application/catalogue_providers.dart';
+import 'package:inkora/features/library/data/cover_repository.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_filters.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
-import 'package:inkora/features/library/presentation/catalogue_screen.dart';
 import 'package:inkora/features/library/presentation/book_cover.dart';
-import 'package:inkora/features/library/presentation/series_header.dart';
-import 'package:inkora/features/library/presentation/series_detail_screen.dart';
 import 'package:inkora/features/library/presentation/book_detail_screen.dart';
-
-import '../../support/catalogue_fakes.dart';
-
+import 'package:inkora/features/library/presentation/catalogue_screen.dart';
+import 'package:inkora/features/library/presentation/series_detail_screen.dart';
+import 'package:inkora/features/library/presentation/series_header.dart';
 import 'package:inkora/features/library/presentation/volume_browser.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/offline/data/progress_store.dart';
 import 'package:inkora/offline/domain/progress.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 
+import '../../support/catalogue_fakes.dart';
 import '../../support/connection_fakes.dart';
+import '../../support/polling.dart';
 import '../../support/ui_harness.dart';
 
 /// Series with [volumes] numbered volumes: the first [read] are read and
@@ -143,7 +145,9 @@ Future<UiHarness> openSeries(
     summaryRepeats: summaryRepeats,
   );
   await harness.mount(tester, textScale: textScale, captureKey: captureKey);
-  harness.container.read(routerProvider).push('/catalogue/series/series-a');
+  unawaited(
+    harness.container.read(routerProvider).push('/catalogue/series/series-a'),
+  );
   await tester.pumpAndSettle();
   return harness;
 }
@@ -294,10 +298,7 @@ void main() {
         expect(tester.widget<IconButton>(mark).tooltip, 'Mark unread');
         expect(tester.widget<IconButton>(mark).onPressed, isNotNull);
         await tester.tap(mark);
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 30)),
-        );
-        await tester.pumpAndSettle();
+        await settleAsync(tester, delay: const Duration(milliseconds: 30));
         expect((await intents(harness, tester)).first.$1, 'v1');
         expect((await intents(harness, tester)).first.$2, 'markUnread');
         expect(tester.widget<IconButton>(mark).tooltip, 'Mark read');
@@ -310,10 +311,7 @@ void main() {
           false,
         );
         await tester.tap(mark);
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 30)),
-        );
-        await tester.pumpAndSettle();
+        await settleAsync(tester, delay: const Duration(milliseconds: 30));
         expect(tester.widget<IconButton>(mark).tooltip, 'Mark unread');
         expect(
           harness.container
@@ -822,6 +820,30 @@ void main() {
     },
   );
 
+  for (final size in [const Size(390, 844), const Size(1280, 800)]) {
+    testWidgets('volume context menu offers download at $size', (tester) async {
+      final harness = await openSeries(tester, size: size, current: 1, read: 0);
+      if (size.width < 600) {
+        await showVolumes(tester);
+      }
+      final tile = find.byKey(const ValueKey('volume-v1'));
+      await reveal(tester, tile);
+      await tester.longPress(tile);
+      await tester.pumpAndSettle();
+      expect(find.text('Download volume'), findsOneWidget);
+      await tester.tap(find.text('Download volume'));
+      await tester.pumpAndSettle();
+      // This fixture has no download coordinator; failure must be reported.
+      expect(
+        find.text(
+          'Unable to queue this download. Check connection and storage quota.',
+        ),
+        findsOneWidget,
+      );
+      await harness.close(tester);
+    });
+  }
+
   testWidgets('mark previous volumes as read from the row menu', (
     tester,
   ) async {
@@ -984,6 +1006,8 @@ void main() {
         read: 0,
         current: null,
       );
+      await tester.tap(find.byKey(const Key('volume-view')));
+      await tester.pumpAndSettle();
       expect(find.byType(VolumeTile), findsWidgets);
       for (final id in ['v2', 'v4']) {
         final tile = find.byKey(ValueKey('volume-tile-$id'));
@@ -1102,10 +1126,7 @@ void main() {
           savedSession.accountId,
         ).mark([const ProgressMark(bookId: 'v4', pageCount: 30)], read: true),
       );
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pumpAndSettle();
+      await settleAsync(tester, delay: const Duration(milliseconds: 50));
       expect(rebuilt.toSet(), {const ValueKey('volume-v4')});
       // The cached sliver was reused: other rows keep their widget.
       expect(tester.widget(row('v5')), same(before));
@@ -1130,10 +1151,12 @@ void main() {
           final harness = await openSeries(tester, size: size);
           final router = harness.container.read(routerProvider);
           if (fromReader) {
-            router.pushNamed<void>(
-              'reader-parent',
-              pathParameters: {'id': 'series-a'},
-              queryParameters: {'book': 'v3'},
+            unawaited(
+              router.pushNamed<void>(
+                'reader-parent',
+                pathParameters: {'id': 'series-a'},
+                queryParameters: {'book': 'v3'},
+              ),
             );
             await tester.pumpAndSettle();
           }
@@ -1208,7 +1231,7 @@ void main() {
         final top = tester.getTopLeft(synopsis).dy;
         expect(top, greaterThanOrEqualTo(tester.getTopLeft(pane).dy));
         expect(toggle.hitTestable(), findsOneWidget);
-        final firstVolume = find.byKey(const ValueKey('volume-tile-v1'));
+        final firstVolume = find.byKey(const ValueKey('volume-v1'));
         final volumes = tester.getTopLeft(firstVolume);
         await tester.tap(toggle);
         await tester.pumpAndSettle();
@@ -1236,7 +1259,13 @@ void main() {
 
   for (final size in [const Size(1280, 800), const Size(1366, 1024)]) {
     testWidgets('wide window: two panes without tabs at $size', (tester) async {
-      final harness = await openSeries(tester, size: size, volumes: 30);
+      final harness = await openSeries(
+        tester,
+        size: size,
+        volumes: 30,
+        current: 1,
+        read: 0,
+      );
       expect(find.byKey(const Key('series-tabs')), findsNothing);
       expect(find.byKey(const Key('series-about-pane')), findsOneWidget);
       expect(find.byKey(const Key('series-progress')), findsNothing);
@@ -1246,18 +1275,18 @@ void main() {
       expect(find.text('Volumes (30)'), findsNothing);
       // About content and volumes are visible together.
       expect(find.byType(SeriesAbout), findsOneWidget);
-      final first = find.byKey(const ValueKey('volume-tile-v1'));
-      final second = find.byKey(const ValueKey('volume-tile-v2'));
-      expect(find.byType(VolumeRow), findsNothing);
-      // The wide pane starts with covers side by side.
-      expect(tester.getTopLeft(first).dy, tester.getTopLeft(second).dy);
+      final first = find.byKey(const ValueKey('volume-v1'));
+      final second = find.byKey(const ValueKey('volume-v2'));
+      expect(find.byType(VolumeTile), findsNothing);
+      // The wide pane starts with vertically stacked volume rows.
       expect(
-        tester.getTopLeft(first).dx,
-        lessThan(tester.getTopLeft(second).dx),
+        tester.getTopLeft(first).dy,
+        lessThan(tester.getTopLeft(second).dy),
       );
+      expect(tester.getTopLeft(first).dx, tester.getTopLeft(second).dx);
       expect(
         tester.widget<IconButton>(find.byKey(const Key('volume-view'))).tooltip,
-        'Show list',
+        'Show grid',
       );
       // Hero content clears Back; the volume toolbar starts at the pane top.
       final band = tester
@@ -1335,8 +1364,8 @@ void main() {
           find.descendant(of: pane, matching: find.byType(PinnedHeaderSliver)),
           findsOneWidget,
         );
-        final previous = find.byKey(const ValueKey('volume-tile-v41'));
-        final current = find.byKey(const ValueKey('volume-tile-v42'));
+        final previous = find.byKey(const ValueKey('volume-v41'));
+        final current = find.byKey(const ValueKey('volume-v42'));
         expect(
           find.descendant(
             of: current,
@@ -1354,21 +1383,48 @@ void main() {
         final toolbarBottom = tester
             .getBottomLeft(find.byType(VolumeToolbar))
             .dy;
-        expect(target.top, closeTo(toolbarBottom, 1));
-        expect(tester.getTopLeft(previous).dy, closeTo(target.top, 1));
-        expect(tester.getTopLeft(previous).dx, lessThan(target.left));
+        expect(target.top, closeTo(toolbarBottom + InkSpace.md, 1));
+        expect(tester.getTopLeft(previous).dy, lessThan(target.top));
+        expect(tester.getTopLeft(previous).dx, target.left);
         final scroll = tester.widget<CustomScrollView>(pane).controller!;
         scroll.jumpTo(0);
         await tester.pumpAndSettle();
         expect(scroll.offset, 0);
         await tester.tap(find.byKey(const Key('volume-jump')));
         await tester.pumpAndSettle();
-        expect(tester.getTopLeft(current).dy, closeTo(toolbarBottom, 16));
+        expect(
+          tester.getTopLeft(current).dy,
+          closeTo(toolbarBottom + InkSpace.md, 1),
+        );
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       },
     );
   }
+
+  testWidgets(
+    'wide pane leaves a visible current volume in place at 200% text',
+    (tester) async {
+      final harness = await openSeries(
+        tester,
+        size: const Size(1280, 800),
+        textScale: 2,
+      );
+      final pane = find.byKey(const Key('series-volumes-pane'));
+      final scroll = tester.widget<CustomScrollView>(pane).controller!;
+      // v3 is visible without scrolling: earlier rows stay fully below the
+      // pinned toolbar instead of being pushed under it.
+      expect(scroll.offset, 0);
+      expect(
+        tester.getTopLeft(row('v1')).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.byType(VolumeToolbar)).dy,
+        ),
+      );
+      expect(row('v3').hitTestable(), findsOneWidget);
+      await harness.close(tester);
+    },
+  );
 
   testWidgets('tablet can align the last row and select volumes on the right', (
     tester,
@@ -1380,10 +1436,13 @@ void main() {
       read: 21,
       current: 22,
     );
-    final tile = find.byKey(const ValueKey('volume-tile-v22'));
+    final tile = find.byKey(const ValueKey('volume-v22'));
     expect(
       tester.getTopLeft(tile).dy,
-      closeTo(tester.getBottomLeft(find.byType(VolumeToolbar)).dy, 1),
+      closeTo(
+        tester.getBottomLeft(find.byType(VolumeToolbar)).dy + InkSpace.md,
+        1,
+      ),
     );
     final mark = tester.widget<IconButton>(
       find.byKey(const Key('detail-mark')),
@@ -1392,7 +1451,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('volume-select')));
     await tester.pumpAndSettle();
-    final gridCheck = find.byKey(const ValueKey('volume-mark-v22'));
+    final gridCheck = find.byKey(const ValueKey('volume-check-v22'));
     expect(
       tester.getCenter(gridCheck).dx,
       greaterThan(tester.getCenter(tile).dx),
@@ -1403,6 +1462,7 @@ void main() {
 
     final pane = find.byKey(const Key('series-volumes-pane'));
     tester.widget<CustomScrollView>(pane).controller!.jumpTo(0);
+    await tester.pumpAndSettle();
     await showVolumeList(tester);
     final listCheck = find.byKey(const ValueKey('volume-check-v1'));
     expect(
@@ -1419,9 +1479,7 @@ void main() {
     tester,
   ) async {
     final harness = await openSeries(tester, size: const Size(1280, 800));
-    expect(find.byType(VolumeTile), findsWidgets);
-    expect(find.byType(VolumeRow), findsNothing);
-    await showVolumeList(tester);
+    expect(find.byType(VolumeTile), findsNothing);
     expect(find.byType(VolumeRow), findsWidgets);
     for (final size in [const Size(800, 1280), const Size(1280, 800)]) {
       tester.view.physicalSize = size;
@@ -1498,7 +1556,9 @@ void main() {
     addTearDown(() => harness.close(tester));
     await seedSeries(harness, tester);
     await harness.mount(tester);
-    harness.container.read(routerProvider).push('/catalogue/series/series-a');
+    unawaited(
+      harness.container.read(routerProvider).push('/catalogue/series/series-a'),
+    );
     await tester.pumpAndSettle();
     expect(find.text('6 livres'), findsOneWidget);
     expect(find.text('À propos'), findsOneWidget);

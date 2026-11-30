@@ -5,7 +5,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/data/cover_repository.dart';
@@ -16,6 +15,7 @@ import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
+import 'package:integration_test/integration_test.dart';
 
 import '../test/support/catalogue_artwork.dart';
 import '../test/support/connection_fakes.dart';
@@ -161,7 +161,7 @@ void main() {
       expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
       await tester.tap(find.byKey(const Key('settings-category-language')));
     } else {
-      router.push<void>('/settings/language');
+      unawaited(router.push<void>('/settings/language'));
     }
     await capture('04-settings-language');
     await tester.binding.handlePopRoute();

@@ -1,13 +1,10 @@
-import 'package:inkora/reader/presentation/ebook_font_picker.dart';
-
 import 'dart:io';
 import 'dart:ui' show ImageByteFormat;
 
-import 'package:flutter/services.dart';
-
-import 'package:flutter/rendering.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/core/storage/app_database.dart';
@@ -15,9 +12,11 @@ import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/ebook_style.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
+import 'package:inkora/reader/presentation/ebook_font_picker.dart';
 import 'package:inkora/reader/presentation/ebook_fonts.dart';
 
-import 'reader_settings_sections_test.dart' show openSheet, settle;
+import '../../support/polling.dart';
+import 'reader_settings_sections_test.dart' show openSheet;
 
 void main() {
   for (final (locale, size, scale) in [
@@ -113,7 +112,7 @@ void main() {
         final fantasy = find.byKey(const ValueKey('ebook-style-fantasy'));
         await tester.ensureVisible(fantasy);
         await tester.tap(fantasy);
-        await settle(tester);
+        await settleAsync(tester, delay: const Duration(milliseconds: 30));
         final typography = find.text(strings.text('Appearance'));
         await tester.ensureVisible(typography);
         await tester.tap(typography);
@@ -232,7 +231,7 @@ void main() {
           }
 
           // The style applies at once; the other tabs show its values.
-          await settle(tester);
+          await settleAsync(tester, delay: const Duration(milliseconds: 30));
           await tester.ensureVisible(find.text('Appearance'));
           await tester.tap(find.text('Appearance'));
           await tester.pumpAndSettle();
@@ -255,7 +254,7 @@ void main() {
           final fantasy = find.byKey(const ValueKey('ebook-style-fantasy'));
           await tester.ensureVisible(fantasy);
           await tester.tap(fantasy);
-          await settle(tester);
+          await settleAsync(tester, delay: const Duration(milliseconds: 30));
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
           expect(find.text('Templates'), findsNothing);

@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
+import 'package:inkora/app/widgets/ink_surface.dart';
 import 'package:inkora/reader/application/reader_providers.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/domain/gesture_zones.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
+import 'package:inkora/reader/presentation/reader_chrome.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:inkora/reader/presentation/reader_system_ui.dart';
+import 'package:integration_test/integration_test.dart';
 
 import '../test/support/reader_fakes.dart';
 
@@ -39,8 +41,19 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        Future<bool?> hidden() =>
-            ReaderSystemUi.channel.invokeMethod<bool>('systemBarsHidden');
+        Future<void> expectBars({bool? navigation}) async {
+          expect(
+            await ReaderSystemUi.channel.invokeMethod<bool>('statusBarVisible'),
+            true,
+          );
+          expect(
+            await ReaderSystemUi.channel.invokeMethod<bool>(
+              'navigationBarVisible',
+            ),
+            navigation ?? showSystemBars,
+          );
+        }
+
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
@@ -54,21 +67,30 @@ void main() {
         );
         await settleBars();
         expect(find.byType(AppBar), findsNothing);
-        expect(await hidden(), !showSystemBars);
+        await expectBars();
         await tester.tapAt(tester.getCenter(find.byType(ReaderScreen)));
         await settleBars();
         expect(find.byTooltip('Settings'), findsOneWidget);
+        final topSurface = find.descendant(
+          of: find.byType(ReaderTopBar),
+          matching: find.byType(InkOverlaySurface),
+        );
+        final topInset = MediaQuery.paddingOf(
+          tester.element(find.byType(ReaderScreen)),
+        ).top;
+        expect(topInset, greaterThan(0));
+        expect(tester.getTopLeft(topSurface).dy, closeTo(topInset + 8, 1));
         expect(find.byKey(const Key('reader-page-slider')), findsOneWidget);
-        expect(await hidden(), !showSystemBars);
+        await expectBars();
         await tester.tapAt(tester.getCenter(find.byType(ReaderScreen)));
         await settleBars();
         expect(find.byType(AppBar), findsNothing);
-        expect(await hidden(), !showSystemBars);
+        await expectBars();
         await tester.pumpWidget(
           const MaterialApp(home: Scaffold(body: Text('Reader closed'))),
         );
         await settleBars();
-        expect(await hidden(), false);
+        await expectBars(navigation: true);
         container.dispose();
         expect(tester.takeException(), isNull);
       },

@@ -53,12 +53,14 @@ final class ShapedPageAdapter implements HttpClientAdapter {
     transfer.controller = controller;
     _active.add(transfer);
     peakTransfers = math.max(peakTransfers, _active.length);
-    cancelFuture?.then((_) {
-      if (_active.remove(transfer)) {
-        cancelled++;
-        controller.close();
-      }
-    });
+    unawaited(
+      cancelFuture?.then((_) {
+        if (_active.remove(transfer)) {
+          cancelled++;
+          controller.close();
+        }
+      }),
+    );
     _timer ??= Timer.periodic(const Duration(milliseconds: 20), (_) => _tick());
     return ResponseBody(
       controller.stream,

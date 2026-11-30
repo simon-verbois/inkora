@@ -1,8 +1,7 @@
-import '../domain/ebook_locator.dart';
-
 import 'dart:convert';
 import 'dart:isolate';
 
+import '../domain/ebook_locator.dart';
 import '../domain/reader_manifest.dart';
 
 /// Top-level worker boundaries capture only values, never repositories or DBs.

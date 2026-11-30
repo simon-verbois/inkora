@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -9,7 +10,7 @@ import 'package:inkora/reader/data/reader_asset_store.dart';
 import '../support/reader_fakes.dart';
 
 void main() {
-  test('job watch carries part counts, skips unchanged emissions and exposes identity columns without decoding manifests', () async {
+  test('job watch carries part counts, skips unchanged emissions and exposes identity columns without manifests', () async {
     final database = AppDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     final store = DownloadStore(
@@ -18,38 +19,35 @@ void main() {
       Directory('/unused'),
     );
     final id = await store.enqueue(readerManifest());
-    final emissions = <List<DownloadJob>>[];
-    final subscription = store.watch().listen(emissions.add);
-    addTearDown(subscription.cancel);
-    Future<void> settle() =>
-        Future<void>.delayed(const Duration(milliseconds: 50));
-    await settle();
-    expect(emissions, hasLength(1));
-    final job = emissions.single.single;
+    final emissions = StreamIterator(store.watch());
+    addTearDown(emissions.cancel);
+    expect(await emissions.moveNext(), isTrue);
+    final job = emissions.current.single;
     expect(job.bookId, 'reader-book');
     expect(job.accountId, 'reader-account');
     expect(job.partCount, 0);
     expect(job.title, 'Fixture reader');
     expect(job.assetCount, 4);
+    // The per-page manifest blob never leaves the database for the list.
+    expect(() => job.manifest, throwsStateError);
 
     await store.record(
       id,
       0,
       DownloadAsset(store.file(id, 0), 'a' * 64, 'image/png', 10),
     );
-    await settle();
-    expect(emissions.last.single.partCount, 1);
+    expect(await emissions.moveNext(), isTrue);
+    expect(emissions.current.single.partCount, 1);
 
-    final count = emissions.length;
-    // Rewriting the same state wakes the query but must not reach widgets.
+    // Rewriting the same state wakes the query but must not reach widgets:
+    // the next emission is the following real change.
     await store.state(id, DownloadState.queued);
-    await settle();
-    expect(emissions, hasLength(count));
-
     expect(await store.stateOf(id), DownloadState.queued);
     expect(await store.nextQueuedAt(), 0);
     await store.state(id, DownloadState.paused);
+    expect(await emissions.moveNext(), isTrue);
+    expect(emissions.current.single.state, DownloadState.paused);
     expect(await store.nextQueuedAt(), isNull);
-    expect(emissions.last.single.manifest.pages, hasLength(4));
+    expect((await store.job(id))!.manifest.pages, hasLength(4));
   });
 }

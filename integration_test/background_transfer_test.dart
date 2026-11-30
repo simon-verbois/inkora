@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:inkora/offline/application/background_transfer.dart';
 import 'package:inkora/core/network/http_client.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
+import 'package:inkora/offline/application/background_transfer.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path_provider/path_provider.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

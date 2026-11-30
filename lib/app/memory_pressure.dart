@@ -1,15 +1,14 @@
 import 'dart:async';
 
-import '../core/diagnostics/diagnostic_log.dart';
-import '../reader/presentation/ebook_presentation.dart';
-import '../offline/application/offline_coordinator.dart';
-import '../offline/data/progress_sync.dart';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/diagnostics/diagnostic_log.dart';
 import '../features/library/application/cover_providers.dart';
+import '../offline/application/offline_coordinator.dart';
+import '../offline/data/progress_sync.dart';
 import '../reader/application/reader_providers.dart';
+import '../reader/presentation/ebook_presentation.dart';
 import '../reader/presentation/reader_content_bounds.dart';
 
 /// On OS memory pressure Flutter already clears its decoded ImageCache; this

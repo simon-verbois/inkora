@@ -5360,8 +5360,26 @@ class $ProgressHeadsTable extends ProgressHeads
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _changeStampMeta = const VerificationMeta(
+    'changeStamp',
+  );
   @override
-  List<GeneratedColumn> get $columns => [accountId, bookId, sequence, baseline];
+  late final GeneratedColumn<int> changeStamp = GeneratedColumn<int>(
+    'change_stamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    accountId,
+    bookId,
+    sequence,
+    baseline,
+    changeStamp,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5404,6 +5422,15 @@ class $ProgressHeadsTable extends ProgressHeads
         baseline.isAcceptableOrUnknown(data['baseline']!, _baselineMeta),
       );
     }
+    if (data.containsKey('change_stamp')) {
+      context.handle(
+        _changeStampMeta,
+        changeStamp.isAcceptableOrUnknown(
+          data['change_stamp']!,
+          _changeStampMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5429,6 +5456,10 @@ class $ProgressHeadsTable extends ProgressHeads
         DriftSqlType.string,
         data['${effectivePrefix}baseline'],
       ),
+      changeStamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}change_stamp'],
+      )!,
     );
   }
 
@@ -5443,11 +5474,16 @@ class ProgressHead extends DataClass implements Insertable<ProgressHead> {
   final String bookId;
   final int sequence;
   final String? baseline;
+
+  /// The account's [ProgressHeadCounters] value when this head was inserted
+  /// or its observed baseline last changed; stamped by triggers.
+  final int changeStamp;
   const ProgressHead({
     required this.accountId,
     required this.bookId,
     required this.sequence,
     this.baseline,
+    required this.changeStamp,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5458,6 +5494,7 @@ class ProgressHead extends DataClass implements Insertable<ProgressHead> {
     if (!nullToAbsent || baseline != null) {
       map['baseline'] = Variable<String>(baseline);
     }
+    map['change_stamp'] = Variable<int>(changeStamp);
     return map;
   }
 
@@ -5469,6 +5506,7 @@ class ProgressHead extends DataClass implements Insertable<ProgressHead> {
       baseline: baseline == null && nullToAbsent
           ? const Value.absent()
           : Value(baseline),
+      changeStamp: Value(changeStamp),
     );
   }
 
@@ -5482,6 +5520,7 @@ class ProgressHead extends DataClass implements Insertable<ProgressHead> {
       bookId: serializer.fromJson<String>(json['bookId']),
       sequence: serializer.fromJson<int>(json['sequence']),
       baseline: serializer.fromJson<String?>(json['baseline']),
+      changeStamp: serializer.fromJson<int>(json['changeStamp']),
     );
   }
   @override
@@ -5492,6 +5531,7 @@ class ProgressHead extends DataClass implements Insertable<ProgressHead> {
       'bookId': serializer.toJson<String>(bookId),
       'sequence': serializer.toJson<int>(sequence),
       'baseline': serializer.toJson<String?>(baseline),
+      'changeStamp': serializer.toJson<int>(changeStamp),
     };
   }
 
@@ -5500,11 +5540,13 @@ class ProgressHead extends DataClass implements Insertable<ProgressHead> {
     String? bookId,
     int? sequence,
     Value<String?> baseline = const Value.absent(),
+    int? changeStamp,
   }) => ProgressHead(
     accountId: accountId ?? this.accountId,
     bookId: bookId ?? this.bookId,
     sequence: sequence ?? this.sequence,
     baseline: baseline.present ? baseline.value : this.baseline,
+    changeStamp: changeStamp ?? this.changeStamp,
   );
   ProgressHead copyWithCompanion(ProgressHeadsCompanion data) {
     return ProgressHead(
@@ -5512,6 +5554,9 @@ class ProgressHead extends DataClass implements Insertable<ProgressHead> {
       bookId: data.bookId.present ? data.bookId.value : this.bookId,
       sequence: data.sequence.present ? data.sequence.value : this.sequence,
       baseline: data.baseline.present ? data.baseline.value : this.baseline,
+      changeStamp: data.changeStamp.present
+          ? data.changeStamp.value
+          : this.changeStamp,
     );
   }
 
@@ -5521,13 +5566,15 @@ class ProgressHead extends DataClass implements Insertable<ProgressHead> {
           ..write('accountId: $accountId, ')
           ..write('bookId: $bookId, ')
           ..write('sequence: $sequence, ')
-          ..write('baseline: $baseline')
+          ..write('baseline: $baseline, ')
+          ..write('changeStamp: $changeStamp')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(accountId, bookId, sequence, baseline);
+  int get hashCode =>
+      Object.hash(accountId, bookId, sequence, baseline, changeStamp);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5535,7 +5582,8 @@ class ProgressHead extends DataClass implements Insertable<ProgressHead> {
           other.accountId == this.accountId &&
           other.bookId == this.bookId &&
           other.sequence == this.sequence &&
-          other.baseline == this.baseline);
+          other.baseline == this.baseline &&
+          other.changeStamp == this.changeStamp);
 }
 
 class ProgressHeadsCompanion extends UpdateCompanion<ProgressHead> {
@@ -5543,12 +5591,14 @@ class ProgressHeadsCompanion extends UpdateCompanion<ProgressHead> {
   final Value<String> bookId;
   final Value<int> sequence;
   final Value<String?> baseline;
+  final Value<int> changeStamp;
   final Value<int> rowid;
   const ProgressHeadsCompanion({
     this.accountId = const Value.absent(),
     this.bookId = const Value.absent(),
     this.sequence = const Value.absent(),
     this.baseline = const Value.absent(),
+    this.changeStamp = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProgressHeadsCompanion.insert({
@@ -5556,6 +5606,7 @@ class ProgressHeadsCompanion extends UpdateCompanion<ProgressHead> {
     required String bookId,
     required int sequence,
     this.baseline = const Value.absent(),
+    this.changeStamp = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : accountId = Value(accountId),
        bookId = Value(bookId),
@@ -5565,6 +5616,7 @@ class ProgressHeadsCompanion extends UpdateCompanion<ProgressHead> {
     Expression<String>? bookId,
     Expression<int>? sequence,
     Expression<String>? baseline,
+    Expression<int>? changeStamp,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5572,6 +5624,7 @@ class ProgressHeadsCompanion extends UpdateCompanion<ProgressHead> {
       if (bookId != null) 'book_id': bookId,
       if (sequence != null) 'sequence': sequence,
       if (baseline != null) 'baseline': baseline,
+      if (changeStamp != null) 'change_stamp': changeStamp,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5581,6 +5634,7 @@ class ProgressHeadsCompanion extends UpdateCompanion<ProgressHead> {
     Value<String>? bookId,
     Value<int>? sequence,
     Value<String?>? baseline,
+    Value<int>? changeStamp,
     Value<int>? rowid,
   }) {
     return ProgressHeadsCompanion(
@@ -5588,6 +5642,7 @@ class ProgressHeadsCompanion extends UpdateCompanion<ProgressHead> {
       bookId: bookId ?? this.bookId,
       sequence: sequence ?? this.sequence,
       baseline: baseline ?? this.baseline,
+      changeStamp: changeStamp ?? this.changeStamp,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5607,6 +5662,9 @@ class ProgressHeadsCompanion extends UpdateCompanion<ProgressHead> {
     if (baseline.present) {
       map['baseline'] = Variable<String>(baseline.value);
     }
+    if (changeStamp.present) {
+      map['change_stamp'] = Variable<int>(changeStamp.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5620,6 +5678,7 @@ class ProgressHeadsCompanion extends UpdateCompanion<ProgressHead> {
           ..write('bookId: $bookId, ')
           ..write('sequence: $sequence, ')
           ..write('baseline: $baseline, ')
+          ..write('changeStamp: $changeStamp, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7488,6 +7547,442 @@ class BookReadingStatesCompanion extends UpdateCompanion<BookReadingState> {
   }
 }
 
+class $ProgressHeadCountersTable extends ProgressHeadCounters
+    with TableInfo<$ProgressHeadCountersTable, ProgressHeadCounter> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProgressHeadCountersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _counterMeta = const VerificationMeta(
+    'counter',
+  );
+  @override
+  late final GeneratedColumn<int> counter = GeneratedColumn<int>(
+    'counter',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [accountId, counter];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'progress_head_counters';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProgressHeadCounter> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('counter')) {
+      context.handle(
+        _counterMeta,
+        counter.isAcceptableOrUnknown(data['counter']!, _counterMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_counterMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {accountId};
+  @override
+  ProgressHeadCounter map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProgressHeadCounter(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      counter: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}counter'],
+      )!,
+    );
+  }
+
+  @override
+  $ProgressHeadCountersTable createAlias(String alias) {
+    return $ProgressHeadCountersTable(attachedDatabase, alias);
+  }
+}
+
+class ProgressHeadCounter extends DataClass
+    implements Insertable<ProgressHeadCounter> {
+  final String accountId;
+  final int counter;
+  const ProgressHeadCounter({required this.accountId, required this.counter});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['counter'] = Variable<int>(counter);
+    return map;
+  }
+
+  ProgressHeadCountersCompanion toCompanion(bool nullToAbsent) {
+    return ProgressHeadCountersCompanion(
+      accountId: Value(accountId),
+      counter: Value(counter),
+    );
+  }
+
+  factory ProgressHeadCounter.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProgressHeadCounter(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      counter: serializer.fromJson<int>(json['counter']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'counter': serializer.toJson<int>(counter),
+    };
+  }
+
+  ProgressHeadCounter copyWith({String? accountId, int? counter}) =>
+      ProgressHeadCounter(
+        accountId: accountId ?? this.accountId,
+        counter: counter ?? this.counter,
+      );
+  ProgressHeadCounter copyWithCompanion(ProgressHeadCountersCompanion data) {
+    return ProgressHeadCounter(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      counter: data.counter.present ? data.counter.value : this.counter,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProgressHeadCounter(')
+          ..write('accountId: $accountId, ')
+          ..write('counter: $counter')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(accountId, counter);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProgressHeadCounter &&
+          other.accountId == this.accountId &&
+          other.counter == this.counter);
+}
+
+class ProgressHeadCountersCompanion
+    extends UpdateCompanion<ProgressHeadCounter> {
+  final Value<String> accountId;
+  final Value<int> counter;
+  final Value<int> rowid;
+  const ProgressHeadCountersCompanion({
+    this.accountId = const Value.absent(),
+    this.counter = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProgressHeadCountersCompanion.insert({
+    required String accountId,
+    required int counter,
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       counter = Value(counter);
+  static Insertable<ProgressHeadCounter> custom({
+    Expression<String>? accountId,
+    Expression<int>? counter,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (counter != null) 'counter': counter,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProgressHeadCountersCompanion copyWith({
+    Value<String>? accountId,
+    Value<int>? counter,
+    Value<int>? rowid,
+  }) {
+    return ProgressHeadCountersCompanion(
+      accountId: accountId ?? this.accountId,
+      counter: counter ?? this.counter,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (counter.present) {
+      map['counter'] = Variable<int>(counter.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProgressHeadCountersCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('counter: $counter, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ResumeShelfBooksTable extends ResumeShelfBooks
+    with TableInfo<$ResumeShelfBooksTable, ResumeShelfBook> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ResumeShelfBooksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [accountId, bookId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'resume_shelf_books';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ResumeShelfBook> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {accountId, bookId};
+  @override
+  ResumeShelfBook map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ResumeShelfBook(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+    );
+  }
+
+  @override
+  $ResumeShelfBooksTable createAlias(String alias) {
+    return $ResumeShelfBooksTable(attachedDatabase, alias);
+  }
+}
+
+class ResumeShelfBook extends DataClass implements Insertable<ResumeShelfBook> {
+  final String accountId;
+  final String bookId;
+  const ResumeShelfBook({required this.accountId, required this.bookId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['book_id'] = Variable<String>(bookId);
+    return map;
+  }
+
+  ResumeShelfBooksCompanion toCompanion(bool nullToAbsent) {
+    return ResumeShelfBooksCompanion(
+      accountId: Value(accountId),
+      bookId: Value(bookId),
+    );
+  }
+
+  factory ResumeShelfBook.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ResumeShelfBook(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      bookId: serializer.fromJson<String>(json['bookId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'bookId': serializer.toJson<String>(bookId),
+    };
+  }
+
+  ResumeShelfBook copyWith({String? accountId, String? bookId}) =>
+      ResumeShelfBook(
+        accountId: accountId ?? this.accountId,
+        bookId: bookId ?? this.bookId,
+      );
+  ResumeShelfBook copyWithCompanion(ResumeShelfBooksCompanion data) {
+    return ResumeShelfBook(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ResumeShelfBook(')
+          ..write('accountId: $accountId, ')
+          ..write('bookId: $bookId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(accountId, bookId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ResumeShelfBook &&
+          other.accountId == this.accountId &&
+          other.bookId == this.bookId);
+}
+
+class ResumeShelfBooksCompanion extends UpdateCompanion<ResumeShelfBook> {
+  final Value<String> accountId;
+  final Value<String> bookId;
+  final Value<int> rowid;
+  const ResumeShelfBooksCompanion({
+    this.accountId = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ResumeShelfBooksCompanion.insert({
+    required String accountId,
+    required String bookId,
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       bookId = Value(bookId);
+  static Insertable<ResumeShelfBook> custom({
+    Expression<String>? accountId,
+    Expression<String>? bookId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (bookId != null) 'book_id': bookId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ResumeShelfBooksCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? bookId,
+    Value<int>? rowid,
+  }) {
+    return ResumeShelfBooksCompanion(
+      accountId: accountId ?? this.accountId,
+      bookId: bookId ?? this.bookId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ResumeShelfBooksCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('bookId: $bookId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7525,6 +8020,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ReadingHistoryTable readingHistory = $ReadingHistoryTable(this);
   late final $BookReadingStatesTable bookReadingStates =
       $BookReadingStatesTable(this);
+  late final $ProgressHeadCountersTable progressHeadCounters =
+      $ProgressHeadCountersTable(this);
+  late final $ResumeShelfBooksTable resumeShelfBooks = $ResumeShelfBooksTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7548,6 +8048,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     resumeSnapshots,
     readingHistory,
     bookReadingStates,
+    progressHeadCounters,
+    resumeShelfBooks,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -10520,6 +11022,7 @@ typedef $$ProgressHeadsTableCreateCompanionBuilder =
       required String bookId,
       required int sequence,
       Value<String?> baseline,
+      Value<int> changeStamp,
       Value<int> rowid,
     });
 typedef $$ProgressHeadsTableUpdateCompanionBuilder =
@@ -10528,6 +11031,7 @@ typedef $$ProgressHeadsTableUpdateCompanionBuilder =
       Value<String> bookId,
       Value<int> sequence,
       Value<String?> baseline,
+      Value<int> changeStamp,
       Value<int> rowid,
     });
 
@@ -10557,6 +11061,11 @@ class $$ProgressHeadsTableFilterComposer
 
   ColumnFilters<String> get baseline => $composableBuilder(
     column: $table.baseline,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get changeStamp => $composableBuilder(
+    column: $table.changeStamp,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10589,6 +11098,11 @@ class $$ProgressHeadsTableOrderingComposer
     column: $table.baseline,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get changeStamp => $composableBuilder(
+    column: $table.changeStamp,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProgressHeadsTableAnnotationComposer
@@ -10611,6 +11125,11 @@ class $$ProgressHeadsTableAnnotationComposer
 
   GeneratedColumn<String> get baseline =>
       $composableBuilder(column: $table.baseline, builder: (column) => column);
+
+  GeneratedColumn<int> get changeStamp => $composableBuilder(
+    column: $table.changeStamp,
+    builder: (column) => column,
+  );
 }
 
 class $$ProgressHeadsTableTableManager
@@ -10648,12 +11167,14 @@ class $$ProgressHeadsTableTableManager
                 Value<String> bookId = const Value.absent(),
                 Value<int> sequence = const Value.absent(),
                 Value<String?> baseline = const Value.absent(),
+                Value<int> changeStamp = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProgressHeadsCompanion(
                 accountId: accountId,
                 bookId: bookId,
                 sequence: sequence,
                 baseline: baseline,
+                changeStamp: changeStamp,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10662,12 +11183,14 @@ class $$ProgressHeadsTableTableManager
                 required String bookId,
                 required int sequence,
                 Value<String?> baseline = const Value.absent(),
+                Value<int> changeStamp = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProgressHeadsCompanion.insert(
                 accountId: accountId,
                 bookId: bookId,
                 sequence: sequence,
                 baseline: baseline,
+                changeStamp: changeStamp,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -11799,6 +12322,334 @@ typedef $$BookReadingStatesTableProcessedTableManager =
       BookReadingState,
       PrefetchHooks Function()
     >;
+typedef $$ProgressHeadCountersTableCreateCompanionBuilder =
+    ProgressHeadCountersCompanion Function({
+      required String accountId,
+      required int counter,
+      Value<int> rowid,
+    });
+typedef $$ProgressHeadCountersTableUpdateCompanionBuilder =
+    ProgressHeadCountersCompanion Function({
+      Value<String> accountId,
+      Value<int> counter,
+      Value<int> rowid,
+    });
+
+class $$ProgressHeadCountersTableFilterComposer
+    extends Composer<_$AppDatabase, $ProgressHeadCountersTable> {
+  $$ProgressHeadCountersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get counter => $composableBuilder(
+    column: $table.counter,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProgressHeadCountersTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProgressHeadCountersTable> {
+  $$ProgressHeadCountersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get counter => $composableBuilder(
+    column: $table.counter,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProgressHeadCountersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProgressHeadCountersTable> {
+  $$ProgressHeadCountersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<int> get counter =>
+      $composableBuilder(column: $table.counter, builder: (column) => column);
+}
+
+class $$ProgressHeadCountersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProgressHeadCountersTable,
+          ProgressHeadCounter,
+          $$ProgressHeadCountersTableFilterComposer,
+          $$ProgressHeadCountersTableOrderingComposer,
+          $$ProgressHeadCountersTableAnnotationComposer,
+          $$ProgressHeadCountersTableCreateCompanionBuilder,
+          $$ProgressHeadCountersTableUpdateCompanionBuilder,
+          (
+            ProgressHeadCounter,
+            BaseReferences<
+              _$AppDatabase,
+              $ProgressHeadCountersTable,
+              ProgressHeadCounter
+            >,
+          ),
+          ProgressHeadCounter,
+          PrefetchHooks Function()
+        > {
+  $$ProgressHeadCountersTableTableManager(
+    _$AppDatabase db,
+    $ProgressHeadCountersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProgressHeadCountersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProgressHeadCountersTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ProgressHeadCountersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> accountId = const Value.absent(),
+                Value<int> counter = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProgressHeadCountersCompanion(
+                accountId: accountId,
+                counter: counter,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String accountId,
+                required int counter,
+                Value<int> rowid = const Value.absent(),
+              }) => ProgressHeadCountersCompanion.insert(
+                accountId: accountId,
+                counter: counter,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProgressHeadCountersTable, ProgressHeadCounter>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ProgressHeadCountersTable,
+                    ProgressHeadCounter
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProgressHeadCountersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProgressHeadCountersTable,
+      ProgressHeadCounter,
+      $$ProgressHeadCountersTableFilterComposer,
+      $$ProgressHeadCountersTableOrderingComposer,
+      $$ProgressHeadCountersTableAnnotationComposer,
+      $$ProgressHeadCountersTableCreateCompanionBuilder,
+      $$ProgressHeadCountersTableUpdateCompanionBuilder,
+      (
+        ProgressHeadCounter,
+        BaseReferences<
+          _$AppDatabase,
+          $ProgressHeadCountersTable,
+          ProgressHeadCounter
+        >,
+      ),
+      ProgressHeadCounter,
+      PrefetchHooks Function()
+    >;
+typedef $$ResumeShelfBooksTableCreateCompanionBuilder =
+    ResumeShelfBooksCompanion Function({
+      required String accountId,
+      required String bookId,
+      Value<int> rowid,
+    });
+typedef $$ResumeShelfBooksTableUpdateCompanionBuilder =
+    ResumeShelfBooksCompanion Function({
+      Value<String> accountId,
+      Value<String> bookId,
+      Value<int> rowid,
+    });
+
+class $$ResumeShelfBooksTableFilterComposer
+    extends Composer<_$AppDatabase, $ResumeShelfBooksTable> {
+  $$ResumeShelfBooksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ResumeShelfBooksTableOrderingComposer
+    extends Composer<_$AppDatabase, $ResumeShelfBooksTable> {
+  $$ResumeShelfBooksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ResumeShelfBooksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ResumeShelfBooksTable> {
+  $$ResumeShelfBooksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get bookId =>
+      $composableBuilder(column: $table.bookId, builder: (column) => column);
+}
+
+class $$ResumeShelfBooksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ResumeShelfBooksTable,
+          ResumeShelfBook,
+          $$ResumeShelfBooksTableFilterComposer,
+          $$ResumeShelfBooksTableOrderingComposer,
+          $$ResumeShelfBooksTableAnnotationComposer,
+          $$ResumeShelfBooksTableCreateCompanionBuilder,
+          $$ResumeShelfBooksTableUpdateCompanionBuilder,
+          (
+            ResumeShelfBook,
+            BaseReferences<
+              _$AppDatabase,
+              $ResumeShelfBooksTable,
+              ResumeShelfBook
+            >,
+          ),
+          ResumeShelfBook,
+          PrefetchHooks Function()
+        > {
+  $$ResumeShelfBooksTableTableManager(
+    _$AppDatabase db,
+    $ResumeShelfBooksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ResumeShelfBooksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ResumeShelfBooksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ResumeShelfBooksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> accountId = const Value.absent(),
+                Value<String> bookId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ResumeShelfBooksCompanion(
+                accountId: accountId,
+                bookId: bookId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String accountId,
+                required String bookId,
+                Value<int> rowid = const Value.absent(),
+              }) => ResumeShelfBooksCompanion.insert(
+                accountId: accountId,
+                bookId: bookId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ResumeShelfBooksTable, ResumeShelfBook>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ResumeShelfBooksTable,
+                    ResumeShelfBook
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ResumeShelfBooksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ResumeShelfBooksTable,
+      ResumeShelfBook,
+      $$ResumeShelfBooksTableFilterComposer,
+      $$ResumeShelfBooksTableOrderingComposer,
+      $$ResumeShelfBooksTableAnnotationComposer,
+      $$ResumeShelfBooksTableCreateCompanionBuilder,
+      $$ResumeShelfBooksTableUpdateCompanionBuilder,
+      (
+        ResumeShelfBook,
+        BaseReferences<_$AppDatabase, $ResumeShelfBooksTable, ResumeShelfBook>,
+      ),
+      ResumeShelfBook,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -11839,4 +12690,8 @@ class $AppDatabaseManager {
       $$ReadingHistoryTableTableManager(_db, _db.readingHistory);
   $$BookReadingStatesTableTableManager get bookReadingStates =>
       $$BookReadingStatesTableTableManager(_db, _db.bookReadingStates);
+  $$ProgressHeadCountersTableTableManager get progressHeadCounters =>
+      $$ProgressHeadCountersTableTableManager(_db, _db.progressHeadCounters);
+  $$ResumeShelfBooksTableTableManager get resumeShelfBooks =>
+      $$ResumeShelfBooksTableTableManager(_db, _db.resumeShelfBooks);
 }

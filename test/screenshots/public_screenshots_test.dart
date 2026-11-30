@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/data/cover_repository.dart';
@@ -13,18 +13,18 @@ import 'package:inkora/features/library/domain/catalogue_filters.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/volume_browser.dart';
-import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
+import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/domain/page_source.dart';
 
+import '../support/catalogue_artwork.dart';
 import '../support/catalogue_fakes.dart';
 import '../support/connection_fakes.dart';
+import '../support/onboarding_visuals.dart' show chooseSetupMode;
+import '../support/reader_preferences.dart';
 import '../support/reader_widget_support.dart';
 import '../support/ui_harness.dart';
-import '../support/catalogue_artwork.dart';
-import '../support/reader_preferences.dart';
-import '../support/onboarding_visuals.dart' show chooseSetupMode;
 
 Future<void> _loadFonts() async {
   for (final (family, asset) in [

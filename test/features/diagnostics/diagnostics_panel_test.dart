@@ -59,6 +59,7 @@ void main() {
         for (final key in const [
           'diagnostics-record',
           'diagnostics-titles',
+          'diagnostics-share',
           'diagnostics-export',
           'diagnostics-copy',
         ]) {
@@ -71,6 +72,7 @@ void main() {
           );
         }
         expect(find.text(strings.text('Export log to file')), findsOneWidget);
+        expect(find.text(strings.text('Share log')), findsOneWidget);
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       },

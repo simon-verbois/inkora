@@ -1,7 +1,6 @@
-import '../../../app/l10n/app_strings.dart';
-
 import 'package:flutter/material.dart';
 
+import '../../../app/l10n/app_strings.dart';
 import '../../../offline/data/download_store.dart';
 import '../../../offline/presentation/download_book_action.dart';
 import '../domain/catalogue.dart';

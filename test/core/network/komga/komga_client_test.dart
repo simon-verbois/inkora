@@ -8,8 +8,12 @@ import 'package:inkora/core/errors/failure_kind.dart';
 import 'package:inkora/core/network/komga/api_failure.dart';
 import 'package:inkora/core/network/komga/komga_client.dart';
 import 'package:inkora/core/network/komga/komga_models.dart';
+import 'package:inkora/core/network/komga/komga_streams.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
 import 'package:inkora/features/connection/domain/session.dart';
+import 'package:inkora/features/library/data/komga_catalogue_remote.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:inkora/features/library/domain/catalogue_filters.dart';
 
 import '../../../support/connection_fakes.dart';
 
@@ -18,6 +22,9 @@ Object? fixture(String name) => jsonDecode(
 );
 Matcher failure(FailureKind kind) =>
     isA<ApiFailure>().having((f) => f.kind, 'kind', kind);
+
+/// Book pages parsed as production's catalogue refresh parses them.
+final bookParser = catalogueItemParser(CatalogueKind.book);
 
 void main() {
   late FixtureAdapter adapter;
@@ -46,8 +53,19 @@ void main() {
         savedSession.credentials,
         adapter,
       );
-      final first = await client.books(page: 0, size: 2);
-      final second = await client.books(page: 1, size: 2);
+      final first = await client.cataloguePage(
+        'book',
+        bookParser,
+        size: 2,
+        parseInBackground: true,
+      );
+      final second = await client.cataloguePage(
+        'book',
+        bookParser,
+        page: 1,
+        size: 2,
+        parseInBackground: true,
+      );
       expect(first.number, 0);
       expect(second.number, 1);
       expect(first.items, hasLength(2));
@@ -69,13 +87,13 @@ void main() {
   );
 
   test('local last-page and empty pagination are decoded', () {
-    final last = CataloguePage<KomgaBook>.fromJson(
+    final last = CataloguePage<CatalogueItem>.fromJson(
       fixture('local-books-1'),
-      KomgaBook.fromJson,
+      bookParser,
     );
     expect(last.last, isTrue);
     expect(last.items, hasLength(1));
-    final empty = CataloguePage<KomgaBook>.fromJson({
+    final empty = CataloguePage<CatalogueItem>.fromJson({
       'content': <Object?>[],
       'number': 0,
       'size': 20,
@@ -83,7 +101,7 @@ void main() {
       'totalPages': 0,
       'numberOfElements': 0,
       'last': true,
-    }, KomgaBook.fromJson);
+    }, bookParser);
     expect(empty.items, isEmpty);
   });
 
@@ -105,20 +123,75 @@ void main() {
       );
       expect(() => client.pageUri('..', 0), throwsArgumentError);
       expect(() => client.pageUri('book', -1), throwsArgumentError);
+      expect(
+        KomgaClient.transferUri(
+          savedSession.endpoint,
+          'opaque book/#',
+          3,
+          original: true,
+        ).toString(),
+        'https://example.test/komga/api/v1/books/opaque%20book%2F%23/file',
+      );
+      expect(
+        KomgaClient.transferUri(savedSession.endpoint, 'book', 2).path,
+        '/komga/api/v1/books/book/pages/3',
+      );
     },
   );
 
+  test('stream headers ignore parameters and unverifiable lengths', () {
+    ResponseBody body(Map<String, List<String>> headers) =>
+        ResponseBody.fromBytes(const [1], 200, headers: headers);
+    expect(
+      responseMediaType(
+        body({
+          'content-type': ['Image/PNG; charset=binary'],
+        }),
+      ),
+      'image/png',
+    );
+    expect(responseMediaType(body({})), '');
+    expect(
+      responseLength(
+        body({
+          'content-length': ['12'],
+        }),
+      ),
+      12,
+    );
+    expect(
+      responseLength(
+        body({
+          'content-length': ['12'],
+          'content-encoding': ['identity'],
+        }),
+      ),
+      12,
+    );
+    expect(
+      responseLength(
+        body({
+          'content-length': ['12'],
+          'content-encoding': ['gzip'],
+        }),
+      ),
+      isNull,
+    );
+    expect(responseLength(body({})), isNull);
+  });
+
   test('PATCH and DELETE match server-verified progress semantics', () async {
-    final first = KomgaBook.fromJson(fixture('local-progress-first'));
-    final last = KomgaBook.fromJson(fixture('local-progress-last'));
-    final reset = KomgaBook.fromJson(fixture('local-progress-reset'));
-    final complete = KomgaBook.fromJson(fixture('local-progress-complete'));
-    expect(first.progress!.pageIndex, 0);
-    expect(first.progress!.completed, isFalse);
-    expect(last.progress!.pageIndex, 2);
-    expect(last.progress!.completed, isTrue);
-    expect(reset.progress, isNull);
-    expect(complete.progress!.completed, isTrue);
+    final first = bookParser(fixture('local-progress-first'));
+    final last = bookParser(fixture('local-progress-last'));
+    final reset = bookParser(fixture('local-progress-reset'));
+    final complete = bookParser(fixture('local-progress-complete'));
+    expect(first.readPage, 0);
+    expect(first.readingStatus, ReadingStatus.inProgress);
+    expect(last.readPage, 2);
+    expect(last.readingStatus, ReadingStatus.completed);
+    expect(reset.readPage, isNull);
+    expect(reset.readingStatus, ReadingStatus.unread);
+    expect(complete.readingStatus, ReadingStatus.completed);
     await client.updateProgress('book/1', pageIndex: 0);
     await client.updateProgress('book/1', completed: true);
     await client.resetProgress('book/1');
@@ -268,10 +341,12 @@ void main() {
       savedSession.credentials,
       adapter,
     );
-    await expectLater(
-      client.books(),
-      throwsA(failure(FailureKind.corruptContent)),
-    );
+    for (final background in [false, true]) {
+      await expectLater(
+        client.cataloguePage('book', bookParser, parseInBackground: background),
+        throwsA(failure(FailureKind.corruptContent)),
+      );
+    }
     await expectLater(
       client.pages('book'),
       throwsA(failure(FailureKind.corruptContent)),
@@ -290,7 +365,11 @@ void main() {
         adapter,
       );
       final token = CancelToken();
-      final request = client.books(cancelToken: token);
+      final request = client.cataloguePage(
+        'book',
+        bookParser,
+        cancelToken: token,
+      );
       token.cancel();
       await expectLater(request, throwsA(failure(FailureKind.cancelled)));
       final second = client.currentUser();

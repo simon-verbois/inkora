@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
 import '../domain/ebook_settings.dart';
-import '../../app/icons/inkora_icons.dart';
-import 'reader_settings_layout.dart';
-import 'ebook_presentation.dart';
-import 'ebook_margins_dialog.dart';
 import 'ebook_font_picker.dart';
+import 'ebook_margins_dialog.dart';
+import 'ebook_presentation.dart';
+import 'reader_settings_layout.dart';
 
 enum EbookControlsSection { all, layout, typography, navigation }
 

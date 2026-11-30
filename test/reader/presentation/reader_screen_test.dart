@@ -6,19 +6,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/storage/app_database.dart';
+import 'package:inkora/features/connection/application/session_controller.dart';
+import 'package:inkora/features/library/application/catalogue_providers.dart';
+import 'package:inkora/features/library/application/cover_providers.dart';
+import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/reader/application/reader_providers.dart';
 import 'package:inkora/reader/data/reader_asset_store.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/data/tiered_page_source.dart';
+import 'package:inkora/reader/domain/reader_manifest.dart';
+import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
-import 'package:inkora/reader/domain/reading_settings.dart';
-import 'package:inkora/reader/domain/reader_manifest.dart';
-import 'package:inkora/features/library/application/catalogue_providers.dart';
-import 'package:inkora/features/library/application/cover_providers.dart';
-import 'package:inkora/offline/application/offline_coordinator.dart';
-import 'package:inkora/features/connection/application/session_controller.dart';
 
 import '../../support/connection_fakes.dart';
 import '../../support/reader_fakes.dart';
@@ -135,11 +135,11 @@ void main() {
       final database = AppDatabase(NativeDatabase.memory());
       final directory = Directory.systemTemp.createTempSync('inkora-screen-');
       final book =
-          (jsonDecode(
+          ((jsonDecode(
                         File(
                           'test/fixtures/komga/1.28.1/catalogue/local-book-0.json',
                         ).readAsStringSync(),
-                      )['content']
+                      ) as Map)['content']
                       as List)
                   .first
               as Map<String, dynamic>;

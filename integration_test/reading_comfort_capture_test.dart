@@ -24,7 +24,7 @@ void main() {
     await seed(harness, tester);
     await harness.mount(tester);
     final router = harness.container.read(routerProvider);
-    router.push('/catalogue/series/series-a');
+    unawaited(router.push('/catalogue/series/series-a'));
     await tester.pumpAndSettle();
     debugPrint('READING_COMFORT_CAPTURE_READY: series');
     await Future<void>.delayed(const Duration(seconds: 5));
@@ -32,7 +32,7 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/');
-    router.push('/settings/quality');
+    unawaited(router.push('/settings/quality'));
     await tester.pumpAndSettle();
     debugPrint('READING_COMFORT_CAPTURE_READY: quality');
     await Future<void>.delayed(const Duration(seconds: 5));

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../domain/catalogue.dart';
 import '../domain/resume_entry.dart';
 import 'catalogue_card.dart';
-import '../domain/catalogue.dart';
 
 /// Shelf card of a saved position: the book itself for ebooks, its series
 /// for comics (series title plus the shared progress label, never a file

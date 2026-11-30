@@ -1,9 +1,8 @@
-import '../../../app/l10n/app_strings.dart';
-import '../../../app/icons/inkora_icons.dart';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/icons/inkora_icons.dart';
+import '../../../app/l10n/app_strings.dart';
 import '../domain/catalogue.dart';
 
 String catalogueLabel(CatalogueKind kind) => switch (kind) {

@@ -336,7 +336,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 return VolumeRow(
                   key: ValueKey('download-volume-${book.item.id}'),
                   seriesId: widget.seriesId!,
-                  seriesTitle: parent?.item.title ?? '',
                   volume: downloadedVolume(book, widget.seriesId!),
                   index: index,
                   current: false,

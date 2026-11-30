@@ -1,34 +1,25 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/inkora_app.dart';
+import 'package:inkora/app/router.dart';
+import 'package:inkora/core/storage/app_database.dart';
+import 'package:inkora/core/storage/credential_store.dart';
+import 'package:inkora/features/connection/application/session_controller.dart';
+import 'package:inkora/features/connection/data/secure_session_store.dart';
 import 'package:inkora/features/library/application/catalogue_providers.dart';
 import 'package:inkora/features/library/data/catalogue_repository.dart';
 import 'package:inkora/features/library/data/catalogue_store.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
-
-import '../test/support/catalogue_fakes.dart';
-
-import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:inkora/app/inkora_app.dart';
-import 'package:inkora/app/router.dart';
-import 'package:inkora/features/connection/application/session_controller.dart';
-import 'package:inkora/features/connection/data/secure_session_store.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
-
-import '../test/support/connection_fakes.dart';
-
-import 'package:inkora/core/storage/app_database.dart';
-import 'package:inkora/core/storage/credential_store.dart';
-
-import 'dart:io';
-
-import 'package:crypto/crypto.dart';
-import 'package:drift/native.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:inkora/reader/data/reader_asset_store.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/data/reader_store.dart';
@@ -37,7 +28,10 @@ import 'package:inkora/reader/domain/page_source.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
+import 'package:integration_test/integration_test.dart';
 
+import '../test/support/catalogue_fakes.dart';
+import '../test/support/connection_fakes.dart';
 import '../test/support/reader_fakes.dart';
 
 void main() {
@@ -458,8 +452,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
       expect(find.text('Offline native book'), findsOneWidget);
-      // Pull to refresh (the refresh action has no toolbar button).
       unawaited(
+        // Pull to refresh (the refresh action has no toolbar button).
         tester
             .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
             .show(),

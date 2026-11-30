@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,7 +142,7 @@ void main() {
           // Search covers the actions. A route opened externally must still
           // retain the query when Home is revealed again.
           expect(find.byKey(const Key('open-downloads')), findsNothing);
-          router.push<void>('/downloads');
+          unawaited(router.push<void>('/downloads'));
           await tester.pumpAndSettle();
           await tester.pageBack();
           await tester.pumpAndSettle();

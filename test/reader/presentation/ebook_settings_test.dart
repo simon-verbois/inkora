@@ -1,12 +1,13 @@
-import 'package:inkora/reader/presentation/ebook_font_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/reader/domain/ebook_settings.dart';
-import 'package:inkora/reader/presentation/ebook_settings_controls.dart';
+import 'package:inkora/reader/presentation/ebook_font_picker.dart';
 import 'package:inkora/reader/presentation/ebook_margins_dialog.dart';
 import 'package:inkora/reader/presentation/ebook_page_insets.dart';
+import 'package:inkora/reader/presentation/ebook_settings_controls.dart';
+
+import '../../support/localized_app.dart';
 
 void main() {
   test('publication bounds land on physical pixels for fractional margins and densities', () {
@@ -53,13 +54,8 @@ void main() {
           var settings = const EbookSettings();
           final changes = <String>[];
           await tester.pumpWidget(
-            MaterialApp(
+            localizedApp(
               locale: locale,
-              supportedLocales: AppStrings.supportedLocales,
-              localizationsDelegates: const [
-                AppStrings.delegate,
-                ...GlobalMaterialLocalizations.delegates,
-              ],
               home: MediaQuery(
                 data: MediaQueryData(
                   size: size,
@@ -152,15 +148,8 @@ void main() {
         var settings = const EbookSettings();
         final changes = <(String, Object)>[];
         await tester.pumpWidget(
-          MaterialApp(
+          localizedApp(
             locale: locale,
-            supportedLocales: AppStrings.supportedLocales,
-            localizationsDelegates: const [
-              AppStrings.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
             home: MediaQuery(
               data: MediaQueryData(
                 size: size,
@@ -333,13 +322,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     for (final locale in AppStrings.supportedLocales) {
       await tester.pumpWidget(
-        MaterialApp(
+        localizedApp(
           locale: locale,
-          supportedLocales: AppStrings.supportedLocales,
-          localizationsDelegates: const [
-            AppStrings.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
           home: MediaQuery(
             data: const MediaQueryData(
               size: Size(320, 640),

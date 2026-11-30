@@ -2,12 +2,13 @@ import 'dart:async';
 
 import '../../core/errors/failure_kind.dart';
 import '../domain/content_key.dart';
-import '../domain/reader_trace.dart';
 import '../domain/page_source.dart';
 import '../domain/reader_manifest.dart';
-import 'reader_asset_store.dart';
+import '../domain/reader_trace.dart';
 import 'encoded_page_cache.dart';
 import 'page_network_gate.dart';
+import 'reader_asset_store.dart';
+
 export 'page_network_gate.dart';
 
 final class TieredPageSource implements PrioritizedPageSource {
@@ -124,8 +125,10 @@ final class TieredPageSource implements PrioritizedPageSource {
   ) async {
     ReaderFailure? localFailure;
     if (ReaderTrace.sink != null) {
-      cancellation.whenCancelled.then(
-        (_) => ReaderTrace.sink?.call('flight-cancel', key.pageIndex, {}),
+      unawaited(
+        cancellation.whenCancelled.then(
+          (_) => ReaderTrace.sink?.call('flight-cancel', key.pageIndex, {}),
+        ),
       );
     }
     for (final tier in ['download', 'cache']) {

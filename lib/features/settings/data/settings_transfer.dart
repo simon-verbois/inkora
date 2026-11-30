@@ -58,16 +58,16 @@ final class SettingsTransfer {
                 )
                 .toList(),
           );
-      return {
-        'ui': ui?.payload,
-        'preferences': [
+      return (
+        ui: ui?.payload,
+        preferences: [
           for (final p in preferences)
-            {'scope': p.scope, 'id': p.scopeId, 'payload': p.payload},
+            (scope: p.scope, id: p.scopeId, payload: p.payload),
         ],
-        'bookmarks': [
-          for (final b in bookmarks) {'key': b.key, 'payload': b.payload},
+        bookmarks: [
+          for (final b in bookmarks) (key: b.key, payload: b.payload),
         ],
-      };
+      );
     });
     return _exportWorker(data, account);
   }
@@ -79,103 +79,15 @@ final class SettingsTransfer {
     return Isolate.run(() => validate(jsonDecode(utf8.decode(bytes))));
   }
 
-  static Map<String, dynamic> validate(Object? raw) {
-    if (raw is! Map<String, dynamic> ||
-        raw['format'] != 'inkora-settings' ||
-        raw['version'] != 1 ||
-        raw['portable'] is! bool) {
-      throw const FormatException('Invalid backup format or version');
-    }
-    final portable = raw['portable'] as bool;
-    if (!portable &&
-        (raw['account'] is! String ||
-            (raw['account'] as String).length > 4096)) {
-      throw const FormatException('Missing backup account');
-    }
-    if (raw['ui'] is! Map<String, dynamic>) {
-      throw const FormatException('Invalid UI preferences');
-    }
-    final ui =
-        UiPreferences.fromJson(raw['ui'] as Map<String, dynamic>).toJson()
-          ..remove('setupCompleted')
-          ..remove('setupStep')
-          ..remove('setupVersion');
-    final prefs = raw['preferences'];
-    final bookmarks = raw['bookmarks'];
-    if (prefs is! List ||
-        prefs.length > 20000 ||
-        bookmarks is! List ||
-        bookmarks.length > 10000 ||
-        portable && bookmarks.isNotEmpty) {
-      throw const FormatException('Invalid backup entries');
-    }
-    final identities = <String>{};
-    final normalized = <Object>[];
-    for (final p in prefs) {
-      if (p is! Map ||
-          p['scope'] is! String ||
-          p['id'] is! String ||
-          (p['id'] as String).length > 1024 ||
-          p['value'] is! Map<String, dynamic>) {
-        throw const FormatException('Invalid reading preferences');
-      }
-      final scope = SettingsScope.values.byName(p['scope'] as String);
-      if ((scope == SettingsScope.global) != (p['id'] == '') ||
-          portable && scope != SettingsScope.global ||
-          !identities.add('${scope.name}:${p['id']}')) {
-        throw const FormatException('Invalid preference scope');
-      }
-      final value = ReadingOverrides.fromJson(
-        p['value'] as Map<String, dynamic>,
-      );
-      ReadingSettings.resolve([value]);
-      if (scope != SettingsScope.book && value.libraryDefaults) {
-        throw const FormatException('Invalid library binding');
-      }
-      normalized.add({
-        'scope': scope.name,
-        'id': p['id'],
-        'value': value.toJson(),
-      });
-    }
-    final bookmarkIds = <String>{};
-    for (final b in bookmarks) {
-      if (b is! Map ||
-          !{'ebook', 'raster'}.contains(b['kind']) ||
-          b['book'] is! String ||
-          (b['book'] as String).isEmpty ||
-          (b['book'] as String).length > 1024 ||
-          b['values'] is! List ||
-          (b['values'] as List).length > 200 ||
-          !bookmarkIds.add('${b['kind']}:${b['book']}')) {
-        throw const FormatException('Invalid bookmarks');
-      }
-      for (final v in b['values'] as List) {
-        if (v is! Map<String, dynamic>) {
-          throw const FormatException('Invalid bookmark');
-        }
-        if (b['kind'] == 'raster') {
-          RasterBookmark.fromJson(v);
-        } else {
-          EbookLocator(v);
-        }
-      }
-    }
-    return {
-      'format': 'inkora-settings',
-      'version': 1,
-      'portable': portable,
-      if (!portable) 'account': raw['account'],
-      'ui': ui,
-      'preferences': normalized,
-      'bookmarks': bookmarks,
-    };
-  }
+  /// Validates an untrusted settings file and returns its normalized form.
+  /// Every malformed shape, type or value throws [FormatException].
+  static Map<String, dynamic> validate(Object? raw) =>
+      _Backup.parse(raw).toJson();
 
   Future<void> apply(Map<String, dynamic> preview) async {
     // Revalidate; callers cannot bypass inspection by constructing a map.
     final checked = await _validateWorker(preview);
-    if (checked['portable'] != true && checked['account'] != account) {
+    if (!checked.portable && checked.account != account) {
       throw const FormatException(
         'This backup belongs to another server or account.',
       );
@@ -184,27 +96,26 @@ final class SettingsTransfer {
       final current = await UiPreferencesStore(database).watch().first;
       await UiPreferencesStore(database).save(
         UiPreferences.fromJson({
-          ...checked['ui'] as Map<String, dynamic>,
+          ...checked.ui,
           'setupCompleted': current.setupCompleted,
           'setupStep': current.setupStep,
           'setupVersion': UiPreferences.setupVersion,
         }),
       );
-      for (final p in checked['preferences'] as List) {
+      for (final p in checked.preferences) {
         await database.customUpdate(
           'INSERT INTO reading_preferences(account_id,scope,scope_id,payload) VALUES (?,?,?,?) ON CONFLICT(account_id,scope,scope_id) DO UPDATE SET payload=excluded.payload WHERE reading_preferences.payload<>excluded.payload',
           variables: [
             Variable(account),
-            Variable(p['scope'] as String),
-            Variable(p['id'] as String),
-            Variable(jsonEncode(p['value'])),
+            Variable(p.scope.name),
+            Variable(p.id),
+            Variable(jsonEncode(p.value)),
           ],
           updates: {database.readingPreferences},
         );
       }
-      for (final b in checked['bookmarks'] as List) {
-        final key =
-            '${b['kind']}-bookmarks:${jsonEncode([account, b['book']])}';
+      for (final b in checked.bookmarks) {
+        final key = '${b.kind}-bookmarks:${jsonEncode([account, b.book])}';
         final existing = await database
             .customSelect(
               'SELECT payload FROM app_preferences WHERE key=?',
@@ -212,10 +123,7 @@ final class SettingsTransfer {
             )
             .getSingleOrNull();
         final previous = existing?.read<String>('payload');
-        final payload = await _mergeWorker(
-          previous,
-          Map<String, dynamic>.from(b as Map),
-        );
+        final payload = await _mergeWorker(previous, b);
         await database.customUpdate(
           'INSERT INTO app_preferences(key,payload) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET payload=excluded.payload WHERE app_preferences.payload<>excluded.payload',
           variables: [Variable(key), Variable(payload)],
@@ -226,17 +134,219 @@ final class SettingsTransfer {
   }
 }
 
-Future<Uint8List> _exportWorker(Map<String, Object?> data, String accountId) =>
+typedef _ExportRows = ({
+  String? ui,
+  List<({String scope, String id, String payload})> preferences,
+  List<({String key, String payload})> bookmarks,
+});
+
+typedef _Json = Map<String, Object?>;
+
+/// Runs a decoder over untrusted input. Model decoders report schema
+/// mismatches through casts and lookups; the import surface only exposes
+/// [FormatException], so those failures are translated here.
+T _decode<T>(String message, T Function() decode) {
+  try {
+    return decode();
+  } on FormatException {
+    rethrow;
+  } on TypeError {
+    throw FormatException(message);
+  } on StateError {
+    throw FormatException(message);
+  } on ArgumentError {
+    throw FormatException(message);
+  }
+}
+
+final class _Preference {
+  const _Preference(this.scope, this.id, this.value);
+  final SettingsScope scope;
+  final String id;
+  final _Json value;
+}
+
+final class _Bookmarks {
+  const _Bookmarks(this.kind, this.book, this.values);
+  final String kind;
+  final String book;
+  final List<_Json> values;
+  bool get ebook => kind == 'ebook';
+}
+
+final class _Backup {
+  const _Backup({
+    required this.portable,
+    required this.account,
+    required this.ui,
+    required this.preferences,
+    required this.bookmarks,
+  });
+  final bool portable;
+  final String? account;
+  final _Json ui;
+  final List<_Preference> preferences;
+  final List<_Bookmarks> bookmarks;
+
+  static _Backup parse(Object? raw) {
+    if (raw is! _Json ||
+        raw['format'] != 'inkora-settings' ||
+        raw['version'] != 1) {
+      throw const FormatException('Invalid backup format or version');
+    }
+    final portable = raw['portable'];
+    if (portable is! bool) {
+      throw const FormatException('Invalid backup format or version');
+    }
+    final account = raw['account'];
+    if (!portable && (account is! String || account.length > 4096)) {
+      throw const FormatException('Missing backup account');
+    }
+    final rawUi = raw['ui'];
+    if (rawUi is! _Json) {
+      throw const FormatException('Invalid UI preferences');
+    }
+    final ui =
+        _decode(
+            'Invalid UI preferences',
+            () => UiPreferences.fromJson(rawUi),
+          ).toJson()
+          ..remove('setupCompleted')
+          ..remove('setupStep')
+          ..remove('setupVersion');
+    final prefs = raw['preferences'];
+    final bookmarks = raw['bookmarks'];
+    if (prefs is! List<Object?> ||
+        prefs.length > 20000 ||
+        bookmarks is! List<Object?> ||
+        bookmarks.length > 10000 ||
+        portable && bookmarks.isNotEmpty) {
+      throw const FormatException('Invalid backup entries');
+    }
+    return _Backup(
+      portable: portable,
+      account: portable ? null : account as String,
+      ui: ui,
+      preferences: _preferences(prefs, portable: portable),
+      bookmarks: _bookmarks(bookmarks),
+    );
+  }
+
+  static List<_Preference> _preferences(
+    List<Object?> raw, {
+    required bool portable,
+  }) {
+    final identities = <String>{};
+    final normalized = <_Preference>[];
+    for (final p in raw) {
+      if (p is! Map) throw const FormatException('Invalid reading preferences');
+      final scopeName = p['scope'];
+      final id = p['id'];
+      final rawValue = p['value'];
+      if (scopeName is! String ||
+          id is! String ||
+          id.length > 1024 ||
+          rawValue is! _Json) {
+        throw const FormatException('Invalid reading preferences');
+      }
+      final scope = SettingsScope.values
+          .where((value) => value.name == scopeName)
+          .firstOrNull;
+      if (scope == null ||
+          (scope == SettingsScope.global) != (id == '') ||
+          portable && scope != SettingsScope.global ||
+          !identities.add('${scope.name}:$id')) {
+        throw const FormatException('Invalid preference scope');
+      }
+      final value = _decode('Invalid reading preferences', () {
+        final value = ReadingOverrides.fromJson(rawValue);
+        ReadingSettings.resolve([value]);
+        return value;
+      });
+      if (scope != SettingsScope.book && value.libraryDefaults) {
+        throw const FormatException('Invalid library binding');
+      }
+      normalized.add(_Preference(scope, id, value.toJson()));
+    }
+    return normalized;
+  }
+
+  static List<_Bookmarks> _bookmarks(List<Object?> raw) {
+    final identities = <String>{};
+    final normalized = <_Bookmarks>[];
+    for (final b in raw) {
+      if (b is! Map) throw const FormatException('Invalid bookmarks');
+      final kind = b['kind'];
+      final book = b['book'];
+      final values = b['values'];
+      if (kind is! String ||
+          !{'ebook', 'raster'}.contains(kind) ||
+          book is! String ||
+          book.isEmpty ||
+          book.length > 1024 ||
+          values is! List<Object?> ||
+          values.length > 200 ||
+          !identities.add('$kind:$book')) {
+        throw const FormatException('Invalid bookmarks');
+      }
+      final checked = <_Json>[];
+      for (final v in values) {
+        if (v is! _Json) throw const FormatException('Invalid bookmark');
+        _decode('Invalid bookmark', () {
+          if (kind == 'raster') {
+            RasterBookmark.fromJson(v);
+          } else {
+            EbookLocator(v);
+          }
+        });
+        checked.add(v);
+      }
+      normalized.add(_Bookmarks(kind, book, checked));
+    }
+    return normalized;
+  }
+
+  Map<String, dynamic> toJson() => {
+    'format': 'inkora-settings',
+    'version': 1,
+    'portable': portable,
+    if (!portable) 'account': account,
+    'ui': ui,
+    'preferences': [
+      for (final p in preferences)
+        <String, dynamic>{'scope': p.scope.name, 'id': p.id, 'value': p.value},
+    ],
+    'bookmarks': [
+      for (final b in bookmarks)
+        <String, dynamic>{'kind': b.kind, 'book': b.book, 'values': b.values},
+    ],
+  };
+}
+
+Future<Uint8List> _exportWorker(_ExportRows data, String accountId) =>
     Isolate.run(() {
       final ui =
           UiPreferences.fromJson(
-              data['ui'] == null
+              data.ui == null
                   ? {}
-                  : jsonDecode(data['ui'] as String) as Map<String, dynamic>,
+                  : jsonDecode(data.ui!) as Map<String, dynamic>,
             ).toJson()
             ..remove('setupCompleted')
             ..remove('setupStep')
             ..remove('setupVersion');
+      final bookmarks = <Object>[];
+      for (final b in data.bookmarks) {
+        final raster = b.key.startsWith('raster-');
+        final identity =
+            jsonDecode(b.key.substring(raster ? 17 : 16)) as List<Object?>;
+        if (identity.length == 2 && identity[0] == accountId) {
+          bookmarks.add({
+            'kind': raster ? 'raster' : 'ebook',
+            'book': identity[1],
+            'values': jsonDecode(b.payload),
+          });
+        }
+      }
       final result = <String, dynamic>{
         'format': 'inkora-settings',
         'version': 1,
@@ -244,27 +354,11 @@ Future<Uint8List> _exportWorker(Map<String, Object?> data, String accountId) =>
         'account': accountId,
         'ui': ui,
         'preferences': [
-          for (final p in data['preferences'] as List)
-            {
-              'scope': p['scope'],
-              'id': p['id'],
-              'value': jsonDecode(p['payload'] as String),
-            },
+          for (final p in data.preferences)
+            {'scope': p.scope, 'id': p.id, 'value': jsonDecode(p.payload)},
         ],
-        'bookmarks': <Object>[],
+        'bookmarks': bookmarks,
       };
-      for (final b in data['bookmarks'] as List) {
-        final key = b['key'] as String;
-        final raster = key.startsWith('raster-');
-        final identity = jsonDecode(key.substring(raster ? 17 : 16)) as List;
-        if (identity.length == 2 && identity[0] == accountId) {
-          (result['bookmarks'] as List).add({
-            'kind': raster ? 'raster' : 'ebook',
-            'book': identity[1],
-            'values': jsonDecode(b['payload'] as String),
-          });
-        }
-      }
       final bytes = Uint8List.fromList(utf8.encode(jsonEncode(result)));
       if (bytes.length > SettingsTransfer.maxBytes) {
         throw const FormatException('Backup exceeds size limit');
@@ -272,23 +366,30 @@ Future<Uint8List> _exportWorker(Map<String, Object?> data, String accountId) =>
       return bytes;
     });
 
-Future<String> _mergeWorker(String? previous, Map<String, dynamic> b) =>
-    Isolate.run(() {
-      final values = <String, dynamic>{};
-      String identity(dynamic v) => b['kind'] == 'ebook'
-          ? EbookLocator(Map<String, dynamic>.from(v as Map)).bookmarkKey
-          : '${v['revision']}:${v['page']}:${v['fraction']}';
-      for (final v in previous == null ? [] : jsonDecode(previous) as List) {
-        values[identity(v)] = v;
-      }
-      for (final v in b['values'] as List) {
-        values[identity(v)] = v;
-      }
-      if (values.length > 200) {
-        throw const FormatException('Bookmark limit reached');
-      }
-      return jsonEncode(values.values.toList());
-    });
+Future<String> _mergeWorker(String? previous, _Bookmarks b) => Isolate.run(() {
+  final values = <String, Object?>{};
+  String identity(Object? raw) {
+    if (raw is! Map) throw const FormatException('Invalid bookmark');
+    return b.ebook
+        ? EbookLocator(Map<String, dynamic>.from(raw)).bookmarkKey
+        : '${raw['revision']}:${raw['page']}:${raw['fraction']}';
+  }
 
-Future<Map<String, dynamic>> _validateWorker(Map<String, dynamic> preview) =>
-    Isolate.run(() => SettingsTransfer.validate(preview));
+  final stored = previous == null ? const <Object?>[] : jsonDecode(previous);
+  if (stored is! List<Object?>) {
+    throw const FormatException('Invalid stored bookmarks');
+  }
+  for (final v in stored) {
+    values[identity(v)] = v;
+  }
+  for (final v in b.values) {
+    values[identity(v)] = v;
+  }
+  if (values.length > 200) {
+    throw const FormatException('Bookmark limit reached');
+  }
+  return jsonEncode(values.values.toList());
+});
+
+Future<_Backup> _validateWorker(Map<String, dynamic> preview) =>
+    Isolate.run(() => _Backup.parse(preview));

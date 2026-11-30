@@ -5,8 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import '../../app/widgets/image_enhancement.dart';
-import 'reader_page_image.dart';
 import 'reader_page_fold.dart';
+import 'reader_page_image.dart';
 
 /// Image and screen geometry retained only for the active turn.
 class ReaderCurlPage {

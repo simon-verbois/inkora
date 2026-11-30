@@ -1,55 +1,51 @@
-import '../test/app/ink_helpers_widget_test.dart'
-    show registerReaderSheetGestureTests;
-
-import '../test/reader/presentation/reader_settings_order_test.dart'
-    show registerSettingsDensityTest;
-
-import 'package:inkora/reader/presentation/ebook_font_picker.dart';
-import 'package:inkora/reader/presentation/ebook_presentation.dart';
-import 'package:inkora/reader/presentation/ebook_paper_background.dart';
-import 'package:inkora/reader/presentation/ebook_selection.dart';
-import 'package:inkora/reader/presentation/reader_system_ui.dart';
-import 'package:inkora/reader/presentation/ebook_pdf_surface.dart';
-import 'package:inkora/app/theme/inkora_theme.dart';
-import 'package:inkora/features/library/application/catalogue_providers.dart';
-import 'package:inkora/features/library/domain/catalogue.dart';
-import 'package:pdfrx/pdfrx.dart';
-import 'package:inkora/reader/domain/ebook_locator.dart';
-
-import 'support/ui_fixture_binding.dart';
-
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/services.dart';
-
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_readium/flutter_readium.dart' hide ReadingProgression;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:inkora/app/theme/inkora_theme.dart';
+import 'package:inkora/app/widgets/image_enhancement.dart';
+import 'package:inkora/core/images/image_enhancement.dart';
+import 'package:inkora/core/network/komga/komga_client.dart';
 import 'package:inkora/core/storage/app_database.dart';
-import 'package:inkora/reader/data/reader_asset_store.dart';
+import 'package:inkora/features/library/application/catalogue_providers.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/reader/data/ebook_bookmarks.dart';
+import 'package:inkora/reader/data/page_network_gate.dart';
+import 'package:inkora/reader/data/reader_asset_store.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/data/reader_store.dart';
-import 'package:inkora/reader/data/page_network_gate.dart';
+import 'package:inkora/reader/domain/ebook_locator.dart';
+import 'package:inkora/reader/domain/page_source.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
-import 'package:inkora/reader/domain/page_source.dart';
-import 'package:inkora/reader/presentation/ebook_reader_screen.dart';
+import 'package:inkora/reader/presentation/ebook_font_picker.dart';
 import 'package:inkora/reader/presentation/ebook_fonts.dart';
+import 'package:inkora/reader/presentation/ebook_paper_background.dart';
+import 'package:inkora/reader/presentation/ebook_pdf_surface.dart';
+import 'package:inkora/reader/presentation/ebook_presentation.dart';
+import 'package:inkora/reader/presentation/ebook_reader_screen.dart';
+import 'package:inkora/reader/presentation/ebook_selection.dart';
+import 'package:inkora/reader/presentation/reader_system_ui.dart';
 import 'package:inkora/reader/presentation/reading_colors.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdfrx/pdfrx.dart';
 
+import '../test/app/ink_helpers_widget_test.dart'
+    show registerReaderSheetGestureTests;
+import '../test/reader/presentation/reader_settings_order_test.dart'
+    show registerSettingsDensityTest;
 import '../test/support/connection_fakes.dart';
 import '../test/support/reader_fakes.dart';
 import 'support/ebook_fixtures.dart';
 import 'support/image_ebook_fixture.dart';
-
-import 'package:inkora/app/widgets/image_enhancement.dart';
-import 'package:inkora/core/images/image_enhancement.dart';
+import 'support/ui_fixture_binding.dart';
 
 Future<void> until(WidgetTester tester, bool Function() predicate) async {
   for (var i = 0; i < 100; i++) {
@@ -64,6 +60,21 @@ Future<Map<String, dynamic>> epubLayout() async {
   dynamic value = jsonDecode(raw!);
   if (value is String) value = jsonDecode(value);
   return Map<String, dynamic>.from(value as Map);
+}
+
+/// Reads the native layout until [ready] holds (up to five seconds).
+/// `EbookPresentation.configure` replies once the state is recorded and
+/// redraws the divider and page styles afterwards.
+Future<Map<String, dynamic>> epubLayoutWhen(
+  WidgetTester tester,
+  bool Function(Map<String, dynamic> layout) ready,
+) async {
+  var layout = await epubLayout();
+  for (var i = 0; i < 25 && !ready(layout); i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+    layout = await epubLayout();
+  }
+  return layout;
 }
 
 Rect epubContentBounds(
@@ -81,8 +92,234 @@ Rect epubContentBounds(
   );
 }
 
+/// Native ebook fixture: installs the {EPUB, PDF} download offline, opens
+/// the production reader at the first position and waits until it is ready.
+Future<_EbookSession> _openFixture(
+  WidgetTester tester,
+  UiFixtureIntegrationBinding binding, {
+  required bool epub,
+}) async {
+  const curlTest = bool.fromEnvironment('EPUB_CURL_TEST');
+  final session = _EbookSession();
+  final messenger = binding.defaultBinaryMessenger;
+  messenger.setMockMessageHandler(ReaderSystemUi.channel.name, (message) {
+    session.systemUiCalls++;
+    return messenger.delegate.send(ReaderSystemUi.channel.name, message);
+  });
+  addTearDown(
+    () => messenger.setMockMessageHandler(ReaderSystemUi.channel.name, null),
+  );
+  final support = await getTemporaryDirectory();
+  final root = await Directory('${support.path}/ebook-native-fixture')
+      .create(recursive: true);
+  final db = AppDatabase(NativeDatabase.memory());
+  final assets = ReaderAssetStore(
+    db,
+    Directory('${root.path}/cache'),
+    Directory('${root.path}/downloads'),
+  );
+  const enhancementTest = bool.fromEnvironment('ENHANCEMENT_NATIVE');
+  final bytes = base64Decode(
+    epub
+        ? (enhancementTest ? imageEpubFixtureBase64 : epubFixtureBase64)
+        : pdfFixtureBase64,
+  );
+  final positions = epub
+      ? ((jsonDecode(epubPositionsJson) as Map)['positions'] as List)
+            .map((p) => Map<String, dynamic>.from(p as Map))
+            .toList()
+      : <Map<String, dynamic>>[];
+  final manifest = ReaderManifest(
+    accountId: 'synthetic-account',
+    bookId: epub ? 'epub-fixture' : 'pdf-fixture',
+    revision: epub ? 'epub-r1' : 'pdf-r1',
+    title: epub ? 'Inkora EPUB fixture' : 'Inkora PDF fixture',
+    documentType: epub ? 'application/epub+zip' : 'application/pdf',
+    positions: positions,
+    pages: [
+      for (var i = 0; i < (epub ? positions.length : 3); i++)
+        PageDimensions(1, 1, sizeBytes: i == 0 ? bytes.length : 0),
+    ],
+  );
+  final file = File('${root.path}/fixture.${epub ? "epub" : "pdf"}');
+  await file.writeAsBytes(bytes);
+  final asset = await inspectDownloadAsset(file, manifest.documentType!);
+  await assets.installVerifiedDownload(manifest, {
+    0: asset,
+  }, CancellationController());
+  final client = fixtureClient(
+    savedSession.endpoint,
+    savedSession.credentials,
+    FixtureAdapter(
+      (_) => throw StateError(
+        'Offline native reader must not request the network',
+      ),
+    ),
+  );
+  final store = ReaderStore(db, 'synthetic-account');
+  final repo = ReaderRepository(
+    store,
+    assets,
+    client,
+    PageNetworkGate(),
+    isCurrent: () => true,
+  );
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 500));
+    repo.close();
+    client.close();
+    await db.close();
+    if (await root.exists()) await root.delete(recursive: true);
+  });
+  final engine = FlutterReadium();
+  var ready = false;
+  final status = engine.onReaderStatusChanged.listen((s) {
+    if (s == ReadiumReaderStatus.ready) ready = true;
+  });
+
+  Future<void> open(
+    ReaderLocator initial, {
+    double margins = 1,
+    double lineHeight = 1.5,
+    EbookPageInsets? pageInsets,
+    String font = 'publisher',
+    bool separator = false,
+    bool pageNumbers = true,
+    bool? paperTexture,
+    int? customBackground,
+    int? customText,
+    bool publisherStyles = true,
+    ReadingBackground background = ReadingBackground.sepia,
+    bool scroll = false,
+    bool animation = true,
+    String columns = 'auto',
+  }) => tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        catalogueItemProvider((CatalogueKind.book, manifest.bookId))
+            .overrideWith((ref) => Stream.value(null)),
+      ],
+      child: ImageEnhancementScope(
+        level: enhancementTest
+            ? ImageEnhancement.balanced
+            : ImageEnhancement.off,
+        child: MaterialApp(
+          theme: InkoraTheme.forest(),
+          debugShowCheckedModeBanner: !curlTest,
+          home: EbookReaderScreen(
+            reader: OpenReader(
+              manifest,
+              FixturePageSource(),
+              initial,
+              offline: true,
+            ),
+            repository: repo,
+            settings: ReadingSettings(
+              mode: ReadingMode.ebook,
+              pageAnimation: animation,
+              background: background,
+              ebook: EbookSettings(
+                margins: margins,
+                lineHeight: lineHeight,
+                pageNumbers: pageNumbers,
+                paperTexture: paperTexture,
+                customColors: customBackground != null,
+                backgroundColor: customBackground ?? 0xf4ecd8,
+                textColor: customText,
+                publisherStyles: publisherStyles,
+                pageInsets: pageInsets,
+                font: font,
+                scroll: scroll,
+                columnSeparator: separator,
+                columns: columns,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  const curlDouble = bool.fromEnvironment('EPUB_CURL_DOUBLE');
+  await open(
+    ReaderLocator(0),
+    columns: curlTest && curlDouble ? 'two' : 'auto',
+  );
+  await until(
+    tester,
+    () => epub
+        ? ready
+        : tester.any(find.byType(PdfViewer)) &&
+              tester
+                  .widget<PdfViewer>(find.byType(PdfViewer))
+                  .controller!
+                  .isReady &&
+              tester
+                      .widget<PdfViewer>(find.byType(PdfViewer))
+                      .controller!
+                      .pageNumber !=
+                  null,
+  );
+  expect(find.textContaining('Unable to open'), findsNothing);
+  final surface = find.byType(epub ? ReadiumReaderWidget : EbookPdfSurface);
+  final surfaceState = tester.state(surface);
+  final surfaceBounds = tester.getRect(surface);
+  session
+    ..root = root
+    ..db = db
+    ..assets = assets
+    ..manifest = manifest
+    ..client = client
+    ..store = store
+    ..repo = repo
+    ..engine = engine
+    ..status = status
+    ..open = open
+    ..surface = surface
+    ..surfaceState = surfaceState
+    ..surfaceBounds = surfaceBounds;
+  return session;
+}
+
+typedef _OpenEbook = Future<void> Function(
+  ReaderLocator initial, {
+  double margins,
+  double lineHeight,
+  EbookPageInsets? pageInsets,
+  String font,
+  bool separator,
+  bool pageNumbers,
+  bool? paperTexture,
+  int? customBackground,
+  int? customText,
+  bool publisherStyles,
+  ReadingBackground background,
+  bool scroll,
+  bool animation,
+  String columns,
+});
+
+/// State shared by the native ebook scenarios.
+final class _EbookSession {
+  int systemUiCalls = 0;
+  late final Directory root;
+  late final AppDatabase db;
+  late final ReaderAssetStore assets;
+  late final ReaderManifest manifest;
+  late final KomgaClient client;
+  late final ReaderStore store;
+  late final ReaderRepository repo;
+  late final FlutterReadium engine;
+  late final StreamSubscription<ReadiumReaderStatus> status;
+  late final _OpenEbook open;
+  late final Finder surface;
+  late final State surfaceState;
+  late final Rect surfaceBounds;
+}
+
 void main() {
   const curlTest = bool.fromEnvironment('EPUB_CURL_TEST');
+  const paginationTest = bool.fromEnvironment('EPUB_PAGINATION_TEST');
   final binding = UiFixtureIntegrationBinding()
     ..framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
   if (curlTest ||
@@ -96,543 +333,388 @@ void main() {
     registerReaderSheetGestureTests();
   }
   for (final epub in [true, false]) {
-    if (!epub &&
-        (curlTest || const bool.fromEnvironment('EPUB_PAGINATION_TEST'))) {
+    if (!epub && (curlTest || paginationTest)) continue;
+    // Dedicated device drivers select one EPUB scenario with a dart-define.
+    if (epub && curlTest) {
+      testWidgets('local EPUB page curl tracks drags, flicks and cancels', (
+        tester,
+      ) async {
+        final session = await _openFixture(tester, binding, epub: epub);
+        final engine = session.engine;
+        final surface = session.surface;
+        final surfaceState = session.surfaceState;
+        const curlDouble = bool.fromEnvironment('EPUB_CURL_DOUBLE');
+        Future<Map<String, dynamic>> settledCurl(int captures) async {
+          Map<String, dynamic> layout = {};
+          for (var i = 0; i < 30; i++) {
+            await tester.pump(const Duration(milliseconds: 160));
+            layout = await epubLayout();
+            if (layout['curlCaptures'] == captures &&
+                layout['curlActive'] == false) {
+              return layout;
+            }
+          }
+          fail('Native curl did not settle after capture $captures: $layout');
+        }
+
+        Future<Map<String, dynamic>> readyNeighbor() async {
+          Map<String, dynamic> layout = {};
+          for (var i = 0; i < 60; i++) {
+            await tester.pump(const Duration(milliseconds: 160));
+            layout = await epubLayout();
+            if (layout['curlPreviewReady'] == true) return layout;
+          }
+          fail('Native adjacent EPUB page did not become ready: $layout');
+        }
+
+        final updates = <Locator>[];
+        final subscription = engine.onTextLocatorChanged.listen(updates.add);
+        addTearDown(subscription.cancel);
+        await tester.pump(const Duration(milliseconds: 500));
+        final before = await readyNeighbor();
+        expect(before['columns'], curlDouble ? '2' : '1');
+        final ratio = tester.view.devicePixelRatio;
+        final bounds = tester.getRect(surface);
+        final content = epubContentBounds(tester, bounds, before);
+        expect(bounds, tester.getRect(find.byType(EbookReaderScreen)));
+        final size = (before['paperSize'] as List).cast<num>();
+        expect(size[0], closeTo(bounds.width * ratio, 1));
+        expect(size[1], closeTo(bounds.height * ratio, 1));
+        expect(content.top, greaterThan(bounds.top));
+        expect(content.bottom, lessThan(bounds.bottom));
+        final firstText = (before['firstText'] as List).cast<num>();
+        final cssScale = (before['devicePixelRatio'] as num) / ratio;
+        final word =
+            content.topLeft +
+            Offset(
+              (firstText[0] + firstText[2] * .28) * cssScale,
+              (firstText[1] + firstText[3] / 2) * cssScale,
+            );
+        expect(content.contains(word), isTrue);
+        final wordX = (word.dx * ratio).round();
+        final wordY = (word.dy * ratio).round();
+        debugPrint('EPUB_CURL_SELECT_READY $wordX $wordY $wordX $wordY');
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          if ((await epubLayout())['hasTextSelection'] == true) break;
+        }
+        expect((await epubLayout())['hasTextSelection'], true);
+        expect((await epubLayout())['curlCaptures'], before['curlCaptures']);
+        await clearEbookSelection();
+        await tester.pump(const Duration(milliseconds: 250));
+        expect((await epubLayout())['hasTextSelection'], false);
+        final beforeTurn = updates.length;
+        await EbookPresentation.turn(1, animated: true);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(updates, hasLength(beforeTurn));
+        await until(tester, () => updates.length > beforeTurn);
+        final afterButton = await settledCurl(
+          (before['curlCaptures'] as int) + 1,
+        );
+        expect(
+          afterButton['curlRenderedFrames'],
+          greaterThan(before['curlRenderedFrames'] as int),
+        );
+        expect(tester.state(surface), same(surfaceState));
+
+        void requestSwipe(
+          String label,
+          Offset from,
+          double end, {
+          double tilt = 0,
+        }) {
+          final to = bounds.left + bounds.width * end;
+          final endY = from.dy - bounds.height * tilt;
+          debugPrint(
+            'EPUB_CURL_${label}_READY '
+            '${(from.dx * ratio).round()} ${(from.dy * ratio).round()} '
+            '${(to * ratio).round()} ${(endY * ratio).round()}',
+          );
+        }
+
+        // Readium may emit intermediate positions while its instant native
+        // jump reaches the spread shown by the completed overlay.
+        await tester.pump(const Duration(milliseconds: 700));
+        final beforeCenter = await readyNeighbor();
+        final centerLocator = updates.last;
+        final centerUpdates = updates.length;
+        requestSwipe(
+          'CENTER',
+          Offset(bounds.left + bounds.width * .68, bounds.center.dy),
+          .13,
+        );
+        Map<String, dynamic> afterCenter = {};
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          afterCenter = await epubLayout();
+          if (afterCenter['curlIgnoredCenterDrags'] !=
+              beforeCenter['curlIgnoredCenterDrags']) {
+            break;
+          }
+        }
+        expect(
+          afterCenter['curlIgnoredCenterDrags'],
+          (beforeCenter['curlIgnoredCenterDrags'] as int) + 1,
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+        afterCenter = await epubLayout();
+        expect(afterCenter['curlCaptures'], beforeCenter['curlCaptures']);
+        expect(afterCenter['curlActive'], false);
+        expect(afterCenter['scrollX'], beforeCenter['scrollX']);
+        expect(updates, hasLength(centerUpdates));
+        expect(updates.last, centerLocator);
+
+        final edge = bounds.left + bounds.width * .9;
+        await readyNeighbor();
+        final beforeCancel = updates.last;
+        // A substantial fold still springs back when released early.
+        final shortDrag = .43;
+        requestSwipe('CANCEL', Offset(edge, bounds.center.dy), .9 - shortDrag);
+        final afterCancel = await settledCurl(
+          (afterButton['curlCaptures'] as int) + 1,
+        );
+        expect(afterCancel['curlReleaseProgress'], inExclusiveRange(.4, .6));
+        expect(updates.last, beforeCancel);
+        expect(
+          afterCancel['curlRenderedFrames'],
+          greaterThan(afterButton['curlRenderedFrames'] as int),
+        );
+
+        await readyNeighbor();
+        final beforeDrag = updates.last;
+        // Start above Readium's inset text viewport and clear of system edges.
+        final cornerY = content.top - 4;
+        expect(cornerY, greaterThan(bounds.top));
+        requestSwipe(
+          'DRAG',
+          Offset(edge, cornerY),
+          .32,
+          tilt: curlDouble ? -.23 : .055,
+        );
+        await until(tester, () => updates.last != beforeDrag);
+        final afterDrag = await settledCurl(
+          (afterCancel['curlCaptures'] as int) + 1,
+        );
+        expect(afterDrag['curlReleaseProgress'], greaterThanOrEqualTo(.6));
+        final verticalTangent = afterDrag['curlReleaseVerticalTangent'] as num;
+        expect(
+          verticalTangent * (curlDouble ? 1 : -1),
+          inExclusiveRange(.01, .54),
+        );
+        expect(
+          afterDrag['curlRenderedFrames'],
+          greaterThan(afterCancel['curlRenderedFrames'] as int),
+        );
+
+        expect(
+          afterDrag['curlDiagonalFrames'],
+          greaterThan(afterCancel['curlDiagonalFrames'] as int),
+        );
+
+        expect(
+          afterDrag['curlUnderlayFrames'],
+          greaterThan(afterCancel['curlUnderlayFrames'] as int),
+        );
+        if (curlDouble) {
+          expect(
+            afterDrag['curlVersoFrames'],
+            greaterThan(afterCancel['curlVersoFrames'] as int),
+          );
+        }
+
+        await tester.pump(const Duration(milliseconds: 700));
+        await readyNeighbor();
+        final beforeFlick = updates.last;
+        // Repeat the cancelled drag's path at a higher release speed.
+        requestSwipe('FLICK', Offset(edge, bounds.center.dy), .9 - shortDrag);
+        final afterFlick = await settledCurl(
+          (afterDrag['curlCaptures'] as int) + 1,
+        );
+        expect(afterFlick['curlReleaseProgress'], inExclusiveRange(.4, .6));
+        expect(afterFlick['curlReleaseVerticalTangent'], closeTo(0, .001));
+        await until(tester, () => updates.last != beforeFlick);
+
+        await EbookPresentation.configure(animations: false, separator: false);
+        final beforeInstant = updates.last;
+        await EbookPresentation.turn(-1, animated: true);
+        await until(tester, () => updates.last != beforeInstant);
+        expect(
+          (await epubLayout())['curlCaptures'],
+          afterFlick['curlCaptures'],
+        );
+        expect(tester.state(surface), same(surfaceState));
+        debugPrint(
+          'EPUB_CURL_RESULT captures=${afterFlick['curlCaptures']} '
+          'renderedFrames=${afterFlick['curlRenderedFrames']} '
+          'diagonalFrames=${afterDrag['curlDiagonalFrames']} '
+          'verticalTangent=$verticalTangent '
+          'underlayFrames=${afterDrag['curlUnderlayFrames']} '
+          'versoFrames=${afterDrag['curlVersoFrames']} '
+          'cancelPreservedLocation=true flickTurned=true instantDidNotCapture=true',
+        );
+        return;
+      });
+      continue;
+    }
+    if (epub && paginationTest) {
+      testWidgets('local EPUB page numbers follow one and two column pagination', (
+        tester,
+      ) async {
+        final session = await _openFixture(tester, binding, epub: epub);
+        final engine = session.engine;
+        final open = session.open;
+        final surface = session.surface;
+        final first = find.byKey(const ValueKey('ebook-page-number-0'));
+        final second = find.byKey(const ValueKey('ebook-page-number-1'));
+        List<int> folio() => tester
+            .widget<Text>(first)
+            .data!
+            .split(' / ')
+            .map(int.parse)
+            .toList();
+        await until(tester, () => tester.any(first));
+        final initialFolio = folio();
+        final initialProbe = await epubLayout();
+        expect(initialFolio.first, 1);
+        expect(initialFolio.last, greaterThan(4));
+        expect(initialProbe['paginationResourcesMeasured'], 2);
+        expect(initialProbe['paginationActiveResources'], 0);
+        final nativeState = tester.state(surface);
+        await EbookPresentation.turn(1, animated: false);
+        await until(
+          tester,
+          () => tester.any(first) && folio().first > initialFolio.first,
+        );
+        expect(folio().last, initialFolio.last);
+        expect(
+          (await epubLayout())['paginationCalculations'],
+          initialProbe['paginationCalculations'],
+        );
+        if (tester.any(second)) {
+          expect(
+            tester.widget<Text>(second).data,
+            '${folio().first + 1} / ${folio().last}',
+          );
+        }
+        await open(ReaderLocator(0), columns: 'one');
+        await until(tester, () => tester.any(first) && !tester.any(second));
+        final one = folio();
+        expect(one.last, greaterThan(0));
+        expect(tester.state(surface), same(nativeState));
+        final nativeBounds = epubContentBounds(
+          tester,
+          tester.getRect(surface),
+          await epubLayout(),
+        );
+        expect(
+          tester.getRect(first).top,
+          greaterThanOrEqualTo(nativeBounds.bottom),
+        );
+        final beforeColor = await epubLayout();
+        await open(
+          ReaderLocator(0),
+          columns: 'one',
+          background: ReadingBackground.black,
+        );
+        await until(tester, () => tester.any(first));
+        expect(folio().last, one.last);
+        expect(
+          (await epubLayout())['paginationCalculations'],
+          beforeColor['paginationCalculations'],
+        );
+        await open(
+          ReaderLocator(0),
+          columns: 'one',
+          lineHeight: 2.5,
+          publisherStyles: false,
+          font: 'lato',
+        );
+        await until(tester, () => tester.any(first) && folio().last > one.last);
+        final spaced = folio();
+        await engine.goToLocator(
+          Locator(
+            href: 'EPUB/chapter2.xhtml',
+            type: 'application/xhtml+xml',
+            locations: const Locations(progression: 0),
+          ),
+        );
+        await until(
+          tester,
+          () => tester.any(first) && folio().first > spaced.last ~/ 2,
+        );
+        expect(folio().last, spaced.last);
+        final chapterTwo = folio();
+        await engine.goToLocator(
+          Locator(
+            href: 'EPUB/chapter2.xhtml',
+            type: 'application/xhtml+xml',
+            locations: const Locations(progression: 1),
+          ),
+        );
+        await until(
+          tester,
+          () => tester.any(first) && folio().first == spaced.last,
+        );
+        debugPrint(
+          'EPUB_PAGINATION_REFLOW: initial=$one spaced=$spaced second=$chapterTwo last=${folio()}',
+        );
+        await open(ReaderLocator(0), columns: 'one', pageNumbers: false);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(first, findsNothing);
+        expect((await epubLayout())['paginationActiveResources'], 0);
+        await open(ReaderLocator(0), columns: 'one');
+        await until(tester, () => tester.any(first));
+        expect(tester.state(surface), same(nativeState));
+        await open(ReaderLocator(0), scroll: true);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(first, findsNothing);
+        await open(ReaderLocator(0), columns: 'two', separator: true);
+        await until(tester, () => tester.any(first));
+        final two = folio();
+        expect(tester.any(second), (await epubLayout())['columns'] == '2');
+        final beforeTrim = await epubLayout();
+        await EbookPresentation.trimMemory();
+        final trimmed = jsonDecode(
+          (await EbookPresentation.channel.invokeMethod<String>('pagination'))!,
+        ) as Map;
+        expect(trimmed['total'], two.last);
+        expect(
+          (await epubLayout())['paginationCalculations'],
+          (beforeTrim['paginationCalculations'] as int) + 1,
+        );
+        expect((await epubLayout())['paginationActiveResources'], 0);
+        expect(
+          (await epubLayout())['dividerGradientBuilds'],
+          beforeTrim['dividerGradientBuilds'],
+        );
+        expect(tester.state(surface), same(nativeState));
+        debugPrint(
+          'EPUB_PAGINATION_RESULT: one=$one two=$two native=${await epubLayout()}',
+        );
+        // Dedicated screenshot driver captures both the native publication and Flutter footer.
+        await binding.convertFlutterSurfaceToImage();
+        await tester.pump();
+        await binding.takeScreenshot('epub-page-numbers-two');
+        return;
+      });
       continue;
     }
     testWidgets(
       'local ${epub ? "EPUB" : "PDF"} opens, navigates, searches and persists position',
       (tester) async {
-        var systemUiCalls = 0;
-        final messenger = binding.defaultBinaryMessenger;
-        messenger.setMockMessageHandler(ReaderSystemUi.channel.name, (message) {
-          systemUiCalls++;
-          return messenger.delegate.send(ReaderSystemUi.channel.name, message);
-        });
-        addTearDown(
-          () => messenger.setMockMessageHandler(
-            ReaderSystemUi.channel.name,
-            null,
-          ),
-        );
-        final support = await getTemporaryDirectory();
-        final root = await Directory('${support.path}/ebook-native-fixture')
-            .create(recursive: true);
-        final db = AppDatabase(NativeDatabase.memory());
-        final assets = ReaderAssetStore(
-          db,
-          Directory('${root.path}/cache'),
-          Directory('${root.path}/downloads'),
-        );
+        final session = await _openFixture(tester, binding, epub: epub);
+        final db = session.db;
+        final manifest = session.manifest;
+        final store = session.store;
+        final engine = session.engine;
+        final open = session.open;
+        final surface = session.surface;
+        final surfaceState = session.surfaceState;
+        final surfaceBounds = session.surfaceBounds;
         const enhancementTest = bool.fromEnvironment('ENHANCEMENT_NATIVE');
-        final bytes = base64Decode(
-          epub
-              ? (enhancementTest ? imageEpubFixtureBase64 : epubFixtureBase64)
-              : pdfFixtureBase64,
-        );
-        final positions = epub
-            ? (jsonDecode(epubPositionsJson)['positions'] as List)
-                  .map((p) => Map<String, dynamic>.from(p as Map))
-                  .toList()
-            : <Map<String, dynamic>>[];
-        final manifest = ReaderManifest(
-          accountId: 'synthetic-account',
-          bookId: epub ? 'epub-fixture' : 'pdf-fixture',
-          revision: epub ? 'epub-r1' : 'pdf-r1',
-          title: epub ? 'Inkora EPUB fixture' : 'Inkora PDF fixture',
-          documentType: epub ? 'application/epub+zip' : 'application/pdf',
-          positions: positions,
-          pages: [
-            for (var i = 0; i < (epub ? positions.length : 3); i++)
-              PageDimensions(1, 1, sizeBytes: i == 0 ? bytes.length : 0),
-          ],
-        );
-        final file = File('${root.path}/fixture.${epub ? "epub" : "pdf"}');
-        await file.writeAsBytes(bytes);
-        final asset = await inspectDownloadAsset(file, manifest.documentType!);
-        await assets.installVerifiedDownload(manifest, {
-          0: asset,
-        }, CancellationController());
-        final client = fixtureClient(
-          savedSession.endpoint,
-          savedSession.credentials,
-          FixtureAdapter(
-            (_) => throw StateError(
-              'Offline native reader must not request the network',
-            ),
-          ),
-        );
-        final store = ReaderStore(db, 'synthetic-account');
-        final repo = ReaderRepository(
-          store,
-          assets,
-          client,
-          PageNetworkGate(),
-          isCurrent: () => true,
-        );
-        addTearDown(() async {
-          await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pump(const Duration(milliseconds: 500));
-          repo.close();
-          client.close();
-          await db.close();
-          if (await root.exists()) await root.delete(recursive: true);
-        });
-        final engine = FlutterReadium();
-        var ready = false;
         Locator? location;
-        final status = engine.onReaderStatusChanged.listen((s) {
-          if (s == ReadiumReaderStatus.ready) ready = true;
-        });
-
-        Future<void> open(
-          ReaderLocator initial, {
-          double margins = 1,
-          double lineHeight = 1.5,
-          EbookPageInsets? pageInsets,
-          String font = 'publisher',
-          bool separator = false,
-          bool pageNumbers = true,
-          bool? paperTexture,
-          int? customBackground,
-          int? customText,
-          bool publisherStyles = true,
-          ReadingBackground background = ReadingBackground.sepia,
-          bool scroll = false,
-          bool animation = true,
-          String columns = 'auto',
-        }) => tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              catalogueItemProvider((CatalogueKind.book, manifest.bookId))
-                  .overrideWith((ref) => Stream.value(null)),
-            ],
-            child: ImageEnhancementScope(
-              level: enhancementTest
-                  ? ImageEnhancement.balanced
-                  : ImageEnhancement.off,
-              child: MaterialApp(
-                theme: InkoraTheme.forest(),
-                debugShowCheckedModeBanner: !curlTest,
-                home: EbookReaderScreen(
-                  reader: OpenReader(
-                    manifest,
-                    FixturePageSource(),
-                    initial,
-                    offline: true,
-                  ),
-                  repository: repo,
-                  settings: ReadingSettings(
-                    mode: ReadingMode.ebook,
-                    pageAnimation: animation,
-                    background: background,
-                    ebook: EbookSettings(
-                      margins: margins,
-                      lineHeight: lineHeight,
-                      pageNumbers: pageNumbers,
-                      paperTexture: paperTexture,
-                      customColors: customBackground != null,
-                      backgroundColor: customBackground ?? 0xf4ecd8,
-                      textColor: customText,
-                      publisherStyles: publisherStyles,
-                      pageInsets: pageInsets,
-                      font: font,
-                      scroll: scroll,
-                      columnSeparator: separator,
-                      columns: columns,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-        const curlDouble = bool.fromEnvironment('EPUB_CURL_DOUBLE');
-        await open(
-          ReaderLocator(0),
-          columns: curlTest && curlDouble ? 'two' : 'auto',
-        );
-        await until(
-          tester,
-          () => epub
-              ? ready
-              : tester.any(find.byType(PdfViewer)) &&
-                    tester
-                        .widget<PdfViewer>(find.byType(PdfViewer))
-                        .controller!
-                        .isReady &&
-                    tester
-                            .widget<PdfViewer>(find.byType(PdfViewer))
-                            .controller!
-                            .pageNumber !=
-                        null,
-        );
-        expect(find.textContaining('Unable to open'), findsNothing);
-        final surface = find.byType(
-          epub ? ReadiumReaderWidget : EbookPdfSurface,
-        );
-        final surfaceState = tester.state(surface);
-        final surfaceBounds = tester.getRect(surface);
-        if (epub && curlTest) {
-          Future<Map<String, dynamic>> settledCurl(int captures) async {
-            Map<String, dynamic> layout = {};
-            for (var i = 0; i < 30; i++) {
-              await tester.pump(const Duration(milliseconds: 160));
-              layout = await epubLayout();
-              if (layout['curlCaptures'] == captures &&
-                  layout['curlActive'] == false) {
-                return layout;
-              }
-            }
-            fail('Native curl did not settle after capture $captures: $layout');
-          }
-
-          Future<Map<String, dynamic>> readyNeighbor() async {
-            Map<String, dynamic> layout = {};
-            for (var i = 0; i < 60; i++) {
-              await tester.pump(const Duration(milliseconds: 160));
-              layout = await epubLayout();
-              if (layout['curlPreviewReady'] == true) return layout;
-            }
-            fail('Native adjacent EPUB page did not become ready: $layout');
-          }
-
-          final updates = <Locator>[];
-          final subscription = engine.onTextLocatorChanged.listen(updates.add);
-          addTearDown(subscription.cancel);
-          await tester.pump(const Duration(milliseconds: 500));
-          final before = await readyNeighbor();
-          expect(before['columns'], curlDouble ? '2' : '1');
-          final ratio = tester.view.devicePixelRatio;
-          final bounds = tester.getRect(surface);
-          final content = epubContentBounds(tester, bounds, before);
-          expect(bounds, tester.getRect(find.byType(EbookReaderScreen)));
-          final size = (before['paperSize'] as List).cast<num>();
-          expect(size[0], closeTo(bounds.width * ratio, 1));
-          expect(size[1], closeTo(bounds.height * ratio, 1));
-          expect(content.top, greaterThan(bounds.top));
-          expect(content.bottom, lessThan(bounds.bottom));
-          final firstText = (before['firstText'] as List).cast<num>();
-          final cssScale = (before['devicePixelRatio'] as num) / ratio;
-          final word =
-              content.topLeft +
-              Offset(
-                (firstText[0] + firstText[2] * .28) * cssScale,
-                (firstText[1] + firstText[3] / 2) * cssScale,
-              );
-          expect(content.contains(word), isTrue);
-          final wordX = (word.dx * ratio).round();
-          final wordY = (word.dy * ratio).round();
-          debugPrint('EPUB_CURL_SELECT_READY $wordX $wordY $wordX $wordY');
-          for (var i = 0; i < 30; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-            if ((await epubLayout())['hasTextSelection'] == true) break;
-          }
-          expect((await epubLayout())['hasTextSelection'], true);
-          expect((await epubLayout())['curlCaptures'], before['curlCaptures']);
-          await clearEbookSelection();
-          await tester.pump(const Duration(milliseconds: 250));
-          expect((await epubLayout())['hasTextSelection'], false);
-          final beforeTurn = updates.length;
-          await EbookPresentation.turn(1, animated: true);
-          await tester.pump(const Duration(milliseconds: 60));
-          expect(updates, hasLength(beforeTurn));
-          await until(tester, () => updates.length > beforeTurn);
-          final afterButton = await settledCurl(
-            (before['curlCaptures'] as int) + 1,
-          );
-          expect(
-            afterButton['curlRenderedFrames'],
-            greaterThan(before['curlRenderedFrames'] as int),
-          );
-          expect(tester.state(surface), same(surfaceState));
-
-          void requestSwipe(
-            String label,
-            Offset from,
-            double end, {
-            double tilt = 0,
-          }) {
-            final to = bounds.left + bounds.width * end;
-            final endY = from.dy - bounds.height * tilt;
-            debugPrint(
-              'EPUB_CURL_${label}_READY '
-              '${(from.dx * ratio).round()} ${(from.dy * ratio).round()} '
-              '${(to * ratio).round()} ${(endY * ratio).round()}',
-            );
-          }
-
-          // Readium may emit intermediate positions while its instant native
-          // jump reaches the spread shown by the completed overlay.
-          await tester.pump(const Duration(milliseconds: 700));
-          final beforeCenter = await readyNeighbor();
-          final centerLocator = updates.last;
-          final centerUpdates = updates.length;
-          requestSwipe(
-            'CENTER',
-            Offset(bounds.left + bounds.width * .68, bounds.center.dy),
-            .13,
-          );
-          Map<String, dynamic> afterCenter = {};
-          for (var i = 0; i < 30; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-            afterCenter = await epubLayout();
-            if (afterCenter['curlIgnoredCenterDrags'] !=
-                beforeCenter['curlIgnoredCenterDrags']) {
-              break;
-            }
-          }
-          expect(
-            afterCenter['curlIgnoredCenterDrags'],
-            (beforeCenter['curlIgnoredCenterDrags'] as int) + 1,
-          );
-          await tester.pump(const Duration(milliseconds: 600));
-          afterCenter = await epubLayout();
-          expect(afterCenter['curlCaptures'], beforeCenter['curlCaptures']);
-          expect(afterCenter['curlActive'], false);
-          expect(afterCenter['scrollX'], beforeCenter['scrollX']);
-          expect(updates, hasLength(centerUpdates));
-          expect(updates.last, centerLocator);
-
-          final edge = bounds.left + bounds.width * .9;
-          await readyNeighbor();
-          final beforeCancel = updates.last;
-          // A substantial fold still springs back when released early.
-          final shortDrag = .43;
-          requestSwipe(
-            'CANCEL',
-            Offset(edge, bounds.center.dy),
-            .9 - shortDrag,
-          );
-          final afterCancel = await settledCurl(
-            (afterButton['curlCaptures'] as int) + 1,
-          );
-          expect(afterCancel['curlReleaseProgress'], inExclusiveRange(.4, .6));
-          expect(updates.last, beforeCancel);
-          expect(
-            afterCancel['curlRenderedFrames'],
-            greaterThan(afterButton['curlRenderedFrames'] as int),
-          );
-
-          await readyNeighbor();
-          final beforeDrag = updates.last;
-          // Start above Readium's inset text viewport and clear of system edges.
-          final cornerY = content.top - 4;
-          expect(cornerY, greaterThan(bounds.top));
-          requestSwipe(
-            'DRAG',
-            Offset(edge, cornerY),
-            .32,
-            tilt: curlDouble ? -.23 : .055,
-          );
-          await until(tester, () => updates.last != beforeDrag);
-          final afterDrag = await settledCurl(
-            (afterCancel['curlCaptures'] as int) + 1,
-          );
-          expect(afterDrag['curlReleaseProgress'], greaterThanOrEqualTo(.6));
-          final verticalTangent =
-              afterDrag['curlReleaseVerticalTangent'] as num;
-          expect(
-            verticalTangent * (curlDouble ? 1 : -1),
-            inExclusiveRange(.01, .54),
-          );
-          expect(
-            afterDrag['curlRenderedFrames'],
-            greaterThan(afterCancel['curlRenderedFrames'] as int),
-          );
-
-          expect(
-            afterDrag['curlDiagonalFrames'],
-            greaterThan(afterCancel['curlDiagonalFrames'] as int),
-          );
-
-          expect(
-            afterDrag['curlUnderlayFrames'],
-            greaterThan(afterCancel['curlUnderlayFrames'] as int),
-          );
-          if (curlDouble) {
-            expect(
-              afterDrag['curlVersoFrames'],
-              greaterThan(afterCancel['curlVersoFrames'] as int),
-            );
-          }
-
-          await tester.pump(const Duration(milliseconds: 700));
-          await readyNeighbor();
-          final beforeFlick = updates.last;
-          // Repeat the cancelled drag's path at a higher release speed.
-          requestSwipe('FLICK', Offset(edge, bounds.center.dy), .9 - shortDrag);
-          final afterFlick = await settledCurl(
-            (afterDrag['curlCaptures'] as int) + 1,
-          );
-          expect(afterFlick['curlReleaseProgress'], inExclusiveRange(.4, .6));
-          expect(afterFlick['curlReleaseVerticalTangent'], closeTo(0, .001));
-          await until(tester, () => updates.last != beforeFlick);
-
-          await EbookPresentation.configure(
-            animations: false,
-            separator: false,
-          );
-          final beforeInstant = updates.last;
-          await EbookPresentation.turn(-1, animated: true);
-          await until(tester, () => updates.last != beforeInstant);
-          expect(
-            (await epubLayout())['curlCaptures'],
-            afterFlick['curlCaptures'],
-          );
-          expect(tester.state(surface), same(surfaceState));
-          debugPrint(
-            'EPUB_CURL_RESULT captures=${afterFlick['curlCaptures']} '
-            'renderedFrames=${afterFlick['curlRenderedFrames']} '
-            'diagonalFrames=${afterDrag['curlDiagonalFrames']} '
-            'verticalTangent=$verticalTangent '
-            'underlayFrames=${afterDrag['curlUnderlayFrames']} '
-            'versoFrames=${afterDrag['curlVersoFrames']} '
-            'cancelPreservedLocation=true flickTurned=true instantDidNotCapture=true',
-          );
-          return;
-        }
-        if (epub && const bool.fromEnvironment('EPUB_PAGINATION_TEST')) {
-          final first = find.byKey(const ValueKey('ebook-page-number-0'));
-          final second = find.byKey(const ValueKey('ebook-page-number-1'));
-          List<int> folio() => tester
-              .widget<Text>(first)
-              .data!
-              .split(' / ')
-              .map(int.parse)
-              .toList();
-          await until(tester, () => tester.any(first));
-          final initialFolio = folio();
-          final initialProbe = await epubLayout();
-          expect(initialFolio.first, 1);
-          expect(initialFolio.last, greaterThan(4));
-          expect(initialProbe['paginationResourcesMeasured'], 2);
-          expect(initialProbe['paginationActiveResources'], 0);
-          final nativeState = tester.state(surface);
-          await EbookPresentation.turn(1, animated: false);
-          await until(
-            tester,
-            () => tester.any(first) && folio().first > initialFolio.first,
-          );
-          expect(folio().last, initialFolio.last);
-          expect(
-            (await epubLayout())['paginationCalculations'],
-            initialProbe['paginationCalculations'],
-          );
-          if (tester.any(second)) {
-            expect(
-              tester.widget<Text>(second).data,
-              '${folio().first + 1} / ${folio().last}',
-            );
-          }
-          await open(ReaderLocator(0), columns: 'one');
-          await until(tester, () => tester.any(first) && !tester.any(second));
-          final one = folio();
-          expect(one.last, greaterThan(0));
-          expect(tester.state(surface), same(nativeState));
-          final nativeBounds = epubContentBounds(
-            tester,
-            tester.getRect(surface),
-            await epubLayout(),
-          );
-          expect(
-            tester.getRect(first).top,
-            greaterThanOrEqualTo(nativeBounds.bottom),
-          );
-          final beforeColor = await epubLayout();
-          await open(
-            ReaderLocator(0),
-            columns: 'one',
-            background: ReadingBackground.black,
-          );
-          await until(tester, () => tester.any(first));
-          expect(folio().last, one.last);
-          expect(
-            (await epubLayout())['paginationCalculations'],
-            beforeColor['paginationCalculations'],
-          );
-          await open(
-            ReaderLocator(0),
-            columns: 'one',
-            lineHeight: 2.5,
-            publisherStyles: false,
-            font: 'lato',
-          );
-          await until(
-            tester,
-            () => tester.any(first) && folio().last > one.last,
-          );
-          final spaced = folio();
-          await engine.goToLocator(
-            Locator(
-              href: 'EPUB/chapter2.xhtml',
-              type: 'application/xhtml+xml',
-              locations: const Locations(progression: 0),
-            ),
-          );
-          await until(
-            tester,
-            () => tester.any(first) && folio().first > spaced.last ~/ 2,
-          );
-          expect(folio().last, spaced.last);
-          final chapterTwo = folio();
-          await engine.goToLocator(
-            Locator(
-              href: 'EPUB/chapter2.xhtml',
-              type: 'application/xhtml+xml',
-              locations: const Locations(progression: 1),
-            ),
-          );
-          await until(
-            tester,
-            () => tester.any(first) && folio().first == spaced.last,
-          );
-          debugPrint(
-            'EPUB_PAGINATION_REFLOW: initial=$one spaced=$spaced second=$chapterTwo last=${folio()}',
-          );
-          await open(ReaderLocator(0), columns: 'one', pageNumbers: false);
-          await tester.pump(const Duration(milliseconds: 500));
-          expect(first, findsNothing);
-          expect((await epubLayout())['paginationActiveResources'], 0);
-          await open(ReaderLocator(0), columns: 'one');
-          await until(tester, () => tester.any(first));
-          expect(tester.state(surface), same(nativeState));
-          await open(ReaderLocator(0), scroll: true);
-          await tester.pump(const Duration(milliseconds: 500));
-          expect(first, findsNothing);
-          await open(ReaderLocator(0), columns: 'two', separator: true);
-          await until(tester, () => tester.any(first));
-          final two = folio();
-          expect(tester.any(second), (await epubLayout())['columns'] == '2');
-          final beforeTrim = await epubLayout();
-          await EbookPresentation.trimMemory();
-          final trimmed = jsonDecode(
-            (await EbookPresentation.channel.invokeMethod<String>(
-              'pagination',
-            ))!,
-          ) as Map;
-          expect(trimmed['total'], two.last);
-          expect(
-            (await epubLayout())['paginationCalculations'],
-            (beforeTrim['paginationCalculations'] as int) + 1,
-          );
-          expect((await epubLayout())['paginationActiveResources'], 0);
-          expect(
-            (await epubLayout())['dividerGradientBuilds'],
-            beforeTrim['dividerGradientBuilds'],
-          );
-          expect(tester.state(surface), same(nativeState));
-          debugPrint(
-            'EPUB_PAGINATION_RESULT: one=$one two=$two native=${await epubLayout()}',
-          );
-          // Dedicated screenshot driver captures both the native publication and Flutter footer.
-          await binding.convertFlutterSurfaceToImage();
-          await tester.pump();
-          await binding.takeScreenshot('epub-page-numbers-two');
-          return;
-        }
         await tester.pump(const Duration(milliseconds: 600));
-        final uiCallsBeforeControls = systemUiCalls;
+        final uiCallsBeforeControls = session.systemUiCalls;
         final initialLayout = epub ? await epubLayout() : null;
         for (var i = 0; i < 4; i++) {
           if (epub) {
@@ -647,7 +729,7 @@ void main() {
           expect(tester.getRect(surface), surfaceBounds);
           expect(tester.state(surface), same(surfaceState));
         }
-        expect(systemUiCalls, uiCallsBeforeControls);
+        expect(session.systemUiCalls, uiCallsBeforeControls);
         if (epub) {
           final layout = await epubLayout();
           if (const bool.fromEnvironment('EPUB_REFINEMENT_CAPTURE') ||
@@ -738,7 +820,10 @@ void main() {
               animations: false,
               separator: enabled,
             );
-            final toggled = await epubLayout();
+            final toggled = await epubLayoutWhen(
+              tester,
+              (layout) => layout['dividerVisible'] == (enabled && wide),
+            );
             expect(toggled['dividerVisible'], enabled && wide);
             expect(toggled['dividerCount'], enabled && wide ? 1 : 0);
             expect(toggled['rule'], 'none');
@@ -759,8 +844,10 @@ void main() {
               animations: true,
               separator: true,
             );
-            final gradientsBefore =
-                (await epubLayout())['dividerGradientBuilds'];
+            final gradientsBefore = (await epubLayoutWhen(
+              tester,
+              (layout) => layout['dividerVisible'] == true,
+            ))['dividerGradientBuilds'];
             // Exercise Readium's own slide to measure the live gutter.
             // The Inkora curl uses a bounded image of that gutter instead.
             await (surfaceState as ReadiumReaderWidgetInterface).goForward(
@@ -1198,7 +1285,10 @@ void main() {
             separator: false,
             paperTexture: true,
           );
-          final reloaded = await epubLayout();
+          final reloaded = await epubLayoutWhen(
+            tester,
+            (layout) => layout['paperDecodeCount'] == 2,
+          );
           expect(reloaded['paperDecodeCount'], 2);
           expect(reloaded['paperEncodedLength'], greaterThan(0));
           if (const bool.fromEnvironment('EPUB_REFINEMENT_CAPTURE')) {
@@ -1523,7 +1613,7 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 500));
-        await status.cancel();
+        await session.status.cancel();
         await locations.cancel();
         final resume = await store.locator(manifest);
         if (!epub) expect(resume.pageIndex, 1);

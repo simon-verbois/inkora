@@ -5,6 +5,15 @@ enum CatalogueKind { library, series, book, collection, readlist }
 
 enum CatalogueSort { title, titleDescending, recentlyUpdated, sequence }
 
+/// Download eligibility shared by every download entry point (volume rows,
+/// grid tiles, cover menus, selection and series downloads): an available
+/// book that is an ebook (Komga reports no pages for EPUB) or has pages.
+bool isDownloadableBook({
+  required bool available,
+  required bool ebook,
+  required int pageCount,
+}) => available && (ebook || pageCount > 0);
+
 /// Metadata only. Credentials and local reader/outbox state never enter snapshots.
 final class CatalogueItem {
   const CatalogueItem({
@@ -64,6 +73,15 @@ final class CatalogueItem {
   String get identity => '${kind.name}:$id';
 
   bool get canOpen => available && !deleted && !membershipRemoved;
+
+  /// Whether this book can be queued for download ([isDownloadableBook]).
+  bool get canDownload =>
+      kind == CatalogueKind.book &&
+      isDownloadableBook(
+        available: canOpen,
+        ebook: isEbook,
+        pageCount: pageCount,
+      );
 }
 
 final class CatalogueQuery {

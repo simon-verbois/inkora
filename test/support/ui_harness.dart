@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/inkora_app.dart';
 import 'package:inkora/app/release_information.dart';
@@ -43,6 +44,7 @@ final class UiHarness {
     AppDatabase? databaseOverride,
     OfflineCoordinator Function(AppDatabase)? offlineFactory,
     Set<String>? downloadedIdentities,
+    List<Override> overrides = const [],
   }) async {
     final database = databaseOverride ?? AppDatabase(NativeDatabase.memory());
     final remote = FakeCatalogueRemote();
@@ -137,6 +139,7 @@ final class UiHarness {
         if (offline == null)
           downloadsProvider.overrideWith((ref) => Stream.value([])),
         progressIntentsProvider.overrideWith((ref) => Stream.value([])),
+        ...overrides,
       ],
     );
     return UiHarness._(database, repository, container);

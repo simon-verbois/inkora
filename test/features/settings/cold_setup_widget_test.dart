@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/library_defaults_screen.dart';
 
-import 'package:inkora/features/library/domain/catalogue.dart';
-
-import '../../support/ui_harness.dart';
 import '../../support/catalogue_fakes.dart';
+import '../../support/polling.dart';
+import '../../support/ui_harness.dart';
 
 void main() {
   for (final failsFirst in [false, true]) {
@@ -33,12 +33,7 @@ void main() {
                   .update((p) => p.copyWith(setupCompleted: false)),
         );
         await harness.mount(tester, settle: false);
-        for (var turn = 0; turn < 6; turn++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)),
-          );
-          await tester.pump(const Duration(milliseconds: 20));
-        }
+        await pumpAsync(tester, turns: 6);
         final defaults = find.byType(LibraryDefaultsScreen);
         expect(defaults, findsOneWidget);
         expect(find.text('No saved libraries'), findsNothing);
@@ -62,12 +57,7 @@ void main() {
             await tester.tap(find.text('Retry'));
             await Future<void>.delayed(const Duration(milliseconds: 80));
           });
-          for (var turn = 0; turn < 6; turn++) {
-            await tester.runAsync(
-              () => Future<void>.delayed(const Duration(milliseconds: 20)),
-            );
-            await tester.pump(const Duration(milliseconds: 20));
-          }
+          await pumpAsync(tester, turns: 6);
           await tester.pumpAndSettle();
         }
         expect(find.text('Manga shelf'), findsOneWidget);

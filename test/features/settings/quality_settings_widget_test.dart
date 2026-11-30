@@ -1,4 +1,4 @@
-import '../../support/reader_preferences.dart';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +6,8 @@ import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 
+import '../../support/polling.dart';
+import '../../support/reader_preferences.dart';
 import '../../support/ui_harness.dart';
 
 void main() {
@@ -34,10 +36,7 @@ void main() {
           tester,
           'reader-choice-quality-all-sampling-nearest',
         );
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pumpAndSettle();
+        await settleAsync(tester, delay: const Duration(milliseconds: 50));
         expect(
           selectedReaderPreference(tester, 'quality-all-sampling'),
           'nearest',
@@ -66,7 +65,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Image quality'), findsOneWidget);
-      router.push<void>('/settings/reading');
+      unawaited(router.push<void>('/settings/reading'));
       await tester.pumpAndSettle();
       expect(find.text('Global defaults'), findsWidgets);
       expect(find.text('Manga shelf'), findsOneWidget);

@@ -1,15 +1,15 @@
-import '../../../app/icons/inkora_icons.dart';
-import '../../../app/widgets/inkora_widgets.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/inkora_widgets.dart';
 import '../../connection/application/session_controller.dart';
 import '../../library/application/catalogue_providers.dart';
 import '../../library/data/catalogue_store.dart';
-import '../../library/data/library_visibility_store.dart';
 import '../../library/data/komga_catalogue_remote.dart';
+import '../../library/data/library_visibility_store.dart';
 import '../../library/domain/catalogue.dart';
 
 final libraryVisibilityStoreProvider =
@@ -167,7 +167,10 @@ class _LibraryVisibilityPanelState
         const LinearProgressIndicator()
       else ...[
         const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: EdgeInsets.symmetric(
+            horizontal: InkSpace.lg,
+            vertical: InkSpace.sm,
+          ),
           child: LText(
             'Only libraries available to this account are listed. Your selection applies to this account on this device.',
           ),

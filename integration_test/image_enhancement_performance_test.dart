@@ -1,18 +1,18 @@
-import 'dart:io';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:pdfrx/pdfrx.dart';
 import 'package:flutter_readium/flutter_readium.dart' hide ReadiumReaderWidget;
 import 'package:flutter_readium/reader_widget.dart' as native;
+import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/widgets/image_enhancement.dart';
 import 'package:inkora/core/images/image_enhancement.dart';
 import 'package:inkora/reader/presentation/ebook_presentation.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import 'support/ebook_fixtures.dart';
 import 'support/image_ebook_fixture.dart';
@@ -90,7 +90,7 @@ void main() {
               filterQuality: FilterQuality.high,
             ),
           );
-          Widget content = switch (layout) {
+          final Widget content = switch (layout) {
             'covers' => GridView.builder(
               controller: scroll,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(

@@ -1,35 +1,36 @@
-import '../../../app/theme/inkora_theme.dart';
-import '../../../app/theme/inkora_motion.dart';
-import '../../../app/widgets/ink_screen_header.dart';
-import '../../../app/widgets/ink_surface.dart';
-import '../../../app/widgets/ink_filter_bar.dart';
-import 'reading_filter_chips.dart';
-import '../../connection/application/session_controller.dart';
-import 'catalogue_toolbar.dart';
-import '../domain/catalogue_filters.dart';
-import 'catalogue_filters_sheet.dart';
-import '../../../app/l10n/app_strings.dart';
-import '../../../app/icons/inkora_icons.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/icons/inkora_icons.dart';
+import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
+import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_filter_bar.dart';
+import '../../../app/widgets/ink_screen_header.dart';
+import '../../../app/widgets/ink_surface.dart';
 import '../../../app/widgets/inkora_widgets.dart';
+import '../../connection/application/session_controller.dart';
 import '../../settings/application/ui_preferences_provider.dart';
 import '../../settings/domain/ui_preferences.dart';
 import '../application/catalogue_providers.dart';
+import '../application/saved_search_providers.dart';
 import '../domain/catalogue.dart';
-import 'catalogue_card.dart';
-import 'catalogue_grid.dart';
-import 'catalogue_widgets.dart';
-import 'volume_list_tile.dart';
-import 'volume_list.dart';
-import '../data/saved_search_store.dart';
+import '../domain/catalogue_filters.dart';
 import '../domain/saved_catalogue_search.dart';
+import 'catalogue_card.dart';
+import 'catalogue_filters_sheet.dart';
+import 'catalogue_grid.dart';
+import 'catalogue_toolbar.dart';
+import 'catalogue_widgets.dart';
+import 'reading_filter_chips.dart';
 import 'saved_searches_sheet.dart';
+import 'volume_list.dart';
+import 'volume_list_tile.dart';
+
+part 'library_selector.dart';
 
 class CatalogueScreen extends ConsumerStatefulWidget {
   const CatalogueScreen({
@@ -58,8 +59,6 @@ class CatalogueScreen extends ConsumerStatefulWidget {
   final Widget? header;
   final List<Widget> headerActions;
 
-  /// Space above the first content reserved for an overlaying header
-  /// (Home's [InkHomeHeader]); the refresh indicator starts below it too.
   @override
   ConsumerState<CatalogueScreen> createState() => _CatalogueScreenState();
 }
@@ -254,9 +253,9 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     if (_searchQuery != _search.text.trim()) {
       _change(() => _searchQuery = _search.text.trim());
     }
-    final account = ref.read(sessionProvider).session?.accountId;
-    if (account == null) return;
-    final database = await ref.read(databaseProvider);
+    final store = await ref.read(savedSearchStoreProvider.future);
+    if (store == null) return;
+    final account = store.accountId;
     bool current() =>
         mounted &&
         ref.read(sessionProvider).phase == SessionPhase.ready &&
@@ -265,7 +264,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     final saved = await showInkPopup<SavedCatalogueSearch>(
       context: context,
       child: SavedSearchesSheet(
-        store: SavedSearchStore(database, account),
+        store: store,
         query: _query,
         isCurrent: current,
       ),
@@ -618,6 +617,16 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                         message: page?.lastUpdated == null
                             ? 'Connect and refresh to browse your catalogue offline.'
                             : 'Try another library, category or search.',
+                        action: data.hasError
+                            ? () => ref.invalidate(catalogueFeedProvider(query))
+                            : state?.error == true
+                            ? () => ref
+                                  .read(catalogueFeedProvider(query))
+                                  .asData
+                                  ?.value
+                                  ?.retry()
+                            : null,
+                        label: 'Retry',
                       ),
                     ),
                   if (items.isNotEmpty &&
@@ -676,178 +685,4 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
         ? InkHomeHeader(actions: [search], child: scaffold)
         : scaffold;
   }
-
-  Widget _libraryButton(
-    CatalogueItem? library,
-    AsyncValue<LocalCataloguePage> libraries, {
-    bool floating = false,
-  }) {
-    final label =
-        library?.title ??
-        context.tr(_libraryId == null ? 'All libraries' : 'Selected library');
-    if (floating) {
-      return _HomeAction(
-        key: const Key('catalogue-floating-library'),
-        tooltip: context.tr('Choose a library'),
-        onPressed: () async {
-          final choice = await showInkPopup<(String?,)>(
-            context: context,
-            title: 'Choose a library',
-            child: Builder(
-              builder: (panelContext) => ListView(
-                children: [
-                  ListTile(
-                    key: const Key('library-choice-all'),
-                    selected: _libraryId == null,
-                    leading: Icon(
-                      _libraryId == null
-                          ? InkIcons.checkCircle
-                          : InkIcons.books,
-                    ),
-                    title: const LText('All libraries'),
-                    onTap: () => Navigator.pop(panelContext, (null,)),
-                  ),
-                  ...libraries.when(
-                    loading: () => [const LinearProgressIndicator()],
-                    error: (_, _) => [
-                      const LText('Saved libraries unavailable.'),
-                    ],
-                    data: (page) => [
-                      for (final item in page.items)
-                        ListTile(
-                          key: ValueKey('library-choice-${item.id}'),
-                          selected: item.id == _libraryId,
-                          leading: Icon(
-                            item.id == _libraryId
-                                ? InkIcons.checkCircle
-                                : InkIcons.books,
-                          ),
-                          title: Text(item.title),
-                          onTap: () => Navigator.pop(panelContext, (item.id,)),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-          if (mounted && choice != null) _selectLibrary(choice);
-        },
-        icon: InkIcons.books,
-      );
-    }
-    final compact =
-        MediaQuery.sizeOf(context).width <= MediaQuery.sizeOf(context).height ||
-        MediaQuery.sizeOf(context).width < 600 ||
-        MediaQuery.textScalerOf(context).scale(1) > 1.5;
-    return PopupMenuButton<(String?,)>(
-      key: const Key('library-selector'),
-      tooltip: label,
-      position: PopupMenuPosition.under,
-      offset: const Offset(0, 4),
-      useRootNavigator: true,
-      popUpAnimationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : const AnimationStyle(duration: InkoraMotion.tab),
-      constraints: BoxConstraints(
-        minWidth: 240,
-        maxWidth: (MediaQuery.sizeOf(context).width - 32).clamp(240, 320),
-        maxHeight: (MediaQuery.sizeOf(context).height * .6).clamp(48, 360),
-      ),
-      onSelected: _selectLibrary,
-      itemBuilder: (_) => [
-        CheckedPopupMenuItem<(String?,)>(
-          key: const Key('library-choice-all'),
-          value: (null,),
-          checked: _libraryId == null,
-          child: const LText('All libraries'),
-        ),
-        ...libraries.when(
-          loading: () => [
-            const PopupMenuItem<(String?,)>(
-              enabled: false,
-              child: LinearProgressIndicator(),
-            ),
-          ],
-          error: (_, _) => [
-            const PopupMenuItem<(String?,)>(
-              enabled: false,
-              child: LText('Saved libraries unavailable.'),
-            ),
-          ],
-          data: (page) => [
-            for (final item in page.items)
-              CheckedPopupMenuItem<(String?,)>(
-                key: ValueKey('library-choice-${item.id}'),
-                value: (item.id,),
-                checked: item.id == _libraryId,
-                child: Text(item.title),
-              ),
-          ],
-        ),
-      ],
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: 48,
-          minWidth: 48,
-          maxWidth: compact ? 48 : double.infinity,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Semantics(
-            label: compact ? label : null,
-            hint: context.tr('Choose a library'),
-            button: true,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(InkIcons.books, size: 18),
-                if (!compact) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 6),
-                const Icon(InkIcons.caretDown, size: 16),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Permanent Home controls: generous targets and the shared header surface,
-/// no scroll listener or per-frame rebuild owner.
-class _HomeAction extends StatelessWidget {
-  const _HomeAction({
-    super.key,
-    required this.tooltip,
-    required this.onPressed,
-    required this.icon,
-  });
-  final String tooltip;
-  final VoidCallback onPressed;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => InkOverlaySurface(
-    child: IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        fixedSize: const Size.square(60),
-        backgroundColor: Colors.transparent,
-        foregroundColor: InkoraTheme.brandColorOf(context),
-        shape: const RoundedRectangleBorder(borderRadius: InkRadius.large),
-      ),
-      icon: Icon(icon, size: 28),
-    ),
-  );
 }

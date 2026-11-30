@@ -1,15 +1,14 @@
-import '../app/l10n/app_strings.dart';
-
-import 'package:flutter_localizations/flutter_localizations.dart';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'memory_pressure.dart';
-import 'router.dart';
-import '../offline/application/offline_coordinator.dart';
+import '../app/l10n/app_strings.dart';
 import '../features/settings/application/ui_preferences_provider.dart';
 import '../features/settings/domain/ui_preferences.dart';
+import '../offline/application/offline_coordinator.dart';
+import 'memory_pressure.dart';
+import 'router.dart';
+import 'theme/inkora_motion.dart';
 import 'theme/inkora_theme.dart';
 import 'widgets/image_enhancement.dart';
 import 'widgets/inkora_widgets.dart';
@@ -70,7 +69,7 @@ class InkoraApp extends ConsumerWidget {
           : ThemeMode.dark,
       themeAnimationDuration: preferences.reduceMotion
           ? Duration.zero
-          : const Duration(milliseconds: 180),
+          : InkoraMotion.themeChange,
       builder: (context, child) {
         final media = MediaQuery.of(context);
         return MediaQuery(

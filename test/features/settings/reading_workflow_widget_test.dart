@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inkora/app/router.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
+import 'package:inkora/app/router.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/settings_transfer_panel.dart';
 import 'package:inkora/reader/data/reading_history.dart';
 
-import '../../support/ui_harness.dart';
 import '../../support/connection_fakes.dart';
+import '../../support/polling.dart';
 import '../../support/reader_fakes.dart';
+import '../../support/ui_harness.dart';
 
 void main() {
   for (final size in [const Size(320, 640), const Size(1024, 768)]) {
@@ -98,13 +99,13 @@ void main() {
         findsOneWidget,
       );
       await tester.tap(find.widgetWithText(FilledButton, 'Clear history'));
-      for (var turn = 0; turn < 5; turn++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 30)),
-        );
-        await tester.pump();
-      }
-      await tester.pumpAndSettle();
+      await pumpAsync(
+        tester,
+        turns: 5,
+        step: const Duration(milliseconds: 30),
+        frame: Duration.zero,
+        settle: true,
+      );
       expect(find.text('No reading history yet.'), findsOneWidget);
       expect(find.text('Browse catalogue'), findsOneWidget);
       // Nothing left on this device: Clear is disabled.

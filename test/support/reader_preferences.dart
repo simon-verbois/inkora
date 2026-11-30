@@ -1,8 +1,8 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/reader/domain/gesture_zones.dart';
 import 'package:inkora/reader/presentation/reader_settings_layout.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import 'onboarding_visuals.dart' show chooseSetupMode;
 

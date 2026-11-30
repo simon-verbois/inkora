@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'dart:ui' show ImageByteFormat;
 
-import 'package:drift/native.dart';
 import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -16,8 +16,8 @@ import 'package:inkora/reader/presentation/ebook_fonts.dart';
 import 'package:inkora/reader/presentation/reader_settings_scope_selector.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
 
-import 'reader_settings_sections_test.dart'
-    show openSheet, settle, chooseBackground;
+import '../../support/polling.dart';
+import 'reader_settings_sections_test.dart' show openSheet, chooseBackground;
 
 final _manifest = ReaderManifest(
   accountId: 'order',
@@ -220,7 +220,7 @@ void main() {
         final texture = find.byKey(const Key('ebook-paper-texture'));
         for (final color in ['black', 'sepia', 'white', 'gray', 'slate']) {
           await chooseBackground(tester, color);
-          await settle(tester);
+          await settleAsync(tester, delay: const Duration(milliseconds: 30));
           final saved = (await tester.runAsync(
             () => store.overrides(SettingsScope.book, 'book'),
           ))!;
@@ -269,7 +269,7 @@ void main() {
         await tester.tap(find.byKey(const Key('reader-settings-scope')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('reader-choice-scope-book')));
-        await settle(tester);
+        await settleAsync(tester, delay: const Duration(milliseconds: 30));
       }
       expect(find.byKey(const Key('reader-settings-menu')), findsNothing);
       expect(writes, 0);

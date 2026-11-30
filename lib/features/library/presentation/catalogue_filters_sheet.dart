@@ -1,5 +1,3 @@
-import '../../../app/widgets/ink_divider.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,13 +5,14 @@ import 'package:flutter/material.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_divider.dart';
 import '../../../app/widgets/ink_filter_bar.dart';
-import '../../../app/widgets/inkora_widgets.dart';
 import '../../../app/widgets/ink_snap_sheet.dart';
+import '../../../app/widgets/inkora_widgets.dart';
 import '../domain/catalogue_filters.dart';
-import 'reading_filter_chips.dart';
 import 'catalogue_detail_widgets.dart'
     show humanizeMetadata, catalogueFormatLabel;
+import 'reading_filter_chips.dart';
 
 typedef CatalogueFilterResult = ({
   bool showUnavailable,

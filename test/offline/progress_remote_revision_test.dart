@@ -12,11 +12,11 @@ void main() {
     'progress reads reuse the memoized revision until the book file changes',
     () async {
       final book =
-          (jsonDecode(
+          ((jsonDecode(
                         File(
                           'test/fixtures/komga/1.28.1/catalogue/local-book-0.json',
                         ).readAsStringSync(),
-                      )['content']
+                      ) as Map)['content']
                       as List)
                   .first
               as Map<String, dynamic>;

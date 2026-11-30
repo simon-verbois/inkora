@@ -3,15 +3,15 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
+import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/domain/content_key.dart';
 import 'package:inkora/reader/domain/page_source.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/domain/webtoon_layout.dart';
-import 'package:inkora/reader/presentation/reader_page_image.dart';
 import 'package:inkora/reader/presentation/reader_image_provider.dart';
+import 'package:inkora/reader/presentation/reader_page_image.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
 
 import '../../support/reader_fakes.dart';
@@ -235,8 +235,10 @@ void main() {
       await settleReaderImages(tester);
       await tester.pump(const Duration(milliseconds: 200));
       final rect = tester.getRect(list);
-      expect(rect.width, 680);
-      expect(rect.center.dx, 640);
+      expect(rect.width, 1280);
+      final artwork = tester.getRect(find.byType(ReaderPageImage).first);
+      expect(artwork.width, 680);
+      expect(artwork.center.dx, 640);
       expect(saved.last.pageIndex, before.pageIndex);
       expect(saved.last.fraction, closeTo(before.fraction, .005));
       await tester.pumpWidget(

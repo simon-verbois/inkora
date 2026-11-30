@@ -80,8 +80,29 @@ void main() {
       expect(storage.quota, store.quota);
       // Same scope as the quota check.
       expect(storage.downloaded + storage.reserved, await store.occupied());
+      expect(storage.otherAccounts, 0);
     },
   );
+
+  test('storage summary reports the share of other accounts', () async {
+    await asset(database, 'a-0', book: 'a', bytes: 3 * _mib);
+    await asset(database, 'x-0', book: 'x', bytes: 2 * _mib, account: 'old');
+    final other = DownloadStore(database, 'old', Directory('/unused'));
+    final queued = await other.enqueue(
+      ReaderManifest(
+        accountId: 'old',
+        bookId: 'y',
+        revision: 'r1',
+        title: 'Volume y',
+        pages: readerManifest().pages,
+      ),
+    );
+    final reserved = (await other.job(queued))!.reservedBytes;
+    final storage = await store.storage();
+    expect(storage.downloaded, 5 * _mib);
+    expect(storage.otherAccounts, 2 * _mib + reserved);
+    expect((await other.storage()).otherAccounts, 3 * _mib);
+  });
 
   test(
     'series groups carry committed bytes and catalogue volume numbers',

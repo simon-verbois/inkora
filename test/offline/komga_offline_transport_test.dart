@@ -16,6 +16,7 @@ void main() {
     final root = await Directory.systemTemp.createTemp('inkora-stream-');
     addTearDown(() => root.delete(recursive: true));
     var claimed = fixtureRaster.length;
+    String? encoding;
     final adapter = FixtureAdapter(
       (_) => ResponseBody.fromBytes(
         fixtureRaster,
@@ -23,6 +24,7 @@ void main() {
         headers: {
           'content-type': ['image/png'],
           'content-length': ['$claimed'],
+          if (encoding != null) 'content-encoding': [encoding],
         },
       ),
     );
@@ -43,6 +45,20 @@ void main() {
     expect(result.byteLength, fixtureRaster.length);
     expect(await file.readAsBytes(), fixtureRaster);
     expect(adapter.requests.last.uri.path, '/komga/api/v1/books/book/pages/1');
+    expect(adapter.requests.last.headers['Accept-Encoding'], 'identity');
+    // A proxy may still gzip the page; the HTTP client inflates it, so the
+    // encoded Content-Length cannot describe the bytes received.
+    encoding = 'gzip';
+    claimed = fixtureRaster.length ~/ 2;
+    final inflated = await client.pageToFile(
+      'book',
+      0,
+      file,
+      cancelToken: CancelToken(),
+      maximumBytes: fixtureRaster.length,
+    );
+    expect(inflated.byteLength, fixtureRaster.length);
+    encoding = null;
     claimed = fixtureRaster.length + 1;
     await expectLater(
       client.pageToFile(
@@ -68,11 +84,11 @@ void main() {
   });
   test('progress uses book read-back, verified revision and one-based PATCH/DELETE contracts', () async {
     final book =
-        (jsonDecode(
+        ((jsonDecode(
                       File(
                         'test/fixtures/komga/1.28.1/catalogue/local-book-0.json',
                       ).readAsStringSync(),
-                    )['content']
+                    ) as Map)['content']
                     as List)
                 .first
             as Map<String, dynamic>;

@@ -1,34 +1,33 @@
-import '../../diagnostics/diagnostics_panel.dart';
-import '../../../app/widgets/ink_dropdown.dart';
-import '../../../app/widgets/ink_settings_section.dart';
-import '../../../app/widgets/ink_slider.dart';
-import '../../../app/widgets/ink_screen_header.dart';
-import 'settings_transfer_panel.dart';
-import 'about_content.dart';
-import 'servers_screen.dart';
-import '../../../app/l10n/app_strings.dart';
-import 'language_settings.dart';
-import 'settings_sections.dart';
-import 'settings_navigation.dart';
-import 'gesture_settings.dart';
-import '../../../app/icons/inkora_icons.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/widgets/inkora_widgets.dart';
+import '../../../app/icons/inkora_icons.dart';
+import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_dropdown.dart';
+import '../../../app/widgets/ink_screen_header.dart';
+import '../../../app/widgets/ink_settings_section.dart';
+import '../../../app/widgets/ink_slider.dart';
+import '../../../app/widgets/inkora_widgets.dart';
+import '../../../offline/presentation/download_settings_panel.dart';
 import '../../../reader/data/reader_store.dart';
 import '../../../reader/presentation/reader_settings_sheet.dart';
-import '../../../offline/presentation/download_settings_panel.dart';
 import '../../connection/application/session_controller.dart';
+import '../../diagnostics/diagnostics_panel.dart';
 import '../application/ui_preferences_provider.dart';
 import '../domain/ui_preferences.dart';
+import 'about_content.dart';
 import 'appearance_picker.dart';
-import 'library_defaults_screen.dart';
+import 'gesture_settings.dart';
 import 'image_enhancement_control.dart';
+import 'language_settings.dart';
+import 'library_defaults_screen.dart';
+import 'servers_screen.dart';
 import 'settings_adaptive_layout.dart';
+import 'settings_navigation.dart';
+import 'settings_sections.dart';
+import 'settings_transfer_panel.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({
@@ -179,7 +178,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [
           if (data.hasError)
             const Padding(
-              padding: EdgeInsets.only(bottom: 12),
+              padding: EdgeInsets.only(bottom: InkSpace.md),
               child: LText(
                 'Saved appearance unavailable. Default settings are active.',
               ),
@@ -211,7 +210,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 current.copyWith(systemDarkTheme: value),
                           ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: InkSpace.lg),
                   const LText(
                     'Reader backgrounds are configured separately in Reading.',
                   ),
@@ -246,9 +245,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             }
                           },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: InkSpace.lg),
                   const LText('Home covers per row'),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: InkSpace.lg),
                   _HomeCoverCount(
                     key: const Key('home-portrait-columns'),
                     label: 'Portrait',
@@ -261,7 +260,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 current.copyWith(homePortraitColumns: value),
                           ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: InkSpace.lg),
                   _HomeCoverCount(
                     key: const Key('home-landscape-columns'),
                     label: 'Landscape',
@@ -337,7 +336,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         _save((current) => current.copyWith(textScale: value)),
                   ),
                   const LText('Applied in addition to your device text size.'),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: InkSpace.lg),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const LText('Reduce motion'),
@@ -351,7 +350,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             (current) => current.copyWith(reduceMotion: value),
                           ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: InkSpace.lg),
                   const LText(
                     'Navigation uses labels and icons. Reading controls appear on a single tap.',
                   ),

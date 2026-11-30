@@ -1,11 +1,11 @@
-import '../../../app/widgets/ink_divider.dart';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_motion.dart';
+import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_divider.dart';
 import 'settings_adaptive_layout.dart';
 import 'settings_navigation.dart';
 
@@ -66,7 +66,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   Widget _sidebar(BuildContext context) {
     final selected = settingsSectionForPath(widget.path);
     final heading = Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: InkSpace.xl),
       child: SizedBox(
         height: MediaQuery.textScalerOf(context).scale(24) + 32,
         child: Stack(
@@ -149,14 +149,17 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
         width: 248,
         child: Padding(
           key: const Key('settings-sidebar'),
-          padding: const EdgeInsetsDirectional.only(start: 16, top: 16),
+          padding: const EdgeInsetsDirectional.only(
+            start: InkSpace.lg,
+            top: InkSpace.lg,
+          ),
           child: Stack(
             children: [
               ListView(
                 controller: _scrollController,
                 primary: false,
                 key: const PageStorageKey('settings-sidebar-scroll'),
-                padding: const EdgeInsets.only(bottom: 24),
+                padding: const EdgeInsets.only(bottom: InkSpace.xl),
                 children: [
                   heading,
                   ...settingsMenu(

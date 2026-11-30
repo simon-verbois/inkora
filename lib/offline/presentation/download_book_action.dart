@@ -1,11 +1,10 @@
-import '../../app/widgets/inkora_widgets.dart';
-import '../../app/l10n/app_strings.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/icons/inkora_icons.dart';
+import '../../app/l10n/app_strings.dart';
+import '../../app/widgets/inkora_widgets.dart';
 import '../application/offline_coordinator.dart';
 import '../data/download_store.dart';
 import 'download_status.dart';

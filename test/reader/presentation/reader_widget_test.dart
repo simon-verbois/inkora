@@ -1,11 +1,10 @@
 import 'dart:ui' show ImageByteFormat;
 
-import 'package:inkora/app/icons/inkora_icons.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';

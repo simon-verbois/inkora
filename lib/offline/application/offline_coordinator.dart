@@ -1,181 +1,22 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../core/diagnostics/diagnostic_log.dart';
-import '../../features/connection/application/session_controller.dart';
 import '../../features/connection/domain/session.dart';
 import '../../reader/application/reader_network_policy.dart';
-import '../../reader/application/reader_providers.dart';
 import '../../reader/data/reader_asset_store.dart';
+import '../data/download_ahead_store.dart';
+import '../data/download_retention_store.dart';
 import '../data/download_scheduler.dart';
 import '../data/download_store.dart';
-import '../data/download_retention_store.dart';
-import '../data/download_ahead_store.dart';
-import '../data/progress_store.dart';
 import '../data/progress_sync.dart';
-import '../domain/progress.dart';
 import 'background_transfer.dart';
+import 'native_transfer_handoff.dart';
 
-final nativeForegroundProvider = FutureProvider<void>((ref) {
-  ref.watch(sessionProvider.select((s) => s.session?.accountId));
-  if (_initiallyBackgrounded()) return Future.value();
-  return BackgroundTransfer().foreground();
-});
-
-bool _initiallyBackgrounded() {
-  final state = WidgetsBinding.instance.lifecycleState;
-  return state != null && state != AppLifecycleState.resumed;
-}
-
-final offlineCoordinatorProvider = FutureProvider<OfflineCoordinator?>((
-  ref,
-) async {
-  final transport = ref.watch(activeConnectionTransportProvider);
-  final state = ref.watch(
-    sessionProvider.select((s) => (s.phase, s.session?.accountId)),
-  );
-  var alive = true;
-  OfflineCoordinator? coordinator;
-  ref.onDispose(() {
-    alive = false;
-    coordinator?.close();
-  });
-  await ref.watch(nativeForegroundProvider.future);
-  if (!alive) return null;
-  final bridge = BackgroundTransfer();
-  if (state.$1 != SessionPhase.ready || state.$2 == null) {
-    if (state.$1 != SessionPhase.restoring) {
-      for (final account in await bridge.accounts()) {
-        if (!alive) return null;
-        await bridge.cancelAccount(account);
-      }
-    }
-    return null;
-  }
-  for (final account in await bridge.accounts()) {
-    if (!alive) return null;
-    if (account != state.$2) await bridge.cancelAccount(account);
-  }
-  if (!alive) return null;
-  final controller = ref.read(sessionProvider.notifier);
-  final session = ref.read(sessionProvider).session!;
-  final client = transport!;
-  final database = await ref.watch(databaseProvider);
-  final assets = await ref.watch(readerAssetStoreProvider);
-  final support = await getApplicationSupportDirectory();
-  if (!alive || controller.client != client) return null;
-  final store = DownloadStore(
-    database,
-    session.accountId,
-    Directory('${support.path}/download-staging'),
-  );
-  await store.loadSettings();
-  final progress = ProgressStore(database, session.accountId);
-  final gate = ref.watch(pageNetworkGateProvider);
-  bool current() => alive && controller.client == client;
-  coordinator = OfflineCoordinator(
-    store,
-    assets,
-    session,
-    DownloadScheduler.komga(store, assets, gate, client, current),
-    ProgressSync(
-      progress,
-      KomgaProgressRemote(client, session.accountId),
-      gate,
-      isCurrent: current,
-    ),
-    BackgroundTransfer(),
-    current,
-    bookInUse: (book) => ref.read(activeReadingBooksProvider).contains(book),
-  );
-  await coordinator.start();
-  if (!current()) {
-    coordinator.close();
-    return null;
-  }
-  return coordinator;
-}, retry: (_, _) => null);
-
-final downloadsProvider = StreamProvider<List<DownloadJob>>((ref) async* {
-  final coordinator = await ref.watch(offlineCoordinatorProvider.future);
-  if (coordinator == null) {
-    yield const [];
-  } else {
-    yield* coordinator.store.watch();
-  }
-});
-
-/// Byte-level progress for the active transfer. The durable job remains the
-/// source of truth for staged pages and offline availability.
-final transferProgressProvider = StreamProvider.autoDispose
-    .family<double?, String>((ref, id) async* {
-      final service = await ref.watch(offlineCoordinatorProvider.future);
-      if (service != null) yield* service.downloads.progress.watch(id);
-    });
-final downloadedBooksProvider = StreamProvider<List<DownloadedBook>>((
-  ref,
-) async* {
-  final coordinator = await ref.watch(offlineCoordinatorProvider.future);
-  if (coordinator == null) {
-    yield [];
-  } else {
-    yield* coordinator.store.completedBooks();
-  }
-});
-
-/// Identities with a completed download, for cover badges. Widgets select a
-/// single `contains` result so unrelated downloads do not rebuild them.
-final downloadedIdentitiesProvider = StreamProvider<Set<String>>((ref) async* {
-  final coordinator = await ref.watch(offlineCoordinatorProvider.future);
-  if (coordinator == null) {
-    yield const <String>{};
-  } else {
-    yield* coordinator.store.completedIdentities();
-  }
-});
-
-/// Completed downloads grouped by series (ebooks individually), with each
-/// book's effective reading state and committed bytes. Re-queried only when a
-/// job changes state or a book's reading classification changes.
-final downloadedReadingSeriesProvider =
-    StreamProvider.autoDispose<List<DownloadedSeries>>((ref) async* {
-      final coordinator = await ref.watch(offlineCoordinatorProvider.future);
-      if (coordinator == null) {
-        yield [];
-        return;
-      }
-      yield* coordinator.store.completedSeries(includeReadingStatus: true);
-    });
-
-/// Storage summary of the Downloads page and download settings. Recomputed
-/// only when a job is added, removed or changes state: staged-page progress
-/// writes do not re-run the aggregate query.
-final downloadStorageProvider = FutureProvider.autoDispose<DownloadStorage?>((
-  ref,
-) async {
-  ref.watch(
-    downloadsProvider.select(
-      (jobs) =>
-          jobs.asData?.value
-              .map((job) => '${job.id}:${job.state.name}')
-              .join(',') ??
-          '',
-    ),
-  );
-  final coordinator = await ref.watch(offlineCoordinatorProvider.future);
-  return coordinator?.store.storage();
-});
-
-final progressIntentsProvider = StreamProvider<List<ProgressIntent>>((
-  ref,
-) async* {
-  final coordinator = await ref.watch(offlineCoordinatorProvider.future);
-  if (coordinator != null) yield* coordinator.sync.store.watch();
-});
+// Providers and the native handoff live in their own files; re-exported so
+// existing imports of this file keep compiling.
+export 'offline_providers.dart';
 
 /// Owns one account generation. Native transfers stop before foreground reader
 /// admission; event-driven replay never blocks a local locator transaction.
@@ -214,13 +55,39 @@ final class OfflineCoordinator with WidgetsBindingObserver {
   Future<void> _lifecycle = Future.value();
   bool get current => !_closed && isCurrent();
   Future<void> start() async {
-    _backgrounded = _initiallyBackgrounded();
+    _backgrounded = appInitiallyBackgrounded();
     WidgetsBinding.instance.addObserver(this);
     // An iOS background wake may create the engine while URLSession still owns
     // transfers. Recovery and foreground admission must wait for an actual resume.
     _lifecycle = _foreground();
-    await _lifecycle;
+    try {
+      await _lifecycle;
+    } catch (error, trace) {
+      // A native start failure (for example a background transfer that is
+      // still stopping) must not leave a half-started coordinator observing
+      // lifecycle events: close it and let the provider report the error.
+      DiagnosticLog.shared.error(
+        'download',
+        'offline_start_failed',
+        error: error,
+        stackTrace: trace,
+      );
+      _lifecycle = Future.value();
+      close();
+      rethrow;
+    }
   }
+
+  /// Fire-and-forget policy tick: failures are logged, never thrown.
+  void _tickLater() => unawaited(
+    _tick().catchError((Object error, StackTrace trace) {
+      DiagnosticLog.shared.warning(
+        'download',
+        'policy_tick_failed',
+        error: error,
+      );
+    }),
+  );
 
   /// Durable writes wake replay; only a queued head's due time arms a timer.
   void _startMonitoring() {
@@ -247,7 +114,7 @@ final class OfflineCoordinator with WidgetsBindingObserver {
           _aheadTargets = targets;
           _aheadPending = targets.isNotEmpty;
           _updatePolicyWatch();
-          unawaited(_tick().catchError((Object _) {}));
+          _tickLater();
         });
   }
 
@@ -263,7 +130,7 @@ final class OfflineCoordinator with WidgetsBindingObserver {
     _policySubscription = ReaderNetworkPolicy.watch().listen((snapshot) {
       if (!current || _backgrounded || generation != _monitorGeneration) return;
       _policy = snapshot;
-      unawaited(_tick().catchError((Object _) {}));
+      _tickLater();
     });
   }
 
@@ -318,8 +185,8 @@ final class OfflineCoordinator with WidgetsBindingObserver {
         _replayWork = null;
         if (!current || _backgrounded) return;
         final generation = ++_retryGeneration;
-        // A fresh aggregate also catches writes made while this replay ran.
         unawaited(
+          // A fresh aggregate also catches writes made while this replay ran.
           sync.store
               .nextReplayAt()
               .then((dueAt) {
@@ -405,7 +272,7 @@ final class OfflineCoordinator with WidgetsBindingObserver {
       if (!current || _backgrounded) return;
       _updatePolicyWatch();
       if (generation != _aheadGeneration) {
-        unawaited(_tick().catchError((Object _) {}));
+        _tickLater();
       }
     });
   }
@@ -446,7 +313,13 @@ final class OfflineCoordinator with WidgetsBindingObserver {
       if (toBackground) _stopMonitoring();
       _lifecycle = _lifecycle
           .then((_) => toBackground ? _handoff() : _foreground())
-          .catchError((Object _) {});
+          .catchError((Object error, StackTrace trace) {
+            DiagnosticLog.shared.warning(
+              'download',
+              toBackground ? 'background_handoff_failed' : 'resume_failed',
+              error: error,
+            );
+          });
     }
   }
 
@@ -456,31 +329,7 @@ final class OfflineCoordinator with WidgetsBindingObserver {
     if (!current || !_backgrounded) return;
     final policy = await ReaderNetworkPolicy.current();
     if (!current || policy.paused) return;
-    final tasks = <Map<String, Object?>>[];
-    for (final job in await store.jobs()) {
-      if (job.state != DownloadState.queued) continue;
-      final parts = await store.parts(job.id);
-      for (var page = 0; page < job.manifest.assetCount; page++) {
-        if (parts.containsKey(page)) continue;
-        tasks.add({
-          'id': '${job.id}-$page',
-          'account': store.accountId,
-          'job': job.id,
-          'page': page,
-          'path': '${store.file(job.id, page).path}.native',
-          'maximumBytes': store.pageBudget(job.manifest, page),
-          'url': session.endpoint
-              .resolveApiPath(
-                job.manifest.isDocument
-                    ? 'api/v1/books/${Uri.encodeComponent(job.manifest.bookId)}/file'
-                    : 'api/v1/books/${Uri.encodeComponent(job.manifest.bookId)}/pages/${page + 1}',
-              )
-              .toString(),
-        });
-        if (tasks.length == 128) break;
-      }
-      if (tasks.length == 128) break;
-    }
+    final tasks = await nativeHandoffTasks(store, session.endpoint);
     if (!current || !_backgrounded) return;
     try {
       await background.enqueue(
@@ -526,61 +375,8 @@ final class OfflineCoordinator with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _import() async {
-    for (final result in await background.results()) {
-      if (!current) return;
-      // An inactive account's native queue must never be imported into this one.
-      if (result['account'] != store.accountId) continue;
-      final id = result['id'] as String;
-      final job = await store.job(result['job'] as String);
-      try {
-        if (job == null ||
-            job.state == DownloadState.cancelled ||
-            job.state == DownloadState.complete) {
-          continue;
-        }
-        if (result['state'] != 'complete') {
-          continue; // Foreground retry uses sanitized Dart errors.
-        }
-        final page = result['page'] as int;
-        job.manifest.key(page);
-        final path = '${store.file(job.id, page).path}.native';
-        if (result['path'] != path) {
-          throw const FormatException('Invalid native output');
-        }
-        final file = File(path);
-        final length = await file.length();
-        final expected = job.manifest.pages[page].sizeBytes;
-        if (length < 1 ||
-            length > store.pageBudget(job.manifest, page) ||
-            (expected > 0 && length != expected) ||
-            length != result['byteLength']) {
-          throw const FormatException('Invalid native length');
-        }
-        final mediaType = result['mediaType'] as String;
-        final inspected = await inspectDownloadAsset(
-          file,
-          mediaType,
-          maximumBytes: store.pageBudget(job.manifest, page),
-        );
-        final checksum = inspected.checksum;
-        if (result['checksum'] != null && result['checksum'] != checksum) {
-          throw const FormatException('Invalid native checksum');
-        }
-        if (!current) return;
-        final ready = await file.rename(store.file(job.id, page).path);
-        await store.record(
-          job.id,
-          page,
-          DownloadAsset(ready, checksum, mediaType, length),
-        );
-      } catch (_) {
-        /* Invalid stages are never published; foreground restarts the asset. */
-      } finally {
-        await background.acknowledge(id);
-      }
-    }
-  }
+  Future<void> _import() =>
+      importNativeResults(background, store, () => current);
 
   void close() {
     if (_closed) return;

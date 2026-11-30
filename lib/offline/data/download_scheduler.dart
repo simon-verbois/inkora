@@ -1,5 +1,3 @@
-import 'download_progress.dart';
-
 import 'dart:async';
 import 'dart:io';
 
@@ -7,14 +5,16 @@ import 'package:dio/dio.dart';
 
 import '../../core/diagnostics/diagnostic_log.dart';
 import '../../core/errors/failure_kind.dart';
-import '../../core/network/komga/api_failure.dart';
 import '../../core/network/komga/komga_client.dart';
 import '../../reader/data/komga_reader_remote.dart';
 import '../../reader/data/page_network_gate.dart';
 import '../../reader/data/reader_asset_store.dart';
 import '../../reader/domain/page_source.dart';
 import '../../reader/domain/reader_manifest.dart';
+import 'download_progress.dart';
+import 'download_retry_policy.dart';
 import 'download_store.dart';
+import 'download_telemetry.dart';
 
 typedef DownloadTransfer =
     Future<({String mediaType, int byteLength})> Function(
@@ -27,20 +27,6 @@ typedef DownloadTransfer =
 
 /// Concurrent page transfers per job (within the shared network gate).
 const downloadPageConcurrency = 2;
-
-/// A page slower than this is logged individually.
-const _slowPage = Duration(seconds: 8);
-
-/// Counters for one run of a job, reported when it ends.
-final class _RunStats {
-  int done = 0, bytes = 0, failures = 0, preempted = 0;
-  Duration slowest = Duration.zero;
-  void page(int length, Duration elapsed) {
-    done++;
-    bytes += length;
-    if (elapsed > slowest) slowest = elapsed;
-  }
-}
 
 typedef DownloadManifestLoader = Future<ReaderManifest> Function(
   String book,
@@ -107,7 +93,15 @@ final class DownloadScheduler {
   CancelToken? _token;
   CancellationController? _signal;
   String? _active;
+
+  /// Completes when the active job's run (including its final state write)
+  /// has ended; pause and cancel wait for that job only, never the queue.
+  Completer<void>? _activeDone;
   final _enqueuing = <CancelToken>{};
+
+  /// Staged pages hashed by this process (downloaded or re-verified), per
+  /// job. Others were staged before a restart and are re-hashed once.
+  final _trusted = <String, Set<int>>{};
   bool _closed = false, _suspended = false;
   Timer? _retry;
   Future<void> get idle => _work ?? Future.value();
@@ -151,7 +145,7 @@ final class DownloadScheduler {
       priority: PagePriority.download,
       onForegroundDemand: token.cancel,
     );
-    token.whenCancel.then((_) => signal.cancel());
+    unawaited(token.whenCancel.then((_) => signal.cancel()));
     _enqueuing.add(token);
     var acquired = false;
     ReaderManifest? manifest;
@@ -167,12 +161,16 @@ final class DownloadScheduler {
       _log.info(
         'download',
         'enqueued',
-        fields: {'job': _short(id), 'book': book, ..._manifestFields(manifest)},
+        fields: {
+          'job': shortDownloadId(id),
+          'book': book,
+          ...downloadManifestFields(manifest),
+        },
       );
       kick();
       return id;
     } catch (error, trace) {
-      if (!_cancelled(error)) {
+      if (!isDownloadCancellation(error)) {
         await _logEnqueueFailure(book, manifest, error, trace);
       }
       rethrow;
@@ -180,25 +178,6 @@ final class DownloadScheduler {
       if (acquired) gate.release(request);
       _enqueuing.remove(token);
     }
-  }
-
-  static String _short(String id) => id.length > 10 ? id.substring(0, 10) : id;
-
-  static Map<String, Object?> _manifestFields(ReaderManifest manifest) {
-    var largest = 0, total = 0;
-    for (final page in manifest.pages) {
-      total += page.sizeBytes;
-      if (page.sizeBytes > largest) largest = page.sizeBytes;
-    }
-    return {
-      'title': manifest.title,
-      'revision': _short(manifest.revision),
-      'kind': manifest.isDocument ? 'document' : 'pages',
-      'pages': manifest.assetCount,
-      'total_bytes': total,
-      'largest_page_bytes': largest,
-      'page_limit_bytes': manifest.maximumAssetBytes,
-    };
   }
 
   Future<void> _logEnqueueFailure(
@@ -219,7 +198,7 @@ final class DownloadScheduler {
       fields: {
         'book': book,
         'stage': manifest == null ? 'manifest' : 'admission',
-        if (manifest != null) ..._manifestFields(manifest),
+        if (manifest != null) ...downloadManifestFields(manifest),
         'quota_bytes': store.quota,
         'occupied_bytes': occupied,
       },
@@ -278,14 +257,20 @@ final class DownloadScheduler {
     _log.info(
       'download',
       'paused_by_user',
-      fields: {'job': _short(id), 'book': job?.bookId},
+      fields: {'job': shortDownloadId(id), 'book': job?.bookId},
     );
     await store.state(id, DownloadState.paused);
-    if (_active == id) {
-      _token?.cancel();
-      _signal?.cancel();
-      await idle;
-    }
+    await _interrupt(id);
+  }
+
+  /// Stops [id] when it is the active job and waits for that job's run to
+  /// end. The queue then continues with the next job in the background.
+  Future<void> _interrupt(String id) async {
+    final done = _activeDone;
+    if (_active != id || done == null) return;
+    _token?.cancel();
+    _signal?.cancel();
+    await done.future;
   }
 
   Future<void> resume(String id) async {
@@ -298,7 +283,11 @@ final class DownloadScheduler {
     _log.info(
       'download',
       'resumed_by_user',
-      fields: {'job': _short(id), 'book': job.bookId, 'was': job.state},
+      fields: {
+        'job': shortDownloadId(id),
+        'book': job.bookId,
+        'was': job.state,
+      },
     );
     await store.state(id, DownloadState.queued);
     kick();
@@ -309,17 +298,14 @@ final class DownloadScheduler {
     _log.info(
       'download',
       'cancelled_by_user',
-      fields: {'job': _short(id), 'book': cancelling?.bookId},
+      fields: {'job': shortDownloadId(id), 'book': cancelling?.bookId},
     );
     await store.state(id, DownloadState.cancelled);
-    if (_active == id) {
-      _token?.cancel();
-      _signal?.cancel();
-      await idle;
-    }
+    await _interrupt(id);
     final job = await store.job(id);
     if (job != null) await assets.removeDownload(job.manifest);
     await store.clean(id);
+    _trusted.remove(id);
     await store.state(id, DownloadState.cancelled);
   }
 
@@ -349,9 +335,49 @@ final class DownloadScheduler {
     }
   }
 
-  static bool _cancelled(Object error) =>
-      (error is ReaderFailure && error.kind == FailureKind.cancelled) ||
-      (error is ApiFailure && error.kind == FailureKind.cancelled);
+  /// Re-hashes pages staged before this process started (recovery checks
+  /// lengths only). A mismatching page is dropped and downloaded again in
+  /// this run instead of failing installation.
+  Future<void> _verifyStaged(
+    DownloadJob job,
+    Map<int, DownloadAsset> parts,
+    CancelToken token,
+  ) async {
+    final trusted = _trusted[job.id] ??= {};
+    for (final MapEntry(key: page, value: asset) in parts.entries.toList()) {
+      if (trusted.contains(page)) continue;
+      await _checkJob(job, token);
+      var intact = false;
+      try {
+        final inspected = await inspectDownloadAsset(
+          asset.file,
+          asset.mediaType,
+          maximumBytes: store.pageBudget(job.manifest, page),
+        );
+        intact =
+            inspected.checksum == asset.checksum &&
+            inspected.byteLength == asset.byteLength;
+      } catch (_) {
+        // Missing, unreadable or invalid bytes: download the page again.
+      }
+      if (intact) {
+        trusted.add(page);
+        continue;
+      }
+      _log.warning(
+        'download',
+        'staged_page_rejected',
+        fields: {
+          'job': shortDownloadId(job.id),
+          'book': job.bookId,
+          'page': page,
+        },
+      );
+      parts.remove(page);
+      await store.forgetPart(job.id, page);
+      if (await asset.file.exists()) await asset.file.delete();
+    }
+  }
 
   /// Returns false when a borrowed foreground slot was reclaimed by the
   /// reader: only that page is cancelled and the caller requeues it.
@@ -361,7 +387,7 @@ final class DownloadScheduler {
     Map<int, DownloadAsset> parts,
     CancelToken token,
     CancellationSignal signal,
-    _RunStats stats, {
+    DownloadRunStats stats, {
     bool borrow = false,
   }) async {
     await _checkJob(job, token);
@@ -432,37 +458,31 @@ final class DownloadScheduler {
           'Invalid downloaded length.',
         );
       }
-      final inspected = await inspectDownloadAsset(
+      final asset = await store.publishStagedPage(
+        job.id,
+        job.manifest,
+        page,
         partial,
         result.mediaType,
-        maximumBytes: store.pageBudget(job.manifest, page),
+        beforeRecord: () => _checkJob(job, token),
       );
-      final ready = store.file(job.id, page);
-      await partial.rename(ready.path);
-      await _checkJob(job, token);
-      final asset = DownloadAsset(
-        ready,
-        inspected.checksum,
-        result.mediaType,
-        result.byteLength,
-      );
-      await store.record(job.id, page, asset);
       parts[page] = asset;
+      (_trusted[job.id] ??= {}).add(page);
       progress.verified(job.id, page);
       stats.page(result.byteLength, timer.elapsed);
-      if (stats.done % 25 == 0 || timer.elapsed > _slowPage) {
+      if (stats.done % 25 == 0 || timer.elapsed > slowDownloadPage) {
         _log.info(
           'download',
           'page_done',
           fields: {
-            'job': _short(job.id),
+            'job': shortDownloadId(job.id),
             'book': job.bookId,
             'page': page,
             'bytes': result.byteLength,
             'elapsed_ms': timer.elapsedMilliseconds,
             'media_type': result.mediaType,
             'done': stats.done,
-            'slow': timer.elapsed > _slowPage,
+            'slow': timer.elapsed > slowDownloadPage,
           },
         );
       }
@@ -473,276 +493,222 @@ final class DownloadScheduler {
     }
   }
 
-  /// Raw transport errors raised while a body streams (reset, TLS, timeout)
-  /// are as transient as the mapped [ApiFailure] kinds.
-  static FailureKind? _kindOf(Object error) => switch (error) {
-    ApiFailure() => error.kind,
-    ReaderFailure() => error.kind,
-    SocketException() ||
-    HttpException() ||
-    TlsException() ||
-    TimeoutException() => FailureKind.transientNetwork,
-    _ => null,
-  };
-
+  /// Each job is claimed atomically from the durable queue right before it
+  /// runs, so a pause or cancel of a queued job always wins.
   Future<void> _run() async {
-    for (final job in await store.jobs()) {
-      if (!current || _suspended) return;
-      if (job.state != DownloadState.queued ||
-          job.retryAt > DateTime.now().millisecondsSinceEpoch) {
-        continue;
-      }
-      _active = job.id;
-      final token = CancelToken();
-      final signal = CancellationController();
-      _token = token;
-      _signal = signal;
-      token.whenCancel.then((_) => signal.cancel());
-      await store.state(job.id, DownloadState.running);
-      final stats = _RunStats();
-      final timer = Stopwatch()..start();
-      var stage = 'manifest';
-      try {
-        final latest = await _manifest(job.manifest.bookId, token, signal);
-        if (latest.revision != job.manifest.revision) {
-          throw const ReaderFailure(
-            FailureKind.corruptContent,
-            'Book changed. Cancel and download its new revision.',
-          );
-        }
-        stage = 'pages';
-        final parts = await store.parts(job.id);
-        progress.begin(job.id, job.manifest.assetCount, parts.keys);
-        final missing = [
-          for (var page = 0; page < job.manifest.assetCount; page++)
-            if (!parts.containsKey(page)) page,
-        ];
-        _log.info(
-          'download',
-          'job_started',
-          fields: {
-            'job': _short(job.id),
-            'book': job.bookId,
-            'attempt': job.attempt,
-            'pages': job.manifest.assetCount,
-            'missing': missing.length,
-            'kind': job.manifest.isDocument ? 'document' : 'pages',
-            'revision': _short(job.revision),
-            'title': job.title,
-          },
-        );
-        // A small fixed pool hides per-page round-trip latency. The first
-        // stream uses the regular speculative slot; extra streams borrow the
-        // reader's reserved slot and are preempted page-by-page on demand.
-        Object? failure;
-        StackTrace? failureTrace;
-        Future<void> worker({required bool borrow}) async {
-          while (missing.isNotEmpty && failure == null) {
-            final page = missing.removeAt(0);
-            final pageTimer = Stopwatch()..start();
-            try {
-              if (!await _downloadPage(
-                job,
-                page,
-                parts,
-                token,
-                signal,
-                stats,
-                borrow: borrow,
-              )) {
-                // Reader reclaimed the borrowed slot: hand the page back and
-                // continue on the job's regular stream only.
-                stats.preempted++;
-                missing.insert(0, page);
-                return;
-              }
-            } catch (error, trace) {
-              if (!_cancelled(error)) {
-                stats.failures++;
-                _log.warning(
-                  'download',
-                  'page_failed',
-                  fields: {
-                    'job': _short(job.id),
-                    'book': job.bookId,
-                    'page': page,
-                    'borrowed': borrow,
-                    'elapsed_ms': pageTimer.elapsedMilliseconds,
-                  },
-                  error: error,
-                );
-              }
-              // Keep the root cause, not a sibling's induced cancellation.
-              if (failure == null ||
-                  (_cancelled(failure!) && !_cancelled(error))) {
-                failure = error;
-                failureTrace = trace;
-              }
-              // Siblings finish (and record) their in-flight page, then stop.
-              return;
-            }
-          }
-        }
-
-        await Future.wait([
-          for (var i = 0; i < downloadPageConcurrency; i++)
-            worker(borrow: i > 0),
-        ]);
-        if (failure != null) {
-          Error.throwWithStackTrace(failure!, failureTrace!);
-        }
-        stage = 'final_manifest';
-        final finalManifest = await _manifest(
-          job.manifest.bookId,
-          token,
-          signal,
-        );
-        if (finalManifest.revision != job.manifest.revision) {
-          throw const ReaderFailure(
-            FailureKind.corruptContent,
-            'Book changed during download.',
-          );
-        }
-        await _checkJob(job, token);
-        stage = 'verify';
-        await store.state(job.id, DownloadState.verifying);
-        await assets.installVerifiedDownload(finalManifest, parts, signal);
-        if (!current || signal.isCancelled) {
-          throw const ReaderFailure(
-            FailureKind.cancelled,
-            'Download interrupted.',
-          );
-        }
-        await store.state(job.id, DownloadState.complete);
-        await store.clean(job.id);
-        final seconds = timer.elapsedMilliseconds / 1000;
-        _log.info(
-          'download',
-          'job_completed',
-          fields: {
-            'job': _short(job.id),
-            'book': job.bookId,
-            'pages': job.manifest.assetCount,
-            'fetched_pages': stats.done,
-            'bytes': stats.bytes,
-            'elapsed_ms': timer.elapsedMilliseconds,
-            'avg_kbps': seconds > 0
-                ? (stats.bytes / 1024 / seconds).round()
-                : 0,
-            'slowest_page_ms': stats.slowest.inMilliseconds,
-            'page_failures': stats.failures,
-            'preempted': stats.preempted,
-          },
-        );
-      } catch (error, trace) {
-        final state = await store.stateOf(job.id);
-        if (state == DownloadState.running ||
-            state == DownloadState.verifying) {
-          final kind = _kindOf(error);
-          final retryable =
-              kind == FailureKind.cancelled ||
-              kind == FailureKind.offlineUnavailable ||
-              kind == FailureKind.transientNetwork ||
-              kind == FailureKind.serverRejected ||
-              kind == FailureKind.rateLimited;
-          final attempt = kind == FailureKind.cancelled
-              ? job.attempt
-              : job.attempt + 1;
-          final retryAfter = retryable
-              ? kind == FailureKind.cancelled
-                    ? 250
-                    : 1000 * (1 << attempt.clamp(0, 8))
-              : 0;
-          final message = kind == FailureKind.cancelled
-              ? null
-              : error is FileSystemException
-              ? 'Storage unavailable or full. Free space and retry.'
-              : error is ReaderFailure
-              ? error.message
-              : error is ApiFailure
-              ? error.message
-              : 'Download failed. Retry when ready.';
-          _logJobEnd(
-            job,
-            stage: stage,
-            state: retryable ? 'retry' : 'failed',
-            stats: stats,
-            timer: timer,
-            attempt: attempt,
-            retryInMs: retryAfter,
-            shown: message,
-            error: error,
-            trace: trace,
-            typed: kind != null,
-          );
-          await store.state(
-            job.id,
-            retryable ? DownloadState.queued : DownloadState.failed,
-            error: message,
-            attempt: attempt,
-            retryAt: retryable
-                ? DateTime.now().millisecondsSinceEpoch + retryAfter
-                : 0,
-          );
-        }
-      } finally {
-        _active = null;
-        if (identical(_token, token)) _token = null;
-        if (identical(_signal, signal)) _signal = null;
-      }
+    while (current && !_suspended) {
+      final job = await store.claimNext(DateTime.now().millisecondsSinceEpoch);
+      if (job == null) return;
+      await _runJob(job);
     }
   }
 
-  void _logJobEnd(
-    DownloadJob job, {
-    required String stage,
-    required String state,
-    required _RunStats stats,
-    required Stopwatch timer,
-    required int attempt,
-    required int retryInMs,
-    required String? shown,
-    required Object error,
-    required StackTrace trace,
-    required bool typed,
-  }) {
-    if (_cancelled(error)) {
-      _log.debug(
+  Future<void> _runJob(DownloadJob job) async {
+    final done = Completer<void>();
+    final token = CancelToken();
+    final signal = CancellationController();
+    _active = job.id;
+    _activeDone = done;
+    _token = token;
+    _signal = signal;
+    unawaited(token.whenCancel.then((_) => signal.cancel()));
+    final stats = DownloadRunStats();
+    final timer = Stopwatch()..start();
+    var stage = 'manifest';
+    try {
+      // A suspension, close or user action that landed during the claim.
+      await _checkJob(job, token);
+      final latest = await _manifest(job.manifest.bookId, token, signal);
+      if (latest.revision != job.manifest.revision) {
+        throw const ReaderFailure(
+          FailureKind.corruptContent,
+          'Book changed. Cancel and download its new revision.',
+        );
+      }
+      stage = 'pages';
+      final parts = await store.parts(job.id);
+      await _verifyStaged(job, parts, token);
+      progress.begin(job.id, job.manifest.assetCount, parts.keys);
+      final missing = [
+        for (var page = 0; page < job.manifest.assetCount; page++)
+          if (!parts.containsKey(page)) page,
+      ];
+      _log.info(
         'download',
-        'job_interrupted',
+        'job_started',
         fields: {
-          'job': _short(job.id),
+          'job': shortDownloadId(job.id),
           'book': job.bookId,
-          'stage': stage,
-          'done': stats.done,
-          'elapsed_ms': timer.elapsedMilliseconds,
+          'attempt': job.attempt,
+          'pages': job.manifest.assetCount,
+          'missing': missing.length,
+          'kind': job.manifest.isDocument ? 'document' : 'pages',
+          'revision': shortDownloadId(job.revision),
+          'title': job.title,
         },
       );
-      return;
-    }
-    final fields = {
-      'job': _short(job.id),
-      'book': job.bookId,
-      'stage': stage,
-      'attempt': attempt,
-      'retry_in_s': retryInMs ~/ 1000,
-      'done': stats.done,
-      'bytes': stats.bytes,
-      'page_failures': stats.failures,
-      'elapsed_ms': timer.elapsedMilliseconds,
-      'shown': shown,
-    };
-    if (state == 'retry') {
-      _log.warning('download', 'job_retry', fields: fields, error: error);
-    } else {
-      // An unexpected error type is a bug candidate: keep its stack.
-      _log.error(
+      // A small fixed pool hides per-page round-trip latency. The first
+      // stream uses the regular speculative slot; extra streams borrow the
+      // reader's reserved slot and are preempted page-by-page on demand.
+      Object? failure;
+      StackTrace? failureTrace;
+      Future<void> worker({required bool borrow}) async {
+        while (missing.isNotEmpty && failure == null) {
+          final page = missing.removeAt(0);
+          final pageTimer = Stopwatch()..start();
+          try {
+            if (!await _downloadPage(
+              job,
+              page,
+              parts,
+              token,
+              signal,
+              stats,
+              borrow: borrow,
+            )) {
+              // Reader reclaimed the borrowed slot: hand the page back and
+              // continue on the job's regular stream only.
+              stats.preempted++;
+              missing.insert(0, page);
+              return;
+            }
+          } catch (error, trace) {
+            if (!isDownloadCancellation(error)) {
+              stats.failures++;
+              _log.warning(
+                'download',
+                'page_failed',
+                fields: {
+                  'job': shortDownloadId(job.id),
+                  'book': job.bookId,
+                  'page': page,
+                  'borrowed': borrow,
+                  'elapsed_ms': pageTimer.elapsedMilliseconds,
+                },
+                error: error,
+              );
+            }
+            // Keep the root cause, not a sibling's induced cancellation.
+            if (failure == null ||
+                (isDownloadCancellation(failure!) &&
+                    !isDownloadCancellation(error))) {
+              failure = error;
+              failureTrace = trace;
+            }
+            // Siblings finish (and record) their in-flight page, then stop.
+            return;
+          }
+        }
+      }
+
+      await Future.wait([
+        for (var i = 0; i < downloadPageConcurrency; i++) worker(borrow: i > 0),
+      ]);
+      if (failure != null) {
+        Error.throwWithStackTrace(failure!, failureTrace!);
+      }
+      stage = 'final_manifest';
+      final finalManifest = await _manifest(job.manifest.bookId, token, signal);
+      if (finalManifest.revision != job.manifest.revision) {
+        throw const ReaderFailure(
+          FailureKind.corruptContent,
+          'Book changed during download.',
+        );
+      }
+      await _checkJob(job, token);
+      stage = 'verify';
+      if (!await store.transition(
+        job.id,
+        from: const {DownloadState.running},
+        to: DownloadState.verifying,
+        attempt: job.attempt,
+      )) {
+        throw const ReaderFailure(
+          FailureKind.cancelled,
+          'Download interrupted.',
+        );
+      }
+      await assets.installVerifiedDownload(finalManifest, parts, signal);
+      if (!current || signal.isCancelled) {
+        throw const ReaderFailure(
+          FailureKind.cancelled,
+          'Download interrupted.',
+        );
+      }
+      // A pause landing after verified installation cannot un-install the
+      // book, so completion wins over it; a cancellation still wins and
+      // removes the files once this run ends.
+      if (!await store.transition(
+        job.id,
+        from: const {DownloadState.verifying, DownloadState.paused},
+        to: DownloadState.complete,
+      )) {
+        throw const ReaderFailure(
+          FailureKind.cancelled,
+          'Download interrupted.',
+        );
+      }
+      await store.clean(job.id);
+      _trusted.remove(job.id);
+      final seconds = timer.elapsedMilliseconds / 1000;
+      _log.info(
         'download',
-        'job_failed',
-        fields: fields,
-        error: error,
-        stackTrace: typed ? null : trace,
+        'job_completed',
+        fields: {
+          'job': shortDownloadId(job.id),
+          'book': job.bookId,
+          'pages': job.manifest.assetCount,
+          'fetched_pages': stats.done,
+          'bytes': stats.bytes,
+          'elapsed_ms': timer.elapsedMilliseconds,
+          'avg_kbps': seconds > 0 ? (stats.bytes / 1024 / seconds).round() : 0,
+          'slowest_page_ms': stats.slowest.inMilliseconds,
+          'page_failures': stats.failures,
+          'preempted': stats.preempted,
+        },
       );
+    } catch (error, trace) {
+      final decision = downloadRetryDecision(error, job.attempt);
+      final DownloadRetryDecision(
+        :retryable,
+        :attempt,
+        retryInMs: retryAfter,
+        :message,
+      ) = decision;
+      // Only a job this run still owns is requeued or failed: a user
+      // pause or cancel that landed meanwhile is never overwritten.
+      final owned = await store.transition(
+        job.id,
+        from: const {DownloadState.running, DownloadState.verifying},
+        to: retryable ? DownloadState.queued : DownloadState.failed,
+        error: message,
+        attempt: attempt,
+        retryAt: retryable
+            ? DateTime.now().millisecondsSinceEpoch + retryAfter
+            : 0,
+      );
+      if (owned) {
+        logDownloadJobEnd(
+          _log,
+          job,
+          stage: stage,
+          state: retryable ? 'retry' : 'failed',
+          stats: stats,
+          timer: timer,
+          attempt: attempt,
+          retryInMs: retryAfter,
+          shown: message,
+          error: error,
+          trace: trace,
+          typed: decision.kind != null,
+        );
+      }
+    } finally {
+      if (_active == job.id) _active = null;
+      if (identical(_activeDone, done)) _activeDone = null;
+      if (identical(_token, token)) _token = null;
+      if (identical(_signal, signal)) _signal = null;
+      done.complete();
     }
   }
 

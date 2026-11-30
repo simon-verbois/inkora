@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
@@ -11,9 +10,11 @@ import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/features/settings/presentation/about_content.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import '../../support/localized_app.dart';
+
 class _Launcher extends UrlLauncherPlatform {
   @override
-  get linkDelegate => null;
+  Null get linkDelegate => null;
   final calls = <(String, LaunchOptions)>[];
   bool succeeds = true, throws = false;
   Completer<bool>? pending;
@@ -43,19 +44,10 @@ Future<void> mount(
           (ref) async => const ReleaseInformation('2026.43.7', []),
         ),
       ],
-      child: MaterialApp(
+      child: localizedApp(
         theme: InkoraTheme.dark(),
         locale: locale,
-        supportedLocales: AppStrings.supportedLocales,
-        localizationsDelegates: const [
-          AppStrings.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
-        ),
+        textScale: scale,
         home: const Scaffold(
           body: SingleChildScrollView(
             child: Padding(padding: EdgeInsets.all(16), child: AboutContent()),

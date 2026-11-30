@@ -1,14 +1,12 @@
 import 'dart:convert';
 
-import 'manifest_codec.dart';
-
-import '../../offline/data/progress_store.dart';
-
 import 'package:drift/drift.dart';
 
 import '../../core/storage/app_database.dart';
+import '../../offline/data/progress_store.dart';
 import '../domain/reader_manifest.dart';
 import '../domain/reading_settings.dart';
+import 'manifest_codec.dart';
 
 final class ReaderStore {
   ReaderStore(this.database, this.accountId);
@@ -52,12 +50,11 @@ final class ReaderStore {
     );
   }
 
-  /// Membership test inside SQLite; the shelf payload is not decoded here.
+  /// Primary-key lookup in the shelf derived from the snapshot payload.
   Future<bool> hasServerResume(String bookId) async {
     final rows = await database
         .customSelect(
-          '''SELECT 1 FROM resume_snapshots s, json_each(s.payload, '\$.books') b
-          WHERE s.account_id = ? AND json_extract(b.value, '\$.id') = ? LIMIT 1''',
+          'SELECT 1 FROM resume_shelf_books WHERE account_id = ? AND book_id = ?',
           variables: [Variable(accountId), Variable(bookId)],
         )
         .get();

@@ -5,13 +5,15 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:inkora/core/network/komga/komga_client.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
 import 'package:inkora/features/connection/data/development_login.dart';
+import 'package:inkora/features/library/data/komga_catalogue_remote.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/offline/application/background_transfer.dart';
 import 'package:inkora/reader/data/komga_reader_remote.dart';
 import 'package:inkora/reader/data/reader_asset_store.dart';
+import 'package:path_provider/path_provider.dart';
 
 const probeAccount = 'native-background-probe';
 const probeJob =
@@ -47,7 +49,11 @@ Future<void> main() async {
       );
       if (login == null) throw StateError('Probe credentials unavailable');
       client = KomgaClient(ServerEndpoint(login.serverUrl), login.credentials);
-      final books = await client.books(size: 1);
+      final books = await client.cataloguePage(
+        'book',
+        catalogueItemParser(CatalogueKind.book),
+        size: 1,
+      );
       final manifest = await KomgaReaderRemote.loadManifest(
         client,
         probeAccount,

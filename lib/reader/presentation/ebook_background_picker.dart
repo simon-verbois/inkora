@@ -34,17 +34,7 @@ class EbookBackgroundPicker extends StatelessWidget {
       color: value?.paperColor,
       shape: BoxShape.circle,
       gradient: value == null
-          ? const SweepGradient(
-              colors: [
-                Colors.red,
-                Colors.yellow,
-                Colors.green,
-                Colors.cyan,
-                Colors.blue,
-                Colors.purple,
-                Colors.red,
-              ],
-            )
+          ? const SweepGradient(colors: customColorHues)
           : null,
       border: Border.all(color: Theme.of(context).colorScheme.outline),
     ),

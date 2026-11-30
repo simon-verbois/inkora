@@ -1,6 +1,6 @@
-import '../../../app/widgets/ink_divider.dart';
-
 import 'package:flutter/material.dart';
+
+import '../../../app/widgets/ink_divider.dart';
 
 /// Lazy name-only rows. Wide windows show up to three volumes per row.
 class VolumeList extends StatefulWidget {

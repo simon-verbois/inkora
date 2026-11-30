@@ -7,8 +7,8 @@ import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/raster_navigation_sheet.dart';
-import 'package:inkora/reader/presentation/reader_viewport.dart';
 import 'package:inkora/reader/presentation/reader_chrome.dart';
+import 'package:inkora/reader/presentation/reader_viewport.dart';
 
 import '../../support/reader_fakes.dart';
 import '../../support/reader_widget_support.dart';

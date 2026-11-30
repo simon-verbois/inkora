@@ -1,9 +1,9 @@
-import 'ink_divider.dart';
-
 import 'package:flutter/material.dart';
 
+import '../icons/inkora_icons.dart';
 import '../l10n/app_strings.dart';
 import '../theme/inkora_theme.dart';
+import 'ink_divider.dart';
 
 /// Shared category rhythm for preference pages, setup and reader forms.
 class InkSettingsHeading extends StatelessWidget {
@@ -26,7 +26,7 @@ class InkSettingsHeading extends StatelessWidget {
       children: [
         if (!first) ...[
           const InkDivider(height: 1),
-          const SizedBox(height: 16),
+          const SizedBox(height: InkSpace.lg),
         ],
         Semantics(
           header: true,
@@ -55,5 +55,37 @@ class InkSettingsSection extends StatelessWidget {
       InkSettingsHeading(title: title, first: first),
       child,
     ],
+  );
+}
+
+class InkSettingsRow extends StatelessWidget {
+  const InkSettingsRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.onTap,
+    this.trailing,
+  });
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: InkSpace.sm),
+    child: ListTile(
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: InkSpace.md,
+        vertical: InkSpace.xs,
+      ),
+      leading: Icon(icon),
+      title: Text(title, style: Theme.of(context).textTheme.sectionTitle),
+      subtitle: subtitle == null ? null : LText(subtitle!),
+      onTap: onTap,
+      trailing: trailing ?? const Icon(InkIcons.caretRight),
+    ),
   );
 }

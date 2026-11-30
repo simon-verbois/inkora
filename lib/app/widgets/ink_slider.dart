@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/inkora_theme.dart';
+
 /// Drag updates only this control. Scope/settings work commits once on release.
 class InkSlider extends StatefulWidget {
   const InkSlider({
@@ -34,7 +36,7 @@ class _InkSliderState extends State<InkSlider> {
       Row(
         children: [
           Expanded(child: Text(widget.label)),
-          const SizedBox(width: 12),
+          const SizedBox(width: InkSpace.md),
           Text(
             widget.formatValue(_drag ?? widget.value),
             style: Theme.of(context).textTheme.labelLarge

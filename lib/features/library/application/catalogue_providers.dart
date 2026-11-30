@@ -10,8 +10,8 @@ import '../data/resume_repository.dart';
 import '../domain/catalogue.dart';
 import '../domain/resume_entry.dart';
 import '../domain/volume_progress.dart';
-import 'navigation_retention.dart';
 import 'catalogue_feed.dart';
+import 'navigation_retention.dart';
 
 final catalogueFeedProvider = FutureProvider.autoDispose
     .family<CatalogueFeed?, CatalogueQuery>((ref, query) async {

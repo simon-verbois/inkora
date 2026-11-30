@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 
 import 'ebook_settings.dart';
-import 'spread_pairing.dart';
-export 'spread_pairing.dart';
-export 'ebook_settings.dart';
-import 'webtoon_quality.dart';
 import 'image_quality.dart';
-export 'image_quality.dart';
+import 'spread_pairing.dart';
+import 'webtoon_quality.dart';
 
+export 'ebook_settings.dart';
+export 'image_quality.dart';
+export 'spread_pairing.dart';
 export 'webtoon_quality.dart';
 
 enum ReadingMode {
@@ -262,7 +262,9 @@ final class ReadingSettings {
   final bool pageAnimation;
   final Map<RasterFormat, RasterQuality> imageQuality;
   final bool deepenBlacks;
-  RasterQuality qualityFor(String mediaType) =>
+
+  /// One quality applies to every raster format (the editor writes all).
+  RasterQuality get rasterQuality =>
       imageQuality[RasterFormat.jpeg] ??
       imageQuality.values.firstOrNull ??
       const RasterQuality();

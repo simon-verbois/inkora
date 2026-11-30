@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 
+import '../support/localized_app.dart';
 import '../support/onboarding_visuals.dart';
 
 void main() {
@@ -35,20 +35,11 @@ void main() {
           await tester.pumpWidget(
             RepaintBoundary(
               key: capture,
-              child: MaterialApp(
+              child: localizedApp(
                 debugShowCheckedModeBanner: false,
                 locale: const Locale('fr'),
-                supportedLocales: AppStrings.supportedLocales,
-                localizationsDelegates: const [
-                  AppStrings.delegate,
-                  ...GlobalMaterialLocalizations.delegates,
-                ],
                 theme: InkoraTheme.dark(),
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(disableAnimations: reduced),
-                  child: child!,
-                ),
+                media: (media) => media.copyWith(disableAnimations: reduced),
                 home: Builder(
                   builder: (context) {
                     owner = context;

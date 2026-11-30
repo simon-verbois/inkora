@@ -1,13 +1,13 @@
-import '../../app/widgets/ink_dropdown.dart';
-export '../../app/widgets/ink_slider.dart';
-
 import 'package:flutter/material.dart';
 
-import '../../app/l10n/app_strings.dart';
 import '../../app/icons/inkora_icons.dart';
+import '../../app/l10n/app_strings.dart';
 import '../../app/theme/inkora_theme.dart';
+import '../../app/widgets/ink_dropdown.dart';
 import '../domain/reading_settings.dart';
 import 'reading_colors.dart';
+
+export '../../app/widgets/ink_slider.dart';
 
 /// Two aligned columns when labels have enough space; one at large text sizes.
 /// Shared by document typography, page layout and image-format controls.
@@ -172,15 +172,7 @@ class ReaderBackgroundSwatches extends StatelessWidget {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: const SweepGradient(
-                                colors: [
-                                  Color(0xffe53935),
-                                  Color(0xffffc107),
-                                  Color(0xff43a047),
-                                  Color(0xff00acc1),
-                                  Color(0xff3949ab),
-                                  Color(0xff8e24aa),
-                                  Color(0xffe53935),
-                                ],
+                                colors: customColorHues,
                               ),
                               border: Border.all(
                                 color: customSelected

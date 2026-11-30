@@ -1,115 +1,36 @@
-import '../../features/library/data/catalogue_store.dart';
-import '../../features/library/domain/catalogue_filters.dart';
-
 import 'dart:convert';
 import 'dart:io';
-
-import '../../reader/data/reader_store.dart';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
-import '../../core/storage/app_database.dart';
+import '../../core/storage/app_database.dart' hide DownloadJob;
 import '../../reader/data/reader_asset_store.dart';
+import '../../reader/data/reader_store.dart';
 import '../../reader/domain/reader_manifest.dart';
-import '../../features/library/domain/catalogue.dart';
-import '../../features/library/domain/catalogue_metadata.dart';
+import 'download_job.dart';
+
+// Split for size; re-exported so existing imports keep compiling.
+export 'download_job.dart';
+export 'downloaded_shelf_store.dart';
 
 const defaultDownloadQuota = 2 * 1024 * 1024 * 1024;
 
 /// Device storage used by offline reading. [downloaded] and [reserved] count
 /// against the download [quota]; [cached] (reader page cache) does not.
+///
+/// The quota is device-wide: [downloaded] and [reserved] include every
+/// account on this device, also saved or removed servers that are not active.
+/// [otherAccounts] is the part of both that belongs to accounts other than
+/// the store's, so callers can show it instead of silently counting it. A
+/// removed server's share is freed with [DownloadStore.removeAccountDownloads].
 typedef DownloadStorage = ({
   int downloaded,
   int reserved,
   int cached,
   int quota,
+  int otherAccounts,
 });
-
-/// Committed download bytes of job `j`, through the reader_assets_book index.
-const _jobBytes =
-    "(SELECT COALESCE(SUM(a.byte_length), 0) FROM reader_assets a WHERE a.tier='download' AND a.account_id=j.account_id AND a.book_id=j.book_id AND a.revision=j.revision)";
-
-/// One completed download: its job, catalogue item and committed bytes.
-typedef DownloadedBook = ({DownloadJob job, CatalogueItem item, int bytes});
-typedef DownloadedSeries = ({
-  CatalogueItem item,
-  CatalogueItem artwork,
-  List<DownloadedBook> books,
-});
-
-enum DownloadState {
-  queued,
-  running,
-  verifying,
-  complete,
-  paused,
-  cancelled,
-  failed,
-}
-
-/// Job rows expose indexed identity columns directly. The manifest JSON (one
-/// entry per page) is decoded lazily, so job lists, polling and watches only
-/// pay for it when a caller actually needs page data.
-final class DownloadJob {
-  DownloadJob(QueryRow row)
-    : _title = row.readNullable<String>('display_title'),
-      _assetCount = row.readNullable<int>('asset_count'),
-      id = row.read<String>('id'),
-      accountId = row.read<String>('account_id'),
-      bookId = row.read<String>('book_id'),
-      revision = row.read<String>('revision'),
-      _manifestJson = row.read<String>('manifest'),
-      state = DownloadState.values.byName(row.read<String>('state')),
-      reservedBytes = row.read<int>('reserved_bytes'),
-      attempt = row.read<int>('attempt'),
-      retryAt = row.read<int>('retry_at'),
-      error = row.readNullable<String>('error'),
-      partCount = row.data.containsKey('part_count')
-          ? row.read<int>('part_count')
-          : null;
-  final String? _title;
-  final int? _assetCount;
-  String get title => _title ?? manifest.title;
-  int get assetCount => _assetCount ?? manifest.assetCount;
-  final String id, accountId, bookId, revision;
-  final String _manifestJson;
-  late final ReaderManifest manifest = ReaderManifest.fromJson(
-    jsonDecode(_manifestJson) as Map<String, dynamic>,
-  );
-  final DownloadState state;
-  final int reservedBytes, attempt, retryAt;
-  final String? error;
-
-  /// Staged page count; only present on [DownloadStore.watch] rows.
-  final int? partCount;
-
-  @override
-  bool operator ==(Object other) =>
-      other is DownloadJob &&
-      other.id == id &&
-      other.accountId == accountId &&
-      other.revision == revision &&
-      other.state == state &&
-      other.reservedBytes == reservedBytes &&
-      other.attempt == attempt &&
-      other.retryAt == retryAt &&
-      other.error == error &&
-      other.partCount == partCount;
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    accountId,
-    revision,
-    state,
-    reservedBytes,
-    attempt,
-    retryAt,
-    error,
-    partCount,
-  );
-}
 
 final class DownloadStore {
   DownloadStore(
@@ -170,6 +91,8 @@ final class DownloadStore {
     );
   }
 
+  /// Device-wide committed and reserved download bytes, all accounts
+  /// included (see [DownloadStorage]).
   Future<int> occupied() async {
     final committed = await database
         .customSelect(
@@ -187,17 +110,23 @@ final class DownloadStore {
   /// Storage summary in one aggregate query (no directory scan). Download and
   /// reservation totals use the same device-wide scope as [occupied].
   Future<DownloadStorage> storage() async {
-    final row = await database.customSelect(
-      '''SELECT
+    final row = await database
+        .customSelect(
+          '''SELECT
         (SELECT COALESCE(SUM(byte_length), 0) FROM reader_assets WHERE tier = 'download') AS downloaded,
         (SELECT COALESCE(SUM(reserved_bytes), 0) FROM download_jobs WHERE state NOT IN ('complete', 'cancelled')) AS reserved,
-        (SELECT COALESCE(SUM(byte_length), 0) FROM reader_assets WHERE tier = 'cache') AS cached''',
-    ).getSingle();
+        (SELECT COALESCE(SUM(byte_length), 0) FROM reader_assets WHERE tier = 'cache') AS cached,
+        (SELECT COALESCE(SUM(byte_length), 0) FROM reader_assets WHERE tier = 'download' AND account_id <> ?1)
+          + (SELECT COALESCE(SUM(reserved_bytes), 0) FROM download_jobs WHERE state NOT IN ('complete', 'cancelled') AND account_id <> ?1) AS other_accounts''',
+          variables: [Variable(accountId)],
+        )
+        .getSingle();
     return (
       downloaded: row.read<int>('downloaded'),
       reserved: row.read<int>('reserved'),
       cached: row.read<int>('cached'),
       quota: quota,
+      otherAccounts: row.read<int>('other_accounts'),
     );
   }
 
@@ -251,9 +180,12 @@ final class DownloadStore {
     return rows.isEmpty ? null : DownloadJob(rows.single);
   }
 
+  /// Queue and shelf rows for the UI. Re-run on every staged page, so the
+  /// manifest blob (one entry per page) is never copied out: SQL derives the
+  /// title and asset count, and [DownloadJob.manifest] is unavailable here.
   Stream<List<DownloadJob>> watch() => database
       .customSelect(
-        "SELECT j.*, json_extract(j.manifest, '\$.title') AS display_title, CASE WHEN json_extract(j.manifest, '\$.documentType') IS NOT NULL THEN 1 ELSE json_array_length(j.manifest, '\$.pages') END AS asset_count, (SELECT COUNT(*) FROM download_parts p WHERE p.job_id = j.id) AS part_count FROM download_jobs j WHERE j.account_id = ? ORDER BY j.rowid",
+        "SELECT j.id, j.account_id, j.book_id, j.revision, j.state, j.reserved_bytes, j.attempt, j.retry_at, j.error, json_extract(j.manifest, '\$.title') AS display_title, CASE WHEN json_extract(j.manifest, '\$.documentType') IS NOT NULL THEN 1 ELSE json_array_length(j.manifest, '\$.pages') END AS asset_count, (SELECT COUNT(*) FROM download_parts p WHERE p.job_id = j.id) AS part_count FROM download_jobs j WHERE j.account_id = ? ORDER BY j.rowid",
         variables: [Variable(accountId)],
         readsFrom: {database.downloadJobs, database.downloadParts},
       )
@@ -280,188 +212,6 @@ final class DownloadStore {
       .watchSingle()
       .map((row) => row.read<int>('active') != 0)
       .distinct();
-
-  /// One published, account-scoped snapshot; covers reuse catalogue cache keys.
-  /// Saved manifests still identify books removed from the remote catalogue.
-  /// Catalogue identities (`book:ID`, `series:ID`) with at least one
-  /// completed download. Reads two columns through SQL (no manifest decode)
-  /// and emits only when the set changes, so job progress writes do not
-  /// rebuild cover badges.
-  Stream<Set<String>> completedIdentities() => database
-      .customSelect(
-        """SELECT DISTINCT j.book_id AS book_id, json_extract(j.manifest, '\$.seriesId') AS series_id
-        FROM download_jobs j WHERE j.account_id=? AND j.state='complete'""",
-        variables: [Variable(accountId)],
-        readsFrom: {database.downloadJobs},
-      )
-      .watch()
-      .map(
-        (rows) => {
-          for (final row in rows) ...[
-            'book:${row.read<String>('book_id')}',
-            if (row.readNullable<String>('series_id') case final String id
-                when id.isNotEmpty)
-              'series:$id',
-          ],
-        },
-      )
-      .distinct((a, b) => a.length == b.length && a.containsAll(b));
-
-  Stream<List<DownloadedBook>> completedBooks() => database
-      .customSelect(
-        '''SELECT j.*, e.modified AS cover_modified, e.descriptive_metadata AS book_metadata,
-          $_jobBytes AS download_bytes
-        FROM download_jobs j
-        LEFT JOIN catalogue_snapshots s ON s.account_id=j.account_id
-        LEFT JOIN catalogue_entries e ON e.account_id=j.account_id
-          AND e.generation=s.generation AND e.kind='book' AND e.remote_id=j.book_id
-        WHERE j.account_id=? AND j.state='complete' ORDER BY j.rowid''',
-        variables: [Variable(accountId)],
-        readsFrom: {database.downloadJobs, database.catalogueSnapshots},
-      )
-      .watch()
-      .map((rows) => [for (final row in rows) _downloadedBook(row)]);
-
-  DownloadedBook _downloadedBook(QueryRow row) {
-    final job = DownloadJob(row);
-    final manifest = job.manifest;
-    final fields = jsonDecode(
-      row.readNullable<String>('book_metadata') ?? '{}',
-    ) as Map<String, dynamic>;
-    final parent = jsonDecode(
-      row.readNullable<String>('series_metadata') ?? '{}',
-    ) as Map<String, dynamic>;
-    // Match the catalogue's effective facet values when book fields are absent.
-    for (final facet in CatalogueFacet.values) {
-      final value = fields[facet.name];
-      if (value == null || value == '' || value is List && value.isEmpty) {
-        fields[facet.name] = parent[facet.name];
-      }
-    }
-    final item = CatalogueItem(
-      kind: CatalogueKind.book,
-      id: manifest.bookId,
-      title: manifest.title,
-      readingStatus:
-          ReadingStatus.values
-              .where((v) => v.name == row.readNullable<String>('reading_state'))
-              .firstOrNull ??
-          ReadingStatus.unread,
-      metadata: CatalogueMetadata.fromJson({
-        ...fields,
-        'mediaType': manifest.documentType ?? fields['mediaType'] ?? '',
-      }),
-      libraryId: manifest.libraryId,
-      seriesId: manifest.seriesId,
-      pageCount: manifest.pages.length,
-      number: row.data['book_number'] is num
-          ? (row.data['book_number'] as num).toDouble()
-          : 0,
-      modified:
-          row.readNullable<int>('cover_modified') ?? manifest.revision.hashCode,
-    );
-    return (
-      job: job,
-      item: item,
-      bytes: row.readNullable<int>('download_bytes') ?? 0,
-    );
-  }
-
-  /// Group completed volumes using only the account's published generation.
-  /// Manifests retain access when series metadata has disappeared.
-  Stream<List<DownloadedSeries>> completedSeries({
-    bool includeReadingStatus = false,
-  }) => database
-      .customSelect(
-        '''SELECT j.*, ${includeReadingStatus ? CatalogueStore.readingState('j', id: 'book_id', metadata: 'b.descriptive_metadata') : 'NULL'} AS reading_state, b.modified AS cover_modified,
-      COALESCE(b.series_id, json_extract(j.manifest, '\$.seriesId')) AS parent_id,
-      b.number AS book_number, b.descriptive_metadata AS book_metadata, p.descriptive_metadata AS series_metadata, p.title AS series_title,
-      p.modified AS series_modified, p.library_id AS series_library,
-      $_jobBytes AS download_bytes
-    FROM download_jobs j
-    LEFT JOIN catalogue_snapshots s ON s.account_id=j.account_id
-    LEFT JOIN catalogue_entries b ON b.account_id=j.account_id
-      AND b.generation=s.generation AND b.kind='book' AND b.remote_id=j.book_id
-    LEFT JOIN catalogue_entries p ON p.account_id=j.account_id
-      AND p.generation=s.generation AND p.kind='series'
-      AND p.remote_id=COALESCE(b.series_id, json_extract(j.manifest, '\$.seriesId'))
-    WHERE j.account_id=? AND j.state='complete'
-    ORDER BY COALESCE(b.number, 0), j.rowid''',
-        variables: [Variable(accountId)],
-        readsFrom: {
-          database.downloadJobs,
-          database.catalogueSnapshots,
-          if (includeReadingStatus) ...{
-            database.bookReadingStates,
-            database.resumeSnapshots,
-          },
-        },
-      )
-      .watch()
-      .map((rows) {
-        final groups = <String, List<DownloadedBook>>{};
-        final metadata = <String, QueryRow>{};
-        for (final row in rows) {
-          final book = _downloadedBook(row);
-          final parent = row.readNullable<String>('parent_id');
-          final key = book.item.isEbook
-              ? book.item.identity
-              : 'series:${parent ?? 'unassigned'}';
-          groups.putIfAbsent(key, () => []).add(book);
-          metadata[key] = row;
-        }
-        return [
-          for (final group in groups.entries)
-            _downloadedSeries(metadata[group.key]!, group.value),
-        ];
-      });
-
-  DownloadedSeries _downloadedSeries(
-    QueryRow first,
-    List<DownloadedBook> saved,
-  ) {
-    final id = first.readNullable<String>('parent_id');
-    // Several revisions of one book must not create several volume cards.
-    final books = <String, DownloadedBook>{};
-    for (final book in saved) {
-      books[book.item.id] = book;
-    }
-    if (saved.first.item.isEbook) {
-      return (
-        item: saved.last.item,
-        artwork: saved.last.item,
-        books: List.unmodifiable(books.values),
-      );
-    }
-    final title = first.readNullable<String>('series_title');
-    final item = CatalogueItem(
-      kind: CatalogueKind.series,
-      id: id ?? 'unassigned',
-      title: title ?? (id == null ? 'Unassigned series' : 'Saved series'),
-      readingStatus:
-          books.values.every(
-            (b) => b.item.readingStatus == ReadingStatus.completed,
-          )
-          ? ReadingStatus.completed
-          : books.values.every(
-              (b) => b.item.readingStatus == ReadingStatus.unread,
-            )
-          ? ReadingStatus.unread
-          : ReadingStatus.inProgress,
-      libraryId: first.readNullable<String>('series_library'),
-      metadata: CatalogueMetadata.fromJson(
-        jsonDecode(first.readNullable<String>('series_metadata') ?? '{}')
-            as Map<String, dynamic>,
-      ),
-      itemCount: books.length,
-      modified: first.readNullable<int>('series_modified') ?? 0,
-    );
-    return (
-      item: item,
-      artwork: title == null ? books.values.first.item : item,
-      books: List.unmodifiable(books.values),
-    );
-  }
 
   /// Cheap per-page interruption check: one primary-key column read.
   Future<DownloadState?> stateOf(String jobId) async {
@@ -517,6 +267,59 @@ final class DownloadStore {
     );
   }
 
+  /// Atomically moves a queued job to running and reports whether it did.
+  /// A user pause or cancel (or another claim) that already moved the row
+  /// wins, so a stale queue snapshot can never resurrect it. The retry
+  /// attempt count is kept for the failure backoff.
+  Future<bool> claim(String jobId) async =>
+      await database.customUpdate(
+        "UPDATE download_jobs SET state = 'running', error = NULL, retry_at = 0 WHERE id = ? AND account_id = ? AND state = 'queued'",
+        variables: [Variable(jobId), Variable(accountId)],
+        updates: {database.downloadJobs},
+      ) ==
+      1;
+
+  /// Claims the first queued job due at [now] (queue order) and returns its
+  /// fresh row, or null when no queued job is due.
+  Future<DownloadJob?> claimNext(int now) => database.transaction(() async {
+    final rows = await database
+        .customSelect(
+          "SELECT id FROM download_jobs WHERE account_id = ? AND state = 'queued' AND retry_at <= ? ORDER BY rowid LIMIT 1",
+          variables: [Variable(accountId), Variable(now)],
+        )
+        .get();
+    if (rows.isEmpty) return null;
+    final id = rows.single.read<String>('id');
+    return await claim(id) ? job(id) : null;
+  });
+
+  /// Like [state], but only while the job is still in one of [from]. Returns
+  /// false when a concurrent user action already moved it, which then wins.
+  Future<bool> transition(
+    String jobId, {
+    required Set<DownloadState> from,
+    required DownloadState to,
+    String? error,
+    int attempt = 0,
+    int retryAt = 0,
+  }) async {
+    if (from.isEmpty) return false;
+    final changed = await database.customUpdate(
+      'UPDATE download_jobs SET state = ?, error = ?, attempt = ?, retry_at = ? WHERE id = ? AND account_id = ? AND state IN (${List.filled(from.length, '?').join(', ')})',
+      variables: [
+        Variable(to.name),
+        Variable(error),
+        Variable(attempt),
+        Variable(retryAt),
+        Variable(jobId),
+        Variable(accountId),
+        for (final state in from) Variable(state.name),
+      ],
+      updates: {database.downloadJobs},
+    );
+    return changed > 0;
+  }
+
   Future<Map<int, DownloadAsset>> parts(String jobId) async {
     final saved = await job(jobId);
     if (saved == null) return {};
@@ -564,6 +367,40 @@ final class DownloadStore {
     );
   }
 
+  /// Publishes a fully transferred page file of [jobId] as a staged part:
+  /// validates its signature and size budget and hashes it, checks an
+  /// [expectedChecksum] reported by a native adapter, moves it to its staged
+  /// path and records it. [beforeRecord] can abort (by throwing) after the
+  /// move; the unrecorded file is then discarded by recovery.
+  Future<DownloadAsset> publishStagedPage(
+    String jobId,
+    ReaderManifest manifest,
+    int page,
+    File source,
+    String mediaType, {
+    String? expectedChecksum,
+    Future<void> Function()? beforeRecord,
+  }) async {
+    final inspected = await inspectDownloadAsset(
+      source,
+      mediaType,
+      maximumBytes: pageBudget(manifest, page),
+    );
+    if (expectedChecksum != null && expectedChecksum != inspected.checksum) {
+      throw const FormatException('Invalid native checksum');
+    }
+    final ready = await source.rename(file(jobId, page).path);
+    await beforeRecord?.call();
+    final asset = DownloadAsset(
+      ready,
+      inspected.checksum,
+      mediaType,
+      inspected.byteLength,
+    );
+    await record(jobId, page, asset);
+    return asset;
+  }
+
   Future<void> forgetPart(String jobId, int page) => database.customStatement(
     'DELETE FROM download_parts WHERE job_id = ? AND page_index = ?',
     [jobId, page],
@@ -578,6 +415,45 @@ final class DownloadStore {
     if (await folder.exists()) await folder.delete(recursive: true);
   }
 
+  /// Jobs of this account that still hold files or a reservation.
+  Future<int> retainedJobCount() async =>
+      (await database
+              .customSelect(
+                "SELECT COUNT(*) AS n FROM download_jobs WHERE account_id = ? AND state <> 'cancelled'",
+                variables: [Variable(accountId)],
+              )
+              .getSingle())
+          .read<int>('n');
+
+  /// Deletes every download of this store's account: installed files (through
+  /// [ReaderAssetStore.removeDownload], as a user removal does), staged pages
+  /// and the job rows with their reservations. For a removed server account,
+  /// whose downloads would otherwise keep consuming the device-wide quota.
+  /// No scheduler may be running this account's jobs. Returns the number of
+  /// removed jobs.
+  Future<int> removeAccountDownloads(ReaderAssetStore assets) async {
+    final removed = await jobs();
+    for (final job in removed) {
+      await assets.removeDownload(job.manifest);
+      await clean(job.id);
+    }
+    await database.transaction(() async {
+      await database.customUpdate(
+        'DELETE FROM download_parts WHERE job_id IN (SELECT id FROM download_jobs WHERE account_id = ?)',
+        variables: [Variable(accountId)],
+        updates: {database.downloadParts},
+        updateKind: UpdateKind.delete,
+      );
+      await database.customUpdate(
+        'DELETE FROM download_jobs WHERE account_id = ?',
+        variables: [Variable(accountId)],
+        updates: {database.downloadJobs},
+        updateKind: UpdateKind.delete,
+      );
+    });
+    return removed.length;
+  }
+
   Future<void> recover() async {
     await directory.create(recursive: true);
     for (final job in await jobs()) {
@@ -590,6 +466,10 @@ final class DownloadStore {
         await clean(job.id);
         continue;
       }
+      // Cold start checks lengths only: hashing every staged page here would
+      // delay progress replay and the whole queue. The scheduler re-hashes a
+      // job's recovered pages when that job runs (repairing a mismatch), and
+      // installation verifies every checksum again before publication.
       final parts = await this.parts(job.id);
       for (final entry in parts.entries) {
         try {
@@ -597,14 +477,6 @@ final class DownloadStore {
           if (await asset.file.length() != asset.byteLength ||
               asset.byteLength > pageBudget(job.manifest, entry.key) ||
               asset.byteLength > job.manifest.maximumAssetBytes) {
-            throw const FormatException();
-          }
-          final inspected = await inspectDownloadAsset(
-            asset.file,
-            asset.mediaType,
-            maximumBytes: pageBudget(job.manifest, entry.key),
-          );
-          if (inspected.checksum != asset.checksum) {
             throw const FormatException();
           }
         } catch (_) {

@@ -1,14 +1,13 @@
-import '../../../app/l10n/app_strings.dart';
-import '../../../app/icons/inkora_icons.dart';
-import '../../../app/theme/inkora_theme.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/server_endpoint.dart';
-import '../../../core/network/komga/api_failure.dart';
+import '../../../app/icons/inkora_icons.dart';
+import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
+import '../../../core/network/komga/api_failure.dart';
+import '../../../core/network/server_endpoint.dart';
 import '../application/session_controller.dart';
 import '../domain/session.dart';
 
@@ -87,7 +86,7 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
           () => _error = switch (error) {
             ActiveConnectionAlreadySaved() =>
               'This connection is already active.',
-            ApiFailure failure => failure.message,
+            final ApiFailure failure => failure.message,
             _ => 'Unable to save this connection. Try again.',
           },
         );

@@ -12,3 +12,18 @@ analyzer:
     strict-casts: true
     strict-inference: true
     strict-raw-types: true
+
+linter:
+  rules:
+    - always_declare_return_types
+    - avoid_dynamic_calls
+    - avoid_void_async
+    - directives_ordering
+    - only_throw_errors
+    - prefer_final_locals
+    - strict_top_level_inference
+    - test_types_in_equals
+    - throw_in_finally
+    - unawaited_futures
+    - unnecessary_ignore
+    - use_super_parameters

@@ -118,7 +118,8 @@ void main() {
         'locations': {'position': 999, 'progression': .73},
         'text': {'highlight': 'Reading anchor'},
       });
-      final mapped = native.forKomga(positions);
+      final (index, mapped) = EbookPositionMap(positions).map(native);
+      expect(index, 1);
       expect(mapped.positionIn(positions), 1);
       expect(mapped.locations['position'], 2);
       expect(mapped.progression, .73);
@@ -147,7 +148,7 @@ void main() {
       expect(mapped.progression, .83);
       expect(mapped.locations['position'], 4);
       expect(mapped.value['text'], native.value['text']);
-      expect(native.forKomga(positions).progression, .83);
+      expect(native.positionIn(positions), 3);
     },
   );
   test(

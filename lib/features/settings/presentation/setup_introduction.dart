@@ -17,7 +17,12 @@ class SetupIntroduction extends StatelessWidget {
       maxWidth: 620,
       child: ListView(
         key: const Key('setup-introduction-scroll'),
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+        padding: const EdgeInsets.fromLTRB(
+          InkSpace.xl,
+          InkSpace.xl,
+          InkSpace.xl,
+          InkSpace.sm,
+        ),
         children: [
           const Center(child: InkoraWordmark(size: 40)),
           const SizedBox(height: 20),
@@ -64,7 +69,7 @@ class SetupIntroduction extends StatelessWidget {
                         borderRadius: BorderRadius.circular(InkRadius.m),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(InkSpace.md),
                         child: Icon(
                           feature.$1,
                           color: theme.colorScheme.onPrimaryContainer,
@@ -73,7 +78,7 @@ class SetupIntroduction extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: InkSpace.lg),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

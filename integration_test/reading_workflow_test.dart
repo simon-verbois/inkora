@@ -5,10 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/settings/data/settings_transfer.dart';
 
-import 'support/ui_fixture_binding.dart';
 import '../test/features/settings/reading_workflow_widget_test.dart'
     as journeys;
 import '../test/reader/presentation/raster_navigation_test.dart' as raster;
+import 'support/ui_fixture_binding.dart';
 
 void main() {
   UiFixtureIntegrationBinding();

@@ -48,6 +48,27 @@ final class SessionState {
   final bool offline;
   final KomgaCapabilities capabilities;
   final int connectionsRevision;
+
+  static const _keep = Object();
+
+  /// A copy with the given fields replaced. Pass `message: null` to clear the
+  /// message; omitted fields, including [connectionsRevision] and
+  /// [capabilities], are preserved.
+  SessionState copyWith({
+    SessionPhase? phase,
+    SavedSession? session,
+    Object? message = _keep,
+    bool? offline,
+    KomgaCapabilities? capabilities,
+    int? connectionsRevision,
+  }) => SessionState(
+    phase ?? this.phase,
+    session: session ?? this.session,
+    message: identical(message, _keep) ? this.message : message as String?,
+    offline: offline ?? this.offline,
+    capabilities: capabilities ?? this.capabilities,
+    connectionsRevision: connectionsRevision ?? this.connectionsRevision,
+  );
 }
 
 final databaseProvider = Provider<Future<AppDatabase>>((ref) {
@@ -126,15 +147,7 @@ final class SessionController extends Notifier<SessionState> {
   bool _current(int generation) => !_disposed && generation == _generation;
 
   void _connectionsChanged() {
-    final previous = state;
-    state = SessionState(
-      previous.phase,
-      session: previous.session,
-      message: previous.message,
-      offline: previous.offline,
-      capabilities: previous.capabilities,
-      connectionsRevision: ++_connectionsRevision,
-    );
+    state = state.copyWith(connectionsRevision: ++_connectionsRevision);
   }
 
   Future<T> _persist<T>(Future<T> Function() operation) {
@@ -191,14 +204,7 @@ final class SessionController extends Notifier<SessionState> {
       );
       final current = state;
       if (!_current(generation) || current.phase != SessionPhase.ready) return;
-      state = SessionState(
-        current.phase,
-        session: current.session,
-        message: current.message,
-        offline: current.offline,
-        capabilities: capabilities,
-        connectionsRevision: current.connectionsRevision,
-      );
+      state = current.copyWith(capabilities: capabilities);
     } catch (_) {
       /* Optional; 401 handling stays with the client's unauthorized hook. */
     }
@@ -218,27 +224,32 @@ final class SessionController extends Notifier<SessionState> {
         return;
       }
       _logSession('verified', session: saved);
-      state = SessionState(
-        SessionPhase.ready,
+      state = state.copyWith(
+        phase: SessionPhase.ready,
         session: SavedSession(
           endpoint: saved.endpoint,
           user: user,
           credentials: saved.credentials,
         ),
-        capabilities: state.capabilities,
+        message: null,
+        offline: false,
       );
       unawaited(_negotiate(client, user, generation));
-    } on ApiFailure catch (error) {
+    } catch (error) {
       if (!_current(generation)) return;
       _logSession('verify_failed', session: saved, error: error);
-      if (error.kind == FailureKind.authentication) {
+      if (error is ApiFailure && error.kind == FailureKind.authentication) {
         await _expire(generation);
       } else {
-        state = SessionState(
-          SessionPhase.ready,
+        // Offline entry stays available; an unexpected error (not a mapped
+        // [ApiFailure]) reports an invalid response rather than vanishing.
+        state = state.copyWith(
+          phase: SessionPhase.ready,
           session: saved,
-          offline: error.allowsOfflineRestore,
-          message: error.message,
+          offline: error is ApiFailure && error.allowsOfflineRestore,
+          message: error is ApiFailure
+              ? error.message
+              : 'Invalid server response.',
         );
       }
     }
@@ -284,7 +295,7 @@ final class SessionController extends Notifier<SessionState> {
       state = SessionState(
         SessionPhase.disconnected,
         message: switch (error) {
-          ApiFailure failure => failure.message,
+          final ApiFailure failure => failure.message,
           ArgumentError _ => 'Enter a valid HTTPS server URL.',
           _ => 'Unable to save the session securely. Please try again.',
         },

@@ -1,20 +1,20 @@
-import 'package:inkora/features/connection/domain/session.dart';
-import 'package:inkora/core/network/server_endpoint.dart';
-import 'package:inkora/features/library/data/catalogue_store.dart';
-import 'package:inkora/features/library/data/library_visibility_store.dart';
-
-import '../../support/catalogue_fakes.dart';
-
-import 'package:inkora/features/library/presentation/volume_list_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/core/network/server_endpoint.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
-import 'package:inkora/features/library/presentation/catalogue_card.dart';
-import 'package:inkora/features/library/domain/catalogue.dart';
-import 'package:inkora/features/settings/presentation/servers_screen.dart';
+import 'package:inkora/features/connection/domain/session.dart';
 import 'package:inkora/features/connection/presentation/connection_screen.dart';
+import 'package:inkora/features/library/data/catalogue_store.dart';
+import 'package:inkora/features/library/data/library_visibility_store.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:inkora/features/library/presentation/catalogue_card.dart';
+import 'package:inkora/features/library/presentation/volume_list_tile.dart';
+import 'package:inkora/features/settings/presentation/servers_screen.dart';
+import 'package:inkora/offline/application/offline_providers.dart';
 
+import '../../support/catalogue_fakes.dart';
+import '../../support/polling.dart';
 import '../../support/ui_harness.dart';
 
 void expectCenteredDialog(WidgetTester tester, Finder dialog) {
@@ -147,13 +147,13 @@ void main() {
       await tester.tap(find.text('Save server'));
       await Future<void>.delayed(const Duration(milliseconds: 80));
     });
-    for (var frame = 0; frame < 6; frame++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
-      await tester.pump(const Duration(milliseconds: 80));
-    }
-    await tester.pumpAndSettle();
+    await pumpAsync(
+      tester,
+      turns: 6,
+      step: const Duration(milliseconds: 30),
+      frame: const Duration(milliseconds: 80),
+      settle: true,
+    );
     expect(find.byType(Dialog), findsNothing);
     expect(find.text('Saved servers'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -261,10 +261,7 @@ void main() {
       );
       await tester.ensureVisible(find.text('Save server'));
       await tester.tap(find.text('Save server'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pumpAndSettle();
+      await settleAsync(tester, delay: const Duration(milliseconds: 100));
       expect(find.byType(ConnectionScreen), findsNothing);
       expect(find.byType(ServersScreen), findsOneWidget);
       expect(
@@ -346,6 +343,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(dialog, findsNothing);
     expect(find.byType(ServersScreen), findsOneWidget);
+    await harness.close(tester);
+  });
+
+  testWidgets('removing a server offers to delete its kept downloads', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final removed = <String>[];
+    final harness = await UiHarness.create(
+      tester,
+      overrides: [
+        accountDownloadCountProvider.overrideWith((ref, accountId) async => 2),
+        accountDownloadsRemoverProvider.overrideWithValue((accountId) async {
+          removed.add(accountId);
+          return 2;
+        }),
+      ],
+    );
+    addTearDown(() => harness.close(tester));
+    await harness.mount(tester);
+    final active = harness.container.read(sessionProvider).session!;
+    final second = SavedSession(
+      endpoint: ServerEndpoint('https://second.test'),
+      user: active.user,
+      credentials: active.credentials,
+    );
+    await tester.runAsync(
+      () => harness.container.read(sessionStoreProvider).remember(second),
+    );
+    harness.container.invalidate(savedSessionsProvider);
+    harness.container.read(routerProvider).go('/settings/servers');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove server second.test'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove server'));
+    await settleAsync(tester);
+    expect(find.text('Remove these downloads?'), findsOneWidget);
+    await tester.tap(find.text('Remove downloads'));
+    await settleAsync(tester);
+    expect(removed, [second.accountId]);
+    expect(find.text('Remove these downloads?'), findsNothing);
+    expect(
+      harness.container.read(sessionProvider).session!.accountId,
+      active.accountId,
+    );
     await harness.close(tester);
   });
 

@@ -10,12 +10,12 @@ import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../application/catalogue_providers.dart';
 import '../domain/catalogue.dart';
+import 'book_detail_screen.dart';
 import 'catalogue_card.dart';
 import 'catalogue_detail_widgets.dart';
 import 'catalogue_grid.dart';
 import 'catalogue_widgets.dart';
 import 'series_detail_screen.dart';
-import 'book_detail_screen.dart';
 
 /// Detail page of a catalogue item. Series use [SeriesDetailScreen]; library,
 /// collection and reading-list pages share its structure: floating Back

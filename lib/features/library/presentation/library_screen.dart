@@ -1,25 +1,24 @@
-import '../../../app/widgets/ink_divider.dart';
-import '../../../app/icons/inkora_icons.dart';
-import '../../settings/application/ui_preferences_provider.dart';
-import '../../settings/domain/ui_preferences.dart';
-import '../../../app/l10n/app_strings.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/widgets/inkora_widgets.dart';
+import '../../../app/icons/inkora_icons.dart';
+import '../../../app/l10n/app_strings.dart';
+import '../../../app/widgets/ink_divider.dart';
 import '../../../app/widgets/ink_filter_bar.dart';
+import '../../../app/widgets/inkora_widgets.dart';
+import '../../connection/application/session_controller.dart';
+import '../../settings/application/ui_preferences_provider.dart';
+import '../../settings/domain/ui_preferences.dart';
 import '../application/catalogue_providers.dart';
 import '../application/cover_providers.dart';
 import '../domain/catalogue.dart';
 import '../domain/resume_entry.dart';
-import '../../connection/application/session_controller.dart';
-import 'volume_actions.dart';
-import 'resume_carousel.dart';
 import 'catalogue_screen.dart';
+import 'resume_carousel.dart';
+import 'volume_actions.dart';
 
 /// The library catalogue is the home destination, with saved reading above it.
 class LibraryScreen extends ConsumerStatefulWidget {

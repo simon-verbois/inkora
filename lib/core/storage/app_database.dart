@@ -161,8 +161,22 @@ class ProgressHeads extends Table {
   TextColumn get bookId => text()();
   IntColumn get sequence => integer()();
   TextColumn get baseline => text().nullable()();
+
+  /// The account's [ProgressHeadCounters] value when this head was inserted
+  /// or its observed baseline last changed; stamped by triggers.
+  IntColumn get changeStamp => integer().withDefault(const Constant(0))();
   @override
   Set<Column<Object>> get primaryKey => {accountId, bookId};
+}
+
+/// Account change counter of `progress_heads`. Triggers raise it in the same
+/// statement as every head insertion, deletion, identity or baseline change;
+/// sequence-only updates (local outbox appends) leave it unchanged.
+class ProgressHeadCounters extends Table {
+  TextColumn get accountId => text()();
+  IntColumn get counter => integer()();
+  @override
+  Set<Column<Object>> get primaryKey => {accountId};
 }
 
 class ProgressEvents extends Table {
@@ -199,6 +213,16 @@ class ResumeSnapshots extends Table {
   DateTimeColumn get updatedAt => dateTime()();
   @override
   Set<Column<Object>> get primaryKey => {accountId};
+}
+
+/// Book IDs of each account's server in-progress shelf (`\$.books` of
+/// [ResumeSnapshots]), derived by triggers whenever a snapshot is written so
+/// reading-state lookups use the primary key instead of scanning the payload.
+class ResumeShelfBooks extends Table {
+  TextColumn get accountId => text()();
+  TextColumn get bookId => text()();
+  @override
+  Set<Column<Object>> get primaryKey => {accountId, bookId};
 }
 
 /// Only changes when effective unread/in-progress/completed state changes.
@@ -239,13 +263,15 @@ class ReadingHistory extends Table {
     ResumeSnapshots,
     ReadingHistory,
     BookReadingStates,
+    ProgressHeadCounters,
+    ResumeShelfBooks,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -253,6 +279,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 11) {
         await migrator.createTable(readingHistory);
         await migrator.createTable(bookReadingStates);
+      }
+      if (from < 12) {
+        await migrator.createTable(progressHeadCounters);
+        await migrator.createTable(resumeShelfBooks);
       }
       if (from < 2) {
         await migrator.createTable(catalogueEntries);
@@ -315,6 +345,18 @@ class AppDatabase extends _$AppDatabase {
           );
         }
       }
+      if (from >= 4 && from < 12) {
+        await _changeStampsFromLegacySnapshots(migrator);
+      }
+      if (from >= 6 && from < 12) {
+        await customStatement(
+          _resumeShelfBooks(
+            'r.account_id',
+            'r.payload',
+            source: 'resume_snapshots r,',
+          ),
+        );
+      }
       if (from < 9) {
         // v8 was installed during favorites development. Advance the schema
         // rather than downgrading or recreating unrelated account/reader data.
@@ -325,6 +367,13 @@ class AppDatabase extends _$AppDatabase {
       }
     },
     beforeOpen: (_) async {
+      for (final trigger in _derivationTriggers) {
+        await customStatement(trigger);
+      }
+      // Heads changed since a resume snapshot was captured.
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS progress_heads_changes ON progress_heads(account_id, change_stamp)',
+      );
       await customStatement(
         'CREATE INDEX IF NOT EXISTS download_retention_jobs ON download_jobs(account_id, state, book_id)',
       );
@@ -363,7 +412,87 @@ class AppDatabase extends _$AppDatabase {
       );
     },
   );
+
+  /// v12: stamp each head against the legacy snapshot's captured baseline
+  /// map, then replace the map by the counter it now corresponds to. A head
+  /// whose baseline differs from the captured one gets stamp 1 (after the
+  /// snapshot, as the old value comparison judged it), all others stamp 0;
+  /// the account counter starts at 1 and the converted snapshot captured 0.
+  Future<void> _changeStampsFromLegacySnapshots(Migrator migrator) async {
+    final columns = await customSelect('PRAGMA table_info(progress_heads)')
+        .get();
+    if (!columns.any((row) => row.read<String>('name') == 'change_stamp')) {
+      await migrator.addColumn(progressHeads, progressHeads.changeStamp);
+    }
+    await customStatement('''UPDATE progress_heads SET change_stamp = 1
+      WHERE baseline IS NOT NULL AND EXISTS (SELECT 1 FROM resume_snapshots r
+        WHERE r.account_id = progress_heads.account_id AND json_valid(r.payload))
+      AND baseline IS NOT (SELECT b.value FROM resume_snapshots r,
+        json_each(r.payload, '\$.baselines') b
+        WHERE r.account_id = progress_heads.account_id AND json_valid(r.payload)
+          AND b.key = progress_heads.book_id)''');
+    await customStatement(
+      'INSERT OR IGNORE INTO progress_head_counters (account_id, counter) SELECT DISTINCT account_id, 1 FROM progress_heads',
+    );
+    await customStatement(
+      "UPDATE resume_snapshots SET payload = json_set(json_remove(payload, '\$.baselines'), '\$.revision', 0) WHERE json_valid(payload) AND json_type(payload, '\$.baselines') IS NOT NULL",
+    );
+  }
 }
+
+/// Shelf book IDs of [payload] (a `resume_snapshots` payload expression)
+/// for [account], read from [source] (empty inside triggers). Invalid JSON
+/// and non-text IDs yield no rows, so a snapshot write can never fail here.
+String _resumeShelfBooks(
+  String account,
+  String payload, {
+  String source = '',
+}) =>
+    '''INSERT OR IGNORE INTO resume_shelf_books (account_id, book_id)
+  SELECT $account, json_extract(b.value, '\$.id') FROM $source
+    json_each(CASE WHEN json_valid($payload) THEN $payload ELSE '{}' END, '\$.books') b
+  WHERE json_type(b.value, '\$.id') = 'text'
+''';
+
+/// Derived state maintained by SQLite in the same statement as the source
+/// write, so every writer (repositories, sync, tests) keeps it exact. A
+/// changed trigger body needs a `DROP TRIGGER` in a schema migration.
+const _bumpHeadCounter =
+    'INSERT INTO progress_head_counters (account_id, counter) VALUES (NEW.account_id, 1) ON CONFLICT(account_id) DO UPDATE SET counter = counter + 1';
+const _stampHead =
+    'UPDATE progress_heads SET change_stamp = (SELECT counter FROM progress_head_counters WHERE account_id = NEW.account_id) WHERE account_id = NEW.account_id AND book_id = NEW.book_id';
+final _derivationTriggers = [
+  '''CREATE TRIGGER IF NOT EXISTS progress_heads_inserted AFTER INSERT ON progress_heads
+  BEGIN $_bumpHeadCounter; $_stampHead; END''',
+  '''CREATE TRIGGER IF NOT EXISTS progress_heads_changed
+  AFTER UPDATE OF account_id, book_id, baseline ON progress_heads
+  WHEN OLD.baseline IS NOT NEW.baseline OR OLD.account_id IS NOT NEW.account_id
+    OR OLD.book_id IS NOT NEW.book_id
+  BEGIN
+    INSERT INTO progress_head_counters (account_id, counter)
+      SELECT OLD.account_id, 1 WHERE OLD.account_id IS NOT NEW.account_id
+      ON CONFLICT(account_id) DO UPDATE SET counter = counter + 1;
+    $_bumpHeadCounter; $_stampHead;
+  END''',
+  '''CREATE TRIGGER IF NOT EXISTS progress_heads_deleted AFTER DELETE ON progress_heads
+  BEGIN
+    INSERT INTO progress_head_counters (account_id, counter) VALUES (OLD.account_id, 1)
+      ON CONFLICT(account_id) DO UPDATE SET counter = counter + 1;
+  END''',
+  '''CREATE TRIGGER IF NOT EXISTS resume_shelf_inserted AFTER INSERT ON resume_snapshots
+  BEGIN
+    DELETE FROM resume_shelf_books WHERE account_id = NEW.account_id;
+    ${_resumeShelfBooks('NEW.account_id', 'NEW.payload')};
+  END''',
+  '''CREATE TRIGGER IF NOT EXISTS resume_shelf_updated
+  AFTER UPDATE OF account_id, payload ON resume_snapshots
+  BEGIN
+    DELETE FROM resume_shelf_books WHERE account_id IN (OLD.account_id, NEW.account_id);
+    ${_resumeShelfBooks('NEW.account_id', 'NEW.payload')};
+  END''',
+  '''CREATE TRIGGER IF NOT EXISTS resume_shelf_deleted AFTER DELETE ON resume_snapshots
+  BEGIN DELETE FROM resume_shelf_books WHERE account_id = OLD.account_id; END''',
+];
 
 /// Open durable metadata storage away from evictable platform cache folders.
 Future<AppDatabase> openAppDatabase() async {

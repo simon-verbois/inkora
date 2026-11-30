@@ -1,6 +1,11 @@
 import 'dart:typed_data';
 
-import '../../../features/connection/domain/session.dart';
+final class KomgaUser {
+  const KomgaUser({required this.id, required this.email, required this.roles});
+  final String id;
+  final String email;
+  final Set<String> roles;
+}
 
 final class KomgaImage {
   const KomgaImage(
@@ -55,32 +60,6 @@ KomgaUser parseUser(Object? value) {
     email: requiredString(json, 'email'),
     roles: Set.unmodifiable(roles.cast<String>()),
   );
-}
-
-final class KomgaProgress {
-  KomgaProgress.fromJson(Object? value) {
-    final json = jsonObject(value);
-    pageIndex = requiredInt(json, 'page', minimum: 1) - 1;
-    completed = requiredBool(json, 'completed');
-  }
-  late final int pageIndex;
-  late final bool completed;
-}
-
-final class KomgaBook {
-  KomgaBook.fromJson(Object? value) {
-    final json = jsonObject(value);
-    id = requiredString(json, 'id');
-    name = requiredString(json, 'name');
-    pageCount = requiredInt(jsonObject(json['media']), 'pagesCount');
-    progress = json['readProgress'] == null
-        ? null
-        : KomgaProgress.fromJson(json['readProgress']);
-  }
-  late final String id;
-  late final String name;
-  late final int pageCount;
-  late final KomgaProgress? progress;
 }
 
 final class KomgaPage {

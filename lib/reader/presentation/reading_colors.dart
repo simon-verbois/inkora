@@ -19,6 +19,17 @@ extension ReadingPaperColors on ReadingBackground {
   });
 }
 
+/// Hue wheel for the Custom color swatches and the hue slider ramp.
+const customColorHues = <Color>[
+  Colors.red,
+  Colors.yellow,
+  Colors.green,
+  Colors.cyan,
+  Colors.blue,
+  Colors.purple,
+  Colors.red,
+];
+
 /// Select whichever opaque ink has the greater contrast against the chosen fill.
 Color automaticEbookInk(Color background) {
   final luminance = background.computeLuminance();

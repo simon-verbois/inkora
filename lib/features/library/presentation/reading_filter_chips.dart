@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/widgets/ink_filter_bar.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_filter_bar.dart';
 import '../domain/catalogue_filters.dart';
 import 'progress_format.dart';
 

@@ -191,10 +191,11 @@ void main() {
       () =>
           ui.FragmentProgram.fromAsset('assets/shaders/image_enhancement.frag'),
     ))!;
-    final filter = visualColorFilter(
+    final transform = visualColorTransform(
       VisualFilter.grayscale,
       deepenBlacks: true,
-    );
+    )!;
+    final filter = transform.filter;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     canvas.drawPaint(Paint()..color = const Color(0xFF242424));
@@ -220,7 +221,7 @@ void main() {
           ImageEnhancementScope(
             level: strength,
             program: program,
-            child: EnhancedRawImage(raw: raw, colorFilter: filter),
+            child: EnhancedRawImage(raw: raw, colorTransform: transform),
           ),
         );
 
@@ -229,7 +230,7 @@ void main() {
       tester,
       ImageEnhancementScope(
         level: ImageEnhancement.off,
-        child: ReaderFilteredImage(raw: raw, filter: filter!),
+        child: ReaderFilteredImage(raw: raw, filter: filter),
       ),
     );
     expect([
@@ -239,7 +240,7 @@ void main() {
       raw,
       bounds,
       bounds,
-      filter,
+      transform,
       enhancement: program,
       strength: level.strength,
     );
@@ -289,7 +290,7 @@ void main() {
       RawImage(image: source, filterQuality: FilterQuality.low),
       bounds,
       bounds,
-      const ColorFilter.mode(Color(0xFF808080), BlendMode.saturation),
+      visualColorTransform(VisualFilter.sepia),
       content: key,
       pixelRatio: 2,
     );

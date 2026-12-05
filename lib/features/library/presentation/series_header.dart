@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,6 +34,8 @@ String seriesStatusLabel(String status) => switch (status.toUpperCase()) {
 String volumeName(AppStrings strings, SeriesVolume volume) =>
     volumeDisplayName(strings, volume.title, volume.number) ?? '';
 
+const _backdropWidth = 10;
+
 /// Blurred cover behind the compact page or wide information pane. One instance
 /// stays outside the scrolling content: artwork is decoded at 32 px and blurred
 /// inside a RepaintBoundary, without sampling the screen with a BackdropFilter.
@@ -62,16 +62,28 @@ class SeriesBackdrop extends ConsumerWidget {
             fit: StackFit.expand,
             children: [
               if (bytes != null)
-                ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                  child: Image(
-                    key: const Key('series-backdrop'),
-                    image: coverImage(repository!, key, bytes, 32, 1),
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.low,
-                    gaplessPlayback: true,
-                    excludeFromSemantics: true,
+                // Decoded at ten pixels and upscaled with high-quality sampling:
+                // the decoder's averaging plus the interpolation give the same
+                // soft colour field as a full-size Gaussian blur, without an
+                // offscreen filter pass over the whole header on every
+                // transition frame.
+                Image(
+                  key: const Key('series-backdrop'),
+                  image: CoverImageProvider(
+                    CoverImageKey(
+                      repository!.accountId,
+                      key,
+                      repository.version(key),
+                      _backdropWidth,
+                      (_backdropWidth / InkoraLayout.coverRatio).ceil(),
+                      generation: repository.generation,
+                    ),
+                    bytes,
                   ),
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.high,
+                  gaplessPlayback: true,
+                  excludeFromSemantics: true,
                 ),
               DecoratedBox(
                 decoration: BoxDecoration(

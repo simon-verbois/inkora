@@ -50,7 +50,7 @@ void main() {
         expect(find.byKey(const Key('catalogue-tools')), findsNothing);
         final library = find.byKey(const Key('catalogue-floating-library'));
         final filters = find.byKey(const Key('catalogue-floating-filters'));
-        expect(tester.getSize(library).width, 60);
+        expect(tester.getSize(library), const Size.square(52));
         await tester.tap(library);
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('library-choice-library-b')));

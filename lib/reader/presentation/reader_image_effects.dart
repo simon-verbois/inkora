@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/widgets/image_enhancement.dart';
 import '../domain/image_quality.dart';
 
 FilterQuality samplingQuality(ImageSampling sampling) => switch (sampling) {
@@ -99,18 +100,18 @@ const _filterMatrices = {
   ],
 };
 
-final _visualFilters = {
+final _visualTransforms = {
   for (final entry in _filterMatrices.entries)
     if (entry.key != VisualFilter.original)
-      entry.key: ColorFilter.matrix(entry.value),
+      entry.key: ImageColorTransform(entry.value),
 };
 
-final _deepBlackFilters = {
+final _deepBlackTransforms = {
   for (final entry in _filterMatrices.entries)
-    entry.key: _deepenBlacks(entry.value),
+    entry.key: ImageColorTransform(_deepenBlacks(entry.value)),
 };
 
-ColorFilter _deepenBlacks(List<double> matrix) {
+List<double> _deepenBlacks(List<double> matrix) {
   // Map a dark scan's black point to zero and keep 255 and alpha fixed.
   // Compose after the visual filter so this acts on the displayed colours.
   const blackPoint = 36.0;
@@ -122,14 +123,22 @@ ColorFilter _deepenBlacks(List<double> matrix) {
     }
     result[row + 4] = (matrix[row + 4] - blackPoint) * gain;
   }
-  return ColorFilter.matrix(result);
+  return result;
 }
 
-/// Reuse paint-time filters for the decoded image in both rendering paths.
+/// Reuse the display colour transform for the decoded image in every rendering
+/// path. The sharpening shader applies its matrix itself; plain images paint
+/// its filter directly, so neither path needs an offscreen layer.
+ImageColorTransform? visualColorTransform(
+  VisualFilter filter, {
+  bool deepenBlacks = false,
+}) => deepenBlacks ? _deepBlackTransforms[filter] : _visualTransforms[filter];
+
+/// Paint-time filter equivalent of [visualColorTransform].
 ColorFilter? visualColorFilter(
   VisualFilter filter, {
   bool deepenBlacks = false,
-}) => deepenBlacks ? _deepBlackFilters[filter] : _visualFilters[filter];
+}) => visualColorTransform(filter, deepenBlacks: deepenBlacks)?.filter;
 
 class ReaderFilteredImage extends StatelessWidget {
   const ReaderFilteredImage({

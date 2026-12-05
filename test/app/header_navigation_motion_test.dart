@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/app/theme/inkora_motion.dart';
+import 'package:inkora/app/theme/inkora_page_transitions.dart';
 import 'package:inkora/features/library/presentation/catalogue_screen.dart';
 import 'package:inkora/features/library/presentation/reading_history_screen.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
@@ -41,46 +43,40 @@ Future<UiHarness> mount(
 
 void main() {
   for (final size in [const Size(390, 844), const Size(1280, 800)]) {
-    testWidgets(
-      'header pages use platform transitions and retain Home at $size',
-      (tester) async {
-        final harness = await mount(tester, size);
-        final router = harness.container.read(routerProvider);
-        final home = find.byType(CatalogueScreen, skipOffstage: false);
-        final homeState = tester.state(home);
-        final homeRect = tester.getRect(home);
-        for (final destination in destinations) {
-          await tester.tap(find.byKey(ValueKey(destination.key)));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 60));
-          final page = find.byType(destination.type);
-          final context = tester.element(page);
-          final theme = Theme.of(context);
-          final builder = theme.pageTransitionsTheme.builders[theme.platform]!;
-          final standard =
-              const PageTransitionsTheme().builders[theme.platform]!;
-          expect(builder.runtimeType, standard.runtimeType);
-          final route = ModalRoute.of(context)! as PageRoute;
-          expect(route.transitionDuration, standard.transitionDuration);
-          expect(
-            route.reverseTransitionDuration,
-            standard.reverseTransitionDuration,
-          );
-          expect(tester.state(home), same(homeState));
-          await tester.pumpAndSettle();
-          expect(tester.getRect(page), homeRect);
-          router.pop();
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 60));
-          expect(tester.state(home), same(homeState));
-          await tester.pumpAndSettle();
-          expect(tester.getRect(home), homeRect);
-          expect(router.routeInformationProvider.value.uri.path, '/');
-        }
-        expect(tester.takeException(), isNull);
-        await harness.close(tester);
-      },
-    );
+    testWidgets('header pages use the fast fade and retain Home at $size', (
+      tester,
+    ) async {
+      final harness = await mount(tester, size);
+      final router = harness.container.read(routerProvider);
+      final home = find.byType(CatalogueScreen, skipOffstage: false);
+      final homeState = tester.state(home);
+      final homeRect = tester.getRect(home);
+      for (final destination in destinations) {
+        await tester.tap(find.byKey(ValueKey(destination.key)));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        final page = find.byType(destination.type);
+        final context = tester.element(page);
+        final theme = Theme.of(context);
+        final builder = theme.pageTransitionsTheme.builders[theme.platform]!;
+        expect(builder, isA<InkoraPageTransitionsBuilder>());
+        final route = ModalRoute.of(context)! as PageRoute;
+        expect(route.transitionDuration, InkoraMotion.route);
+        expect(route.reverseTransitionDuration, InkoraMotion.routeReverse);
+        expect(tester.state(home), same(homeState));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(page), homeRect);
+        router.pop();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.state(home), same(homeState));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(home), homeRect);
+        expect(router.routeInformationProvider.value.uri.path, '/');
+      }
+      expect(tester.takeException(), isNull);
+      await harness.close(tester);
+    });
 
     for (final systemMotion in [false, true]) {
       testWidgets('header motion is disabled at $size (system $systemMotion)', (

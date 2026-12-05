@@ -130,9 +130,9 @@ void main() {
       );
       expect(find.byKey(const ValueKey('cover-volume-b1')), findsNothing);
       expect(find.byKey(const Key('cover-completed')), findsOneWidget);
-      expect(find.text('Completed'), findsOneWidget);
+      expect(find.text('Completed'), findsNothing, reason: 'icon only');
       expect(find.byKey(const Key('cover-offline')), findsOneWidget);
-      expect(find.text('Ready offline'), findsOneWidget);
+      expect(find.text('Ready offline'), findsNothing, reason: 'icon only');
       final offlineBadge = tester.getRect(
         find.byKey(const Key('cover-offline')),
       );
@@ -189,8 +189,12 @@ void main() {
           onOpen: (_) {},
         ),
       );
-      expect(find.byKey(const Key('cover-in-progress')), findsOneWidget);
-      expect(find.text('In progress'), findsOneWidget);
+      expect(
+        find.byKey(const Key('cover-in-progress')),
+        findsNothing,
+        reason: 'Continue reading cards show the progress bar, not a mark',
+      );
+      expect(find.text('In progress'), findsNothing);
       expect(find.text('book-a · 45 %'), findsOneWidget);
       expect(
         tester
@@ -219,7 +223,7 @@ void main() {
         ),
       );
       expect(find.byKey(const Key('cover-unavailable')), findsOneWidget);
-      expect(find.text('Item unavailable'), findsOneWidget);
+      expect(find.text('Item unavailable'), findsNothing, reason: 'icon only');
       expect(
         tester
             .getSemantics(find.byType(InkCoverTile))

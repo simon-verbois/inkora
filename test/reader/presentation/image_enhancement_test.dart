@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -183,7 +184,7 @@ void main() {
                   level: ImageEnhancement.strong,
                   program: program,
                   child: EnhancedRawImage(
-                    colorFilter: visualColorFilter(
+                    colorTransform: visualColorTransform(
                       filter,
                       deepenBlacks: deepenBlacks,
                     ),
@@ -226,4 +227,141 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets(
+    'shader colour transforms match the former paint-time ColorFilter',
+    (tester) async {
+      final program = (await tester.runAsync(
+        () => ui.FragmentProgram.fromAsset(
+          'assets/shaders/image_enhancement.frag',
+        ),
+      ))!;
+      // Gradients in every channel plus an alpha ramp exercise the clamp,
+      // offset and premultiplication paths of each matrix.
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      for (var x = 0; x < 32; x++) {
+        for (var y = 0; y < 32; y++) {
+          canvas.drawRect(
+            Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1),
+            Paint()
+              ..color = Color.fromARGB(
+                y < 28 ? 255 : 40 + x * 6,
+                (x * 8).clamp(0, 255),
+                (y * 8).clamp(0, 255),
+                255 - x * 8,
+              ),
+          );
+        }
+      }
+      final picture = recorder.endRecording();
+      final image = (await tester.runAsync(() => picture.toImage(32, 32)))!;
+      picture.dispose();
+      addTearDown(image.dispose);
+
+      Future<ByteData> capture(Widget child) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: RepaintBoundary(
+                key: const Key('transform-parity'),
+                child: ImageEnhancementScope(
+                  level: ImageEnhancement.balanced,
+                  program: program,
+                  child: child,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final snapshot = await tester
+            .renderObject<RenderRepaintBoundary>(
+              find.byKey(const Key('transform-parity')),
+            )
+            .toImage();
+        final data = (await tester.runAsync(
+          () => snapshot.toByteData(format: ui.ImageByteFormat.rawStraightRgba),
+        ))!;
+        snapshot.dispose();
+        return data;
+      }
+
+      final raw = RawImage(
+        image: image,
+        width: 32,
+        height: 32,
+        fit: BoxFit.fill,
+        filterQuality: FilterQuality.low,
+      );
+      var compared = 0;
+      for (final filter in VisualFilter.values) {
+        for (final deepenBlacks in [false, true]) {
+          final transform = visualColorTransform(
+            filter,
+            deepenBlacks: deepenBlacks,
+          );
+          if (transform == null) continue;
+          final shaded = await capture(
+            EnhancedRawImage(raw: raw, colorTransform: transform),
+          );
+          final reference = await capture(
+            CustomPaint(
+              size: const Size(32, 32),
+              painter: _ColorFilterReference(
+                program,
+                image,
+                ImageEnhancement.balanced.strength,
+                transform.filter,
+              ),
+            ),
+          );
+          var worst = 0;
+          for (var i = 0; i < shaded.lengthInBytes; i++) {
+            final delta = (shaded.getUint8(i) - reference.getUint8(i)).abs();
+            if (delta > worst) worst = delta;
+          }
+          expect(
+            worst,
+            lessThanOrEqualTo(2),
+            reason: '$filter deepenBlacks=$deepenBlacks',
+          );
+          compared++;
+        }
+      }
+      expect(compared, 7, reason: 'three effects plus original, with blacks');
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+}
+
+/// The pre-fix rendering: the sharpening shader plus a separate paint filter.
+class _ColorFilterReference extends CustomPainter {
+  _ColorFilterReference(this.program, this.image, this.strength, this.filter);
+  final ui.FragmentProgram program;
+  final ui.Image image;
+  final double strength;
+  final ColorFilter filter;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shader = program.fragmentShader();
+    shader.setImageSampler(0, image, filterQuality: FilterQuality.low);
+    configureImageEnhancementShader(
+      shader,
+      size,
+      Size(image.width.toDouble(), image.height.toDouble()),
+      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+      strength,
+    );
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = shader
+        ..colorFilter = filter,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ColorFilterReference oldDelegate) => true;
 }

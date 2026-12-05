@@ -11,10 +11,14 @@ class InkSurface extends StatelessWidget {
     this.opacity = 1,
     this.padding = EdgeInsets.zero,
     this.outlined = true,
+    this.circular = false,
   });
 
   final Widget child;
   final bool outlined;
+
+  /// A circular surface (round floating actions) instead of the rounded panel.
+  final bool circular;
   final double opacity;
   final EdgeInsetsGeometry padding;
 
@@ -24,12 +28,18 @@ class InkSurface extends StatelessWidget {
     return Material(
       color: scheme.surfaceContainer.withValues(alpha: opacity.clamp(0, 1)),
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: InkRadius.large,
-        side: outlined
-            ? BorderSide(color: scheme.outlineVariant)
-            : BorderSide.none,
-      ),
+      shape: circular
+          ? CircleBorder(
+              side: outlined
+                  ? BorderSide(color: scheme.outlineVariant)
+                  : BorderSide.none,
+            )
+          : RoundedRectangleBorder(
+              borderRadius: InkRadius.large,
+              side: outlined
+                  ? BorderSide(color: scheme.outlineVariant)
+                  : BorderSide.none,
+            ),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
     );
@@ -42,12 +52,18 @@ class InkOverlaySurface extends StatelessWidget {
     super.key,
     required this.child,
     this.outlined = true,
+    this.circular = false,
   });
   static const opacity = .96;
   final Widget child;
   final bool outlined;
+  final bool circular;
 
   @override
-  Widget build(BuildContext context) =>
-      InkSurface(opacity: opacity, outlined: outlined, child: child);
+  Widget build(BuildContext context) => InkSurface(
+    opacity: opacity,
+    outlined: outlined,
+    circular: circular,
+    child: child,
+  );
 }

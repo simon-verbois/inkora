@@ -10,6 +10,19 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.49.3] - 2026-12-05
+
+### Changed
+
+- Make the two Home floating buttons (library and filters) round and slightly smaller.
+- Show cover status as icons instead of text: an empty circle for unread, a half circle for in progress, a check for completed and an arrow for ready offline. Continue reading cards keep only the offline mark.
+- Make page changes ultra fast on Android: pages now fade in 120 ms (out in 90 ms) instead of sliding in from the right over 450 ms, and the covered page no longer moves. The system back gesture keeps Android's predictive preview. Sheets and tabs are quicker too.
+
+### Fixed
+
+- Open series pages with fewer dropped frames: the cover backdrop is decoded at ten pixels and upscaled instead of running a full-size Gaussian blur over the header on every transition frame.
+- Restore smooth scrolling and zooming in the webtoon, manga and comic readers when Deepen blacks (or a sepia/grayscale/inverted filter) is combined with image sharpening. The colour transform now runs inside the sharpening shader instead of a separate paint filter, which the rendering engine resolved through an offscreen pass on every repaint.
+
 ## [2026.49.2] - 2026-12-05
 
 ### Fixed

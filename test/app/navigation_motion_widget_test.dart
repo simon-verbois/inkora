@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/inkora_page.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/app/theme/inkora_motion.dart';
+import 'package:inkora/app/theme/inkora_page_transitions.dart';
 import 'package:inkora/features/connection/domain/session.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/settings_workspace.dart';
@@ -91,7 +94,7 @@ void main({bool checkOpeningFrames = true}) {
       }
 
       final opening = <(int, int)>[];
-      for (final delta in [160, 70, 70]) {
+      for (final delta in [30, 30, 30]) {
         await tester.pump(Duration(milliseconds: delta));
         expect(route.animation!.status, AnimationStatus.forward);
         opening.add(await panePixels());
@@ -209,7 +212,7 @@ void main({bool checkOpeningFrames = true}) {
   }
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
-    testWidgets('Settings routes use Flutter defaults on $platform', (
+    testWidgets('Settings routes use the platform transition on $platform', (
       tester,
     ) async {
       _window(tester, const Size(390, 844));
@@ -220,19 +223,22 @@ void main({bool checkOpeningFrames = true}) {
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(SettingsWorkspace));
       final route = ModalRoute.of(context)! as TransitionRoute<void>;
-      final builder = ThemeData(platform: platform)
+      final builder = Theme.of(context)
           .pageTransitionsTheme
           .builders[platform]!;
       expect(route.settings, isA<InkoraPage<void>>());
-      expect(
-        Theme.of(context).pageTransitionsTheme.builders[platform],
-        builder,
-      );
-      expect(route.transitionDuration, builder.transitionDuration);
-      expect(
-        route.reverseTransitionDuration,
-        builder.reverseTransitionDuration,
-      );
+      if (platform == TargetPlatform.android) {
+        expect(builder, isA<InkoraPageTransitionsBuilder>());
+        expect(route.transitionDuration, InkoraMotion.route);
+        expect(route.reverseTransitionDuration, InkoraMotion.routeReverse);
+      } else {
+        expect(builder, isA<CupertinoPageTransitionsBuilder>());
+        expect(route.transitionDuration, builder.transitionDuration);
+        expect(
+          route.reverseTransitionDuration,
+          builder.reverseTransitionDuration,
+        );
+      }
       await harness.close(tester);
     }, variant: TargetPlatformVariant({platform}));
   }

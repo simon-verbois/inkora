@@ -72,18 +72,31 @@ class ImageEnhancementScope extends InheritedWidget {
 FilterQuality enhancementSamplingFor(FilterQuality requested) =>
     requested == FilterQuality.none ? FilterQuality.none : FilterQuality.low;
 
+/// A display colour transform in both forms the renderers need: the 4x5
+/// [matrix] fed to the sharpening shader, and the equivalent [filter] for plain
+/// images. Instances are cached and compared by identity.
+final class ImageColorTransform {
+  ImageColorTransform(List<double> matrix)
+    : assert(matrix.length == 20),
+      matrix = List.unmodifiable(matrix),
+      filter = ColorFilter.matrix(matrix);
+
+  final List<double> matrix;
+  final ColorFilter filter;
+}
+
 /// Paint the already decoded image directly. No second image, bitmap cache,
 /// saveLayer, readback or network request is introduced for pages or covers.
 class EnhancedRawImage extends StatefulWidget {
   const EnhancedRawImage({
     required this.raw,
     this.fallback,
-    this.colorFilter,
+    this.colorTransform,
     super.key,
   });
   final RawImage raw;
   final Widget? fallback;
-  final ColorFilter? colorFilter;
+  final ImageColorTransform? colorTransform;
 
   @override
   State<EnhancedRawImage> createState() => _EnhancedRawImageState();
@@ -158,7 +171,7 @@ class _EnhancedRawImageState extends State<EnhancedRawImage> {
                 raw,
                 _shader!,
                 _strength,
-                widget.colorFilter,
+                widget.colorTransform,
                 raw.alignment.resolve(Directionality.of(context)),
               ),
             ),
@@ -174,13 +187,13 @@ class _EnhancedPainter extends CustomPainter {
     this.raw,
     this.shader,
     this.strength,
-    this.filter,
+    this.transform,
     this.alignment,
   );
   final RawImage raw;
   final ui.FragmentShader shader;
   final double strength;
-  final ColorFilter? filter;
+  final ImageColorTransform? transform;
   final Alignment alignment;
 
   @override
@@ -204,10 +217,12 @@ class _EnhancedPainter extends CustomPainter {
       actual,
       source,
       strength,
+      transform?.matrix,
     );
+    // The colour transform lives in the shader: a ColorFilter beside a runtime
+    // effect makes Impeller render an offscreen texture on every repaint.
     final paint = Paint()
       ..shader = shader
-      ..colorFilter = filter
       ..invertColors = raw.invertColors;
     canvas.save();
     canvas.translate(target.left, target.top);
@@ -220,7 +235,7 @@ class _EnhancedPainter extends CustomPainter {
       oldDelegate.raw.image != raw.image ||
       oldDelegate.shader != shader ||
       oldDelegate.strength != strength ||
-      oldDelegate.filter != filter ||
+      oldDelegate.transform != transform ||
       oldDelegate.raw.fit != raw.fit ||
       oldDelegate.raw.scale != raw.scale ||
       oldDelegate.raw.filterQuality != raw.filterQuality ||
@@ -234,8 +249,9 @@ void configureImageEnhancementShader(
   Size target,
   Size image,
   Rect source,
-  double strength,
-) {
+  double strength, [
+  List<double>? colorMatrix,
+]) {
   shader
     ..setFloat(0, target.width)
     ..setFloat(1, target.height)
@@ -246,6 +262,18 @@ void configureImageEnhancementShader(
     ..setFloat(6, source.width)
     ..setFloat(7, source.height)
     ..setFloat(8, strength);
+  // RGB rows and offsets of a ColorFilter.matrix; the alpha row is identity in
+  // every display transform. Offsets are 0..255 in the filter, 0..1 here.
+  final m = colorMatrix;
+  for (var row = 0; row < 3; row++) {
+    for (var column = 0; column < 3; column++) {
+      shader.setFloat(
+        9 + row * 3 + column,
+        m == null ? (row == column ? 1 : 0) : m[row * 5 + column],
+      );
+    }
+    shader.setFloat(18 + row, m == null ? 0 : m[row * 5 + 4] / 255);
+  }
 }
 
 /// A single bounded PDF viewport filter. Unsupported backends keep the original

@@ -16,7 +16,7 @@ class ReaderCurlPage {
     RawImage raw,
     this.imageRect,
     this.bounds,
-    this.filter, {
+    this.transform, {
     this.content,
     this.enhancement,
     this.strength = 0,
@@ -28,7 +28,8 @@ class ReaderCurlPage {
   final FilterQuality sampling;
   final Rect imageRect;
   final Rect bounds;
-  final ColorFilter? filter;
+  final ImageColorTransform? transform;
+  ColorFilter? get filter => transform?.filter;
 
   /// Decoded page identity; null in synthetic tests, which skip the cache.
   final ContentKey? content;
@@ -122,11 +123,15 @@ class ReaderCurlPage {
     final canvas = Canvas(recorder, target);
     final paint = Paint()
       ..filterQuality = sampling
-      ..colorFilter = filter
       ..invertColors = _invertColors;
     final shader = enhancement?.fragmentShader();
     if (shader == null) {
-      canvas.drawImageRect(_source, sheet.visible, target, paint);
+      canvas.drawImageRect(
+        _source,
+        sheet.visible,
+        target,
+        paint..colorFilter = filter,
+      );
     } else {
       final size = Size(_source.width.toDouble(), _source.height.toDouble());
       shader.setImageSampler(
@@ -140,7 +145,9 @@ class ReaderCurlPage {
         size,
         sheet.visible,
         strength,
+        transform?.matrix,
       );
+      // The shader applies the colour transform itself; see EnhancedRawImage.
       canvas.drawRect(target, paint..shader = shader);
     }
     // Resolve display effects once per turn. The mesh and the flat sections
@@ -195,7 +202,7 @@ class ReaderCurlPage {
               raw,
               rect,
               bounds,
-              widget.colorFilter,
+              widget.colorTransform,
               content: page.manifest.key(page.index),
               enhancement: strength > 0 ? enhancement?.program : null,
               strength: strength,

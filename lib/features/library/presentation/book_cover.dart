@@ -22,6 +22,7 @@ class BookCover extends ConsumerWidget {
     this.width,
     this.muted = false,
     this.showStatus = true,
+    this.showReadingStatus = true,
     this.readingStatus,
     this.downloaded,
     this.available,
@@ -32,6 +33,10 @@ class BookCover extends ConsumerWidget {
   final bool? downloaded;
   final bool? available;
   final bool showStatus;
+
+  /// False keeps only the offline and unavailable marks (Continue reading
+  /// cards already show their progress bar).
+  final bool showReadingStatus;
 
   /// A page-colored veil for completed volumes; keeps the image identity.
   final bool muted;
@@ -143,6 +148,7 @@ class BookCover extends ConsumerWidget {
                   identity: item.identity,
                   available: available ?? item.canOpen,
                   status: readingStatus ?? item.readingStatus,
+                  showReading: showReadingStatus,
                   downloaded: downloaded,
                   compact: compact,
                 ),
@@ -157,11 +163,16 @@ class BookCover extends ConsumerWidget {
 
 /// Paint status above the artwork and the completed-volume veil. Most callers
 /// already know the download state. Other covers select just their own bit.
+///
+/// Marks are icon-only translucent discs (one family: empty circle, half
+/// circle, check circle, arrow circle). Their meaning stays available to
+/// assistive technology through the semantics label.
 class _CoverStatus extends ConsumerWidget {
   const _CoverStatus({
     required this.identity,
     required this.available,
     required this.status,
+    required this.showReading,
     required this.downloaded,
     required this.compact,
   });
@@ -169,21 +180,19 @@ class _CoverStatus extends ConsumerWidget {
   final String identity;
   final bool available;
   final ReadingStatus status;
+  final bool showReading;
   final bool? downloaded;
   final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = Theme.of(context).colorScheme;
     if (!available) {
       return Align(
         alignment: AlignmentDirectional.topEnd,
-        child: _badge(
+        child: _mark(
           context,
           'unavailable',
           InkIcons.prohibit,
-          colors.errorContainer,
-          colors.onErrorContainer,
           label: 'Item unavailable',
         ),
       );
@@ -203,93 +212,63 @@ class _CoverStatus extends ConsumerWidget {
       children: [
         if (offline)
           Flexible(
-            child: _badge(
+            child: _mark(
               context,
               'offline',
-              InkIcons.downloadSimple,
-              colors.inverseSurface,
-              colors.onInverseSurface,
+              InkIcons.arrowCircleDown,
               label: 'Ready offline',
             ),
+          )
+        else
+          const Spacer(),
+        if (showReading && status == ReadingStatus.unread)
+          _mark(context, 'unread', InkIcons.circle, label: 'Unread'),
+        if (showReading && status == ReadingStatus.inProgress)
+          _mark(
+            context,
+            'in-progress',
+            InkIcons.circleHalf,
+            label: 'In progress',
           ),
-        if (!offline) const Spacer(),
-        Flexible(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              if (status == ReadingStatus.unread)
-                _badge(
-                  context,
-                  'unread',
-                  InkIcons.bookOpen,
-                  colors.primary,
-                  colors.onPrimary,
-                  label: 'Unread',
-                ),
-              if (status == ReadingStatus.inProgress)
-                _badge(
-                  context,
-                  'in-progress',
-                  InkIcons.circleHalf,
-                  colors.tertiary,
-                  colors.onTertiary,
-                  label: 'In progress',
-                ),
-              if (status == ReadingStatus.completed)
-                _badge(
-                  context,
-                  'completed',
-                  InkIcons.check,
-                  colors.secondaryContainer,
-                  colors.onSecondaryContainer,
-                  label: 'Completed',
-                ),
-            ],
-          ),
-        ),
+        if (showReading && status == ReadingStatus.completed)
+          _mark(context, 'completed', InkIcons.checkCircle, label: 'Completed'),
       ],
     );
   }
 
-  Widget _badge(
+  Widget _mark(
     BuildContext context,
     String status,
-    IconData icon,
-    Color background,
-    Color foreground, {
+    IconData icon, {
     required String label,
   }) {
-    final text = context.tr(label);
-    return Semantics(
-      label: text,
-      excludeSemantics: true,
-      child: DecoratedBox(
-        key: ValueKey('cover-$status'),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: InkRadius.small,
-          border: Border.all(color: foreground.withValues(alpha: .35)),
+    final colors = InkoraColors.of(context);
+    final tint = switch (status) {
+      'completed' => colors.success,
+      'unavailable' => colors.danger,
+      _ => colors.onScrim,
+    };
+    final dimension = compact ? 16.0 : 22.0;
+    // Two marks never fit side by side on the narrowest covers: scale down.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Semantics(
+        label: context.tr(label),
+        excludeSemantics: true,
+        child: DecoratedBox(
+          key: ValueKey('cover-$status'),
+          decoration: BoxDecoration(
+            color: colors.scrim,
+            shape: BoxShape.circle,
+            border: Border.all(color: colors.onScrim.withValues(alpha: .18)),
+          ),
+          child: SizedBox.square(
+            dimension: dimension,
+            child: Center(
+              child: Icon(icon, size: compact ? 11.0 : 14.0, color: tint),
+            ),
+          ),
         ),
-        child: compact
-            ? SizedBox.square(
-                dimension: 16,
-                child: Icon(icon, size: 11, color: foreground),
-              )
-            : Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                child: Text(
-                  text,
-                  textAlign: TextAlign.end,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: foreground,
-                    fontSize: 11,
-                    height: 1.15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/app/theme/inkora_motion.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
@@ -50,12 +51,7 @@ void main() {
       final route = ModalRoute.of(tester.element(parent))!;
       expect(route.settings.name, 'reader-parent');
       expect(route.allowSnapshotting, isFalse);
-      final theme = Theme.of(tester.element(parent));
-      final standard = const PageTransitionsTheme().builders[theme.platform]!;
-      expect(
-        (route as PageRoute).transitionDuration,
-        standard.transitionDuration,
-      );
+      expect((route as PageRoute).transitionDuration, InkoraMotion.route);
       await tester.pumpAndSettle();
       expect(remote.calls, requests);
       await tester.binding.handlePopRoute();

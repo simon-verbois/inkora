@@ -4,6 +4,14 @@ uniform vec2 u_targetSize;
 uniform vec2 u_imageSize;
 uniform vec4 u_source;
 uniform float u_strength;
+// Display colour matrix (rows of the RGB part of a ColorFilter.matrix, offsets
+// already scaled to 0..1). Applying it here keeps the paint free of a separate
+// ColorFilter, which Impeller would resolve through an offscreen pass on every
+// repaint. Identity leaves the sharpened colour untouched.
+uniform vec3 u_row0;
+uniform vec3 u_row1;
+uniform vec3 u_row2;
+uniform vec3 u_offset;
 uniform sampler2D u_image;
 out vec4 fragColor;
 
@@ -29,5 +37,11 @@ void main() {
   vec3 low = min(c, min(min(n, s), min(w, e)));
   vec3 high = max(c, max(max(n, s), max(w, e)));
   vec3 detail = clamp((4.0 * c - n - s - w - e) * u_strength, -.12, .12);
-  fragColor = vec4(clamp(c + detail, low, high) * center.a, center.a);
+  vec3 sharp = clamp(c + detail, low, high);
+  vec3 shown = clamp(
+    vec3(dot(u_row0, sharp), dot(u_row1, sharp), dot(u_row2, sharp)) + u_offset,
+    0.0,
+    1.0
+  );
+  fragColor = vec4(shown * center.a, center.a);
 }

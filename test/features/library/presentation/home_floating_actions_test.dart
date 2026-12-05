@@ -101,8 +101,10 @@ void main() {
         for (final action in [library, filters]) {
           final panel = surface(action);
           expect(panel.color, header.color);
-          expect(panel.shape, header.shape);
-          final border = panel.shape! as RoundedRectangleBorder;
+          // Round floating actions share the header's outline.
+          expect(panel.shape, isA<CircleBorder>());
+          final border = panel.shape! as CircleBorder;
+          expect(border.side, (header.shape! as RoundedRectangleBorder).side);
           expect(border.side.width, greaterThan(0));
           expect(border.side.style, BorderStyle.solid);
           final icon = find.descendant(of: action, matching: find.byType(Icon));
@@ -116,7 +118,11 @@ void main() {
         }
         expect(library.hitTestable(), findsOneWidget);
         expect(filters.hitTestable(), findsOneWidget);
-        expect(tester.getSize(library).shortestSide, greaterThanOrEqualTo(60));
+        for (final action in [library, filters]) {
+          final size = tester.getSize(action);
+          expect(size.width, size.height, reason: 'round button');
+          expect(size.shortestSide, inInclusiveRange(48, 56));
+        }
         expect(
           tester.getRect(filters).bottom,
           lessThanOrEqualTo(size.height - 24 - 16),

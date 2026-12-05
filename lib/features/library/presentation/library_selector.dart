@@ -162,18 +162,22 @@ class _HomeAction extends StatelessWidget {
   final VoidCallback onPressed;
   final IconData icon;
 
+  /// Round floating action diameter; stays above the 48 dp touch target.
+  static const size = 52.0;
+
   @override
   Widget build(BuildContext context) => InkOverlaySurface(
+    circular: true,
     child: IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
       style: IconButton.styleFrom(
-        fixedSize: const Size.square(60),
+        fixedSize: const Size.square(size),
         backgroundColor: Colors.transparent,
         foregroundColor: InkoraTheme.brandColorOf(context),
-        shape: const RoundedRectangleBorder(borderRadius: InkRadius.large),
+        shape: const CircleBorder(),
       ),
-      icon: Icon(icon, size: 28),
+      icon: Icon(icon, size: 24),
     ),
   );
 }

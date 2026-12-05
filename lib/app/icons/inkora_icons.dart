@@ -27,6 +27,11 @@ abstract final class InkIcons {
   static const checkSquare = IconData(0xe186, fontFamily: 'PhosphorRegular');
   static const checkCircle = IconData(0xe184, fontFamily: 'PhosphorRegular');
   static const circleHalf = IconData(0xe18c, fontFamily: 'PhosphorRegular');
+  static const circle = IconData(0xe18a, fontFamily: 'PhosphorRegular');
+  static const arrowCircleDown = IconData(
+    0xe028,
+    fontFamily: 'PhosphorRegular',
+  );
   static const clockCounterClockwise = IconData(
     0xe1a0,
     fontFamily: 'PhosphorRegular',

@@ -215,6 +215,7 @@ class InkCoverTile extends ConsumerWidget {
                       },
                       available: item.canOpen,
                       downloaded: downloaded,
+                      showReadingStatus: resume == null,
                     ),
                     if (ratio != null)
                       Positioned(

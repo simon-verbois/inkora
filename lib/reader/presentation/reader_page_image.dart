@@ -372,16 +372,16 @@ class _ReaderPageImageState extends State<ReaderPageImage> {
                   });
                 }
                 final raw = child as RawImage;
-                final filter = visualColorFilter(
+                final transform = visualColorTransform(
                   quality.filter,
                   deepenBlacks: widget.deepenBlacks,
                 );
                 final enhanced = EnhancedRawImage(
                   raw: raw,
-                  fallback: filter == null
+                  fallback: transform == null
                       ? raw
-                      : ReaderFilteredImage(raw: raw, filter: filter),
-                  colorFilter: filter,
+                      : ReaderFilteredImage(raw: raw, filter: transform.filter),
+                  colorTransform: transform,
                 );
                 return ReaderTrace.sink == null
                     ? enhanced

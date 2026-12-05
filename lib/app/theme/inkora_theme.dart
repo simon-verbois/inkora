@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import '../../features/settings/domain/ui_preferences.dart';
 import '../icons/inkora_icons.dart';
 import 'appearance_palette.dart';
+import 'inkora_page_transitions.dart';
 
 /// Spacing scale (multiples of 4). Odd historical values (6, 10, 20) round to
 /// the nearest step; see docs/design/UI_STANDARDS.md.
@@ -197,6 +199,15 @@ abstract final class InkoraTheme {
       scaffoldBackgroundColor: background,
       canvasColor: panel,
       visualDensity: VisualDensity.standard,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: InkoraPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: ZoomPageTransitionsBuilder(),
+          TargetPlatform.linux: ZoomPageTransitionsBuilder(),
+        },
+      ),
       extensions: [
         InkoraColors(
           panel: panel,

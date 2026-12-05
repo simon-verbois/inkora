@@ -399,7 +399,7 @@ class EbookPresentation(
         val preview = curlPreviews[navigator]
         if (preview?.boundary(forward) == true) return false
         preview?.warm(forward)
-        return curl.start(side, grab, paper, paperTexture, { preview?.bitmap(forward) }) { finished ->
+        return curl.start(side, grab, paper, paperTexture, { preview?.bitmap(forward) }, { preview?.currentBitmap() }) { finished ->
             navigator.lifecycleScope.launch {
                 try {
                     if (!navigator.isResumed) return@launch

@@ -114,6 +114,7 @@ class _PagedViewportState extends State<PagedViewport>
 
     final sourceIndex = widget.layout.groups[current].first;
     final targetIndex = widget.layout.groups[target].first;
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     List<ReaderCurlPage> from = [];
     List<ReaderCurlPage> to = [];
     void findSpreads(Element element) {
@@ -123,9 +124,19 @@ class _PagedViewportState extends State<PagedViewport>
         return;
       }
       if (spread.indexes.first == sourceIndex) {
-        from = ReaderCurlPage.capture(element, _viewportSize, _enhancement);
+        from = ReaderCurlPage.capture(
+          element,
+          _viewportSize,
+          _enhancement,
+          pixelRatio,
+        );
       } else if (spread.indexes.first == targetIndex) {
-        to = ReaderCurlPage.capture(element, _viewportSize, _enhancement);
+        to = ReaderCurlPage.capture(
+          element,
+          _viewportSize,
+          _enhancement,
+          pixelRatio,
+        );
       }
     }
 
@@ -141,6 +152,11 @@ class _PagedViewportState extends State<PagedViewport>
         page.dispose();
       }
       return false;
+    }
+    // Resolve every display-effect sheet before the fold animates so no
+    // offscreen render lands inside the turn. Cached sheets make this free.
+    for (final page in from.followedBy(to)) {
+      page.warm();
     }
     _curl = ReaderPageCurl(
       from: from,

@@ -38,6 +38,7 @@ internal object EbookLayoutProbe {
         }
         probe.put("curlCaptures", curl?.captures ?: 0)
         probe.put("curlPreviewReady", preview?.bitmap(true) != null)
+        probe.put("curlCurrentReady", preview?.currentBitmap() != null)
         probe.put("curlPreviewsRendered", preview?.rendered ?: 0)
         probe.put("curlUnderlayFrames", curl?.underlayFrames ?: 0)
         probe.put("curlVersoFrames", curl?.versoFrames ?: 0)

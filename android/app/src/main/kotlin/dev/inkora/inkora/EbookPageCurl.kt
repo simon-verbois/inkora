@@ -35,6 +35,7 @@ internal class EbookPageCurl(
         val paper: Int,
         val twoColumns: Boolean,
         val preview: () -> Bitmap?,
+        val prewarmed: () -> Bitmap?,
         val navigate: ((() -> Unit)?) -> Unit,
         val frame: EbookPaperFrame,
         val textured: Boolean,
@@ -260,19 +261,38 @@ internal class EbookPageCurl(
         paper: Int,
         textured: Boolean,
         preview: () -> Bitmap?,
+        prewarmed: () -> Bitmap?,
         navigate: ((() -> Unit)?) -> Unit,
     ): Boolean {
         if (!supported || turn != null || !view.isShown || !view.isAttachedToWindow ||
             view.width <= 0 || view.height <= 0) return false
 
         val frame = frame() ?: return false
-        val active = Turn(side, grab, paper, columns > 1, preview, navigate, frame, textured)
+        val active = Turn(side, grab, paper, columns > 1, preview, prewarmed, navigate, frame, textured)
         turn = active
-        // Flutter can composite the platform view into a separate texture.
-        // Draw just the publication to avoid capturing the surrounding window.
-        view.postOnAnimation { capture(active) }
+        // A sheet captured while idle avoids drawing the page at turn start.
+        val ready = prewarmed()
+        if (ready != null) {
+            install(active, ready)
+        } else {
+            // Flutter can composite the platform view into a separate texture.
+            // Draw just the publication to avoid capturing the surrounding window.
+            view.postOnAnimation { capture(active) }
+        }
         keepAlive()
         return true
+    }
+
+    private fun install(active: Turn, bitmap: Bitmap) {
+        active.bitmap = bitmap
+        active.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        active.resolveNeighbor()
+        overlay.setBounds(0, 0, active.width, active.height)
+        host.overlay.add(overlay)
+        captures++
+        updatePaperVisibility(active)
+        overlay.invalidateSelf()
+        active.released?.let { animate(active, it) }
     }
 
     private fun capture(active: Turn) {
@@ -282,16 +302,8 @@ internal class EbookPageCurl(
             return
         }
         try {
-            val bitmap = active.frame.capture(view, active.paper, active.textured)
-            active.bitmap = bitmap
-            active.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-            active.resolveNeighbor()
-            overlay.setBounds(0, 0, active.width, active.height)
-            host.overlay.add(overlay)
-            captures++
-            updatePaperVisibility(active)
-            overlay.invalidateSelf()
-            active.released?.let { animate(active, it) }
+            val bitmap = active.prewarmed() ?: active.frame.capture(view, active.paper, active.textured)
+            install(active, bitmap)
         } catch (_: RuntimeException) {
             active.captureFailed = true
             if (active.released != null) fallback(active)

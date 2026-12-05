@@ -46,6 +46,9 @@ internal class EbookCurlPreview(
     private var job: Job? = null
     private var first = true
     private val neighbors = mutableMapOf<Boolean, Neighbor>()
+
+    /** The settled live sheet, captured while idle so a turn can reuse it. */
+    private var currentSheet: Bitmap? = null
     var rendered = 0
         private set
 
@@ -65,6 +68,9 @@ internal class EbookCurlPreview(
 
     fun bitmap(forward: Boolean): Bitmap? = if (key == current()) neighbors[forward]?.bitmap else null
     fun boundary(forward: Boolean): Boolean = key == current() && neighbors[forward]?.boundary == true
+
+    /** A warmed capture of the page that is currently on screen, if still valid. */
+    fun currentBitmap(): Bitmap? = if (key == current()) currentSheet else null
 
     fun warm(forward: Boolean = true) {
         val requested = current() ?: return
@@ -100,6 +106,15 @@ internal class EbookCurlPreview(
         if (publication.metadata.layout == Layout.FIXED) return
         val factory = model.navigatorFactory ?: return
         val livePage = withTimeoutOrNull(800) { page(visible) } ?: return
+        // Capture the settled live sheet while idle so a programmatic turn can
+        // reuse it instead of drawing the whole page at turn start.
+        if (currentSheet == null) {
+            val live = visible.view
+            if (live != null) {
+                val paper = visible.settings.value.backgroundColor?.int ?: 0xfff3eee3.toInt()
+                currentSheet = requested.frame.capture(live, paper, textured())
+            }
+        }
         val css = JSONObject(requested.preferences.toCustomCssVariables()).toString()
         val container = FrameLayout(root.context).apply {
             id = View.generateViewId()
@@ -180,5 +195,6 @@ internal class EbookCurlPreview(
         key = null
         // An in-flight curl may still be drawing the same immutable bitmaps.
         neighbors.clear()
+        currentSheet = null
     }
 }

@@ -10,6 +10,13 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.49.2] - 2026-12-05
+
+### Fixed
+
+- Remove page-turn stalls in the comic reader by sizing the curl sheet to on-screen device pixels, caching it across turns and preparing it before the fold; cap the image-enhancement sampler at bilinear.
+- Reuse the ebook reader's idle capture of the current sheet so a page turn no longer redraws the full page at turn start.
+
 ## [2026.49.1] - 2026-11-30
 
 ### Added

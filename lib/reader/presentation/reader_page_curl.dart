@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import '../../app/widgets/image_enhancement.dart';
+import '../domain/content_key.dart';
+import 'reader_curl_texture_cache.dart';
 import 'reader_page_fold.dart';
 import 'reader_page_image.dart';
 
@@ -15,8 +17,10 @@ class ReaderCurlPage {
     this.imageRect,
     this.bounds,
     this.filter, {
+    this.content,
     this.enhancement,
     this.strength = 0,
+    this.pixelRatio = 1,
   }) : sampling = raw.filterQuality,
        _invertColors = raw.invertColors,
        _source = raw.image!.clone();
@@ -25,8 +29,15 @@ class ReaderCurlPage {
   final Rect imageRect;
   final Rect bounds;
   final ColorFilter? filter;
+
+  /// Decoded page identity; null in synthetic tests, which skip the cache.
+  final ContentKey? content;
   final ui.FragmentProgram? enhancement;
   final double strength;
+
+  /// Logical-to-device scale used to keep the prepared sheet no larger than
+  /// the pixels it is drawn into.
+  final double pixelRatio;
   final bool _invertColors;
   final ui.Image _source;
   ui.Image? _paintedImage;
@@ -34,7 +45,7 @@ class ReaderCurlPage {
 
   ui.Image get _image {
     if (enhancement == null && filter == null && !_invertColors) return _source;
-    return _paintedImage ??= _prepareTexture();
+    return _paintedImage ??= _createImage();
   }
 
   ui.ImageShader get texture => _texture ??= ui.ImageShader(
@@ -45,14 +56,68 @@ class ReaderCurlPage {
     filterQuality: sampling,
   );
 
-  ui.Image _prepareTexture() {
+  /// Renders the display-effect sheet now so the first animated frame of a
+  /// fold does not pay for it. Repeated turns reuse the texture cache.
+  void warm() {
+    if (enhancement == null && filter == null && !_invertColors) return;
+    _paintedImage ??= _createImage();
+  }
+
+  ui.Image _createImage() {
+    if (content == null) return _renderTexture();
+    final geometry = _geometry();
+    final key = _textureKey(geometry);
+    final cached = ReaderCurlTextureCache.acquire(key);
+    if (cached != null) return cached.clone();
+    final rendered = _renderTexture(geometry);
+    ReaderCurlTextureCache.store(key, rendered);
+    return rendered.clone();
+  }
+
+  ({Rect visible, int width, int height}) _geometry() {
     final visible = Rect.fromPoints(
       _texel(bounds.topLeft, imageRect, _source),
       _texel(bounds.bottomRight, imageRect, _source),
     );
-    final width = visible.width.round().clamp(1, _source.width);
-    final height = visible.height.round().clamp(1, _source.height);
-    final target = Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
+    final sourceWidth = visible.width.round().clamp(1, _source.width).toInt();
+    final sourceHeight = visible.height
+        .round()
+        .clamp(1, _source.height)
+        .toInt();
+    // Never render more texels than the sheet covers on screen, and never
+    // upscale beyond the decoded source.
+    final deviceWidth = (bounds.width * pixelRatio).round();
+    final deviceHeight = (bounds.height * pixelRatio).round();
+    return (
+      visible: visible,
+      width: math.min(math.max(1, deviceWidth), sourceWidth),
+      height: math.min(math.max(1, deviceHeight), sourceHeight),
+    );
+  }
+
+  ReaderCurlTextureKey _textureKey(
+    ({Rect visible, int width, int height}) geometry,
+  ) => ReaderCurlTextureKey(
+    content: content!,
+    sourceWidth: _source.width,
+    sourceHeight: _source.height,
+    sampling: sampling,
+    filter: filter,
+    invertColors: _invertColors,
+    strength: (strength * 1000).round(),
+    sourceVisible: geometry.visible,
+    width: geometry.width,
+    height: geometry.height,
+  );
+
+  ui.Image _renderTexture([({Rect visible, int width, int height})? geometry]) {
+    final sheet = geometry ?? _geometry();
+    final target = Rect.fromLTWH(
+      0,
+      0,
+      sheet.width.toDouble(),
+      sheet.height.toDouble(),
+    );
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, target);
     final paint = Paint()
@@ -61,24 +126,28 @@ class ReaderCurlPage {
       ..invertColors = _invertColors;
     final shader = enhancement?.fragmentShader();
     if (shader == null) {
-      canvas.drawImageRect(_source, visible, target, paint);
+      canvas.drawImageRect(_source, sheet.visible, target, paint);
     } else {
       final size = Size(_source.width.toDouble(), _source.height.toDouble());
-      shader.setImageSampler(0, _source, filterQuality: sampling);
+      shader.setImageSampler(
+        0,
+        _source,
+        filterQuality: enhancementSamplingFor(sampling),
+      );
       configureImageEnhancementShader(
         shader,
         target.size,
         size,
-        visible,
+        sheet.visible,
         strength,
       );
       canvas.drawRect(target, paint..shader = shader);
     }
-    // Resolve display effects once at the existing decode size. The mesh and
-    // the flat sections sample the same temporary texture without CPU readback.
+    // Resolve display effects once per turn. The mesh and the flat sections
+    // sample the same temporary texture without CPU readback.
     final picture = recorder.endRecording();
     try {
-      return picture.toImageSync(width, height);
+      return picture.toImageSync(sheet.width, sheet.height);
     } finally {
       picture.dispose();
       shader?.dispose();
@@ -89,12 +158,14 @@ class ReaderCurlPage {
     Element spread,
     Size size,
     ImageEnhancementScope? enhancement,
+    double pixelRatio,
   ) {
     final root = spread.renderObject! as RenderBox;
     final viewport = Offset.zero & size;
     final pages = <ReaderCurlPage>[];
     void visit(Element element) {
-      if (element.widget is! ReaderPageImage) {
+      final page = element.widget;
+      if (page is! ReaderPageImage) {
         element.visitChildElements(visit);
         return;
       }
@@ -125,8 +196,10 @@ class ReaderCurlPage {
               rect,
               bounds,
               widget.colorFilter,
+              content: page.manifest.key(page.index),
               enhancement: strength > 0 ? enhancement?.program : null,
               strength: strength,
+              pixelRatio: pixelRatio,
             ),
           );
         }

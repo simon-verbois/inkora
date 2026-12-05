@@ -5,7 +5,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/widgets/image_enhancement.dart';
 import 'package:inkora/core/images/image_enhancement.dart';
+import 'package:inkora/reader/domain/content_key.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
+import 'package:inkora/reader/presentation/reader_curl_texture_cache.dart';
 import 'package:inkora/reader/presentation/reader_image_effects.dart';
 import 'package:inkora/reader/presentation/reader_page_curl.dart';
 import 'package:inkora/reader/presentation/reader_page_fold.dart';
@@ -268,6 +270,132 @@ void main() {
       reason: 'the moving artwork retains its corrected black point',
     );
   });
+
+  testWidgets('curl sheets are sized to device pixels and reused', (
+    tester,
+  ) async {
+    ReaderCurlTextureCache.clear();
+    addTearDown(ReaderCurlTextureCache.clear);
+    final key = ContentKey(
+      accountId: 'account',
+      bookId: 'book',
+      revision: 'revision',
+      pageIndex: 0,
+    );
+    final source = (await tester.runAsync(() => solidImage(800, 1200)))!;
+    addTearDown(source.dispose);
+    const bounds = Rect.fromLTWH(0, 0, 200, 300);
+    ReaderCurlPage page() => ReaderCurlPage(
+      RawImage(image: source, filterQuality: FilterQuality.low),
+      bounds,
+      bounds,
+      const ColorFilter.mode(Color(0xFF808080), BlendMode.saturation),
+      content: key,
+      pixelRatio: 2,
+    );
+
+    final first = page();
+    addTearDown(first.dispose);
+    first.warm();
+    final stored = ReaderCurlTextureCache.keys.single;
+    expect(stored.width, 400, reason: 'device pixels, not source pixels');
+    expect(stored.height, 600);
+    final bytes = ReaderCurlTextureCache.bytes;
+
+    final second = page();
+    addTearDown(second.dispose);
+    second.warm();
+    expect(ReaderCurlTextureCache.keys, hasLength(1));
+    expect(ReaderCurlTextureCache.bytes, bytes);
+  });
+
+  testWidgets('curl texture cache follows content invalidation', (
+    tester,
+  ) async {
+    ReaderCurlTextureCache.clear();
+    addTearDown(ReaderCurlTextureCache.clear);
+    final key = ContentKey(
+      accountId: 'account',
+      bookId: 'book',
+      revision: 'revision',
+      pageIndex: 0,
+    );
+    final textureKey = ReaderCurlTextureKey(
+      content: key,
+      sourceWidth: 16,
+      sourceHeight: 16,
+      sampling: FilterQuality.low,
+      filter: null,
+      invertColors: false,
+      strength: 450,
+      sourceVisible: const Rect.fromLTWH(0, 0, 16, 16),
+      width: 16,
+      height: 16,
+    );
+    final image = (await tester.runAsync(() => solidImage(16, 16)))!;
+    ReaderCurlTextureCache.store(textureKey, image);
+    expect(ReaderCurlTextureCache.acquire(textureKey), same(image));
+    ReaderCurlTextureCache.invalidate(key);
+    expect(ReaderCurlTextureCache.acquire(textureKey), isNull);
+  });
+
+  testWidgets('curl texture cache never evicts the sheet it just stored', (
+    tester,
+  ) async {
+    ReaderCurlTextureCache.clear();
+    addTearDown(ReaderCurlTextureCache.clear);
+    const bytes = 2048 * 2048 * 4;
+    ReaderCurlTextureKey key(int page) => ReaderCurlTextureKey(
+      content: ContentKey(
+        accountId: 'account',
+        bookId: 'book',
+        revision: 'revision',
+        pageIndex: page,
+      ),
+      sourceWidth: 2048,
+      sourceHeight: 2048,
+      sampling: FilterQuality.low,
+      filter: null,
+      invertColors: false,
+      strength: 0,
+      sourceVisible: const Rect.fromLTWH(0, 0, 2048, 2048),
+      width: 2048,
+      height: 2048,
+    );
+    final first = (await tester.runAsync(() => solidImage(2048, 2048)))!;
+    final neighbor = (await tester.runAsync(() => solidImage(2048, 2048)))!;
+    final refreshed = (await tester.runAsync(() => solidImage(2048, 2048)))!;
+
+    ReaderCurlTextureCache.store(key(0), first);
+    // Acquiring keeps the cache's ownership, so bytes must not drift.
+    expect(ReaderCurlTextureCache.acquire(key(0)), same(first));
+    expect(ReaderCurlTextureCache.acquire(key(0)), same(first));
+    expect(ReaderCurlTextureCache.bytes, bytes);
+    ReaderCurlTextureCache.store(key(1), neighbor);
+    ReaderCurlTextureCache.store(key(0), refreshed);
+    // A stale LRU entry used to evict and dispose the sheet during its own
+    // store call, so the caller cloned an already disposed image.
+    final handle = refreshed.clone();
+    expect(handle.width, 2048);
+    handle.dispose();
+    expect(
+      ReaderCurlTextureCache.keys.toSet().length,
+      ReaderCurlTextureCache.keys.length,
+    );
+    expect(
+      ReaderCurlTextureCache.bytes,
+      lessThanOrEqualTo(ReaderCurlTextureCache.maximumBytes),
+    );
+  });
+}
+
+Future<ui.Image> solidImage(int width, int height) async {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawPaint(Paint()..color = Colors.red);
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(width, height);
+  picture.dispose();
+  return image;
 }
 
 Future<ReaderCurlPage> solidPage(

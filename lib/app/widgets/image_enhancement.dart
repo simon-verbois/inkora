@@ -66,6 +66,12 @@ class ImageEnhancementScope extends InheritedWidget {
       surfaceProgram != oldWidget.surfaceProgram;
 }
 
+/// Cap the sharpening mask's sampler at bilinear. It reads one tap per output
+/// pixel, so cubic filtering only adds repaint cost at the reader's decode
+/// sizes. An explicit [FilterQuality.none] is preserved.
+FilterQuality enhancementSamplingFor(FilterQuality requested) =>
+    requested == FilterQuality.none ? FilterQuality.none : FilterQuality.low;
+
 /// Paint the already decoded image directly. No second image, bitmap cache,
 /// saveLayer, readback or network request is introduced for pages or covers.
 class EnhancedRawImage extends StatefulWidget {
@@ -128,10 +134,11 @@ class _EnhancedRawImageState extends State<EnhancedRawImage> {
       _program = scope.program;
       _shader = _program!.fragmentShader();
     }
-    if (_image != image || _sampling != raw.filterQuality) {
-      _shader!.setImageSampler(0, image, filterQuality: raw.filterQuality);
+    final sampling = enhancementSamplingFor(raw.filterQuality);
+    if (_image != image || _sampling != sampling) {
+      _shader!.setImageSampler(0, image, filterQuality: sampling);
       _image = image;
-      _sampling = raw.filterQuality;
+      _sampling = sampling;
     }
     _strength = strength;
     return ConstrainedBox(

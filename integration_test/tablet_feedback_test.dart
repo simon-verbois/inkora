@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/presentation/catalogue_screen.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../test/features/connection/autofill_widget_test.dart' as autofill;
 import '../test/features/library/cover_revalidation_test.dart' as covers;

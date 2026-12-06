@@ -3,12 +3,12 @@ import 'dart:collection';
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
+import 'package:inkora/app/widgets/ink_feedback.dart';
 import 'package:inkora/app/widgets/ink_filter_bar.dart';
 import 'package:inkora/core/diagnostics/diagnostic_log.dart';
 import 'package:inkora/core/diagnostics/diagnostic_redactor.dart';
@@ -16,12 +16,14 @@ import 'package:inkora/core/storage/app_database.dart' hide DownloadJob;
 import 'package:inkora/features/library/application/cover_providers.dart';
 import 'package:inkora/features/library/data/catalogue_store.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:inkora/features/library/presentation/browse_floating_tools.dart';
 import 'package:inkora/features/library/presentation/volume_browser.dart';
 import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/offline/data/download_store.dart';
 import 'package:inkora/offline/presentation/download_queue_card.dart';
 import 'package:inkora/offline/presentation/downloads_screen.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/accessibility.dart';
 import '../support/catalogue_fakes.dart';
@@ -252,13 +254,11 @@ void main() {
           matching: find.byType(DownloadTransferRow),
         );
         expect(transfers, findsNWidgets(2));
+        // Shared with Home: floating tools, no pinned toolbar over the list.
+        expect(find.byKey(const Key('downloads-pinned-tools')), findsNothing);
         expect(
-          tester.getTopLeft(find.text('Volume broken')).dy,
-          greaterThan(
-            tester
-                .getBottomLeft(find.byKey(const Key('downloads-pinned-tools')))
-                .dy,
-          ),
+          find.byKey(const Key('downloads-filters')).hitTestable(),
+          findsOneWidget,
         );
         expect(find.text('5 books'), findsOneWidget);
         expect(find.text('Queued'), findsOneWidget);
@@ -365,49 +365,40 @@ void main() {
   });
 
   testWidgets(
-    'compact reading filter shares a row and keeps its selection on resize',
+    'reading status lives in the shared Filters panel and survives resize',
     (tester) async {
       final shelf = await _shelf(tester);
       await _mount(tester, shelf, size: const Size(320, 844));
-      final menu = find.byKey(const Key('reading-filter-menu'));
-      final sort = find.byKey(const Key('downloads-sort'));
       final advanced = find.byKey(const Key('downloads-filters'));
-      expect(menu.hitTestable(), findsOneWidget);
+      expect(advanced.hitTestable(), findsOneWidget);
+      expect(tester.getSize(advanced), const Size.square(52));
       expect(find.byKey(const Key('downloads-chips')), findsNothing);
-      expect(tester.getSize(menu).height, greaterThanOrEqualTo(48));
-      for (final action in [sort, advanced]) {
-        expect(action.hitTestable(), findsOneWidget);
-        expect(
-          tester.getCenter(action).dy,
-          closeTo(tester.getCenter(menu).dy, 1),
-        );
+      expect(find.byKey(const Key('reading-filter-menu')), findsNothing);
+      Future<void> open() async {
+        await tester.tap(advanced);
+        await tester.pumpAndSettle();
       }
-      await tester.tap(menu);
+
+      await open();
+      final completed = find.byKey(const ValueKey('reading-filter-completed'));
+      await tester.ensureVisible(completed);
       await tester.pumpAndSettle();
-      expect(find.byType(MenuItemButton), findsNWidgets(4));
-      final completed = find.byKey(const ValueKey('reading-menu-completed'));
-      expect(completed.hitTestable(), findsOneWidget);
       await tester.tap(completed);
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: menu, matching: find.text('Completed')),
-        findsOneWidget,
-      );
+      final apply = find.byKey(const Key('filters-apply'));
+      await tester.ensureVisible(apply);
+      await tester.pumpAndSettle();
+      await tester.tap(apply);
+      await tester.pumpAndSettle();
       expect(find.text('2 books'), findsOneWidget);
       expect(find.text('An ebook with a long title'), findsNothing);
       expect(find.text('Volume broken'), findsOneWidget);
+      expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isTrue);
 
       tester.view.physicalSize = const Size(1280, 800);
       await tester.pumpAndSettle();
-      expect(menu, findsNothing);
-      final chip = find.byKey(const ValueKey('reading-filter-completed'));
-      expect(tester.widget<InkFilterChip>(chip).selected, isTrue);
-      tester.view.physicalSize = const Size(320, 844);
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: menu, matching: find.text('Completed')),
-        findsOneWidget,
-      );
+      await open();
+      expect(tester.widget<InkFilterChip>(completed).selected, isTrue);
       expect(tester.takeException(), isNull);
     },
   );
@@ -424,16 +415,15 @@ void main() {
         scale: 2,
         locale: locale.languageCode,
       );
-      final statusMenu = find.byKey(const Key('reading-filter-menu'));
-      await tester.tap(statusMenu);
+      await tester.tap(find.byKey(const Key('downloads-filters')));
       await tester.pumpAndSettle();
       for (final status in ['any', 'unread', 'inProgress', 'completed']) {
-        expect(
-          find.byKey(ValueKey('reading-menu-$status')).hitTestable(),
-          findsOneWidget,
-        );
+        final choice = find.byKey(ValueKey('reading-filter-$status'));
+        await tester.ensureVisible(choice);
+        await tester.pumpAndSettle();
+        expect(choice.hitTestable(), findsOneWidget);
       }
-      await tester.tap(find.byKey(const ValueKey('reading-menu-any')));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await tester.tap(
         find.byTooltip(AppStrings(locale.languageCode).text('Download logs')),
@@ -509,6 +499,10 @@ void main() {
       expect(text.data, isNot(contains('another-book')));
       expect(text.data, isNot(contains('komga.example.org')));
       await tester.tap(find.byKey(const Key('download-log-copy')));
+      // The report is formatted in a worker isolate: give it real time.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
       await tester.pumpAndSettle();
       expect(copied, contains('Book: ${failed.bookId}'));
       expect(copied, contains('status=500'));
@@ -518,4 +512,29 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  testWidgets('notifications sit beside the floating tools, not over them', (
+    tester,
+  ) async {
+    final shelf = await _shelf(tester);
+    await _mount(tester, shelf, size: const Size(390, 844));
+    final tools = tester.getRect(find.byType(BrowseFloatingTools));
+    notifyInk(
+      tester.element(find.byType(BrowseFloatingTools)),
+      'Unable to save reading progress.',
+    );
+    await tester.pumpAndSettle();
+    final toast = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(SnackBar),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    // Beside the round actions, never over them.
+    expect(toast.overlaps(tools), isFalse);
+    expect(toast.right, lessThanOrEqualTo(tools.left));
+    expect(toast.left, greaterThanOrEqualTo(16));
+  });
 }

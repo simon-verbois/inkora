@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:isolate';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_readium/flutter_readium.dart' hide ReadiumReaderWidget;
 import 'package:flutter_readium/reader_widget.dart' as native;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../app/l10n/app_strings.dart';
@@ -737,7 +737,21 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
       );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: _controls,
+    // System Back leaves the reader only while its overlay is shown; with the
+    // overlay hidden it reveals it first, so a stray swipe never exits.
+    builder: (context, visible, scaffold) => PopScope(
+      canPop: visible || _surface == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _controls.value = true;
+      },
+      child: scaffold!,
+    ),
+    child: _scaffold(context),
+  );
+
+  Widget _scaffold(BuildContext context) => Scaffold(
     backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     body: Stack(
       fit: StackFit.expand,

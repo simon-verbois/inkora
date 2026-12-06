@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/features/settings/presentation/settings_sections.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/ui_harness.dart';
 

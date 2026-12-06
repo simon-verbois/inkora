@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
@@ -8,6 +7,7 @@ import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_filters.dart';
 import 'package:inkora/features/library/domain/saved_catalogue_search.dart';
 import 'package:inkora/offline/data/download_ahead_store.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../series_detail_widget_test.dart' show openSeries;
 
@@ -70,7 +70,7 @@ void main() {
         await settleSavedSearches(tester);
         harness.container.read(routerProvider).go('/catalogue/book');
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('catalogue-saved-searches')));
+        await openSavedSearches(tester);
         await settleSavedSearches(tester);
         expect(
           find.text(AppStrings(locale).text('Saved searches')),
@@ -125,17 +125,22 @@ void main() {
         );
         harness.container.read(routerProvider).go('/catalogue/series');
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('catalogue-saved-searches')));
+        await openSavedSearches(tester);
         await settleSavedSearches(tester);
         await tester.tap(
           find.byKey(const ValueKey('saved-search-Mystery reading')),
         );
         await tester.pumpAndSettle();
         expect(find.text('Moonlit District'), findsWidgets);
+        // Reading status lives in the Filters panel shared with Home.
+        await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
+        await tester.pumpAndSettle();
         final reading = tester.widget<InkFilterChip>(
           find.byKey(const ValueKey('reading-filter-inProgress')),
         );
         expect(reading.selected, isTrue);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
         final search = find.byKey(const Key('catalogue-search'));
         final field = find.descendant(
           of: search,
@@ -150,7 +155,7 @@ void main() {
           'Moonlit',
         );
         // No debounce wait: opening saved searches must capture the whole draft.
-        await tester.tap(find.byKey(const Key('catalogue-saved-searches')));
+        await openSavedSearches(tester);
         await settleSavedSearches(tester);
         await tester.enterText(
           find.byKey(const Key('saved-search-name')),
@@ -178,4 +183,14 @@ void main() {
       },
     );
   }
+}
+
+/// Saved searches open from the shared Filters panel.
+Future<void> openSavedSearches(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
+  await tester.pumpAndSettle();
+  final saved = find.byKey(const Key('catalogue-saved-searches'));
+  await tester.ensureVisible(saved);
+  await tester.pumpAndSettle();
+  await tester.tap(saved);
 }

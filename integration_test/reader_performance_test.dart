@@ -7,7 +7,6 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/network/komga/komga_client.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
@@ -24,6 +23,7 @@ import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_image_provider.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'support/shaped_page_adapter.dart';

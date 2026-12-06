@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +7,7 @@ import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/release_information.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/features/settings/presentation/about_content.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import '../../support/localized_app.dart';

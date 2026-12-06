@@ -1,6 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app/l10n/app_strings.dart';
 import '../features/settings/application/ui_preferences_provider.dart';
@@ -11,7 +14,6 @@ import 'router.dart';
 import 'theme/inkora_motion.dart';
 import 'theme/inkora_theme.dart';
 import 'widgets/image_enhancement.dart';
-import 'widgets/inkora_widgets.dart';
 
 class InkoraApp extends ConsumerWidget {
   const InkoraApp({super.key});
@@ -81,9 +83,7 @@ class InkoraApp extends ConsumerWidget {
               preferences.textScale,
             ),
           ),
-          child: InkNotificationTheme(
-            child: ImageEnhancementHost(child: child!),
-          ),
+          child: ImageEnhancementHost(child: child!),
         );
       },
       routerConfig: ref.watch(routerProvider),

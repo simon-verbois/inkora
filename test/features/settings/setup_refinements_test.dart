@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
@@ -7,6 +6,7 @@ import 'package:inkora/features/settings/application/ui_preferences_provider.dar
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/domain/gesture_zones.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/onboarding_visuals.dart';
 import '../../support/reader_preferences.dart';

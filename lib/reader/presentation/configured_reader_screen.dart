@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../features/settings/application/ui_preferences_provider.dart';
 import '../domain/gesture_zones.dart';

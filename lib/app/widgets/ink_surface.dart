@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/inkora_theme.dart';
 
@@ -12,10 +12,15 @@ class InkSurface extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.outlined = true,
     this.circular = false,
+    this.stadium = false,
   });
 
   final Widget child;
   final bool outlined;
+
+  /// A fully rounded bar (ends as round as [circular] actions), for floating
+  /// bars shown beside or below round floating actions.
+  final bool stadium;
 
   /// A circular surface (round floating actions) instead of the rounded panel.
   final bool circular;
@@ -30,6 +35,12 @@ class InkSurface extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       shape: circular
           ? CircleBorder(
+              side: outlined
+                  ? BorderSide(color: scheme.outlineVariant)
+                  : BorderSide.none,
+            )
+          : stadium
+          ? StadiumBorder(
               side: outlined
                   ? BorderSide(color: scheme.outlineVariant)
                   : BorderSide.none,
@@ -53,17 +64,20 @@ class InkOverlaySurface extends StatelessWidget {
     required this.child,
     this.outlined = true,
     this.circular = false,
+    this.stadium = false,
   });
   static const opacity = .96;
   final Widget child;
   final bool outlined;
   final bool circular;
+  final bool stadium;
 
   @override
   Widget build(BuildContext context) => InkSurface(
     opacity: opacity,
     outlined: outlined,
     circular: circular,
+    stadium: stadium,
     child: child,
   );
 }

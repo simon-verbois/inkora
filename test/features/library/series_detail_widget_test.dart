@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
@@ -23,11 +22,13 @@ import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/offline/data/progress_store.dart';
 import 'package:inkora/offline/domain/progress.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/catalogue_fakes.dart';
 import '../../support/connection_fakes.dart';
 import '../../support/polling.dart';
 import '../../support/ui_harness.dart';
+import '../../support/volume_tools.dart';
 
 /// Series with [volumes] numbered volumes: the first [read] are read and
 /// volume [current] (1-based) is in progress at zero-based page 10.
@@ -152,9 +153,11 @@ Future<UiHarness> openSeries(
 }
 
 Future<void> showVolumeList(WidgetTester tester) async {
-  final toolbar = tester.widget<VolumeToolbar>(find.byType(VolumeToolbar));
-  if (toolbar.controller.grid) {
-    await tester.tap(find.byKey(const Key('volume-view')));
+  final tools = tester.widget<VolumeFloatingTools>(
+    find.byType(VolumeFloatingTools),
+  );
+  if (tools.controller.grid) {
+    await tapVolumeOption(tester, 'volume-view');
     await tester.pumpAndSettle();
   }
 }
@@ -200,14 +203,7 @@ Future<void> showVolumes(WidgetTester tester) async {
 }
 
 Future<void> chooseFilter(WidgetTester tester, String name) async {
-  final chip = find.byKey(ValueKey('volume-filter-$name'));
-  if (chip.evaluate().isEmpty) {
-    await tapVisible(tester, find.byKey(const Key('volume-quick-filters')));
-  }
-  await tester.ensureVisible(chip);
-  await tester.pumpAndSettle();
-  await tester.tap(chip);
-  await tester.pumpAndSettle();
+  await chooseVolumeFilter(tester, name);
 }
 
 Finder row(String id) => find.byKey(ValueKey('volume-$id'));
@@ -579,7 +575,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const Key('volume-view')));
+      await tapVolumeOption(tester, 'volume-view');
       await tester.pumpAndSettle();
       expect(find.byType(VolumeTile), findsWidgets);
       expect(find.byType(VolumeRow), findsNothing);
@@ -597,7 +593,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const Key('volume-view')));
+      await tapVolumeOption(tester, 'volume-view');
       await tester.pumpAndSettle();
       expect(find.byType(VolumeRow), findsWidgets);
       // Tapping a row opens the reader.
@@ -626,7 +622,7 @@ void main() {
     await chooseFilter(tester, 'all');
     final first = tester.getTopLeft(row('v1')).dy;
     expect(first, lessThan(tester.getTopLeft(row('v2')).dy));
-    await tester.tap(find.byKey(const Key('volume-order')));
+    await tapVolumeOption(tester, 'volume-order');
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(row('v6')).dy,
@@ -679,7 +675,7 @@ void main() {
           ebooks: true,
         );
         if (find
-            .byKey(const Key('volume-select'))
+            .byKey(const Key('volume-options'))
             .hitTestable()
             .evaluate()
             .isEmpty) {
@@ -687,7 +683,7 @@ void main() {
         }
         final about = find.byKey(const Key('series-about-pane'));
         final before = about.evaluate().isEmpty ? null : tester.getRect(about);
-        await tester.tap(find.byKey(const Key('volume-select')));
+        await tapVolumeOption(tester, 'volume-select');
         await tester.pumpAndSettle();
         if (before != null) {
           expect(tester.getRect(about), before);
@@ -740,7 +736,7 @@ void main() {
     (tester) async {
       final harness = await openSeries(tester);
       await showVolumes(tester);
-      await tester.tap(find.byKey(const Key('volume-select')));
+      await tapVolumeOption(tester, 'volume-select');
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('selection-bar')), findsOneWidget);
       await tapVisible(tester, row('v4'));
@@ -782,8 +778,11 @@ void main() {
             .muted,
         isTrue,
       );
+      // Let the floating confirmation clear the bottom-right tools.
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
       // A single selected volume needs no confirmation.
-      await tester.tap(find.byKey(const Key('volume-select')));
+      await tapVolumeOption(tester, 'volume-select');
       await tester.pumpAndSettle();
       await tapVisible(tester, row('v1'));
       expect(
@@ -1001,7 +1000,7 @@ void main() {
         read: 0,
         current: null,
       );
-      await tester.tap(find.byKey(const Key('volume-view')));
+      await tapVolumeOption(tester, 'volume-view');
       await tester.pumpAndSettle();
       expect(find.byType(VolumeTile), findsWidgets);
       for (final id in ['v2', 'v4']) {
@@ -1298,10 +1297,11 @@ void main() {
         lessThan(tester.getTopLeft(second).dy),
       );
       expect(tester.getTopLeft(first).dx, tester.getTopLeft(second).dx);
-      expect(
-        tester.widget<IconButton>(find.byKey(const Key('volume-view'))).tooltip,
-        'Show grid',
-      );
+      await tester.tap(find.byKey(const Key('volume-options')));
+      await tester.pumpAndSettle();
+      expect(find.text('Show grid'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('volume-options')));
+      await tester.pumpAndSettle();
       // Hero content clears Back; the volume toolbar starts at the pane top.
       final band = tester
           .getBottomLeft(find.byKey(const Key('floating-header-back')))
@@ -1310,13 +1310,13 @@ void main() {
         tester.getTopLeft(find.byKey(const Key('series-title'))).dy,
         greaterThan(band),
       );
-      expect(
-        tester.getTopLeft(find.byType(VolumeToolbar)).dy,
-        tester.getTopLeft(find.byKey(const Key('series-volumes-pane'))).dy,
-      );
+      // The filters and options float over the pane's bottom right corner.
+      final tools = tester.getRect(find.byType(VolumeFloatingTools));
+      expect(tools.right, greaterThan(size.width - 80));
+      expect(tools.bottom, lessThanOrEqualTo(size.height - 16));
       // Scrolling the volume pane does not move the About pane.
       final title = tester.getTopLeft(find.byKey(const Key('series-title')));
-      final toolbar = tester.getRect(find.byType(VolumeToolbar));
+      final toolbar = tester.getRect(find.byType(VolumeFloatingTools));
       final position = tester
           .state<ScrollableState>(
             find
@@ -1333,27 +1333,27 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.byKey(const Key('series-title'))), title);
-      expect(tester.getRect(find.byType(VolumeToolbar)), toolbar);
+      expect(tester.getRect(find.byType(VolumeFloatingTools)), toolbar);
       expect(position.pixels, greaterThan(0));
       await chooseFilter(tester, 'unread');
       expect(
         tester
-            .widget<VolumeToolbar>(find.byType(VolumeToolbar))
+            .widget<VolumeFloatingTools>(find.byType(VolumeFloatingTools))
             .controller
             .filter,
         VolumeFilter.unread,
       );
       // View controls remain accessible after both list and grid scrolling.
-      await tester.tap(find.byKey(const Key('volume-view')));
+      await tapVolumeOption(tester, 'volume-view');
       await tester.pumpAndSettle();
       await tester.drag(
         find.byKey(const Key('series-volumes-pane')),
         const Offset(0, -250),
       );
       await tester.pumpAndSettle();
-      expect(tester.getRect(find.byType(VolumeToolbar)), toolbar);
+      expect(tester.getRect(find.byType(VolumeFloatingTools)), toolbar);
       expect(
-        find.byKey(const Key('volume-order')).hitTestable(),
+        find.byKey(const Key('volume-options')).hitTestable(),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -1374,9 +1374,10 @@ void main() {
           current: 42,
         );
         final pane = find.byKey(const Key('series-volumes-pane'));
+        // Nothing is pinned above the volumes: tools float instead.
         expect(
           find.descendant(of: pane, matching: find.byType(PinnedHeaderSliver)),
-          findsOneWidget,
+          findsNothing,
         );
         final previous = find.byKey(const ValueKey('volume-v41'));
         final current = find.byKey(const ValueKey('volume-v42'));
@@ -1394,9 +1395,7 @@ void main() {
           findsNothing,
         );
         final target = tester.getRect(current);
-        final toolbarBottom = tester
-            .getBottomLeft(find.byType(VolumeToolbar))
-            .dy;
+        final toolbarBottom = tester.getTopLeft(pane).dy;
         expect(target.top, closeTo(toolbarBottom + InkSpace.md, 1));
         expect(tester.getTopLeft(previous).dy, lessThan(target.top));
         expect(tester.getTopLeft(previous).dx, target.left);
@@ -1431,9 +1430,7 @@ void main() {
       expect(scroll.offset, 0);
       expect(
         tester.getTopLeft(row('v1')).dy,
-        greaterThanOrEqualTo(
-          tester.getBottomLeft(find.byType(VolumeToolbar)).dy,
-        ),
+        greaterThanOrEqualTo(tester.getTopLeft(pane).dy),
       );
       expect(row('v3').hitTestable(), findsOneWidget);
       await harness.close(tester);
@@ -1454,7 +1451,8 @@ void main() {
     expect(
       tester.getTopLeft(tile).dy,
       closeTo(
-        tester.getBottomLeft(find.byType(VolumeToolbar)).dy + InkSpace.md,
+        tester.getTopLeft(find.byKey(const Key('series-volumes-pane'))).dy +
+            InkSpace.md,
         1,
       ),
     );
@@ -1463,7 +1461,7 @@ void main() {
     );
     expect((mark.icon as Icon).icon, InkIcons.check);
 
-    await tester.tap(find.byKey(const Key('volume-select')));
+    await tapVolumeOption(tester, 'volume-select');
     await tester.pumpAndSettle();
     final gridCheck = find.byKey(const ValueKey('volume-check-v22'));
     expect(
@@ -1502,7 +1500,7 @@ void main() {
       expect(find.byType(VolumeRow), findsWidgets);
       expect(find.byType(VolumeTile), findsNothing);
     }
-    await tester.tap(find.byKey(const Key('volume-view')));
+    await tapVolumeOption(tester, 'volume-view');
     await tester.pumpAndSettle();
     expect(find.byType(VolumeTile), findsWidgets);
     tester.view.physicalSize = const Size(800, 1280);
@@ -1548,7 +1546,7 @@ void main() {
       expect(find.byKey(const Key('detail-read')), findsOneWidget);
       await showVolumes(tester);
       expect(find.byType(VolumeRow), findsWidgets);
-      await tester.tap(find.byKey(const Key('volume-view')));
+      await tapVolumeOption(tester, 'volume-view');
       await tester.pumpAndSettle();
       expect(find.byType(VolumeTile), findsWidgets);
       expect(tester.takeException(), isNull);

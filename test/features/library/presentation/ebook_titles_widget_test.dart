@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +21,7 @@ import 'package:inkora/offline/data/download_store.dart';
 import 'package:inkora/offline/presentation/downloads_screen.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/home_navigation_widget_test.dart' show backEvent;
 import '../../../support/catalogue_fakes.dart';

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
@@ -13,6 +12,7 @@ import 'package:inkora/features/library/presentation/catalogue_grid.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/onboarding_visuals.dart';
 import '../../support/ui_harness.dart';

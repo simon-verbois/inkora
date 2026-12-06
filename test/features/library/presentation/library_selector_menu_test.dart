@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
 import '../../../support/ui_harness.dart';
@@ -15,7 +15,7 @@ void main() {
     (const Size(800, 1280), 1.0),
     (const Size(1280, 800), 1.0),
   ]) {
-    testWidgets('library popup anchors, selects and cancels at $size/$scale', (
+    testWidgets('library panel selects and cancels at $size/$scale', (
       tester,
     ) async {
       tester.view.physicalSize = size;
@@ -54,59 +54,40 @@ void main() {
         harness.container.read(routerProvider).push<void>('/catalogue/series'),
       );
       await tester.pumpAndSettle();
-      final button = find.byKey(const Key('library-selector'));
+      final button = find.byKey(const Key('catalogue-floating-library'));
       final all = find.byKey(const Key('library-choice-all'));
       final second = find.byKey(const ValueKey('library-choice-library-1'));
       Future<void> open() async {
         await tester.tap(button);
         await tester.pumpAndSettle();
-        expect(find.byType(BottomSheet), findsNothing);
         expect(all, findsOneWidget);
       }
 
+      Future<void> dismiss() async {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+
       await open();
-      expect(
-        tester.widget<CheckedPopupMenuItem<(String?,)>>(all).checked,
-        isTrue,
-      );
-      // Placement remains beside the button, with a bounded scrollable surface.
-      final surface = find
-          .ancestor(of: all, matching: find.byType(Material))
-          .first;
-      final bounds = tester.getRect(surface);
-      final anchor = tester.getRect(button);
-      expect(bounds.width, lessThanOrEqualTo(320));
-      expect(bounds.height, lessThanOrEqualTo(360));
-      expect(bounds.left, greaterThanOrEqualTo(0));
-      expect(bounds.right, lessThanOrEqualTo(size.width));
-      expect(bounds.top, closeTo(anchor.bottom + 4, 1));
+      expect(tester.widget<ListTile>(all).selected, isTrue);
       await tester.tap(second);
       await tester.pumpAndSettle();
       expect(all, findsNothing);
       expect(find.text('Alpha'), findsNothing);
       expect(find.text('Beta'), findsOneWidget);
       await open();
-      expect(
-        tester.widget<CheckedPopupMenuItem<(String?,)>>(second).checked,
-        isTrue,
-      );
-      expect(
-        tester.widget<CheckedPopupMenuItem<(String?,)>>(all).checked,
-        isFalse,
-      );
-      await tester.tapAt(Offset(size.width - 4, size.height - 4));
-      await tester.pumpAndSettle();
-      expect(all, findsNothing);
-      expect(find.text('Beta'), findsOneWidget);
-      await open();
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      expect(tester.widget<ListTile>(second).selected, isTrue);
+      expect(tester.widget<ListTile>(all).selected, isFalse);
+      await dismiss();
       expect(all, findsNothing);
       expect(find.text('Beta'), findsOneWidget);
       await open();
       final last = find.byKey(const ValueKey('library-choice-library-23'));
       final menuScroll = find
-          .ancestor(of: all, matching: find.byType(Scrollable))
+          .descendant(
+            of: find.byType(ListView).last,
+            matching: find.byType(Scrollable),
+          )
           .first;
       await tester.scrollUntilVisible(last, 180, scrollable: menuScroll);
       await tester.pumpAndSettle();

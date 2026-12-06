@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
@@ -11,6 +10,7 @@ import 'package:inkora/features/library/presentation/catalogue_detail_screen.dar
 import 'package:inkora/features/settings/application/ui_preferences_provider.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/library_defaults_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/home_navigation.dart';
 import '../support/ui_harness.dart';

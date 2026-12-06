@@ -1,9 +1,9 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/widgets/ink_divider.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('horizontal and vertical rules fade at both ends', (

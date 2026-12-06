@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
@@ -9,6 +8,7 @@ import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:inkora/features/library/presentation/series_header.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/catalogue_fakes.dart';
 import '../support/ui_harness.dart';

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
@@ -21,7 +21,12 @@ class ReaderPanel extends StatelessWidget {
     top: top,
     bottom: !top,
     child: Padding(
-      padding: EdgeInsets.fromLTRB(12, top ? 8 : 0, 12, top ? 0 : 12),
+      // Same geometry as the rest of the app: the top bar matches
+      // `InkScreenHeader`, the bottom panel keeps the 16 dp margin of the
+      // floating actions and the selection bar.
+      padding: top
+          ? const EdgeInsets.fromLTRB(InkSpace.md, InkSpace.sm, InkSpace.md, 0)
+          : const EdgeInsets.fromLTRB(InkSpace.lg, 0, InkSpace.lg, InkSpace.lg),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: InkOverlaySurface(

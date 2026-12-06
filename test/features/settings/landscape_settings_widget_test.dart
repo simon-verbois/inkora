@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
@@ -16,6 +15,7 @@ import 'package:inkora/features/settings/presentation/settings_sections.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/onboarding_visuals.dart' show chooseSetupMode;
 import '../../support/polling.dart';
@@ -211,7 +211,9 @@ void main() {
         }
         expect(
           rect.top,
-          (detail ? InkScreenHeader.extent : 0) + InkSpace.md,
+          // Detail pages scroll behind the faded header, so the column starts
+          // at the same place as the pane-title pages.
+          InkSpace.md,
           reason: path,
         );
         reference ??= rect;

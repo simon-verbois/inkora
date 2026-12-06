@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/l10n/messages.dart';
@@ -8,6 +7,7 @@ import 'package:inkora/features/settings/presentation/settings_adaptive_layout.d
 import 'package:inkora/features/settings/presentation/settings_navigation.dart';
 import 'package:inkora/features/settings/presentation/settings_sections.dart';
 import 'package:inkora/reader/domain/gesture_zones.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/localized_app.dart';
 

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../icons/inkora_icons.dart';
 import '../l10n/app_strings.dart';
@@ -40,6 +40,14 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
 
   /// Toolbar plus the vertical bar margins, excluding the top safe area.
   static const double extent = kToolbarHeight + 2 * InkSpace.sm;
+
+  /// Top inset of a body drawn behind a [fadeBehind] header: use it as the
+  /// first sliver/padding of the scroll view so content starts below the bar
+  /// and scrolls beneath its fade, as in Settings. Valid only inside a
+  /// `Scaffold(extendBodyBehindAppBar: true)`, which reports the whole header
+  /// (safe area included) as the body's top padding.
+  static double bodyInset(BuildContext context) =>
+      MediaQuery.paddingOf(context).top;
 
   @override
   Size get preferredSize => const Size.fromHeight(extent);

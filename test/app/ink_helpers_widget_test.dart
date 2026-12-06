@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<Object?> _backEvent(WidgetTester tester, String method) async {
   final channel = SystemChannels.backGesture;

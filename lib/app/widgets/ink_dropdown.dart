@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../icons/inkora_icons.dart';
 import '../theme/inkora_motion.dart';
@@ -310,10 +310,13 @@ class _InkDropdownMenuState<T extends Object>
         color: menuTheme.color ?? colors.surfaceContainer,
         surfaceTintColor: Colors.transparent,
         elevation: 3,
-        shape: RoundedRectangleBorder(
-          borderRadius: InkRadius.medium,
-          side: BorderSide(color: colors.outlineVariant),
-        ),
+        // The shared menu shape lives in the theme, like every other menu.
+        shape:
+            menuTheme.shape ??
+            RoundedRectangleBorder(
+              borderRadius: InkRadius.medium,
+              side: BorderSide(color: colors.outlineVariant),
+            ),
         clipBehavior: Clip.antiAlias,
         child: Shortcuts(
           shortcuts: const {

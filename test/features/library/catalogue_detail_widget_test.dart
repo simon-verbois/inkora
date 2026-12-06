@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +16,7 @@ import 'package:inkora/features/library/presentation/catalogue_presentation.dart
 import 'package:inkora/features/library/presentation/series_header.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/ui_harness.dart';
 import 'series_detail_widget_test.dart' show showVolumeList;

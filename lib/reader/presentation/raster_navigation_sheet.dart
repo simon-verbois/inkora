@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/scroll_cache.dart';
 import '../../app/theme/inkora_motion.dart';
 import '../../app/widgets/inkora_widgets.dart';
 import '../../features/library/presentation/progress_format.dart';
@@ -208,7 +208,7 @@ class _RasterNavigationSheetState extends State<RasterNavigationSheet> {
                         );
                         return GridView.builder(
                           controller: _grid,
-                          scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+                          scrollCacheExtent: cacheNone,
                           gridDelegate:
                               SliverGridDelegateWithMaxCrossAxisExtent(
                                 maxCrossAxisExtent: 180,

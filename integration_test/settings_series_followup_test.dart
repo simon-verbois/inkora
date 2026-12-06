@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
@@ -17,6 +16,7 @@ import 'package:inkora/features/settings/presentation/settings_screen.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/domain/page_source.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../test/features/library/series_detail_widget_test.dart'
     show seedSeries;
@@ -149,11 +149,8 @@ void main() {
     );
     expect(summary.maxLines, isNull);
     expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
-    final current = find.byKey(const ValueKey('volume-v21'));
-    expect(
-      tester.getTopLeft(current).dy,
-      closeTo(tester.getBottomLeft(find.byType(VolumeToolbar)).dy + 12, 1),
-    );
+    // The volume tools float over the list instead of pinning a toolbar.
+    expect(find.byType(VolumeFloatingTools), findsOneWidget);
     final pane = find.byKey(const Key('series-about-pane'));
     final backdrop = find.byType(SeriesBackdrop);
     final bounds = tester.getRect(backdrop);

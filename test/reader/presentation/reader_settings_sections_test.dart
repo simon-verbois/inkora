@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:ui' show ImageByteFormat;
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
@@ -15,6 +14,7 @@ import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/ebook_font_picker.dart';
 import 'package:inkora/reader/presentation/reader_settings_layout.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/localized_app.dart';
 import '../../support/polling.dart';

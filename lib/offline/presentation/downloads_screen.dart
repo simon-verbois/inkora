@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/scroll_cache.dart';
 import '../../app/theme/inkora_theme.dart';
 import '../../app/widgets/ink_filter_bar.dart';
 import '../../app/widgets/ink_screen_header.dart';
@@ -14,11 +14,11 @@ import '../../app/widgets/inkora_widgets.dart';
 import '../../features/library/domain/catalogue.dart';
 import '../../features/library/domain/catalogue_filters.dart';
 import '../../features/library/domain/volume_progress.dart';
+import '../../features/library/presentation/browse_floating_tools.dart';
 import '../../features/library/presentation/catalogue_filters_sheet.dart';
 import '../../features/library/presentation/catalogue_presentation.dart';
 import '../../features/library/presentation/catalogue_toolbar.dart';
 import '../../features/library/presentation/progress_format.dart';
-import '../../features/library/presentation/reading_filter_chips.dart';
 import '../../features/library/presentation/volume_actions.dart';
 import '../../features/library/presentation/volume_browser.dart';
 import '../application/offline_coordinator.dart';
@@ -122,11 +122,25 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
       if (values.isNotEmpty) options[facet] = values;
     }
+    var sort = _sort;
     final result = await showInkPopup<CatalogueFilterResult>(
       context: context,
       child: CatalogueFiltersSheet(
         options: Future.value(options),
         filters: _metadataFilters,
+        showReadingFilters: true,
+        offlineReading: true,
+        catalogueControls: StatefulBuilder(
+          builder: (_, update) => Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: InkSortButton<CatalogueSort>(
+              key: const Key('downloads-sort'),
+              value: sort,
+              options: catalogueSortOptions(recent: false, sequence: !_root),
+              onSelected: (value) => update(() => sort = value),
+            ),
+          ),
+        ),
         // The loaded offline shelf is small and already in memory.
         count: (filters, _) async =>
             transfers +
@@ -140,7 +154,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       ),
     );
     if (mounted && result != null) {
-      _change(() => _metadataFilters = result.filters);
+      _change(() {
+        _metadataFilters = result.filters;
+        _sort = sort;
+      });
     }
   }
 
@@ -178,7 +195,14 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         _root && ref.watch(downloadsProvider.select((value) => value.hasError));
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      floatingActionButton: BrowseFloatingTools(
+        filtersKey: const Key('downloads-filters'),
+        onFilters: _filters,
+        filtersActive: !_metadataFilters.isEmpty,
+      ),
       appBar: InkScreenHeader(
+        fadeBehind: true,
         title: LText(_root ? 'Downloads' : 'Downloaded volumes'),
         actions: [
           InkHeaderSearch(
@@ -190,25 +214,37 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: InkContent(
-          child: series.when(
-            loading: () => const SingleChildScrollView(
-              child: InkSkeletonList(key: Key('downloads-skeleton')),
+      body: Builder(
+        // Read the inset below the Scaffold, which reports the header height.
+        builder: (bodyContext) => SafeArea(
+          top: false,
+          bottom: false,
+          child: InkContent(
+            child: series.when(
+              loading: () => SingleChildScrollView(
+                padding: EdgeInsets.only(
+                  top: InkScreenHeader.bodyInset(bodyContext),
+                ),
+                child: const InkSkeletonList(key: Key('downloads-skeleton')),
+              ),
+              error: (_, _) => Padding(
+                padding: EdgeInsets.only(
+                  top: InkScreenHeader.bodyInset(bodyContext),
+                ),
+                child: InkEmptyState(
+                  icon: InkIcons.warningCircle,
+                  title: 'Offline shelf unavailable',
+                  message: 'Unable to open your downloaded books.',
+                  label: 'Retry',
+                  action: () {
+                    ref.invalidate(offlineCoordinatorProvider);
+                    ref.invalidate(downloadedReadingSeriesProvider);
+                  },
+                ),
+              ),
+              data: (all) =>
+                  _content(bodyContext, all, queue.books, queueError),
             ),
-            error: (_, _) => InkEmptyState(
-              icon: InkIcons.warningCircle,
-              title: 'Offline shelf unavailable',
-              message: 'Unable to open your downloaded books.',
-              label: 'Retry',
-              action: () {
-                ref.invalidate(offlineCoordinatorProvider);
-                ref.invalidate(downloadedReadingSeriesProvider);
-              },
-            ),
-            data: (all) => _content(context, all, queue.books, queueError),
           ),
         ),
       ),
@@ -254,45 +290,29 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             transfers.length + index,
     };
 
-    void changeFilters(MetadataFilters filters) =>
-        _change(() => _metadataFilters = filters);
-
     return CustomScrollView(
       controller: _scroll,
-      scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+      scrollCacheExtent: cacheOneViewport,
       slivers: [
-        PinnedHeaderSliver(
-          child: ColoredBox(
-            key: const Key('downloads-pinned-tools'),
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: InkFilterBar(
-              controlPrefix: 'downloads',
-              startChipsWhenCompact: true,
-              leading: Text(
+        SliverToBoxAdapter(
+          child: SizedBox(height: InkScreenHeader.bodyInset(context)),
+        ),
+        if (count > 0)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                InkSpace.lg,
+                InkSpace.sm,
+                InkSpace.lg,
+                InkSpace.xs,
+              ),
+              child: Text(
                 AppStrings.of(context).quantity(count, 'book'),
+                textAlign: TextAlign.start,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              compactChips: ReadingStatusMenu(
-                filters: _metadataFilters,
-                onChanged: changeFilters,
-              ),
-              // Reading filters describe the offline shelf; transfers stay visible.
-              chips: readingFilterChips(
-                filters: _metadataFilters,
-                offline: true,
-                onChanged: changeFilters,
-              ),
-              sort: InkSortButton<CatalogueSort>(
-                key: const Key('downloads-sort'),
-                value: _sort,
-                options: catalogueSortOptions(recent: false, sequence: !root),
-                onSelected: (value) => setState(() => _sort = value),
-              ),
-              filterCount: _metadataFilters.values.length,
-              onFilters: _filters,
             ),
           ),
-        ),
         if (queueError)
           const SliverToBoxAdapter(
             child: Padding(
@@ -348,9 +368,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               },
             ),
           ),
-        SliverToBoxAdapter(
-          child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 12),
-        ),
+        const SliverToBoxAdapter(child: BrowseToolsClearance()),
       ],
     );
   }

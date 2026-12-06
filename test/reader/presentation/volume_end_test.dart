@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' hide Column;
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +22,7 @@ import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/catalogue_fakes.dart';
 import '../../support/connection_fakes.dart';

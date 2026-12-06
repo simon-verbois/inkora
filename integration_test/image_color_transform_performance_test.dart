@@ -1,13 +1,13 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/widgets/image_enhancement.dart';
 import 'package:inkora/core/images/image_enhancement.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_image_effects.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Webtoon-style scroll with the display effects people combine: sharpening plus
 // "Deepen blacks". Compares the former ColorFilter-beside-shader painting with

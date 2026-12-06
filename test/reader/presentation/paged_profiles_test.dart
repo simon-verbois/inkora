@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +11,7 @@ import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_page_image.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/reader_fakes.dart';
 import '../../support/reader_widget_support.dart';

@@ -1,5 +1,4 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +13,7 @@ import 'package:inkora/features/library/data/reading_history_repository.dart';
 import 'package:inkora/features/library/domain/catalogue_filters.dart';
 import 'package:inkora/features/library/domain/reading_history.dart';
 import 'package:inkora/features/library/presentation/reading_history_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/accessibility.dart';
 import '../../../support/localized_app.dart';

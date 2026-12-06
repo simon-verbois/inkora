@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/appearance_picker.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/ui_harness.dart';
 
@@ -28,7 +28,7 @@ void main() {
         await tester.pumpAndSettle();
         Future<void> select(String name) async {
           final tile = find.byKey(ValueKey('theme-$name'));
-          await tester.ensureVisible(tile);
+          await Scrollable.ensureVisible(tester.element(tile), alignment: .5);
           await tester.pumpAndSettle();
           await tester.tap(tile);
           await tester.pumpAndSettle();

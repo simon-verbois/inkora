@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
@@ -10,6 +9,7 @@ import 'package:inkora/reader/presentation/ebook_page_frame.dart';
 import 'package:inkora/reader/presentation/ebook_page_numbers.dart';
 import 'package:inkora/reader/presentation/ebook_presentation.dart';
 import 'package:inkora/reader/presentation/ebook_settings_controls.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/localized_app.dart';
 

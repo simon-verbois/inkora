@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/inkora_page.dart';
@@ -13,6 +13,7 @@ import 'package:inkora/features/connection/domain/session.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/settings_workspace.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/connection_fakes.dart';
 import '../support/ui_harness.dart';

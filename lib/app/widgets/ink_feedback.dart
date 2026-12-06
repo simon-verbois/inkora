@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
 import '../theme/inkora_motion.dart';
@@ -59,19 +61,66 @@ class InkEmptyState extends StatelessWidget {
   );
 }
 
-/// Keeps floating notifications inside the current window, including resize.
-class InkNotificationTheme extends StatelessWidget {
-  const InkNotificationTheme({super.key, required this.child});
+final _toolsReservedEnd = Expando<double>('notification tools width');
+
+/// Declares that [child] is a column of floating round actions at the bottom
+/// end of the current page. [reservedEnd] is the width from the screen edge
+/// to the actions' inner edge (margin, diameter and gap). Notifications raised
+/// from that page ([notifyInk]) sit on the bottom action's line, beside the
+/// actions, instead of covering them. The page is identified by its route,
+/// which keeps pages kept alive under others (shell branches, covered routes)
+/// independent.
+class InkNotificationClearance extends StatefulWidget {
+  const InkNotificationClearance({
+    super.key,
+    required this.reservedEnd,
+    required this.child,
+  });
+  final double reservedEnd;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => SnackBarTheme(
-    data: SnackBarTheme.of(context).copyWith(
-      width: (MediaQuery.sizeOf(context).width - 32).clamp(0.0, 480.0),
-    ),
-    child: child,
-  );
+  State<InkNotificationClearance> createState() =>
+      _InkNotificationClearanceState();
 }
+
+class _InkNotificationClearanceState extends State<InkNotificationClearance> {
+  Route<dynamic>? _route;
+
+  void _register() {
+    if (_route != null) _toolsReservedEnd[_route!] = widget.reservedEnd;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != _route) {
+      if (_route != null) _toolsReservedEnd[_route!] = null;
+      _route = route;
+    }
+    _register();
+  }
+
+  @override
+  void didUpdateWidget(InkNotificationClearance oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _register();
+  }
+
+  @override
+  void dispose() {
+    if (_route != null) _toolsReservedEnd[_route!] = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Widest notification pill, and the room kept at its bottom end for a page's
+/// floating actions.
+const _maxNotificationWidth = 480.0;
 
 /// Shows only the latest localized notification, without an accumulating queue.
 /// Action messages allow more reading time and remain available to screen readers.
@@ -89,38 +138,94 @@ void notifyInk(
   final accessible = MediaQuery.accessibleNavigationOf(context);
   var actionTriggered = false;
   messenger.clearSnackBars();
+  final route = ModalRoute.of(context);
+  final reservedEnd = route == null ? null : _toolsReservedEnd[route];
+  final screen = MediaQuery.sizeOf(context).width;
+  // A page with floating actions gets the pill beside them, level with the
+  // bottom one; otherwise it is centred. The themed width is not used because
+  // it would centre the bar; physical margins are resolved for RTL here.
+  final start = reservedEnd == null
+      ? math.max(InkSpace.lg, (screen - _maxNotificationWidth) / 2)
+      : math.max(InkSpace.lg, screen - reservedEnd - _maxNotificationWidth);
+  final end = reservedEnd ?? start;
+  final rtl = Directionality.of(context) == TextDirection.rtl;
   messenger.showSnackBar(
     snackBarAnimationStyle: InkoraMotion.fastStyle(context),
     SnackBar(
+      behavior: SnackBarBehavior.floating,
+      margin: EdgeInsets.fromLTRB(
+        rtl ? end : start,
+        0,
+        rtl ? start : end,
+        InkSpace.lg,
+      ),
+      // Plain messages are pills that expire alone; messages with an action
+      // keep their close button and a rounded card that can hold the action.
+      showCloseIcon: hasAction || accessible,
+      shape: hasAction ? Theme.of(context).popupMenuTheme.shape : null,
       duration: Duration(seconds: accessible ? 10 : (hasAction ? 6 : 2)),
       persist: accessible && hasAction,
-      content: !hasAction
-          ? LText(message, arguments: arguments)
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                LText(message, arguments: arguments),
-                const SizedBox(height: InkSpace.xs),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  // Let long translated actions wrap at large text sizes.
-                  child: TextButton(
-                    onPressed: () {
-                      if (actionTriggered) return;
-                      actionTriggered = true;
-                      messenger.hideCurrentSnackBar(
-                        reason: SnackBarClosedReason.action,
-                      );
-                      onAction();
-                    },
-                    child: LText(actionLabel),
+      content: _DismissOnResize(
+        messenger: messenger,
+        child: !hasAction
+            ? LText(message, arguments: arguments)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LText(message, arguments: arguments),
+                  const SizedBox(height: InkSpace.xs),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    // Let long translated actions wrap at large text sizes.
+                    child: TextButton(
+                      onPressed: () {
+                        if (actionTriggered) return;
+                        actionTriggered = true;
+                        messenger.hideCurrentSnackBar(
+                          reason: SnackBarClosedReason.action,
+                        );
+                        onAction();
+                      },
+                      child: LText(actionLabel),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     ),
   );
+}
+
+/// Hides a notification when the window size changes: its margins were
+/// computed for the size it was shown at.
+class _DismissOnResize extends StatefulWidget {
+  const _DismissOnResize({required this.messenger, required this.child});
+  final ScaffoldMessengerState messenger;
+  final Widget child;
+
+  @override
+  State<_DismissOnResize> createState() => _DismissOnResizeState();
+}
+
+class _DismissOnResizeState extends State<_DismissOnResize> {
+  Size? _size;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    final previous = _size;
+    _size = size;
+    if (previous != null && previous != size) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.messenger.removeCurrentSnackBar();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Static loading placeholder. It never animates, so it costs nothing while

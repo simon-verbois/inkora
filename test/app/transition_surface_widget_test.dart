@@ -1,8 +1,6 @@
 import 'dart:async';
-
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +9,7 @@ import 'package:inkora/app/router.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/ui_harness.dart';
 

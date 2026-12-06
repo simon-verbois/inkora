@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
@@ -8,6 +7,7 @@ import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/catalogue_fakes.dart';
 import '../support/home_navigation.dart';

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/widgets/route_visibility.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _Probe extends StatefulWidget {
   const _Probe(this.changes);

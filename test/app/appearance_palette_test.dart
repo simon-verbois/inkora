@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/appearance_palette.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
+import 'package:material_ui/material_ui.dart';
 
 double contrast(Color a, Color b) {
   final la = a.computeLuminance(), lb = b.computeLuminance();

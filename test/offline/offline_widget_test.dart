@@ -1,12 +1,10 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
-import 'package:inkora/app/widgets/ink_filter_bar.dart';
 import 'package:inkora/app/widgets/ink_surface.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
@@ -37,6 +35,7 @@ import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/page_source.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/catalogue_fakes.dart';
 import '../support/connection_fakes.dart';
@@ -365,22 +364,14 @@ void main() {
     await pumpAsync(tester, turns: 6, settle: true);
     expect(find.text('Fantasy book'), findsOneWidget);
     expect(find.text('Adventure book'), findsOneWidget);
-    // Reading choices may be direct or in the status menu on a phone.
-    expect(find.byType(InkFilterBar), findsOneWidget);
+    // Downloads share Home's floating tools: no inline toolbar.
     expect(find.byKey(const Key('downloads-search')), findsOneWidget);
-    final narrowMenu = find.byKey(const Key('reading-filter-menu'));
-    if (narrowMenu.evaluate().isNotEmpty) {
-      await tester.tap(narrowMenu);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('reading-menu-unread')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('reading-menu-any')));
-      await tester.pumpAndSettle();
-    } else {
-      expect(
-        find.byKey(const ValueKey('reading-filter-unread')),
-        findsOneWidget,
-      );
-    }
+    expect(find.byKey(const Key('downloads-sort')), findsNothing);
+    expect(find.byKey(const ValueKey('reading-filter-unread')), findsNothing);
+    await tester.tap(find.byKey(const Key('downloads-filters')));
+    await tester.pumpAndSettle();
+    // Reading status and sort live in the panel; Downloaded is redundant here.
+    expect(find.byKey(const ValueKey('reading-filter-unread')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('reading-filter-downloaded')),
       findsNothing,
@@ -392,21 +383,20 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const Key('downloads-filters')));
-    await tester.pumpAndSettle();
-    // Reading status and Downloaded live in the bar, not in the sheet.
-    expect(find.text('Downloaded'), findsNothing);
     expect(find.text('Show results (2)'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('filter-genres-Fantasy')));
+    final fantasy = find.byKey(const ValueKey('filter-genres-Fantasy'));
+    await tester.ensureVisible(fantasy);
+    await tester.pumpAndSettle();
+    await tester.tap(fantasy);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.text('Show results (1)'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('filters-apply')));
+    final apply = find.byKey(const Key('filters-apply'));
+    await tester.ensureVisible(apply);
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<Text>(find.byKey(const Key('filter-count'))).data,
-      '1',
-    );
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isTrue);
     await tester.pumpAndSettle();
     expect(find.text('Fantasy book'), findsOneWidget);
     expect(find.text('Adventure book'), findsNothing);
@@ -533,6 +523,7 @@ void main() {
           expect(find.text('Beta Ebook'), findsNothing);
           expect(find.byType(CatalogueGrid), findsNothing);
           final alpha = find.text('Alpha volume 1');
+          await tester.scrollUntilVisible(alpha, -200, scrollable: scrollable);
           await Scrollable.ensureVisible(tester.element(alpha), alignment: .55);
           await tester.pumpAndSettle();
           await tester.tap(alpha.hitTestable());
@@ -591,9 +582,15 @@ void main() {
       ),
     );
     await pumpAsync(tester, turns: 6, settle: true);
+    await tester.tap(find.byKey(const Key('downloads-filters')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('downloads-sort')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Title Z–A').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('filters-apply')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('filters-apply')));
     await tester.pumpAndSettle();
     final betaPoint = tester.getTopLeft(find.text('Beta'));
     final alphaPoint = tester.getTopLeft(find.text('Alpha'));

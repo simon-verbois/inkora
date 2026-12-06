@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/inkora_app.dart';
@@ -17,6 +16,7 @@ import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/reader/application/reader_providers.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
 import '../../../support/connection_fakes.dart';
@@ -179,7 +179,9 @@ void main() {
         );
         expect(find.text('Unavailable or removed'), findsNothing);
         expect(find.text('Unavailable item'), findsNothing);
-        await tester.tap(find.byKey(const Key('catalogue-filters')));
+        await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Show unavailable items'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Show unavailable items'));
         await tester.tap(find.byKey(const Key('filters-apply')));
@@ -287,9 +289,15 @@ void main() {
       expect(find.text('Book 03'), findsNWidgets(2));
       await tester.tap(find.byTooltip('Clear search'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('catalogue-sort')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Title Z–A').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('filters-apply')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('filters-apply')));
       await tester.pumpAndSettle();
       expect(find.text('Book 34'), findsOneWidget);
       final calls = remote.calls;

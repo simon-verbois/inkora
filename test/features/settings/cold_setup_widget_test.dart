@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/library_defaults_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/catalogue_fakes.dart';
 import '../../support/polling.dart';

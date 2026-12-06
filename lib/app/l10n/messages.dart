@@ -1390,7 +1390,7 @@ const Map<String, Map<String, String>> messages = {
     "{0}: {1} px": "{0}: {1} px",
     "{0}{1}": "{0}{1}",
     "Ended": "Terminée",
-    "Ongoing": "En cours de publication",
+    "Ongoing": "En cours",
     "Abandoned": "Abandonnée",
     "Hiatus": "En pause",
     "Writer": "Scénariste",

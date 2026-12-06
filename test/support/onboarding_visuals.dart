@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/reader/domain/ebook_settings.dart';
 import 'package:inkora/reader/presentation/ebook_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Real glyph metrics catch narrow labels that the default test font misses.
 Future<void> loadOnboardingFonts() async {

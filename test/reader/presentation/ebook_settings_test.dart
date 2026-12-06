@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/reader/domain/ebook_settings.dart';
@@ -6,6 +5,7 @@ import 'package:inkora/reader/presentation/ebook_font_picker.dart';
 import 'package:inkora/reader/presentation/ebook_margins_dialog.dart';
 import 'package:inkora/reader/presentation/ebook_page_insets.dart';
 import 'package:inkora/reader/presentation/ebook_settings_controls.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/localized_app.dart';
 

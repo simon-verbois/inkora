@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
@@ -12,6 +11,7 @@ import 'package:inkora/features/library/presentation/catalogue_card.dart';
 import 'package:inkora/features/library/presentation/volume_list_tile.dart';
 import 'package:inkora/features/settings/presentation/servers_screen.dart';
 import 'package:inkora/offline/application/offline_providers.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/catalogue_fakes.dart';
 import '../../support/polling.dart';

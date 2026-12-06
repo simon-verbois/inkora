@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
@@ -12,6 +11,7 @@ import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/domain/page_source.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
 import '../../../support/connection_fakes.dart';

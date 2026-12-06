@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
@@ -394,40 +394,53 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             const ReadingSettings(mode: ReadingMode.ebook),
       );
     }
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          ReaderGestureGuard(
-            zones: zones,
-            reserveSideBands:
-                preferences.asData?.value.mode != ReadingMode.webtoon,
-            child: _body(data, preferences, repository),
-          ),
-          ValueListenableBuilder<bool>(
-            valueListenable: _controls,
-            builder: (context, visible, _) =>
-                !visible && !data.hasError && !preferences.hasError
-                ? const SizedBox.shrink()
-                : Align(
-                    alignment: Alignment.topCenter,
-                    child: opened == null
-                        ? ReaderTopBar(
-                            title: context.tr('Reader'),
-                            onBack: () => context.pop(),
-                            actions: const [],
-                          )
-                        : RasterTopBar(
-                            manifest: opened.manifest,
-                            heading: _headingFor(opened, repository),
-                            page: _page,
-                            onBack: () => context.pop(),
-                            onDetails: () => _details(opened),
-                            onSeries: () => _parent(opened),
-                          ),
-                  ),
-          ),
-        ],
+    // System Back leaves the reader only while its overlay is shown; with the
+    // overlay hidden it reveals it first, so a stray swipe never exits.
+    return ValueListenableBuilder<bool>(
+      valueListenable: _controls,
+      builder: (context, visible, scaffold) => PopScope(
+        canPop:
+            visible || opened == null || data.hasError || preferences.hasError,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _controls.value = true;
+        },
+        child: scaffold!,
+      ),
+      child: Scaffold(
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            ReaderGestureGuard(
+              zones: zones,
+              reserveSideBands:
+                  preferences.asData?.value.mode != ReadingMode.webtoon,
+              child: _body(data, preferences, repository),
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: _controls,
+              builder: (context, visible, _) =>
+                  !visible && !data.hasError && !preferences.hasError
+                  ? const SizedBox.shrink()
+                  : Align(
+                      alignment: Alignment.topCenter,
+                      child: opened == null
+                          ? ReaderTopBar(
+                              title: context.tr('Reader'),
+                              onBack: () => context.pop(),
+                              actions: const [],
+                            )
+                          : RasterTopBar(
+                              manifest: opened.manifest,
+                              heading: _headingFor(opened, repository),
+                              page: _page,
+                              onBack: () => context.pop(),
+                              onDetails: () => _details(opened),
+                              onSeries: () => _parent(opened),
+                            ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

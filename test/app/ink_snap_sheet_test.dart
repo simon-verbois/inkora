@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/localized_app.dart';
 import '../support/onboarding_visuals.dart';

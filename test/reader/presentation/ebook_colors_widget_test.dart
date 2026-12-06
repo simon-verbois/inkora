@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/ebook_colors_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/polling.dart';
 import 'reader_settings_order_test.dart' show mount, capture;

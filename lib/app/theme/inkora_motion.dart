@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared route, control, scroll and sheet timings (ADR-075).
 abstract final class InkoraMotion {

@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/scroll_cache.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
@@ -176,7 +176,7 @@ class _GroupDetailScreenState extends ConsumerState<GroupDetailScreen> {
                 return CustomScrollView(
                   key: ValueKey('detail-$kind-$id'),
                   controller: _scroll,
-                  scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+                  scrollCacheExtent: cacheOneViewport,
                   slivers: [
                     SliverToBoxAdapter(
                       child: Column(

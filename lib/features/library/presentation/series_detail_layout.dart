@@ -14,17 +14,22 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
         : const LText('Unavailable or removed. Saved metadata is retained.'),
   );
 
+  /// Floating filter/options (selection exit) apply to the volume list only.
+  bool _showVolumeTools(CatalogueItem? item, {required bool wide}) =>
+      item?.canOpen == true && (wide || _tabs.index == 1);
+
+  /// Scroll clearance below the volumes for the floating tools and the
+  /// selection bar.
+  double _volumeToolsClearance(CatalogueItem item, {required bool wide}) {
+    final tools = _showVolumeTools(item, wide: wide);
+    if (_selecting) {
+      return VolumeSelectionBar.clearance +
+          (tools ? VolumeFloatingTools.selectingClearance : 0);
+    }
+    return tools ? VolumeFloatingTools.clearance : 0;
+  }
+
   List<Widget> _volumeSlivers(CatalogueItem item, {required bool wide}) => [
-    if (wide)
-      PinnedHeaderSliver(
-        child: ColoredBox(
-          key: _volumeToolbarKey,
-          color: Theme.of(context).scaffoldBackgroundColor,
-          child: VolumeToolbar(controller: _browser),
-        ),
-      )
-    else
-      SliverToBoxAdapter(child: VolumeToolbar(controller: _browser)),
     VolumeSection(
       seriesId: _id,
       focusedId: _focusedVolume?.id,
@@ -50,7 +55,7 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
     final bottom =
         MediaQuery.paddingOf(context).bottom +
         InkSpace.xl +
-        (_selecting ? VolumeSelectionBar.clearance : 0);
+        _volumeToolsClearance(item, wide: false);
     return InkContent(
       child: CustomScrollView(
         key: ValueKey('series-$_id'),
@@ -133,7 +138,7 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
     final bottom =
         MediaQuery.paddingOf(context).bottom +
         InkSpace.xl +
-        (_selecting ? VolumeSelectionBar.clearance : 0);
+        _volumeToolsClearance(item, wide: true);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

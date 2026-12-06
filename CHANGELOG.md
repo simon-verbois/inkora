@@ -10,6 +10,22 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.49.8] - 2026-12-06
+
+### Changed
+
+- Standardize the browse controls: a page opened from a genre chip, and every library, collection, reading-list and Downloads page, now use Home's layout (library and filters buttons floating at bottom right, with reading status, sort and saved searches in the Filters panel) instead of a separate toolbar.
+- Move the series volume filters, list/grid, order and selection controls to two floating buttons at the bottom right (Filters and Options, each opening a small menu), the same place and style as Home.
+- Make the volume selection bar fully rounded like the round floating buttons, with the same 16 dp side margin so it ends exactly where they do.
+- Round the corners of every small anchored menu (the new volume Filters/Options menus, the Home and reader More menus, sort and other dropdown menus) and give them the same outline, from one shared theme definition.
+- Give catalogue pages, Downloads and Reading history the same top bar behaviour as Settings: content now scrolls beneath the bar with its fade instead of being cut off under it.
+- Give the Settings sub-pages (Appearance, Servers, Reading, Library defaults…) the same scrolling-under-the-bar fade, and make the shared dropdown menu follow the theme's menu shape instead of its own copy.
+- Restyle notifications as pills without a close button (they expire alone; ones with an action keep their card and close button). On browse pages, Downloads and series volumes they sit beside the floating buttons, level with the bottom one, instead of covering them; elsewhere they stay centred. A visible notification is hidden when the window is resized.
+- Show the series publication status as "En cours" in French so the pill stays on one line.
+- Make the reader's system Back leave only while its overlay is shown: with the overlay hidden, Back reveals it first, so a stray swipe no longer exits the book.
+- Align the reader panels with the rest of the app: the top bar uses the header geometry and the bottom panel keeps the same 16 dp margin as the floating buttons.
+- Move to the standalone `material_ui` and `cupertino_ui` packages (direct dependencies, already in the lockfile) instead of the deprecated `package:flutter/material.dart` and `cupertino.dart` libraries; no visible change.
+
 ## [2026.49.7] - 2026-12-06
 
 ### Changed

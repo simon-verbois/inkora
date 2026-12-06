@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
@@ -8,6 +7,7 @@ import 'package:inkora/features/library/domain/catalogue_filters.dart';
 import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/offline/data/download_store.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _book = CatalogueItem(
   kind: CatalogueKind.book,

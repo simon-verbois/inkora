@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
@@ -15,6 +14,7 @@ import 'package:inkora/reader/presentation/reader_content_bounds.dart';
 import 'package:inkora/reader/presentation/reader_page_image.dart';
 import 'package:inkora/reader/presentation/reader_settings_layout.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/localized_app.dart';
 import '../../support/reader_fakes.dart';

@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/diagnostics/diagnostic_log.dart';
@@ -17,6 +16,7 @@ import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/ebook_document_loader.dart';
 import 'package:inkora/reader/presentation/ebook_reader_screen.dart';
 import 'package:inkora/reader/presentation/reader_chrome.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/connection_fakes.dart';
 import '../../support/reader_fakes.dart';

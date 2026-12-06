@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/offline/application/background_transfer.dart';
@@ -13,6 +12,7 @@ import 'package:inkora/offline/data/progress_sync.dart';
 import 'package:inkora/reader/application/reader_network_policy.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/data/reader_asset_store.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../offline/progress_sync_test.dart' show FakeRemote;
 import '../support/connection_fakes.dart';

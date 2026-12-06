@@ -25,6 +25,7 @@ import '../support/onboarding_visuals.dart' show chooseSetupMode;
 import '../support/reader_preferences.dart';
 import '../support/reader_widget_support.dart';
 import '../support/ui_harness.dart';
+import '../support/volume_tools.dart';
 
 Future<void> _loadFonts() async {
   for (final (family, asset) in [
@@ -283,11 +284,10 @@ void main() {
                 '$device-volume-${find.byType(VolumeTile).evaluate().isEmpty ? 'list' : 'grid'}',
                 public: false,
               );
-              final view = find.byKey(const Key('volume-view'));
-              if (view.hitTestable().evaluate().isNotEmpty) {
+              final options = find.byKey(const Key('volume-options'));
+              if (options.hitTestable().evaluate().isNotEmpty) {
                 await captureVolumeLayout();
-                await tester.tap(view);
-                await tester.pumpAndSettle();
+                await tapVolumeOption(tester, 'volume-view');
                 await captureVolumeLayout();
               }
             }
@@ -448,7 +448,7 @@ void main() {
       router.go('/catalogue/series/series-0');
       await tester.pumpAndSettle();
       await capture('tablet-series');
-      await tester.tap(find.byKey(const Key('volume-select')));
+      await tapVolumeOption(tester, 'volume-select');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('volume-tile-demo-volume-3')));
       await tester.tap(find.byKey(const Key('volume-tile-demo-volume-4')));

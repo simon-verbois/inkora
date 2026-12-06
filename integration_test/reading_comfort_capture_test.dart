@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/domain/ebook_settings.dart';
 import 'package:inkora/reader/presentation/ebook_margins_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../test/features/library/catalogue_detail_widget_test.dart' show seed;
 import '../test/support/ui_harness.dart';

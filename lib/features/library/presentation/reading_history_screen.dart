@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
@@ -69,7 +69,9 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
     final history = ref.watch(readingHistoryProvider);
     final deviceCount = history.asData?.value.deviceCount ?? 0;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: InkScreenHeader(
+        fadeBehind: true,
         title: const LText('Reading history'),
         actions: [
           IconButton(
@@ -80,39 +82,49 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: InkContent(
-          child: history.when(
-            loading: () =>
-                const SingleChildScrollView(child: InkSkeletonList()),
-            error: (_, _) => const Center(
-              child: SingleChildScrollView(
-                child: InkEmptyState(
-                  icon: InkIcons.cloudSlash,
-                  title: 'Reading history unavailable',
+      body: Builder(
+        // Read the inset below the Scaffold, which reports the header height.
+        builder: (bodyContext) => SafeArea(
+          top: false,
+          bottom: false,
+          child: InkContent(
+            child: history.when(
+              loading: () => SingleChildScrollView(
+                padding: EdgeInsets.only(
+                  top: InkScreenHeader.bodyInset(bodyContext),
+                ),
+                child: const InkSkeletonList(),
+              ),
+              error: (_, _) => Center(
+                child: SingleChildScrollView(
+                  child: const InkEmptyState(
+                    icon: InkIcons.cloudSlash,
+                    title: 'Reading history unavailable',
+                  ),
                 ),
               ),
-            ),
-            data: (view) => view.entries.isEmpty
-                ? Center(
-                    child: SingleChildScrollView(
-                      child: InkEmptyState(
-                        key: const Key('history-empty'),
-                        icon: InkIcons.clockCounterClockwise,
-                        title: 'No reading history yet.',
-                        message: 'Books you open on this device and books with reading progress on Komga appear here.',
-                        label: 'Browse catalogue',
-                        action: () => context.go('/'),
+              data: (view) => view.entries.isEmpty
+                  ? Center(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          top: InkScreenHeader.bodyInset(bodyContext),
+                        ),
+                        child: InkEmptyState(
+                          key: const Key('history-empty'),
+                          icon: InkIcons.clockCounterClockwise,
+                          title: 'No reading history yet.',
+                          message: 'Books you open on this device and books with reading progress on Komga appear here.',
+                          label: 'Browse catalogue',
+                          action: () => context.go('/'),
+                        ),
                       ),
+                    )
+                  : _HistoryList(
+                      view: view,
+                      loadingMore: _loadingMore,
+                      onLoadMore: _loadMore,
                     ),
-                  )
-                : _HistoryList(
-                    view: view,
-                    loadingMore: _loadingMore,
-                    onLoadMore: _loadMore,
-                  ),
+            ),
           ),
         ),
       ),
@@ -146,6 +158,7 @@ class _HistoryList extends StatelessWidget {
     return ListView.builder(
       key: const Key('history-list'),
       padding: EdgeInsets.only(
+        top: InkScreenHeader.bodyInset(context),
         left: InkSpace.lg,
         right: InkSpace.lg,
         bottom: MediaQuery.paddingOf(context).bottom + InkSpace.lg,

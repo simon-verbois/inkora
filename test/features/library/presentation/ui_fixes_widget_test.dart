@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
@@ -6,6 +5,7 @@ import 'package:inkora/features/library/presentation/volume_browser.dart';
 import 'package:inkora/offline/data/download_retention_store.dart';
 import 'package:inkora/offline/data/progress_store.dart';
 import 'package:inkora/offline/presentation/download_book_action.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/ui_harness.dart';
 import '../series_detail_widget_test.dart'
@@ -24,14 +24,14 @@ Future<List<String>?> intentBooks(UiHarness harness, WidgetTester tester) =>
 
 void main() {
   testWidgets(
-    'portrait tablet selector is icon-only and quick volume filters start at the left',
+    'portrait tablet selector is icon-only and volume filters float at the bottom right',
     (tester) async {
       final harness = await openSeries(tester, size: const Size(800, 1280));
       await showVolumes(tester);
-      final chips = find.byKey(const Key('volume-chips'));
+      // Volume filters float at the bottom right, like on Home.
       expect(
-        tester.getTopLeft(find.byKey(const ValueKey('volume-filter-all'))).dx,
-        tester.getTopLeft(chips).dx,
+        find.byKey(const Key('volume-quick-filters')).hitTestable(),
+        findsOneWidget,
       );
       harness.container.read(routerProvider).go('/');
       await tester.pumpAndSettle();

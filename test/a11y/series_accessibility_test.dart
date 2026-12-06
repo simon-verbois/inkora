@@ -1,11 +1,12 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/library/series_detail_widget_test.dart'
     show openSeries, showVolumes, showVolumeList, row;
 import '../support/accessibility.dart';
+import '../support/volume_tools.dart';
 
 void main() {
   for (final (size, scale) in [
@@ -35,17 +36,16 @@ void main() {
       expect(data.flagsCollection.isButton, isTrue);
       expect(data.customSemanticsActionIds, isNotEmpty);
       // Selection mode exposes the selected state of each row.
-      await tester.ensureVisible(find.byKey(const Key('volume-select')));
+      await tapVolumeOption(tester, 'volume-select');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('volume-select')));
+      // Centre a row so none is cut by the pinned bar or the viewport edge.
+      await Scrollable.ensureVisible(tester.element(row('v3')), alignment: .5);
       await tester.pumpAndSettle();
       await expectAccessibilityGuidelines(tester);
       await tester.tap(find.byKey(const Key('selection-close')).first);
       await tester.pumpAndSettle();
       if (scale <= 1.5) {
-        await tester.ensureVisible(find.byKey(const Key('volume-view')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('volume-view')));
+        await tapVolumeOption(tester, 'volume-view');
         await tester.pumpAndSettle();
         await expectAccessibilityGuidelines(tester);
       }

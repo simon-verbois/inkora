@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Material transitions with predictive back limited to the visible navigator.
 class InkoraPage<T> extends MaterialPage<T> {

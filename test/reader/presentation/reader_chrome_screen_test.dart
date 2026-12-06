@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +26,7 @@ import 'package:inkora/reader/presentation/reader_chrome.dart';
 import 'package:inkora/reader/presentation/reader_details.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/accessibility.dart';
 import '../../support/connection_fakes.dart';
@@ -291,6 +291,23 @@ void main() {
             await _frames(tester);
             expect(find.text('Another T01 · p. 6/20'), findsOneWidget);
             expect(find.text('30 % · 14 pages left'), findsOneWidget);
+
+            // System Back leaves only while the overlay is shown; hidden, it
+            // reveals the overlay and stays on the page.
+            final guard = find.descendant(
+              of: find.byType(ReaderScreen),
+              matching: find.byWidgetPredicate((widget) => widget is PopScope),
+            );
+            expect((tester.widget(guard.first) as PopScope).canPop, isTrue);
+            await tester.tapAt(Offset(20, size.height / 2));
+            await _frames(tester);
+            expect(find.byType(ReaderTopBar), findsNothing);
+            expect((tester.widget(guard.first) as PopScope).canPop, isFalse);
+            await tester.binding.handlePopRoute();
+            await _frames(tester);
+            expect(find.byType(ReaderScreen), findsOneWidget);
+            expect(find.byType(ReaderTopBar), findsOneWidget);
+            expect((tester.widget(guard.first) as PopScope).canPop, isTrue);
             expect(tester.takeException(), isNull);
           } finally {
             await tester.pumpWidget(const SizedBox.shrink());

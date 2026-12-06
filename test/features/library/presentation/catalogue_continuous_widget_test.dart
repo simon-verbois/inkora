@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/application/catalogue_providers.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/features/library/presentation/catalogue_card.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
 import '../../../support/ui_harness.dart';
@@ -44,7 +44,9 @@ void main() {
             .first,
       );
       expect(retired!.available, isFalse);
-      await tester.tap(find.byKey(const Key('catalogue-filters')));
+      await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Show unavailable items'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Show unavailable items'));
       await tester.tap(find.byKey(const Key('filters-apply')));
@@ -92,7 +94,7 @@ void main() {
         // The local search field is visible, not behind an icon toggle.
         expect(find.byKey(const Key('catalogue-search')), findsOneWidget);
         expect(find.byTooltip('Next page'), findsNothing);
-        await tester.tap(find.byKey(const Key('catalogue-filters')));
+        await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
         await tester.pumpAndSettle();
         expect(
           tester

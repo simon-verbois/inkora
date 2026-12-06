@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/home_navigation.dart';
 import '../../support/ui_harness.dart';

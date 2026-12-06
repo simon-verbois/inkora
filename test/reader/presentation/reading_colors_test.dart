@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reading_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('comic and webtoon pages sit on true white, ebooks keep warm paper', () {

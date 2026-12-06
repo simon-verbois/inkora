@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/features/library/presentation/genre_style.dart';
 import 'package:inkora/features/library/presentation/series_about.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('key facts', () {

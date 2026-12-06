@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/inkora_motion.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Source guard: every transient surface and route uses the shared fast motion
 /// (ADR-075), so a new dialog, menu or notification cannot silently bring back

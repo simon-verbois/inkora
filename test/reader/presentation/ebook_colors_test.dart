@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/reader/domain/ebook_style.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reading_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('automatic ink maximizes contrast across the RGB cube', () {

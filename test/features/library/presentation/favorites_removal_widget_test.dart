@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/presentation/catalogue_card.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/home_navigation.dart';
 import '../../../support/ui_harness.dart';

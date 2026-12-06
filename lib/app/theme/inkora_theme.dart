@@ -1,5 +1,6 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
+import 'package:material_ui/material_ui.dart';
 
 import '../../features/settings/domain/ui_preferences.dart';
 import '../icons/inkora_icons.dart';
@@ -193,6 +194,10 @@ abstract final class InkoraTheme {
           onError: dark ? const Color(0xFF3B0907) : Colors.white,
         );
     const shape = RoundedRectangleBorder(borderRadius: InkRadius.large);
+    final menuShape = RoundedRectangleBorder(
+      borderRadius: InkRadius.medium,
+      side: BorderSide(color: border),
+    );
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -321,10 +326,20 @@ abstract final class InkoraTheme {
         surfaceTintColor: Colors.transparent,
         shape: shape,
       ),
+      // One shape for every small anchored menu (PopupMenuButton, showMenu and
+      // MenuAnchor/InkToolsMenu): rounded [InkRadius.medium] corners with the
+      // outline of the other surfaces, so they all look alike.
       popupMenuTheme: PopupMenuThemeData(
         color: panel,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(borderRadius: InkRadius.medium),
+        shape: menuShape,
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(panel),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          shape: WidgetStatePropertyAll(menuShape),
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -332,10 +347,8 @@ abstract final class InkoraTheme {
         showCloseIcon: true,
         closeIconColor: text,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: InkRadius.medium,
-          side: BorderSide(color: border),
-        ),
+        // Plain notifications are pills, like the round floating actions.
+        shape: StadiumBorder(side: BorderSide(color: border)),
         backgroundColor: raised,
         contentTextStyle: TextStyle(color: text),
         actionTextColor: amber,

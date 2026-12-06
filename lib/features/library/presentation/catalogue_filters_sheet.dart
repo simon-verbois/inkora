@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
@@ -66,12 +66,16 @@ class CatalogueFiltersSheet extends StatefulWidget {
     required this.filters,
     this.showUnavailable,
     this.showReadingFilters = false,
+    this.offlineReading = false,
     this.count,
     this.catalogueControls,
   });
   final Future<CatalogueFacets> options;
   final MetadataFilters filters;
   final bool showReadingFilters;
+
+  /// Downloads: every entry is already offline, so Downloaded is omitted.
+  final bool offlineReading;
   final Widget? catalogueControls;
 
   /// Null hides the unavailable-items switch (Downloads).
@@ -184,6 +188,7 @@ class _CatalogueFiltersSheetState extends State<CatalogueFiltersSheet> {
                         runSpacing: 8,
                         children: readingFilterChips(
                           filters: _draft,
+                          offline: widget.offlineReading,
                           separated: false,
                           showLabels: true,
                           onChanged: (value) => _update(() {

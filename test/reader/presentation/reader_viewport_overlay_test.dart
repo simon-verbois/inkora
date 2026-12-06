@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/reader_fakes.dart';
 import '../../support/reader_widget_support.dart';

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
@@ -11,6 +10,7 @@ import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/servers_screen.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
 import 'package:inkora/features/settings/presentation/settings_workspace.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/home_navigation_widget_test.dart' show backEvent;
 import '../../support/ui_harness.dart';

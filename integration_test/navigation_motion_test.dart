@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
@@ -17,6 +16,7 @@ import 'package:inkora/features/library/presentation/library_screen.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../test/support/catalogue_artwork.dart';

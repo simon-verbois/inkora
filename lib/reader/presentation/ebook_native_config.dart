@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart' show TextAlign;
 import 'package:flutter_readium/flutter_readium.dart'
     show EPUBPreferences, EpubColumnCount;
+import 'package:material_ui/material_ui.dart' show TextAlign;
 
 import '../domain/reading_settings.dart';
 import 'ebook_fonts.dart';

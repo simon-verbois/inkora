@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/localized_app.dart';
 
@@ -25,7 +25,6 @@ Future<BuildContext> mountNotification(
       locale: AppStrings.localeFor(locale),
       textScale: textScale,
       media: (media) => media.copyWith(accessibleNavigation: accessible),
-      builder: (context, child) => InkNotificationTheme(child: child!),
       home: Scaffold(
         body: Builder(
           builder: (context) {
@@ -60,9 +59,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Reading status updated: 8 volumes'), findsOneWidget);
     expect(find.byType(SnackBar), findsOneWidget);
-    await tester.tap(find.byTooltip('Close'));
-    await tester.pumpAndSettle();
+    // Plain notifications are pills without a close button; they expire alone.
+    expect(find.byTooltip('Close'), findsNothing);
     await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
   });
 
@@ -136,15 +136,17 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  testWidgets('visible notification adapts to resize and keyboard', (
-    tester,
-  ) async {
+  testWidgets('notification adapts to the window and keyboard', (tester) async {
     final context = await mountNotification(tester);
     notifyInk(context, 'Unable to save reading progress.');
     await tester.pumpAndSettle();
     expect(tester.getSize(notificationSurface()).width, 480);
+    // The margins belong to the size it was shown at: resizing hides it.
     tester.view.physicalSize = const Size(320, 700);
     tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    notifyInk(context, 'Unable to save reading progress.');
     await tester.pumpAndSettle();
     final rect = tester.getRect(notificationSurface());
     expect(rect.width, 288);
@@ -178,17 +180,9 @@ void main() {
         expect(rect.center.dx, closeTo(size.width / 2, .01));
         expect(tester.takeException(), isNull);
         final label = MaterialLocalizations.of(context).closeButtonTooltip;
-        final close = find.byTooltip(label);
-        expect(close.hitTestable(), findsOneWidget);
-        final closeTarget = find.ancestor(
-          of: close,
-          matching: find.byType(IconButton),
-        );
-        expect(
-          tester.getSize(closeTarget).shortestSide,
-          greaterThanOrEqualTo(48),
-        );
-        await tester.tap(close);
+        // A plain notification is a pill without a close button.
+        expect(find.byTooltip(label), findsNothing);
+        await tester.pump(const Duration(seconds: 3));
         await tester.pumpAndSettle();
         expect(find.byType(SnackBar), findsNothing);
         var retries = 0;
@@ -201,6 +195,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.byTooltip(label).hitTestable(), findsOneWidget);
+        final closeTarget = find.ancestor(
+          of: find.byTooltip(label),
+          matching: find.byType(IconButton),
+        );
+        expect(
+          tester.getSize(closeTarget).shortestSide,
+          greaterThanOrEqualTo(48),
+        );
         await tester.tap(find.text(context.tr('Retry')));
         await tester.pumpAndSettle();
         expect(retries, 1);

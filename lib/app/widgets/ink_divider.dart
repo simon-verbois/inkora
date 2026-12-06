@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A rule that fades to transparent at both ends, like Home and EPUB spreads.
 /// A plain gradient paint adds no opacity, blur or offscreen compositing layer.

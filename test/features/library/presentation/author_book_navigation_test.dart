@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/presentation/book_detail_screen.dart';
 import 'package:inkora/features/library/presentation/series_detail_screen.dart';
 import 'package:inkora/reader/presentation/configured_reader_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/home_navigation_widget_test.dart' show backEvent;
 import '../series_detail_widget_test.dart'

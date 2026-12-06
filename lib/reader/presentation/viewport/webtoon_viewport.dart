@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:material_ui/material_ui.dart';
 
+import '../../../app/scroll_cache.dart';
 import '../../data/reader_repository.dart';
 import '../../domain/reader_manifest.dart';
 import '../../domain/reader_trace.dart';
@@ -220,7 +220,7 @@ class _WebtoonViewportState extends State<WebtoonViewport> {
         physics: const WebtoonScrollPhysics(),
         controller: _controller,
         padding: EdgeInsets.zero,
-        scrollCacheExtent: ScrollCacheExtent.pixels(_cacheExtent),
+        scrollCacheExtent: cachePixels(_cacheExtent),
         addAutomaticKeepAlives: false,
         itemCount: widget.reader.manifest.pages.length,
         itemExtentBuilder: (index, _) =>

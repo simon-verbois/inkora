@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_dropdown.dart';
@@ -12,6 +11,7 @@ import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/domain/gesture_zones.dart';
 import 'package:inkora/reader/presentation/reader_gesture_guard.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/reader_preferences.dart';
 import '../../support/ui_harness.dart';

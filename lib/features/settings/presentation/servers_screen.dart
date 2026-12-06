@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
@@ -113,37 +113,39 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     ];
     return SettingsPage(
       title: const LText('Servers and account'),
-      child: ListView(
-        padding: InkoraLayout.settingsPagePadding,
-        children: [
-          const InkSettingsHeading(title: 'Saved servers', first: true),
-          if (saved.hasError)
-            TextButton(
-              onPressed: () => ref.invalidate(savedSessionsProvider),
-              child: const LText('Retry loading servers'),
-            ),
-          if (saved.isLoading && visibleSessions.isEmpty)
-            const LinearProgressIndicator(),
-          for (final session in visibleSessions)
-            Padding(
-              key: ValueKey(('saved-server', session.accountId)),
-              padding: const EdgeInsets.only(bottom: InkSpace.lg),
-              child: _serverCard(
-                context,
-                session,
-                selected: session.accountId == active?.accountId,
+      child: Builder(
+        builder: (context) => ListView(
+          padding: SettingsContentInset.padding(context),
+          children: [
+            const InkSettingsHeading(title: 'Saved servers', first: true),
+            if (saved.hasError)
+              TextButton(
+                onPressed: () => ref.invalidate(savedSessionsProvider),
+                child: const LText('Retry loading servers'),
+              ),
+            if (saved.isLoading && visibleSessions.isEmpty)
+              const LinearProgressIndicator(),
+            for (final session in visibleSessions)
+              Padding(
+                key: ValueKey(('saved-server', session.accountId)),
+                padding: const EdgeInsets.only(bottom: InkSpace.lg),
+                child: _serverCard(
+                  context,
+                  session,
+                  selected: session.accountId == active?.accountId,
+                ),
+              ),
+            const SizedBox(height: InkSpace.md),
+            Center(
+              child: OutlinedButton.icon(
+                key: const Key('add-server'),
+                icon: const Icon(InkIcons.books),
+                label: const LText('Add server'),
+                onPressed: _busy ? null : () => _showConnectionDialog(context),
               ),
             ),
-          const SizedBox(height: InkSpace.md),
-          Center(
-            child: OutlinedButton.icon(
-              key: const Key('add-server'),
-              icon: const Icon(InkIcons.books),
-              label: const LText('Add server'),
-              onPressed: _busy ? null : () => _showConnectionDialog(context),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

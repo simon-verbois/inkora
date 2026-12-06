@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/inkora_motion.dart';
 import 'package:inkora/app/theme/inkora_page_transitions.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   Widget app(GlobalKey<NavigatorState> navigator) => MaterialApp(

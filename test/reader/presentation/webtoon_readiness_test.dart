@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
@@ -13,6 +12,7 @@ import 'package:inkora/reader/domain/webtoon_layout.dart';
 import 'package:inkora/reader/presentation/reader_image_provider.dart';
 import 'package:inkora/reader/presentation/reader_page_image.dart';
 import 'package:inkora/reader/presentation/reader_viewport.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/reader_fakes.dart';
 import '../../support/reader_widget_support.dart';

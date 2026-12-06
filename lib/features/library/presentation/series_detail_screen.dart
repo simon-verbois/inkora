@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
@@ -48,7 +48,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   bool _browserInitialized = false;
   final _sliverKey = GlobalKey<VolumeSliverState>();
   final _tabsKey = GlobalKey();
-  final _volumeToolbarKey = GlobalKey();
   bool _positionedVolumes = false;
   double _volumeEndClearance = 0;
   late TabController _tabs = _tabController(0, reduced: false);
@@ -466,10 +465,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     if (offset == null || render is! RenderSliver || !controller.hasClients) {
       return;
     }
-    final toolbar = _volumeToolbarKey.currentContext?.findRenderObject();
-    final pinned = wide
-        ? (toolbar is RenderBox && toolbar.hasSize ? toolbar.size.height : 0.0)
-        : _pinnedExtent(context);
+    // Wide: nothing is pinned above the volumes; compact: the tab bar is.
+    final pinned = wide ? 0.0 : _pinnedExtent(context);
     final position = controller.position;
     final start =
         render.constraints.precedingScrollExtent +
@@ -609,6 +606,9 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
             ),
           ],
         ),
+        floatingActionButton: _showVolumeTools(data.asData?.value, wide: wide)
+            ? VolumeFloatingTools(controller: _browser)
+            : null,
         bottomNavigationBar: _selecting
             ? VolumeSelectionBar(
                 key: const Key('selection-bar'),

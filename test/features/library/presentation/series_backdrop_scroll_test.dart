@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/core/network/server_endpoint.dart';
@@ -12,6 +11,7 @@ import 'package:inkora/features/library/presentation/series_header.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/domain/page_source.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_artwork.dart';
 import '../../../support/connection_fakes.dart';

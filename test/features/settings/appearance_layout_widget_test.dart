@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/router.dart';
@@ -8,6 +7,7 @@ import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/appearance_picker.dart';
 import 'package:inkora/features/settings/presentation/servers_screen.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/ui_harness.dart';
 
@@ -34,7 +34,7 @@ void main() {
           final colors = <Color>{};
           for (final appearance in AppAppearance.values.skip(1)) {
             final tile = find.byKey(ValueKey('theme-${appearance.name}'));
-            await tester.ensureVisible(tile);
+            await Scrollable.ensureVisible(tester.element(tile), alignment: .5);
             await tester.pumpAndSettle();
             await tester.tap(tile);
             await tester.pumpAndSettle();

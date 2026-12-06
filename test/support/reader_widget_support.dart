@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Native codecs need real event-loop time; a fake-clock pumpAndSettle alone
 /// cannot finish an animated placeholder awaiting an actual decoded frame.

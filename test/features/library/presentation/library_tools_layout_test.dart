@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inkora/app/widgets/ink_filter_bar.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
 import '../../../support/ui_harness.dart';
@@ -46,7 +45,6 @@ void main() {
         );
         addTearDown(() => harness.close(tester));
         await harness.mount(tester, textScale: scale);
-        expect(find.byType(InkFilterBar), findsNothing);
         expect(find.byKey(const Key('catalogue-tools')), findsNothing);
         final library = find.byKey(const Key('catalogue-floating-library'));
         final filters = find.byKey(const Key('catalogue-floating-filters'));

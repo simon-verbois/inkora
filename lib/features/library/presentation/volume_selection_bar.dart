@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
@@ -44,10 +44,16 @@ class VolumeSelectionBar extends ConsumerWidget {
         alignment: Alignment.bottomCenter,
         heightFactor: 1,
         child: Padding(
-          padding: const EdgeInsets.all(InkSpace.sm),
+          // Same side margin as the floating round actions (16 dp), so the
+          // bar ends exactly where they do.
+          padding: const EdgeInsets.symmetric(
+            horizontal: InkSpace.lg,
+            vertical: InkSpace.sm,
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: InkOverlaySurface(
+              stadium: true,
               child: Padding(
                 padding: const EdgeInsets.all(InkSpace.xs),
                 child: ValueListenableBuilder<Set<String>>(

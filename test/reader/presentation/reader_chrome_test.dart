@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/reader/presentation/reader_chrome.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/localized_app.dart';
 

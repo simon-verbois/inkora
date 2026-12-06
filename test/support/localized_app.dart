@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A [MaterialApp] with Inkora's strings and the Material, Widgets and
 /// Cupertino delegates, for widget tests that do not need the full app

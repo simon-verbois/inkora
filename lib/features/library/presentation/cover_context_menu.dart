@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
 
 /// One entry of a cover or volume context menu. [label] is a localization
@@ -33,6 +34,7 @@ Future<void> showCoverMenu(
           : box.localToGlobal(box.size.center(Offset.zero)));
   final selected = await showMenu<CoverMenuAction>(
     context: context,
+    popUpAnimationStyle: InkoraMotion.fastStyle(context),
     position: RelativeRect.fromRect(
       anchor & Size.zero,
       Offset.zero & overlay.size,

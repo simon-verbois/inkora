@@ -1,353 +1,362 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../settings/application/ui_preferences_provider.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
-import 'catalogue_detail_widgets.dart';
-import 'catalogue_link_button.dart';
+import 'genre_style.dart';
 
-/// "About" content: synopsis with a fade and Read more, tappable genres
-/// (opening the catalogue filtered by genre), tags and publication facts.
-class SeriesAbout extends ConsumerWidget {
+/// Names shown under the series title and in the key facts: the writers, or
+/// every credit when the series lists no writer.
+List<String> bylineNames(CatalogueMetadata metadata) {
+  final credits = metadata.authors;
+  final writers = credits.where(
+    (author) => author.role.toLowerCase() == 'writer',
+  );
+  return (writers.isEmpty ? credits : writers)
+      .map((author) => author.name)
+      .toSet()
+      .toList();
+}
+
+/// Opens the catalogue filtered by [genre], from a series page or from the
+/// series page of the reader.
+void openGenre(BuildContext context, String genre) {
+  final route = GoRouterState.of(context);
+  final fromReader = route.name?.startsWith('reader-parent') == true;
+  context.pushNamed(
+    fromReader ? 'reader-parent-catalogue' : 'catalogue',
+    pathParameters: fromReader
+        ? {'id': route.pathParameters['id']!}
+        : {'kind': CatalogueKind.series.name},
+    queryParameters: {
+      if (fromReader) ...route.uri.queryParameters,
+      'genre': genre,
+    },
+  );
+}
+
+/// "About" content: genre chips (tapping one opens the catalogue filtered by
+/// it), the key facts, then the full synopsis.
+class SeriesAbout extends StatelessWidget {
   const SeriesAbout({super.key, required this.item});
   final CatalogueItem item;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final (:showGenres, :showDetails) = ref.watch(
-      uiPreferencesProvider.select(
-        (value) => (
-          showGenres: value.asData?.value.showGenres ?? false,
-          showDetails: value.asData?.value.showPublicationDetails ?? false,
-        ),
-      ),
-    );
+  Widget build(BuildContext context) {
     final metadata = item.metadata;
-    final theme = Theme.of(context);
-    Widget section(String label) => Padding(
-      padding: const EdgeInsets.only(top: InkSpace.xl, bottom: InkSpace.sm),
-      child: Semantics(
-        header: true,
-        child: LText(label, style: theme.textTheme.sectionTitle),
-      ),
-    );
+    final facts = SeriesKeyFacts.from(metadata);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (item.summary.isNotEmpty)
-          SeriesSynopsis(key: ValueKey(item.id), summary: item.summary),
-        if (showGenres && metadata.genres.isNotEmpty) ...[
-          section('Genres'),
+        if (metadata.genres.isNotEmpty) ...[
           Wrap(
+            key: const Key('series-genres'),
             spacing: InkSpace.sm,
-            runSpacing: InkSpace.sm,
+            // Each chip carries 4 dp of touch padding above and below.
+            runSpacing: 0,
             children: [
               for (final genre in metadata.genres)
-                ActionChip(
-                  key: ValueKey('genre-$genre'),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: InkRadius.medium,
-                  ),
-                  side: BorderSide.none,
-                  backgroundColor: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainer,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  label: Text(genre, softWrap: true),
-                  onPressed: () {
-                    final route = GoRouterState.of(context);
-                    final fromReader =
-                        route.name?.startsWith('reader-parent') == true;
-                    context.pushNamed(
-                      fromReader ? 'reader-parent-catalogue' : 'catalogue',
-                      pathParameters: fromReader
-                          ? {'id': route.pathParameters['id']!}
-                          : {'kind': CatalogueKind.series.name},
-                      queryParameters: {
-                        if (fromReader) ...route.uri.queryParameters,
-                        'genre': genre,
-                      },
-                    );
-                  },
-                ),
+                GenreChip(genre: genre, onTap: () => openGenre(context, genre)),
             ],
           ),
+          const SizedBox(height: InkSpace.md),
         ],
-        if (showDetails &&
-            (SeriesFacts.hasFacts(metadata) ||
-                metadata.tags.isNotEmpty ||
-                metadata.links.isNotEmpty)) ...[
-          section('Publication details'),
-          if (SeriesFacts.hasFacts(metadata)) SeriesFacts(metadata: metadata),
-          if (metadata.tags.isNotEmpty) ...[
-            section('Tags'),
-            Wrap(
-              spacing: InkSpace.sm,
-              runSpacing: InkSpace.sm,
-              children: [
-                for (final tag in metadata.tags) SeriesChip(label: tag),
-              ],
-            ),
-          ],
-          if (metadata.links.isNotEmpty) ...[
-            section('Links'),
-            CatalogueLinks(links: metadata.links),
-          ],
+        if (facts.isNotEmpty) ...[
+          SeriesKeyFacts(key: const Key('series-key-facts'), entries: facts),
+          const SizedBox(height: InkSpace.lg),
         ],
+        if (item.summary.isNotEmpty)
+          SeriesSynopsis(key: ValueKey(item.id), summary: item.summary),
       ],
     );
   }
 }
 
-/// Collapsible synopsis: text alpha fades across the last three lines, then
-/// Read more / Show less. Overflow is measured once per width/text scale.
-class SeriesSynopsis extends ConsumerStatefulWidget {
-  const SeriesSynopsis({super.key, required this.summary});
-  final String summary;
-  static const lines = 6;
-  static const portraitLines = 8;
-  @override
-  ConsumerState<SeriesSynopsis> createState() => _SeriesSynopsisState();
-}
-
-class _SeriesSynopsisState extends ConsumerState<SeriesSynopsis> {
-  bool _expanded = false;
-  ({
-    double width,
-    double scale,
-    int lines,
-    TextStyle? style,
-    String text,
-    bool overflow,
-  })?
-  _measured;
-
-  bool _overflows(double width, TextStyle? style) {
-    final window = MediaQuery.sizeOf(context);
-    final lines = window.width <= window.height
-        ? SeriesSynopsis.portraitLines
-        : SeriesSynopsis.lines;
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    final cached = _measured;
-    if (cached != null &&
-        cached.width == width &&
-        cached.scale == scale &&
-        cached.lines == lines &&
-        cached.style == style &&
-        cached.text == widget.summary) {
-      return cached.overflow;
-    }
-    final painter = TextPainter(
-      text: TextSpan(text: widget.summary, style: style),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: lines,
-    )..layout(maxWidth: width);
-    final overflow = painter.didExceedMaxLines;
-    painter.dispose();
-    _measured = (
-      width: width,
-      scale: scale,
-      lines: lines,
-      style: style,
-      text: widget.summary,
-      overflow: overflow,
-    );
-    return overflow;
-  }
+/// Tappable genre pill: a tinted fill and border with an icon, identified by
+/// the genre name ([genreStyle]).
+class GenreChip extends StatelessWidget {
+  const GenreChip({super.key, required this.genre, required this.onTap});
+  final String genre;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final style = theme.textTheme.bodyMedium?.copyWith(
-      height: 1.5,
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    final collapsible = ref.watch(
-      uiPreferencesProvider.select(
-        (value) => value.asData?.value.hasOptionalMetadata ?? false,
+    final style = genreStyle(genre);
+    final color = style.foreground(Theme.of(context).brightness);
+    // The pill is 40 dp tall; the touch target (ripple included) is 48 dp.
+    return Material(
+      key: ValueKey('genre-$genre'),
+      type: MaterialType.transparency,
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: InkSpace.xs),
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: color.withValues(alpha: .14),
+              shape: StadiumBorder(
+                side: BorderSide(color: color.withValues(alpha: .5)),
+              ),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: InkSpace.md,
+                  vertical: InkSpace.sm,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(style.icon, size: 18, color: color),
+                    const SizedBox(width: InkSpace.sm - 2),
+                    Flexible(
+                      child: Text(
+                        genre,
+                        softWrap: true,
+                        style: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(color: color),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
-    if (!collapsible) {
-      return Text(
-        widget.summary,
-        key: const Key('series-synopsis'),
-        style: style,
+  }
+}
+
+/// One key fact of a series: icon, label source key, value and whether the
+/// value is a source key to translate (a series type) or server text.
+typedef SeriesKeyFact = ({
+  IconData icon,
+  String label,
+  String value,
+  bool translated,
+});
+
+/// Artist (or language, or age rating), publisher, year and type as a compact
+/// two-column card; facts the server does not provide are left out.
+class SeriesKeyFacts extends StatelessWidget {
+  const SeriesKeyFacts({super.key, required this.entries});
+  final List<SeriesKeyFact> entries;
+
+  static final _year = RegExp(r'(?:^|\D)(\d{4})(?:\D|$)');
+
+  /// "Manga", "Comic" or "Webtoon" from the reading direction; null for
+  /// ebooks and unknown directions.
+  static String? typeOf(CatalogueMetadata metadata) {
+    final media = metadata.mediaType.toLowerCase();
+    if (media.contains('epub') || media.contains('pdf')) return null;
+    return switch (metadata.readingDirection.toUpperCase()) {
+      'RIGHT_TO_LEFT' => 'Manga',
+      'LEFT_TO_RIGHT' => 'Comic',
+      'WEBTOON' => 'Webtoon',
+      _ => null,
+    };
+  }
+
+  /// The artists (pencillers) when they differ from the writers shown in the
+  /// byline.
+  static List<String> artistsOf(CatalogueMetadata metadata) {
+    final artists = metadata.authors
+        .where((author) => author.role.toLowerCase() == 'penciller')
+        .map((author) => author.name)
+        .toSet();
+    final writers = bylineNames(metadata).toSet();
+    return artists.isEmpty ||
+            (artists.length == writers.length && artists.containsAll(writers))
+        ? const []
+        : artists.toList();
+  }
+
+  /// Name of a language from its code: the app's own name when it is one of
+  /// the supported languages, the upper-cased code otherwise.
+  static String languageOf(String code) {
+    final primary = code.toLowerCase().split(RegExp(r'[-_]')).first;
+    return languageNames[primary] ?? primary.toUpperCase();
+  }
+
+  /// The first fact: the artist, else the language, else the age rating.
+  static SeriesKeyFact? _lead(CatalogueMetadata metadata) {
+    final artists = artistsOf(metadata);
+    if (artists.isNotEmpty) {
+      return (
+        icon: InkIcons.pencilLine,
+        label: 'Penciller',
+        value: artists.join(', '),
+        translated: false,
       );
     }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final overflow = _overflows(constraints.maxWidth, style);
-        final collapsed = Text(
-          widget.summary,
-          key: const Key('series-synopsis'),
-          style: style,
-          maxLines: _measured!.lines,
-          overflow: TextOverflow.clip,
-        );
-        final fadeStart = (_measured!.lines - 3) / _measured!.lines;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    if (metadata.language.isNotEmpty) {
+      return (
+        icon: InkIcons.globe,
+        label: 'Language',
+        value: languageOf(metadata.language),
+        translated: false,
+      );
+    }
+    if (metadata.ageRating != null) {
+      return (
+        icon: InkIcons.shieldCheck,
+        label: 'Age rating',
+        value: '${metadata.ageRating}+',
+        translated: false,
+      );
+    }
+    return null;
+  }
+
+  static List<SeriesKeyFact> from(CatalogueMetadata metadata) {
+    final lead = _lead(metadata);
+    final year = _year.firstMatch(metadata.releaseDate)?.group(1);
+    final type = typeOf(metadata);
+    return [
+      ?lead,
+      if (metadata.publisher.isNotEmpty)
+        (
+          icon: InkIcons.buildings,
+          label: 'Publisher',
+          value: metadata.publisher,
+          translated: false,
+        ),
+      if (year != null)
+        (
+          icon: InkIcons.calendarBlank,
+          label: 'Year',
+          value: year,
+          translated: false,
+        ),
+      if (type != null)
+        (
+          icon: InkIcons.bookmarkSimple,
+          label: 'Type',
+          value: type,
+          translated: true,
+        ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = InkoraColors.of(context);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final rule = colors.border.withValues(alpha: .5);
+    Widget cell(SeriesKeyFact fact) => MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: InkSpace.md,
+          vertical: InkSpace.md,
+        ),
+        child: Row(
           children: [
-            if (_expanded)
-              SelectableText(widget.summary, style: style)
-            else if (overflow)
-              // One cached detail header, outside list/grid items or reader pages.
-              RepaintBoundary(
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (bounds) => LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0, fadeStart, (fadeStart + 1) / 2, 1],
-                    colors: const [
-                      Colors.white,
-                      Colors.white,
-                      Color(0x66FFFFFF),
-                      Colors.transparent,
-                    ],
-                  ).createShader(bounds),
-                  child: collapsed,
-                ),
-              )
-            else
-              collapsed,
-            if (overflow)
-              Align(
-                alignment: Alignment.center,
-                child: TextButton(
-                  key: const Key('detail-summary-toggle'),
-                  onPressed: () {
-                    if (_expanded) {
-                      // Keep a visible synopsis in place. Only reveal its start
-                      // when it has scrolled above the pane before shrinking.
-                      Scrollable.ensureVisible(
-                        context,
-                        alignmentPolicy:
-                            ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-                      );
-                    }
-                    setState(() => _expanded = !_expanded);
-                  },
-                  child: LText(_expanded ? 'Show less' : 'Read more'),
-                ),
+            Icon(
+              fact.icon,
+              size: 22,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: InkSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LText(
+                    fact.label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  fact.translated
+                      ? LText(
+                          fact.value,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall,
+                        )
+                      : Text(
+                          fact.value,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                ],
               ),
+            ),
           ],
-        );
-      },
+        ),
+      ),
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.raised.withValues(alpha: .55),
+        borderRadius: InkRadius.medium,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final single = constraints.maxWidth < 300 || scale > 1.5;
+          final rows = <Widget>[];
+          for (var i = 0; i < entries.length; i += single ? 1 : 2) {
+            final pair = entries.skip(i).take(single ? 1 : 2).toList();
+            rows.add(
+              pair.length == 2
+                  ? IntrinsicHeight(
+                      child: Row(
+                        children: [
+                          Expanded(child: cell(pair[0])),
+                          VerticalDivider(width: 1, thickness: 1, color: rule),
+                          Expanded(child: cell(pair[1])),
+                        ],
+                      ),
+                    )
+                  : cell(pair[0]),
+            );
+          }
+          return Column(
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0) Divider(height: 1, thickness: 1, color: rule),
+                rows[i],
+              ],
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
-/// Publication facts as label/value rows; credits keep server names and
-/// localize only known roles.
-class SeriesFacts extends StatelessWidget {
-  const SeriesFacts({super.key, required this.metadata});
-  final CatalogueMetadata metadata;
-  static bool hasFacts(CatalogueMetadata metadata) =>
-      metadata.authors.isNotEmpty ||
-      metadata.publisher.isNotEmpty ||
-      metadata.language.isNotEmpty ||
-      metadata.releaseDate.isNotEmpty ||
-      metadata.isbn.isNotEmpty ||
-      metadata.mediaType.isNotEmpty ||
-      metadata.readingDirection.isNotEmpty ||
-      metadata.ageRating != null;
+/// The full synopsis, in the muted body style.
+class SeriesSynopsis extends StatelessWidget {
+  const SeriesSynopsis({super.key, required this.summary});
+  final String summary;
 
   @override
   Widget build(BuildContext context) {
-    final roles = <String, List<String>>{};
-    for (final author in metadata.authors) {
-      roles.putIfAbsent(author.role, () => []).add(author.name);
-    }
-    final facts = <(String, String, bool)>[
-      for (final role in roles.entries)
-        (
-          role.key.isEmpty ? 'Authors' : humanizeMetadata(role.key),
-          role.value.join(', '),
-          false,
-        ),
-      if (metadata.publisher.isNotEmpty)
-        ('Publisher', metadata.publisher, false),
-      if (metadata.releaseDate.isNotEmpty)
-        ('Release date', metadata.releaseDate, false),
-      if (metadata.language.isNotEmpty) ('Language', metadata.language, false),
-      if (metadata.isbn.isNotEmpty) ('ISBN', metadata.isbn, false),
-      if (metadata.mediaType.isNotEmpty)
-        ('Format', catalogueFormatLabel(metadata.mediaType), false),
-      if (metadata.readingDirection.isNotEmpty)
-        ('Direction', humanizeMetadata(metadata.readingDirection), true),
-      if (metadata.ageRating != null)
-        ('Age rating', '${metadata.ageRating}', false),
-    ];
     final theme = Theme.of(context);
-    final labelStyle = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    final valueStyle = theme.textTheme.bodyMedium;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final scale = MediaQuery.textScalerOf(context).scale(1);
-        final stacked = constraints.maxWidth < 320 * scale;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (label, value, translated) in facts)
-              Padding(
-                padding: const EdgeInsets.only(bottom: InkSpace.sm),
-                child: MergeSemantics(
-                  child: stacked
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            LText(label, style: labelStyle),
-                            translated
-                                ? LText(value, style: valueStyle)
-                                : Text(value, style: valueStyle),
-                          ],
-                        )
-                      : Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 120 * scale.clamp(1, 1.4),
-                              child: LText(label, style: labelStyle),
-                            ),
-                            const SizedBox(width: InkSpace.md),
-                            Expanded(
-                              child: translated
-                                  ? LText(value, style: valueStyle)
-                                  : Text(value, style: valueStyle),
-                            ),
-                          ],
-                        ),
-                ),
-              ),
-          ],
-        );
-      },
+    return Text(
+      summary,
+      key: const Key('series-synopsis'),
+      style: theme.textTheme.bodyMedium?.copyWith(
+        height: 1.5,
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
     );
   }
 }
 
 /// Small label on the hero backdrop (book count, status, tags).
 class SeriesChip extends StatelessWidget {
-  const SeriesChip({
-    super.key,
-    required this.label,
-    this.color,
-    this.dot = false,
-  });
+  const SeriesChip({super.key, required this.label, this.icon});
   final String label;
-  final Color? color;
-  final bool dot;
+  final IconData? icon;
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
@@ -362,19 +371,12 @@ class SeriesChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (dot) ...[
-            DecoratedBox(
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              child: const SizedBox.square(dimension: 6),
-            ),
+          if (icon != null) ...[
+            Icon(icon, size: 16),
             const SizedBox(width: InkSpace.xs + 2),
           ],
           Flexible(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: color),
-            ),
+            child: Text(label, style: Theme.of(context).textTheme.labelMedium),
           ),
         ],
       ),

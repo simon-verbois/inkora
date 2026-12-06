@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/theme/inkora_motion.dart';
 import '../../app/theme/inkora_theme.dart';
 import '../domain/reading_settings.dart';
 
@@ -22,6 +23,7 @@ class ReaderSettingsScopeSelector extends StatelessWidget {
     if (scope == null) return const SizedBox.shrink();
     return PopupMenuButton<SettingsScope>(
       key: const Key('reader-settings-scope'),
+      popUpAnimationStyle: InkoraMotion.fastStyle(context),
       tooltip: context.tr('Reading preferences'),
       enabled: onSelected != null,
       position: PopupMenuPosition.over,

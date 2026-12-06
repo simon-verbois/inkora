@@ -193,7 +193,6 @@ void main() {
         homePortraitColumns: 4,
         homeLandscapeColumns: 7,
         catalogueListView: true,
-        showGenres: true,
         textScale: 1.3,
         reduceMotion: true,
         floatingNavigation: false,
@@ -208,8 +207,6 @@ void main() {
       expect(restored.homePortraitColumns, 4);
       expect(restored.homeLandscapeColumns, 7);
       expect(restored.catalogueListView, isTrue);
-      expect(restored.showGenres, isTrue);
-      expect(restored.showPublicationDetails, isFalse);
       expect(restored.textScale, 1.3);
       expect(restored.reduceMotion, isTrue);
       expect(restored.floatingNavigation, isFalse);

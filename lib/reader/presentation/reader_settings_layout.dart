@@ -77,8 +77,12 @@ class ReaderBackgroundSwatches extends StatelessWidget {
     required this.onSelected,
     this.onCustom,
     this.customSelected = false,
+    this.artwork = false,
   });
   final VoidCallback? onCustom;
+
+  /// Show the colours as comic and webtoon pages paint them (true white).
+  final bool artwork;
   final bool customSelected;
   final Map<ReadingBackground, String> choices;
   final ReadingBackground? selected;
@@ -126,7 +130,9 @@ class ReaderBackgroundSwatches extends StatelessWidget {
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: choice.key.paperColor,
+                              color: artwork
+                                  ? choice.key.artworkColor
+                                  : choice.key.paperColor,
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: choice.key == selected

@@ -139,9 +139,12 @@ void main() {
             find.byKey(const Key('expanded-search')),
             'Series',
           );
-          // Search covers the actions. A route opened externally must still
-          // retain the query when Home is revealed again.
-          expect(find.byKey(const Key('open-downloads')), findsNothing);
+          // The overlay covers the actions. A route opened externally must
+          // still retain the query when Home is revealed again.
+          expect(
+            find.byKey(const Key('open-downloads')).hitTestable(),
+            findsNothing,
+          );
           unawaited(router.push<void>('/downloads'));
           await tester.pumpAndSettle();
           await tester.pageBack();

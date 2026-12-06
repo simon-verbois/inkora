@@ -595,7 +595,6 @@
   "Status": "Estado",
   "Status unknown": "Estado desconhecido",
   "p. {0}": "pág. {0}",
-  "Read more": "Ler mais",
   "All": "Todos",
   "Downloaded": "Descarregados",
   "Reverse order": "Inverter ordem",
@@ -711,7 +710,6 @@
   "Remove saved search": "Remover pesquisa guardada",
   "Setup is complete. Enjoy your reading!": "A configuração está concluída. Boas leituras!",
   "Welcome to Inkora": "Bem-vindo ao Inkora",
-  "Visible metadata": "Metadados visíveis",
   "Cover artist": "Ilustrador da capa",
   "Apply": "Aplicar",
   "Apply to all": "Aplicar a todos",
@@ -738,5 +736,9 @@
   "Technical details": "Detalhes técnicos",
   "No technical details recorded yet.": "Ainda não há detalhes técnicos registados.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "As transferências deste servidor continuam a ocupar espaço neste dispositivo. O seu progresso de leitura será mantido.",
-  "Including {0} MiB from other servers": "Inclui {0} MiB de outros servidores"
+  "Including {0} MiB from other servers": "Inclui {0} MiB de outros servidores",
+  "{0} / {1} read": "{0} / {1} lidos",
+  "Year": "Ano",
+  "Type": "Tipo",
+  "Comic": "Banda desenhada"
 }

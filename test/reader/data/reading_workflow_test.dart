@@ -97,7 +97,6 @@ void main() {
         appearance: AppAppearance.ocean,
         homePortraitColumns: 2,
         homeLandscapeColumns: 5,
-        showGenres: true,
         setupCompleted: true,
         setupStep: 4,
       ),
@@ -130,8 +129,8 @@ void main() {
     final value = await transfer.inspect(bytes);
     expect((value['ui'] as Map)['homePortraitColumns'], 2);
     expect((value['ui'] as Map)['homeLandscapeColumns'], 5);
-    expect((value['ui'] as Map)['showGenres'], isTrue);
-    expect((value['ui'] as Map)['showPublicationDetails'], isFalse);
+    expect((value['ui'] as Map).containsKey('showGenres'), isFalse);
+    expect((value['ui'] as Map).containsKey('showPublicationDetails'), isFalse);
     expect((value['ui'] as Map).containsKey('panelOpacity'), isFalse);
     expect(value['bookmarks'], hasLength(2));
     expect(utf8.decode(bytes), isNot(contains('Private')));
@@ -145,9 +144,6 @@ void main() {
     expect((await ui.watch().first).appearance, AppAppearance.ocean);
     expect((await ui.watch().first).homePortraitColumns, 2);
     expect((await ui.watch().first).homeLandscapeColumns, 5);
-    final preferences = await ui.watch().first;
-    expect(preferences.showGenres, isTrue);
-    expect(preferences.showPublicationDetails, isFalse);
     expect((await ui.watch().first).setupCompleted, isFalse);
     await transfer.apply(value);
     expect(await RasterBookmarks(db, 'a', 'book').read(), hasLength(1));

@@ -11,6 +11,13 @@ extension ReadingPaperColors on ReadingBackground {
     ReadingBackground.slate => 0xff242424,
     _ => throw StateError('Retired paper color'),
   });
+
+  /// Background behind comic, manga and webtoon pages. "White" is true white
+  /// there, because the artwork itself is printed on pure white and a warm
+  /// surround next to it reads as a yellow cast. Ebooks keep [paperColor].
+  Color get artworkColor =>
+      current == ReadingBackground.white ? const Color(0xffffffff) : paperColor;
+
   Color get inkColor => Color(switch (current) {
     ReadingBackground.black => 0xffe8e4dc,
     ReadingBackground.slate => 0xffe2e7eb,

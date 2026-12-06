@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/inkora_widgets.dart';
@@ -247,6 +248,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     SavedSession? editing,
   }) => showDialog<void>(
     context: context,
+    animationStyle: InkoraMotion.fastStyle(context),
     builder: (context) => Dialog(
       clipBehavior: Clip.antiAlias,
       constraints: const BoxConstraints(maxWidth: 528),
@@ -265,6 +267,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
   Future<void> _showLibraries(BuildContext context, SavedSession session) =>
       showDialog<void>(
         context: context,
+        animationStyle: InkoraMotion.fastStyle(context),
         builder: (context) => InkDialog(
           title: 'Libraries to display',
           scrollable: true,

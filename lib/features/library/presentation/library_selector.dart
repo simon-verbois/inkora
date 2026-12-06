@@ -72,9 +72,7 @@ extension _LibrarySelector on _CatalogueScreenState {
       position: PopupMenuPosition.under,
       offset: const Offset(0, 4),
       useRootNavigator: true,
-      popUpAnimationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : const AnimationStyle(duration: InkoraMotion.tab),
+      popUpAnimationStyle: InkoraMotion.fastStyle(context),
       constraints: BoxConstraints(
         minWidth: 240,
         maxWidth: (MediaQuery.sizeOf(context).width - 32).clamp(240, 320),

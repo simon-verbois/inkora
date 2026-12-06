@@ -59,7 +59,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
         length: 2,
         initialIndex: index,
         vsync: this,
-        animationDuration: reduced ? Duration.zero : null,
+        animationDuration: reduced ? Duration.zero : InkoraMotion.tab,
       );
 
   @override
@@ -325,6 +325,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
       if (!mounted) return;
       final choice = await showDialog<SeriesDownloadChoice>(
         context: context,
+        animationStyle: InkoraMotion.fastStyle(context),
         builder: (_) => SeriesDownloadDialog(
           progress: progress,
           skip: skip,
@@ -368,6 +369,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   Future<void> _markSeries() async {
     final read = await showDialog<bool>(
       context: context,
+      animationStyle: InkoraMotion.fastStyle(context),
       builder: (dialogContext) => InkDialog(
         title: 'Reading progress',
         scrollable: true,

@@ -71,8 +71,8 @@ void main() {
         final list = find.byWidget(
           tester.widget<Scrollable>(
             find
-                .ancestor(
-                  of: find.byType(TextField),
+                .descendant(
+                  of: find.byKey(const Key('settings-index-scroll')),
                   matching: find.byType(Scrollable),
                 )
                 .first,
@@ -89,13 +89,11 @@ void main() {
             findsOneWidget,
           );
         }
-        await tester.scrollUntilVisible(
-          find.byType(TextField),
-          -150,
-          scrollable: list,
-        );
+        // Search is one header icon, always reachable; its overlay is the
+        // only search field, with the shared hint.
+        expect(find.byType(TextField), findsNothing);
+        await tester.tap(find.byKey(const Key('settings-search-toggle')));
         await tester.pumpAndSettle();
-        // Exactly one search field, with the shared hint.
         expect(find.byType(TextField), findsOneWidget);
         expect(find.text('Search settings'), findsOneWidget);
         await tester.enterText(find.byType(TextField), 'gestures');

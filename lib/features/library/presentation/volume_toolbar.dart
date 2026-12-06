@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_filter_bar.dart';
 import 'volume_browser_controller.dart';
@@ -85,9 +86,7 @@ class _VolumeToolbarState extends State<VolumeToolbar> {
             '${context.tr('Filters')} · ${context.tr(volumeFilterLabel(controller.filter))}',
         initialValue: controller.filter,
         onSelected: (filter) => controller.filter = filter,
-        popUpAnimationStyle: MediaQuery.disableAnimationsOf(context)
-            ? AnimationStyle.noAnimation
-            : null,
+        popUpAnimationStyle: InkoraMotion.fastStyle(context),
         icon: Badge(
           isLabelVisible: controller.filter != VolumeFilter.all,
           child: const Icon(InkIcons.slidersHorizontal),

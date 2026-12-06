@@ -38,6 +38,10 @@ void main() {
           harness.database,
           harness.repository.store.accountId,
         );
+        // The stacked hero at 200 % text can push the actions below the fold.
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byKey(const Key('detail-download')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('detail-download')));
         await tester.pumpAndSettle();
         final two = find.byKey(const Key('download-series-ahead-2'));

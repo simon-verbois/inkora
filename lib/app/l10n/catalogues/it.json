@@ -595,7 +595,6 @@
   "Status": "Stato",
   "Status unknown": "Stato sconosciuto",
   "p. {0}": "p. {0}",
-  "Read more": "Leggi tutto",
   "All": "Tutti",
   "Downloaded": "Scaricati",
   "Reverse order": "Inverti ordine",
@@ -711,7 +710,6 @@
   "Remove saved search": "Rimuovi la ricerca salvata",
   "Setup is complete. Enjoy your reading!": "La configurazione è terminata. Buona lettura!",
   "Welcome to Inkora": "Benvenuto in Inkora",
-  "Visible metadata": "Metadati visibili",
   "Cover artist": "Illustratore della copertina",
   "Apply": "Applica",
   "Apply to all": "Applica a tutti",
@@ -738,5 +736,9 @@
   "Technical details": "Dettagli tecnici",
   "No technical details recorded yet.": "Nessun dettaglio tecnico registrato finora.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "I download di questo server occupano ancora spazio su questo dispositivo. Il suo progresso di lettura verrà conservato.",
-  "Including {0} MiB from other servers": "Inclusi {0} MiB di altri server"
+  "Including {0} MiB from other servers": "Inclusi {0} MiB di altri server",
+  "{0} / {1} read": "{0} / {1} letti",
+  "Year": "Anno",
+  "Type": "Tipo",
+  "Comic": "Fumetto"
 }

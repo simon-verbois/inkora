@@ -595,7 +595,6 @@
   "Status": "Stav",
   "Status unknown": "Neznámý stav",
   "p. {0}": "s. {0}",
-  "Read more": "Číst dál",
   "All": "Všechny",
   "Downloaded": "Stažené",
   "Reverse order": "Obrátit pořadí",
@@ -711,7 +710,6 @@
   "Remove saved search": "Odebrat uložené vyhledávání",
   "Setup is complete. Enjoy your reading!": "Nastavení je dokončeno. Příjemné čtení!",
   "Welcome to Inkora": "Vítejte v aplikaci Inkora",
-  "Visible metadata": "Viditelná metadata",
   "Cover artist": "Ilustrátor obálky",
   "Apply": "Použít",
   "Apply to all": "Použít na všechny",
@@ -738,5 +736,9 @@
   "Technical details": "Technické podrobnosti",
   "No technical details recorded yet.": "Zatím nebyly zaznamenány žádné technické podrobnosti.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Stažená data z tohoto serveru stále zabírají místo v tomto zařízení. Váš průběh čtení zůstane zachován.",
-  "Including {0} MiB from other servers": "Z toho {0} MiB z jiných serverů"
+  "Including {0} MiB from other servers": "Z toho {0} MiB z jiných serverů",
+  "{0} / {1} read": "Přečteno: {0} / {1}",
+  "Year": "Rok",
+  "Type": "Typ",
+  "Comic": "Komiks"
 }

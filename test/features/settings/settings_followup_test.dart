@@ -25,90 +25,99 @@ void main() {
     (const Size(768, 1024), 1.0, false),
     (const Size(320, 640), 2.0, true),
   ]) {
-    testWidgets('settings search floats on reverse scroll at $size/$scale', (
-      tester,
-    ) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final harness = await UiHarness.create(
-        tester,
-        preferences: UiPreferences(reduceMotion: reduced, locale: 'fr'),
-      );
-      addTearDown(() => harness.close(tester));
-      const capture = Key('polish-capture');
-      await harness.mount(tester, textScale: scale, captureKey: capture);
-      final router = harness.container.read(routerProvider);
-      router.go('/settings');
-      await tester.pumpAndSettle();
-      final screen = find.byType(SettingsScreen);
-      final scaffold = tester.widget<Scaffold>(
-        find.descendant(of: screen, matching: find.byType(Scaffold)).first,
-      );
-      expect(scaffold.extendBodyBehindAppBar, isTrue);
-      final search = find.byKey(const Key('settings-search'));
-      final scroll = find.byKey(const Key('settings-index-scroll'));
-      final row = find.byKey(const ValueKey('settings-entry-servers'));
-      final stableRow = tester.widget(row);
-      final header = find.byType(InkScreenHeader);
-      final headerBounds = tester.getRect(header);
-      expect(tester.widget<InkScreenHeader>(header).fadeBehind, isTrue);
-      expect(tester.getTopLeft(search).dy, closeTo(headerBounds.bottom + 4, 1));
-      final rowWidget = tester.widget<InkSettingsRow>(row);
-      expect(rowWidget.trailing, isNull);
-      final scrollable = find
-          .descendant(of: scroll, matching: find.byType(Scrollable))
-          .first;
-      final position = tester.state<ScrollableState>(scrollable).position;
-      final drag = await tester.startGesture(
-        Offset(size.width / 2, size.height * .75),
-      );
-      for (var i = 0; i < 12; i++) {
-        await drag.moveBy(const Offset(0, -30));
-        await tester.pump(const Duration(milliseconds: 16));
-        expect(tester.getRect(header), headerBounds);
-        if (row.evaluate().isNotEmpty) {
-          expect(tester.widget(row), same(stableRow));
+    testWidgets(
+      'settings header search stays reachable while scrolling at $size/$scale',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final harness = await UiHarness.create(
+          tester,
+          preferences: UiPreferences(reduceMotion: reduced, locale: 'fr'),
+        );
+        addTearDown(() => harness.close(tester));
+        const capture = Key('polish-capture');
+        await harness.mount(tester, textScale: scale, captureKey: capture);
+        final router = harness.container.read(routerProvider);
+        router.go('/settings');
+        await tester.pumpAndSettle();
+        final screen = find.byType(SettingsScreen);
+        final scaffold = tester.widget<Scaffold>(
+          find.descendant(of: screen, matching: find.byType(Scaffold)).first,
+        );
+        expect(scaffold.extendBodyBehindAppBar, isTrue);
+        final toggle = find.byKey(const Key('settings-search-toggle'));
+        final search = find.byKey(const Key('settings-search'));
+        final scroll = find.byKey(const Key('settings-index-scroll'));
+        final row = find.byKey(const ValueKey('settings-entry-servers'));
+        final stableRow = tester.widget(row);
+        final header = find.byType(InkScreenHeader);
+        final headerBounds = tester.getRect(header);
+        expect(tester.widget<InkScreenHeader>(header).fadeBehind, isTrue);
+        // No dedicated search bar: the first row starts right below the header
+        // and search is an icon at the header's trailing edge.
+        expect(search, findsNothing);
+        expect(find.descendant(of: header, matching: toggle), findsOneWidget);
+        expect(
+          tester.getRect(toggle).right,
+          lessThanOrEqualTo(headerBounds.right),
+        );
+        final rowWidget = tester.widget<InkSettingsRow>(row);
+        expect(rowWidget.trailing, isNull);
+        final scrollable = find
+            .descendant(of: scroll, matching: find.byType(Scrollable))
+            .first;
+        final position = tester.state<ScrollableState>(scrollable).position;
+        final drag = await tester.startGesture(
+          Offset(size.width / 2, size.height * .75),
+        );
+        for (var i = 0; i < 12; i++) {
+          await drag.moveBy(const Offset(0, -30));
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(tester.getRect(header), headerBounds);
+          expect(toggle.hitTestable(), findsOneWidget);
+          if (row.evaluate().isNotEmpty) {
+            expect(tester.widget(row), same(stableRow));
+          }
         }
-      }
-      await drag.up();
-      await tester.pumpAndSettle();
-      expect(search.hitTestable(), findsNothing);
-      position.jumpTo(position.maxScrollExtent);
-      await tester.pumpAndSettle();
-      final bottom = position.pixels;
-      await tester.drag(scroll, const Offset(0, 120));
-      await tester.pumpAndSettle();
-      expect(position.pixels, greaterThan(0));
-      expect(position.pixels, lessThan(bottom));
-      expect(search.hitTestable(), findsOneWidget);
-      expect(tester.getTopLeft(search).dy, closeTo(headerBounds.bottom + 4, 1));
-      expect(tester.getRect(header), headerBounds);
-      await captureOnboarding(
-        tester,
-        find.byKey(capture),
-        'surface-followup-search-${size.width.toInt()}-${scale.toInt()}',
-      );
-      await tester.enterText(search, AppStrings('fr').text('Language'));
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('settings-entry-language')),
-        findsOneWidget,
-      );
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('settings-entry-language')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('settings-entry-language')));
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<SettingsScreen>(find.byType(SettingsScreen).last).section,
-        'language',
-      );
-      expect(tester.takeException(), isNull);
-      await harness.close(tester);
-    });
+        await drag.up();
+        await tester.pumpAndSettle();
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(toggle.hitTestable(), findsOneWidget);
+        expect(tester.getRect(header), headerBounds);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        expect(search, findsOneWidget);
+        expect(tester.getRect(header), headerBounds);
+        await captureOnboarding(
+          tester,
+          find.byKey(capture),
+          'surface-followup-search-${size.width.toInt()}-${scale.toInt()}',
+        );
+        await tester.enterText(search, AppStrings('fr').text('Language'));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('settings-entry-language')),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('settings-entry-language')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('settings-entry-language')));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<SettingsScreen>(find.byType(SettingsScreen).last)
+              .section,
+          'language',
+        );
+        expect(tester.takeException(), isNull);
+        await harness.close(tester);
+      },
+    );
   }
 
   for (final scale in [1.0, 2.0]) {

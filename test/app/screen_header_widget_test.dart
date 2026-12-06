@@ -94,60 +94,73 @@ void main() {
     _tabletPortrait,
     _tabletLandscape,
   ]) {
-    testWidgets('header search covers actions and survives rotation $size', (
-      tester,
-    ) async {
-      final harness = await _mount(tester, size);
-      final settings = find.byKey(const Key('open-settings'));
-      final downloads = find.byKey(const Key('open-downloads'));
-      final history = find.byKey(const Key('reading-history-action'));
-      final header = find.byKey(const Key('home-header'));
-      final headerRect = tester.getRect(header);
-      final historyRect = tester.getRect(history);
-      expect(settings.hitTestable(), findsOneWidget);
-      expect(downloads.hitTestable(), findsOneWidget);
-      await tester.tap(find.byKey(const Key('open-search')));
-      await tester.pumpAndSettle();
-      final field = find.byType(TextField);
-      final fieldState = tester.state(field);
-      final bounds = tester.getRect(field);
-      expect(
-        bounds.width,
-        size.width > size.height ? greaterThan(280) : equals(280),
-      );
-      expect(bounds.contains(historyRect.center), true);
-      expect(headerRect.contains(bounds.topLeft), true);
-      expect(headerRect.contains(bounds.bottomRight), true);
-      expect(settings, findsNothing);
-      expect(downloads, findsNothing);
-      expect(history, findsNothing);
-      expect(tester.getRect(header), headerRect);
-      await tester.enterText(field, 'Moon');
-      await tester.pumpAndSettle();
-      final focus = tester.widget<TextField>(field).focusNode!;
-      tester.view.physicalSize = Size(size.height, size.width);
-      await tester.pumpAndSettle();
-      expect(tester.widget<TextField>(field).controller!.text, 'Moon');
-      expect(tester.state(field), same(fieldState));
-      expect(focus.hasFocus, true);
-      expect(settings, findsNothing);
-      expect(downloads, findsNothing);
-      expect(history, findsNothing);
-      tester.view.physicalSize = size;
-      await tester.pumpAndSettle();
-      expect(tester.state(field), same(fieldState));
-      expect(focus.hasFocus, true);
-      await tester.tap(find.byTooltip('Clear search'));
-      await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsNothing);
-      expect(settings.hitTestable(), findsOneWidget);
-      expect(downloads.hitTestable(), findsOneWidget);
-      expect(history.hitTestable(), findsOneWidget);
-      expect(tester.getRect(history), historyRect);
-      expect(tester.takeException(), isNull);
-      await harness.close(tester);
-    });
+    testWidgets(
+      'header search overlays the header and survives rotation $size',
+      (tester) async {
+        final harness = await _mount(tester, size);
+        final settings = find.byKey(const Key('open-settings'));
+        final downloads = find.byKey(const Key('open-downloads'));
+        final history = find.byKey(const Key('reading-history-action'));
+        final header = find.byKey(const Key('home-header'));
+        final headerRect = tester.getRect(header);
+        expect(settings.hitTestable(), findsOneWidget);
+        expect(downloads.hitTestable(), findsOneWidget);
+        await tester.tap(find.byKey(const Key('open-search')));
+        await tester.pumpAndSettle();
+        final field = find.byType(TextField);
+        final fieldState = tester.state(field);
+        final bar = tester.getRect(find.byKey(const Key('search-overlay')));
+        // A clean bar sits over the header band, never moving it.
+        expect(bar.width, lessThanOrEqualTo(640));
+        expect(bar.left, greaterThanOrEqualTo(0));
+        expect(bar.right, lessThanOrEqualTo(size.width));
+        expect(headerRect.inflate(1).contains(bar.center), true);
+        expect(bar.contains(tester.getRect(history).center), true);
+        expect(settings.hitTestable(), findsNothing);
+        expect(downloads.hitTestable(), findsNothing);
+        expect(history.hitTestable(), findsNothing);
+        expect(tester.getRect(header), headerRect);
+        await tester.enterText(field, 'Moon');
+        await tester.pumpAndSettle();
+        final focus = tester.widget<TextField>(field).focusNode!;
+        tester.view.physicalSize = Size(size.height, size.width);
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(field).controller!.text, 'Moon');
+        expect(tester.state(field), same(fieldState));
+        expect(focus.hasFocus, true);
+        expect(settings.hitTestable(), findsNothing);
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(tester.state(field), same(fieldState));
+        expect(focus.hasFocus, true);
+        await tester.tap(find.byTooltip('Clear search'));
+        await tester.pumpAndSettle();
+        expect(find.byType(TextField), findsNothing);
+        expect(settings.hitTestable(), findsOneWidget);
+        expect(downloads.hitTestable(), findsOneWidget);
+        expect(history.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await harness.close(tester);
+      },
+    );
   }
+
+  testWidgets('system Back closes the search overlay before leaving', (
+    tester,
+  ) async {
+    final harness = await _mount(tester, _phone);
+    await tester.tap(find.byKey(const Key('open-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Moon');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(
+      find.byKey(const Key('open-settings')).hitTestable(),
+      findsOneWidget,
+    );
+    await harness.close(tester);
+  });
 
   for (final size in [_phone, _tabletLandscape, _tabletPortrait]) {
     final wideSeries = size.width >= 840;

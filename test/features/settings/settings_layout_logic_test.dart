@@ -151,27 +151,6 @@ void main() {
     expect(find.byKey(const Key('settings-no-results')), findsOneWidget);
   });
 
-  testWidgets('settings search field closes through its own toggle', (
-    tester,
-  ) async {
-    final queries = <String>[];
-    var closed = 0;
-    await tester.pumpWidget(
-      localized(
-        SettingsSearchField(onChanged: queries.add, onClose: () => closed++),
-      ),
-    );
-    await tester.enterText(find.byKey(const Key('settings-search')), 'gest');
-    expect(queries, ['gest']);
-    await tester.tap(find.byKey(const Key('settings-sidebar-search-toggle')));
-    expect(closed, 1);
-    await tester.pumpWidget(localized(SettingsSearchField(onChanged: (_) {})));
-    expect(
-      find.byKey(const Key('settings-sidebar-search-toggle')),
-      findsNothing,
-    );
-  });
-
   test('preference labels are distinct and translated everywhere', () {
     final labels = [
       for (final appearance in AppAppearance.values)

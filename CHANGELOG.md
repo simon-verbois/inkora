@@ -10,6 +10,45 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.49.7] - 2026-12-06
+
+### Changed
+
+- Stop storing the release APK as a Forgejo artifact: it is published on GitHub only (the private debug symbols stay on Forgejo).
+- Give the release job more memory and CPU (12 GiB, 6 CPUs, larger Gradle heaps) and a 45-minute timeout so that builds no longer stall or get cut off.
+
+## [2026.49.6] - 2026-12-06
+
+### Changed
+
+- Run the quality checks locally before each release and build releases on a dedicated Android runner image; the app itself is unchanged.
+
+## [2026.49.5] - 2026-12-05
+
+### Changed
+
+- Refresh the series page (phone and tablet): a larger cover, book count and publication status pills with icons, an overall reading progress line and bar ("12 / 102 books read · 12 %"), a blurred, magnified cover behind the header that fades into the page background, and a clearer rule and indicator under the About / Volumes tabs.
+- Show only the writer under the series title (all credits when no writer is listed).
+- Show the genres as tappable coloured chips with an icon, and the key facts (artist, publisher, year, type; the language or age rating replaces the artist when it is missing or the same person as the writer) in a two-column card, at the top of the series About tab, above the full synopsis.
+- Always show the series publication status in the header when the server provides one.
+- Remove the Publication details section (credits, tags, links) from the series page, and remove the Genres and Publication details switches from Settings: this view is now fixed, saved values are ignored, and the synopsis always shows in full (no Read more). Book and reader details keep their credits and publication details.
+
+## [2026.49.4] - 2026-12-05
+
+### Changed
+
+- Apply the same fast fade to dialogs, menus, notifications, the Settings header and series tabs, so no screen keeps the old slow animations.
+- Rework search everywhere: it no longer stretches along the top bar. Tapping the search icon opens a clean floating bar over the header, with the results updating beneath it; the X button or Back closes it.
+- Make the reader controls harder to trigger by accident: they now appear only for a deliberate tap (one finger, hardly moving, lifted quickly). A slow slide in a webtoon, a long press, or the touch that stops a scrolling page no longer toggles them.
+- Remove the system back gesture preview: the page no longer shrinks and slides toward the bottom right while you swipe back. It stays still, then fades out like any other page change.
+- Settings has no dedicated search bar any more. It gets the same search icon at the top right as Home, in the phone list and in the wide sidebar.
+
+### Fixed
+
+- Align screen titles with the header icons: titles were about one pixel higher than the back and search icons.
+- Stop re-downloading the whole catalogue when it has not changed: before the 15-minute refresh, the app compares a small fingerprint of the server (six one-item requests) with its local copy and skips the download, decoding and database rewrite when they match. Any difference or error still triggers the full refresh.
+- Show the White reader background as true white in the comic, manga and webtoon readers (it had become a warm off-white that read as yellowed); ebooks keep their paper tone.
+
 ## [2026.49.3] - 2026-12-05
 
 ### Changed

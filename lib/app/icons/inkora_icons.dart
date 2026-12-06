@@ -105,4 +105,20 @@ abstract final class InkIcons {
   static const globe = IconData(0xe288, fontFamily: 'PhosphorRegular');
   static const hand = IconData(0xe298, fontFamily: 'PhosphorRegular');
   static const image = IconData(0xe2ca, fontFamily: 'PhosphorRegular');
+
+  /// Genre chips, key facts of a series.
+  static const lightning = IconData(0xe2de, fontFamily: 'PhosphorRegular');
+  static const smiley = IconData(0xe436, fontFamily: 'PhosphorRegular');
+  static const ghost = IconData(0xe62a, fontFamily: 'PhosphorRegular');
+  static const magicWand = IconData(0xe6b6, fontFamily: 'PhosphorRegular');
+  static const skull = IconData(0xe916, fontFamily: 'PhosphorRegular');
+  static const rocket = IconData(0xe3fc, fontFamily: 'PhosphorRegular');
+  static const maskSad = IconData(0xeb9e, fontFamily: 'PhosphorRegular');
+  static const soccerBall = IconData(0xe716, fontFamily: 'PhosphorRegular');
+  static const sun = IconData(0xe472, fontFamily: 'PhosphorRegular');
+  static const tag = IconData(0xe478, fontFamily: 'PhosphorRegular');
+  static const buildings = IconData(0xe102, fontFamily: 'PhosphorRegular');
+  static const calendarBlank = IconData(0xe10a, fontFamily: 'PhosphorRegular');
+  static const pencilLine = IconData(0xe3b2, fontFamily: 'PhosphorRegular');
+  static const bookmarkSimple = IconData(0xe0ea, fontFamily: 'PhosphorRegular');
 }

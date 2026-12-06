@@ -105,19 +105,23 @@ class InkBottomDivider extends StatelessWidget {
     super.key,
     required this.child,
     this.backgroundColor,
+    this.ruleColor,
   });
   final Widget child;
   final Color? backgroundColor;
+
+  /// Rule colour; the default is the faint shared divider ink.
+  final Color? ruleColor;
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: backgroundColor ?? Colors.transparent,
     child: Stack(
       children: [
-        const Positioned(
+        Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          child: IgnorePointer(child: InkDivider(height: 1)),
+          child: IgnorePointer(child: InkDivider(height: 1, color: ruleColor)),
         ),
         child,
       ],

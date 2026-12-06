@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/theme/inkora_motion.dart';
 import '../domain/ebook_settings.dart';
 import 'ebook_fonts.dart';
 
@@ -33,6 +34,7 @@ class EbookFontPicker extends StatelessWidget {
         width: math.min(bounds.maxWidth, 340),
         child: PopupMenuButton<EbookFont>(
           key: const Key('ebook-font-picker'),
+          popUpAnimationStyle: InkoraMotion.fastStyle(context),
           tooltip: context.tr('Font'),
           position: PopupMenuPosition.under,
           useRootNavigator: true,

@@ -1,71 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import 'settings_sections.dart';
-
-/// The single settings search field, shared by the phone index and the wide
-/// sidebar so both offer the same hint and matching.
-class SettingsSearchField extends StatelessWidget {
-  const SettingsSearchField({
-    super.key,
-    required this.onChanged,
-    this.controller,
-    this.focusNode,
-    this.showIcon = true,
-    this.onClose,
-    this.fieldKey = const Key('settings-search'),
-  });
-  final Key fieldKey;
-  final ValueChanged<String> onChanged;
-  final TextEditingController? controller;
-  final FocusNode? focusNode;
-  final bool showIcon;
-  final VoidCallback? onClose;
-  @override
-  Widget build(BuildContext context) => TextField(
-    key: fieldKey,
-    controller: controller,
-    focusNode: focusNode,
-    decoration: InputDecoration(
-      prefixIcon: showIcon
-          ? const Icon(InkIcons.magnifyingGlass, size: 20)
-          : null,
-      suffixIcon: onClose == null
-          ? null
-          : IconButton(
-              key: const Key('settings-sidebar-search-toggle'),
-              tooltip: context.tr('Close'),
-              onPressed: onClose,
-              icon: const Icon(InkIcons.x, size: 20),
-            ),
-      filled: true,
-      fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: InkSpace.lg,
-        vertical: InkSpace.md,
-      ),
-      border: OutlineInputBorder(borderRadius: InkRadius.round),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: InkRadius.round,
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.outlineVariant,
-        ),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: InkRadius.round,
-        borderSide: BorderSide(
-          color: Theme.of(context).colorScheme.primary,
-          width: 2,
-        ),
-      ),
-      hintText: context.tr('Search settings'),
-    ),
-    onChanged: onChanged,
-  );
-}
 
 /// Group heading above a block of settings entries.
 class SettingsGroupLabel extends StatelessWidget {

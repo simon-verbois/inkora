@@ -439,7 +439,6 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       controller: _search,
       hint: 'Search saved catalogue',
       actions: widget.headerActions,
-      compact: widget.embedded && MediaQuery.sizeOf(context).width < 600,
       onChanged: _searchChanged,
       onClear: _clearSearch,
     );

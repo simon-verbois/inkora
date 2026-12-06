@@ -595,7 +595,6 @@
   "Status": "Status",
   "Status unknown": "Status unbekannt",
   "p. {0}": "S. {0}",
-  "Read more": "Mehr anzeigen",
   "All": "Alle",
   "Downloaded": "Heruntergeladen",
   "Reverse order": "Reihenfolge umkehren",
@@ -711,7 +710,6 @@
   "Remove saved search": "Gespeicherte Suche entfernen",
   "Setup is complete. Enjoy your reading!": "Die Einrichtung ist abgeschlossen. Viel Spaß beim Lesen!",
   "Welcome to Inkora": "Willkommen bei Inkora",
-  "Visible metadata": "Sichtbare Metadaten",
   "Cover artist": "Coverillustrator",
   "Apply": "Anwenden",
   "Apply to all": "Auf alle anwenden",
@@ -738,5 +736,9 @@
   "Technical details": "Technische Details",
   "No technical details recorded yet.": "Noch keine technischen Details aufgezeichnet.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Downloads von diesem Server belegen weiterhin Speicherplatz auf diesem Gerät. Ihr Lesefortschritt bleibt erhalten.",
-  "Including {0} MiB from other servers": "Davon {0} MiB von anderen Servern"
+  "Including {0} MiB from other servers": "Davon {0} MiB von anderen Servern",
+  "{0} / {1} read": "{0} / {1} gelesen",
+  "Year": "Jahr",
+  "Type": "Typ",
+  "Comic": "Comic"
 }

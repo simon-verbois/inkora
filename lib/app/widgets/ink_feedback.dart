@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
+import '../theme/inkora_motion.dart';
 import '../theme/inkora_theme.dart';
 
 /// Empty, error and unavailable states. [title], [message] and [label] are
@@ -89,6 +90,7 @@ void notifyInk(
   var actionTriggered = false;
   messenger.clearSnackBars();
   messenger.showSnackBar(
+    snackBarAnimationStyle: InkoraMotion.fastStyle(context),
     SnackBar(
       duration: Duration(seconds: accessible ? 10 : (hasAction ? 6 : 2)),
       persist: accessible && hasAction,

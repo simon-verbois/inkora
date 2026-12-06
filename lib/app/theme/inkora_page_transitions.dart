@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show PredictiveBackEvent;
 
 import 'inkora_motion.dart';
 
-/// Android route motion: a very short fade, with no horizontal travel.
+/// Android route motion: a very short fade, with no travel, scale or preview.
 ///
-/// Normal navigation (taps, buttons, programmatic pushes and pops) only fades
-/// the incoming or outgoing page; the covered page stays still. A system back
-/// gesture still renders through the SDK's predictive-back transition, which
-/// also owns the gesture detector, so the peek, cancel and commit behaviour of
-/// Android is unchanged.
+/// Every navigation (taps, buttons, programmatic pushes and pops, and the
+/// system back gesture) only fades the incoming or outgoing page; the covered
+/// page stays still. The back gesture is still handled here, exactly like the
+/// SDK's predictive-back transition (start, update, cancel, commit through
+/// `flutter/backgesture`), but without its shrinking, sliding preview: the page
+/// stays untouched while the finger moves, a cancelled swipe changes nothing,
+/// and a committed one fades the page out.
 final class InkoraPageTransitionsBuilder extends PageTransitionsBuilder {
   const InkoraPageTransitionsBuilder();
-
-  static const _predictive = PredictiveBackPageTransitionsBuilder();
 
   @override
   Duration get transitionDuration => InkoraMotion.route;
@@ -30,68 +31,124 @@ final class InkoraPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) {
-    // The SDK builder falls back to its slide-and-fade when no gesture is in
-    // progress. Hold its animations at rest then, so only the gesture drives it,
-    // and fade the whole page ourselves instead.
-    final sdk = _predictive.buildTransitions<T>(
-      route,
-      context,
-      _GestureGated(
-        animation,
-        route,
-        liveDuringGesture: true,
-        rest: 1,
-        restStatus: AnimationStatus.completed,
-      ),
-      _GestureGated(
-        secondaryAnimation,
-        route,
-        liveDuringGesture: true,
-        rest: 0,
-        restStatus: AnimationStatus.dismissed,
-      ),
-      child,
-    );
-    return FadeTransition(
-      opacity: _GestureGated(
-        animation.drive(CurveTween(curve: Curves.easeOut)),
-        route,
-        liveDuringGesture: false,
-        rest: 1,
-        restStatus: AnimationStatus.completed,
-      ),
-      child: sdk,
-    );
-  }
+  ) => _BackGestureFade(route: route, animation: animation, child: child);
 }
 
-/// Follows [parent] only while a back gesture is (or is not) in progress;
-/// otherwise it reports a fixed resting value. The widget tree never changes
-/// shape, so page state survives the switch.
-final class _GestureGated extends Animation<double>
-    with AnimationWithParentMixin<double> {
-  _GestureGated(
-    this.parent,
-    this.route, {
-    required this.liveDuringGesture,
-    required this.rest,
-    required this.restStatus,
+enum _GesturePhase {
+  /// No gesture: the page follows the route animation.
+  idle,
+
+  /// The finger is moving: the page stays fully opaque and still.
+  drag,
+
+  /// Released past the threshold: the page fades out from where it was.
+  commit,
+
+  /// Released before the threshold: the route springs back, the page stays
+  /// opaque throughout.
+  cancel,
+}
+
+class _BackGestureFade extends StatefulWidget {
+  const _BackGestureFade({
+    required this.route,
+    required this.animation,
+    required this.child,
   });
+  final PageRoute<dynamic> route;
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  State<_BackGestureFade> createState() => _BackGestureFadeState();
+}
+
+class _BackGestureFadeState extends State<_BackGestureFade>
+    with WidgetsBindingObserver {
+  _GesturePhase _phase = _GesturePhase.idle;
+
+  /// Route progress when the swipe was committed (the fade starts from it).
+  double _commitFrom = 1;
+  late final _opacity = _PageOpacity(
+    widget.animation,
+    () => _phase,
+    () => _commitFrom,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.animation.addStatusListener(_settle);
+  }
+
+  @override
+  void dispose() {
+    widget.animation.removeStatusListener(_settle);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _settle(AnimationStatus status) {
+    if (_phase == _GesturePhase.cancel && status == AnimationStatus.completed) {
+      _phase = _GesturePhase.idle;
+    }
+  }
+
+  bool get _enabled => widget.route.isCurrent && widget.route.popGestureEnabled;
+
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) {
+    if (backEvent.isButtonEvent || !_enabled) return false;
+    widget.route.handleStartBackGesture(progress: 1 - backEvent.progress);
+    _phase = _GesturePhase.drag;
+    return true;
+  }
+
+  @override
+  void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) => widget
+      .route
+      .handleUpdateBackGestureProgress(progress: 1 - backEvent.progress);
+
+  @override
+  void handleCancelBackGesture() {
+    _phase = _GesturePhase.cancel;
+    widget.route.handleCancelBackGesture();
+  }
+
+  @override
+  void handleCommitBackGesture() {
+    _commitFrom = widget.animation.value;
+    _phase = _GesturePhase.commit;
+    widget.route.handleCommitBackGesture();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: _opacity, child: widget.child);
+}
+
+/// The page opacity: the route's eased fade, except during a back gesture
+/// (opaque while dragging or cancelling; faded out from its committed
+/// progress). It only reads state, so the widget tree never changes shape.
+final class _PageOpacity extends Animation<double>
+    with AnimationWithParentMixin<double> {
+  _PageOpacity(this.parent, this.phase, this.commitFrom);
 
   @override
   final Animation<double> parent;
-  final PageRoute<dynamic> route;
-  final bool liveDuringGesture;
-  final double rest;
-  final AnimationStatus restStatus;
+  final _GesturePhase Function() phase;
+  final double Function() commitFrom;
 
-  bool get _live =>
-      (route.navigator?.userGestureInProgress ?? false) == liveDuringGesture;
+  static final _ease = CurveTween(curve: Curves.easeOut);
 
   @override
-  double get value => _live ? parent.value : rest;
-
-  @override
-  AnimationStatus get status => _live ? parent.status : restStatus;
+  double get value => switch (phase()) {
+    _GesturePhase.idle => _ease.transform(parent.value),
+    _GesturePhase.drag || _GesturePhase.cancel => 1,
+    _GesturePhase.commit =>
+      commitFrom() <= 0
+          ? 0
+          : _ease.transform((parent.value / commitFrom()).clamp(0, 1)),
+  };
 }

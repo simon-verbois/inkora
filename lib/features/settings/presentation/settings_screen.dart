@@ -7,6 +7,7 @@ import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_dropdown.dart';
 import '../../../app/widgets/ink_screen_header.dart';
+import '../../../app/widgets/ink_search_field.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/ink_slider.dart';
 import '../../../app/widgets/inkora_widgets.dart';
@@ -48,6 +49,24 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _saving = false;
   String _query = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _searchChanged(String text) {
+    final query = text.toLowerCase().trim();
+    if (query != _query) setState(() => _query = query);
+  }
+
+  void _searchCleared() {
+    _search.clear();
+    if (_query.isNotEmpty) setState(() => _query = '');
+  }
+
   Future<void> _save(UiPreferences Function(UiPreferences) change) async {
     setState(() => _saving = true);
     try {
@@ -69,38 +88,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (section == null) {
       return Scaffold(
         extendBodyBehindAppBar: true,
-        appBar: const InkScreenHeader(
-          title: LText('Settings'),
+        appBar: InkScreenHeader(
+          title: const LText('Settings'),
           fadeBehind: true,
+          actions: [
+            InkHeaderSearch(
+              controller: _search,
+              hint: 'Search settings',
+              triggerKey: const Key('settings-search-toggle'),
+              fieldKey: const Key('settings-search'),
+              onChanged: _searchChanged,
+              onClear: _searchCleared,
+            ),
+          ],
         ),
         body: InkContent(
           maxWidth: InkoraLayout.maxSettingsWidth,
           child: CustomScrollView(
             key: const Key('settings-index-scroll'),
             slivers: [
-              SliverFloatingHeader(
-                animationStyle: MediaQuery.disableAnimationsOf(context)
-                    ? AnimationStyle.noAnimation
-                    : null,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    InkoraLayout.settingsPageInset,
-                    InkScreenHeader.extent + InkSpace.xs,
-                    InkoraLayout.settingsPageInset,
-                    4,
-                  ),
-                  child: SettingsSearchField(
-                    onChanged: (text) {
-                      final query = text.toLowerCase().trim();
-                      if (query != _query) setState(() => _query = query);
-                    },
-                  ),
-                ),
-              ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   InkoraLayout.settingsPageInset,
-                  0,
+                  InkScreenHeader.extent + InkSpace.xs,
                   InkoraLayout.settingsPageInset,
                   InkoraLayout.settingsPagePadding.bottom +
                       MediaQuery.paddingOf(context).bottom,
@@ -277,38 +287,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
           ],
-          if (section == 'appearance' && !widget.embedded)
-            InkSettingsSection(
-              title: 'Visible metadata',
-              child: Column(
-                children: [
-                  SwitchListTile.adaptive(
-                    key: const Key('metadata-genres'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const LText('Genres'),
-                    value: preferences.showGenres,
-                    onChanged: _saving || !data.hasValue
-                        ? null
-                        : (visible) => _save(
-                            (current) => current.copyWith(showGenres: visible),
-                          ),
-                  ),
-                  SwitchListTile.adaptive(
-                    key: const Key('metadata-publication-details'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const LText('Publication details'),
-                    value: preferences.showPublicationDetails,
-                    onChanged: _saving || !data.hasValue
-                        ? null
-                        : (visible) => _save(
-                            (current) => current.copyWith(
-                              showPublicationDetails: visible,
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            ),
           if (section == 'gestures')
             GestureSettings(showTitle: widget.embedded && !wide),
           if (section == 'language')

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/theme/inkora_motion.dart';
 import '../domain/reading_settings.dart';
 import 'reading_colors.dart';
 
@@ -66,6 +67,7 @@ class EbookBackgroundPicker extends StatelessWidget {
           width: width,
           child: PopupMenuButton<String>(
             key: const Key('ebook-background-picker'),
+            popUpAnimationStyle: InkoraMotion.fastStyle(context),
             enabled: onSelected != null,
             tooltip: context.tr('Background'),
             position: PopupMenuPosition.under,

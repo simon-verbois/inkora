@@ -2,17 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/ink_settings_section.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/features/library/presentation/book_detail_screen.dart';
 import 'package:inkora/features/library/presentation/series_header.dart';
-import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 
 import '../../support/catalogue_fakes.dart';
-import '../../support/onboarding_visuals.dart';
 import '../../support/ui_harness.dart';
 
 const metadata = CatalogueMetadata(
@@ -34,39 +31,26 @@ const metadata = CatalogueMetadata(
 );
 
 void main() {
-  setUpAll(loadOnboardingFonts);
-
-  test('optional sections start hidden and persist independently', () {
+  test('retired metadata switches are ignored in saved preferences', () {
     for (final value in [
       const UiPreferences(),
       UiPreferences.fromJson({}),
       UiPreferences.fromJson({'hideTags': false, 'hiddenMetadata': <String>[]}),
+      // Saved by versions that still had the metadata switches.
+      UiPreferences.fromJson({
+        'showGenres': true,
+        'showPublicationDetails': true,
+      }),
     ]) {
-      expect(value.showGenres, isFalse);
-      expect(value.showPublicationDetails, isFalse);
-    }
-    for (final (genres, details) in [
-      (true, false),
-      (false, true),
-      (true, true),
-    ]) {
-      final value = UiPreferences(
-        showGenres: genres,
-        showPublicationDetails: details,
-      );
-      for (final restored in [
-        UiPreferences.fromJson(value.toJson()),
-        value.copyWith(locale: 'fr'),
-      ]) {
-        expect(restored.showGenres, genres);
-        expect(restored.showPublicationDetails, details);
-      }
+      final json = value.toJson();
+      expect(json.containsKey('showGenres'), isFalse);
+      expect(json.containsKey('showPublicationDetails'), isFalse);
     }
   });
 
   for (final locale in AppStrings.supportedLocales) {
     testWidgets(
-      'two metadata switches start off and persist in ${locale.languageCode}/200%',
+      'appearance settings have no metadata switches in ${locale.languageCode}/200%',
       (tester) async {
         tester.view.physicalSize = const Size(320, 640);
         tester.view.devicePixelRatio = 1;
@@ -77,55 +61,16 @@ void main() {
           preferences: UiPreferences(locale: locale.languageCode),
         );
         addTearDown(() => harness.close(tester));
-        const capture = Key('metadata-capture');
-        await harness.mount(tester, textScale: 2, captureKey: capture);
+        await harness.mount(tester, textScale: 2);
         harness.container.read(routerProvider).go('/settings/appearance');
         await tester.pumpAndSettle();
-
         final strings = AppStrings(locale.languageCode);
-        final section = find.byWidgetPredicate(
-          (widget) =>
-              widget is InkSettingsSection &&
-              widget.title == 'Visible metadata',
-        );
-        final genres = find.byKey(const Key('metadata-genres'));
-        final details = find.byKey(const Key('metadata-publication-details'));
-        await tester.scrollUntilVisible(genres, 300);
-        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('metadata-genres')), findsNothing);
         expect(
-          find.descendant(of: section, matching: find.byType(SwitchListTile)),
-          findsNWidgets(2),
+          find.byKey(const Key('metadata-publication-details')),
+          findsNothing,
         );
-        expect(find.text(strings.text('Genres')), findsOneWidget);
-        expect(find.text(strings.text('Publication details')), findsOneWidget);
-        expect(tester.widget<SwitchListTile>(genres).value, isFalse);
-        expect(tester.widget<SwitchListTile>(details).value, isFalse);
-
-        if (locale.languageCode == 'fr') {
-          await tester.ensureVisible(
-            find.text(strings.text('Visible metadata')),
-          );
-          await tester.pumpAndSettle();
-          await captureOnboarding(
-            tester,
-            find.byKey(capture),
-            'optional-metadata-fr',
-          );
-        }
-
-        await tester.ensureVisible(genres);
-        await tester.tap(genres);
-        await tester.pumpAndSettle();
-        expect(tester.widget<SwitchListTile>(genres).value, isTrue);
-        expect(tester.widget<SwitchListTile>(details).value, isFalse);
-        await tester.ensureVisible(details);
-        await tester.tap(details);
-        await tester.pumpAndSettle();
-        final saved = (await tester.runAsync(
-          () => UiPreferencesStore(harness.database).watch().first,
-        ))!;
-        expect(saved.showGenres, isTrue);
-        expect(saved.showPublicationDetails, isTrue);
+        expect(find.text(strings.text('Publication details')), findsNothing);
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       },
@@ -137,108 +82,91 @@ void main() {
     (CatalogueKind.series, const Size(1280, 800)),
     (CatalogueKind.book, const Size(390, 844)),
   ]) {
-    testWidgets(
-      'optional sections and full synopsis behave independently for $kind at $size',
-      (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final summary = List.filled(
-          20,
-          'Fixture synopsis with several sentences.',
-        ).join(' ');
-        final harness = await UiHarness.create(
-          tester,
-          catalogue: [
-            const CatalogueItem(
-              kind: CatalogueKind.library,
-              id: 'library-a',
-              title: 'Library',
-            ),
-            CatalogueItem(
-              kind: kind,
-              id: 'series-a',
-              libraryId: 'library-a',
-              title: 'Fixture title',
-              summary: summary,
-              metadata: metadata,
-            ),
-          ],
-        );
-        addTearDown(() => harness.close(tester));
-        await harness.mount(tester);
-        harness.container
-            .read(routerProvider)
-            .go('/catalogue/${kind.name}/series-a');
-        await tester.pumpAndSettle();
+    testWidgets('essential metadata and full synopsis for $kind at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final summary = List.filled(
+        20,
+        'Fixture synopsis with several sentences.',
+      ).join(' ');
+      final harness = await UiHarness.create(
+        tester,
+        catalogue: [
+          const CatalogueItem(
+            kind: CatalogueKind.library,
+            id: 'library-a',
+            title: 'Library',
+          ),
+          CatalogueItem(
+            kind: kind,
+            id: 'series-a',
+            libraryId: 'library-a',
+            title: 'Fixture title',
+            summary: summary,
+            metadata: metadata,
+          ),
+        ],
+      );
+      addTearDown(() => harness.close(tester));
+      await harness.mount(tester);
+      harness.container
+          .read(routerProvider)
+          .go('/catalogue/${kind.name}/series-a');
+      await tester.pumpAndSettle();
 
-        final requests =
-            (harness.repository.remote as FakeCatalogueRemote).calls;
-        final store = UiPreferencesStore(harness.database);
-        for (final (genres, details) in [
-          (false, false),
-          (true, false),
-          (false, true),
-          (true, true),
-          (false, false),
+      final requests = (harness.repository.remote as FakeCatalogueRemote).calls;
+      expect(find.text('Fantasy'), findsOneWidget);
+      final hero = kind == CatalogueKind.series
+          ? find.byType(SeriesHero)
+          : find.byType(BookDetailHero);
+      expect(
+        find.descendant(of: hero, matching: find.byType(BookCover)),
+        findsOneWidget,
+      );
+      expect(find.text('Fixture title'), findsWidgets);
+      if (kind == CatalogueKind.series) {
+        // The byline shows the writer; the key facts lead with the artist.
+        expect(find.text('Writer Name'), findsOneWidget);
+        expect(find.text('Artist Name'), findsOneWidget);
+        expect(find.text('Fixture Press'), findsOneWidget);
+        expect(find.text('2024'), findsOneWidget);
+        expect(find.byKey(const Key('series-count')), findsOneWidget);
+        expect(find.byKey(const Key('series-status')), findsOneWidget);
+        // No publication details, tags or links on the series page.
+        for (final text in [
+          'Publication details',
+          'Fixture tag',
+          'Fixture website',
+          '9780000000002',
         ]) {
-          await tester.runAsync(
-            () => store.update(
-              (p) => p.copyWith(
-                showGenres: genres,
-                showPublicationDetails: details,
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(find.text('Fantasy'), genres ? findsOneWidget : findsNothing);
-          for (final text in [
-            'Writer Name',
-            'Fixture Press',
-            'Fixture tag',
-            'Fixture website',
-            'Publication details',
-          ]) {
-            expect(find.text(text), details ? findsOneWidget : findsNothing);
-          }
-          final hero = kind == CatalogueKind.series
-              ? find.byType(SeriesHero)
-              : find.byType(BookDetailHero);
-          expect(
-            find.descendant(of: hero, matching: find.byType(BookCover)),
-            findsOneWidget,
-          );
-          expect(find.text('Writer Name, Artist Name'), findsOneWidget);
-          expect(find.text('Fixture title'), findsWidgets);
-          if (kind == CatalogueKind.series) {
-            expect(find.byKey(const Key('series-count')), findsOneWidget);
-            expect(
-              find.byKey(const Key('series-status')),
-              details ? findsOneWidget : findsNothing,
-            );
-          }
-          final synopsis = tester.widget<Text>(
-            find.byKey(const Key('series-synopsis')),
-          );
-          expect(synopsis.data, summary);
-          expect(synopsis.maxLines, genres || details ? isNotNull : isNull);
-          expect(
-            find.byKey(const Key('detail-summary-toggle')),
-            genres || details ? findsOneWidget : findsNothing,
-          );
+          expect(find.text(text), findsNothing);
         }
-        final raw = (await tester.runAsync(
-          () => harness.repository.store.item(kind, 'series-a').first,
-        ))!;
-        expect(raw.metadata.toJson(), metadata.toJson());
-        expect(
-          (harness.repository.remote as FakeCatalogueRemote).calls,
-          requests,
-        );
-        expect(tester.takeException(), isNull);
-        await harness.close(tester);
-      },
-    );
+      } else {
+        // A book keeps its credits and publication details.
+        expect(find.text('Writer Name, Artist Name'), findsOneWidget);
+        expect(find.text('Fixture Press'), findsOneWidget);
+        expect(find.text('Publication details'), findsOneWidget);
+      }
+      final synopsis = tester.widget<Text>(
+        find.byKey(const Key('series-synopsis')),
+      );
+      expect(synopsis.data, summary);
+      expect(synopsis.maxLines, isNull);
+      expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
+      final raw = (await tester.runAsync(
+        () => harness.repository.store.item(kind, 'series-a').first,
+      ))!;
+      expect(raw.metadata.toJson(), metadata.toJson());
+      expect(
+        (harness.repository.remote as FakeCatalogueRemote).calls,
+        requests,
+      );
+      expect(tester.takeException(), isNull);
+      await harness.close(tester);
+    });
   }
 }

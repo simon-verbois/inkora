@@ -34,7 +34,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Graphic novels').last);
     await tester.pumpAndSettle();
-    final field = find.byKey(const Key('catalogue-search')).last;
+    final field = find.byKey(const Key('expanded-search'));
     if (find
         .byKey(const Key('open-search'))
         .hitTestable()
@@ -76,25 +76,18 @@ void main() {
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
       final search = find.byType(CatalogueScreen);
-      final field = find.byKey(const Key('catalogue-search')).last;
+      final field = find.byKey(const Key('expanded-search'));
       final grid = find.descendant(
         of: search,
         matching: find.byType(CatalogueGrid),
       );
-      // Not even the first keystroke rebuilds the screen: the search field
-      // owns its clear button (no empty/non-empty setState on the screen).
+      // Opening the overlay lets Back close it first (one route-scope update).
+      // After that, not even the first keystroke rebuilds the screen: the
+      // search field owns its clear button (no empty/non-empty setState).
+      await tester.tap(find.byKey(const Key('open-search')).hitTestable().last);
+      await tester.pumpAndSettle();
       final before = tester.widget<CatalogueGrid>(grid);
       for (final term in ['A', 'At', 'Atl', 'Atlas']) {
-        if (find
-            .byKey(const Key('open-search'))
-            .hitTestable()
-            .evaluate()
-            .isNotEmpty) {
-          await tester.tap(
-            find.byKey(const Key('open-search')).hitTestable().last,
-          );
-          await tester.pumpAndSettle();
-        }
         await tester.enterText(field, term);
         await tester.pump(const Duration(milliseconds: 20));
         expect(tester.widget<CatalogueGrid>(grid), same(before));

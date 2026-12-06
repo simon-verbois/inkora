@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/theme/inkora_motion.dart';
 import '../../app/theme/inkora_theme.dart';
 import '../../app/widgets/ink_dropdown.dart';
 import '../../app/widgets/ink_settings_section.dart';
@@ -333,6 +334,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
   };
 
   Widget _backgroundControls({required bool ebook}) => ReaderBackgroundSwatches(
+    artwork: !ebook,
     choices: {
       ReadingBackground.white: 'White',
       ReadingBackground.sepia: 'Sepia',
@@ -370,6 +372,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
     final scope = _scope;
     final result = await showDialog<({int background, int? text})>(
       context: context,
+      animationStyle: InkoraMotion.fastStyle(context),
       builder: (_) => EbookColorsDialog(settings: _effective.ebook),
     );
     if (result == null || !mounted || _scope != scope) return;

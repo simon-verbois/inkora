@@ -595,7 +595,6 @@
   "Status": "Stare",
   "Status unknown": "Stare necunoscută",
   "p. {0}": "pag. {0}",
-  "Read more": "Citiți mai mult",
   "All": "Toate",
   "Downloaded": "Descărcate",
   "Reverse order": "Inversare ordine",
@@ -711,7 +710,6 @@
   "Remove saved search": "Eliminați căutarea salvată",
   "Setup is complete. Enjoy your reading!": "Configurarea este finalizată. Lectură plăcută!",
   "Welcome to Inkora": "Bine ați venit la Inkora",
-  "Visible metadata": "Metadate vizibile",
   "Cover artist": "Ilustrator de copertă",
   "Apply": "Aplică",
   "Apply to all": "Aplică tuturor",
@@ -738,5 +736,9 @@
   "Technical details": "Detalii tehnice",
   "No technical details recorded yet.": "Încă nu au fost înregistrate detalii tehnice.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Descărcările de pe acest server ocupă în continuare spațiu pe acest dispozitiv. Progresul dvs. de citire va fi păstrat.",
-  "Including {0} MiB from other servers": "Inclusiv {0} MiB de pe alte servere"
+  "Including {0} MiB from other servers": "Inclusiv {0} MiB de pe alte servere",
+  "{0} / {1} read": "Citite: {0} / {1}",
+  "Year": "An",
+  "Type": "Tip",
+  "Comic": "Benzi desenate"
 }

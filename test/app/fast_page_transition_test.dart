@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/inkora_motion.dart';
 import 'package:inkora/app/theme/inkora_page_transitions.dart';
@@ -21,8 +22,7 @@ void main() {
     builder: (_) => const Scaffold(key: Key('next'), body: Text('next')),
   );
 
-  // The route's own fade is the outermost FadeTransition around the page; the
-  // SDK's resting fade inside it stays at 1.
+  // The route's own fade is the FadeTransition around the page.
   double opacityOf(WidgetTester tester, Finder page) => tester
       .widgetList<FadeTransition>(
         find.ancestor(of: page, matching: find.byType(FadeTransition)),
@@ -77,6 +77,74 @@ void main() {
     await tester.pumpAndSettle();
     expect(page, findsNothing);
     expect(find.byKey(const Key('home')), findsOneWidget);
+  });
+
+  Future<Object?> backEvent(WidgetTester tester, String method) async {
+    final channel = SystemChannels.backGesture;
+    final response = await tester.binding.defaultBinaryMessenger
+        .handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(
+            MethodCall(method, {
+              'touchOffset': [0.0, 300.0],
+              'progress': method == 'updateBackGestureProgress' ? .5 : 0.0,
+              'swipeEdge': 0,
+            }),
+          ),
+          null,
+        );
+    return response == null ? null : channel.codec.decodeEnvelope(response);
+  }
+
+  testWidgets('the back gesture has no preview: the page never moves', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(app(navigator));
+    final home = find.byKey(const Key('home'));
+    final home0 = tester.getRect(home);
+    unawaited(navigator.currentState!.push(next()));
+    await tester.pumpAndSettle();
+    final page = find.byKey(const Key('next'));
+    final rect = tester.getRect(page);
+
+    // A cancelled swipe changes nothing at any moment.
+    expect(await backEvent(tester, 'startBackGesture'), isTrue);
+    for (final progress in [.2, .5, .8]) {
+      await tester.pump();
+      expect(tester.getRect(page), rect);
+      expect(opacityOf(tester, page), 1, reason: 'dragging at $progress');
+      await backEvent(tester, 'updateBackGestureProgress');
+    }
+    expect(tester.getRect(home), home0, reason: 'covered page stays still');
+    await backEvent(tester, 'cancelBackGesture');
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getRect(page), rect);
+      expect(opacityOf(tester, page), 1, reason: 'cancel frame $i');
+    }
+    await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
+
+    // A committed swipe only fades the page out, in place.
+    expect(await backEvent(tester, 'startBackGesture'), isTrue);
+    await backEvent(tester, 'updateBackGestureProgress');
+    await tester.pump();
+    expect(opacityOf(tester, page), 1);
+    await backEvent(tester, 'commitBackGesture');
+    var previous = 1.0;
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (page.evaluate().isEmpty) break;
+      expect(tester.getRect(page), rect, reason: 'commit frame $i');
+      expect(tester.getRect(home), home0);
+      final opacity = opacityOf(tester, page);
+      expect(opacity, lessThanOrEqualTo(previous));
+      previous = opacity;
+    }
+    await tester.pumpAndSettle();
+    expect(page, findsNothing);
+    expect(home, findsOneWidget);
   });
 
   test('route durations are short enough to read as instant', () {

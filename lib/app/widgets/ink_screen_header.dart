@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../icons/inkora_icons.dart';
+import '../l10n/app_strings.dart';
 import '../theme/inkora_theme.dart';
 import 'ink_surface.dart';
 import 'inkora_widgets.dart';
@@ -35,6 +36,8 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   /// False hides the implied route Back (setup, wide settings panes).
   final bool automaticallyImplyLeading;
 
+  static const double _titleOpticalNudge = 2;
+
   /// Toolbar plus the vertical bar margins, excluding the top safe area.
   static const double extent = kToolbarHeight + 2 * InkSpace.sm;
 
@@ -52,7 +55,15 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
         outlined: outlined,
         child: AppBar(
           primary: false,
-          title: title,
+          // Text caps sit ~1 dp above the centre of the line box, so a text
+          // title reads higher than the 24 dp icons beside it. Nudge it down
+          // to centre optically (the Home wordmark is already sized to fit).
+          title: title is Text || title is LText
+              ? Padding(
+                  padding: const EdgeInsets.only(top: _titleOpticalNudge),
+                  child: title,
+                )
+              : title,
           actions: actions,
           automaticallyImplyLeading: automaticallyImplyLeading,
           leading:

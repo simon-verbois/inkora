@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../settings/application/ui_preferences_provider.dart';
 import '../application/catalogue_providers.dart';
 import '../application/cover_providers.dart';
 import '../application/series_resume.dart';
@@ -18,7 +17,8 @@ import 'series_about.dart';
 
 export '../application/series_resume.dart'
     show currentVolume, seriesResume, seriesResumeIdsProvider;
-export 'series_about.dart' show SeriesAbout, SeriesFacts, SeriesSynopsis;
+export 'series_about.dart'
+    show SeriesAbout, SeriesKeyFacts, SeriesSynopsis, GenreChip;
 
 /// Source key of a Komga series status, when its metadata is visible.
 String seriesStatusLabel(String status) => switch (status.toUpperCase()) {
@@ -30,17 +30,31 @@ String seriesStatusLabel(String status) => switch (status.toUpperCase()) {
   _ => humanizeMetadata(status),
 };
 
+/// Icon of a Komga series status chip.
+IconData seriesStatusIcon(String status) => switch (status.toUpperCase()) {
+  'ENDED' => InkIcons.checkCircle,
+  'ONGOING' => InkIcons.arrowClockwise,
+  'HIATUS' => InkIcons.pause,
+  'ABANDONED' => InkIcons.prohibit,
+  _ => InkIcons.info,
+};
+
 /// Display name of a volume, using the server title before numbering.
 String volumeName(AppStrings strings, SeriesVolume volume) =>
     volumeDisplayName(strings, volume.title, volume.number) ?? '';
 
-const _backdropWidth = 10;
+/// Decoded width of the backdrop: small enough that upscaling alone gives the
+/// soft look of a blur, large enough to keep the cover's shapes recognisable.
+const _backdropWidth = 24;
+
+/// Magnification of the cover's top part behind the hero.
+const _backdropZoom = 1.6;
 
 /// Blurred cover behind the compact page or wide information pane. One instance
-/// stays outside the scrolling content: artwork is decoded at 32 px and blurred
-/// inside a RepaintBoundary, without sampling the screen with a BackdropFilter.
-/// A gradient fades it
-/// into the page background, which is also the floating header band's color.
+/// stays outside the scrolling content: artwork is decoded at 24 px and
+/// magnified inside a RepaintBoundary, without sampling the screen with a
+/// BackdropFilter. A gradient fades it into the page background (fully opaque
+/// before the tabs), which is also the floating header band's color.
 class SeriesBackdrop extends ConsumerWidget {
   const SeriesBackdrop({super.key, required this.item});
   final CatalogueItem item;
@@ -62,38 +76,49 @@ class SeriesBackdrop extends ConsumerWidget {
             fit: StackFit.expand,
             children: [
               if (bytes != null)
-                // Decoded at ten pixels and upscaled with high-quality sampling:
-                // the decoder's averaging plus the interpolation give the same
-                // soft colour field as a full-size Gaussian blur, without an
-                // offscreen filter pass over the whole header on every
-                // transition frame.
-                Image(
-                  key: const Key('series-backdrop'),
-                  image: CoverImageProvider(
-                    CoverImageKey(
-                      repository!.accountId,
-                      key,
-                      repository.version(key),
-                      _backdropWidth,
-                      (_backdropWidth / InkoraLayout.coverRatio).ceil(),
-                      generation: repository.generation,
+                // Decoded at 24 px and upscaled with high-quality sampling:
+                // the decoder's averaging plus the interpolation give a soft,
+                // blurred look without an offscreen filter pass over the whole
+                // header on every transition frame. The cover's top part is
+                // magnified so its subject stays recognisable behind the hero.
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: Transform.scale(
+                    scale: _backdropZoom,
+                    alignment: Alignment.topCenter,
+                    child: Image(
+                      key: const Key('series-backdrop'),
+                      image: CoverImageProvider(
+                        CoverImageKey(
+                          repository!.accountId,
+                          key,
+                          repository.version(key),
+                          _backdropWidth,
+                          (_backdropWidth / InkoraLayout.coverRatio).ceil(),
+                          generation: repository.generation,
+                        ),
+                        bytes,
+                      ),
+                      width: double.infinity,
+                      fit: BoxFit.fitWidth,
+                      alignment: Alignment.topCenter,
+                      filterQuality: FilterQuality.high,
+                      gaplessPlayback: true,
+                      excludeFromSemantics: true,
                     ),
-                    bytes,
                   ),
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.high,
-                  gaplessPlayback: true,
-                  excludeFromSemantics: true,
                 ),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: const [0, .5, 1],
+                    // Artwork stays readable behind the cover and title, then
+                    // melts into the page colour before the tabs.
+                    stops: const [0, .16, .33],
                     colors: [
-                      background.withValues(alpha: .55),
-                      background.withValues(alpha: .72),
+                      background.withValues(alpha: .35),
+                      background.withValues(alpha: .75),
                       background,
                     ],
                   ),
@@ -107,13 +132,14 @@ class SeriesBackdrop extends ConsumerWidget {
   }
 }
 
-/// Cover, title, creators, book count and optional publication status.
+/// Cover, title, creators, book count, publication status and overall
+/// reading progress.
 class SeriesHero extends ConsumerWidget {
   const SeriesHero({
     super.key,
     required this.item,
     required this.volumeCount,
-    this.coverWidth = 112,
+    this.coverWidth = 128,
     this.topInset = 0,
     this.showBackdrop = true,
   });
@@ -128,13 +154,9 @@ class SeriesHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final showStatus = ref.watch(
-      uiPreferencesProvider.select(
-        (value) => value.asData?.value.showPublicationDetails ?? false,
-      ),
-    );
-    final authors = item.metadata.authors.map((author) => author.name).toSet();
-    final colors = InkoraColors.of(context);
+    // The byline names the writer only; other credits stay in the details.
+    final authors = bylineNames(item.metadata);
+    final status = item.metadata.status;
     final information = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -168,17 +190,22 @@ class SeriesHero extends ConsumerWidget {
           children: [
             SeriesChip(
               key: const Key('series-count'),
+              icon: InkIcons.bookOpen,
               label: AppStrings.of(context).quantity(volumeCount, 'book'),
             ),
-            if (showStatus)
+            // The server does not always know a series' publication status.
+            if (status.isNotEmpty)
               SeriesChip(
                 key: const Key('series-status'),
-                label: context.tr(seriesStatusLabel(item.metadata.status)),
-                color: colors.success,
-                dot: true,
+                icon: seriesStatusIcon(status),
+                label: context.tr(seriesStatusLabel(status)),
               ),
           ],
         ),
+        if (item.canOpen) ...[
+          const SizedBox(height: InkSpace.md),
+          SeriesReadingProgress(seriesId: item.id, total: volumeCount),
+        ],
       ],
     );
     return Stack(
@@ -194,6 +221,70 @@ class SeriesHero extends ConsumerWidget {
           child: DetailHeroLayout(
             cover: BookCover(item: item, width: coverWidth, showStatus: false),
             information: information,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Overall progress of a series: "12 / 102 books read · 12 %" above a thin
+/// bar. Hidden until the volumes' progress is known.
+class SeriesReadingProgress extends ConsumerWidget {
+  const SeriesReadingProgress({
+    super.key,
+    required this.seriesId,
+    required this.total,
+  });
+  final String seriesId;
+  final int total;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final read = ref.watch(
+      seriesProgressProvider(seriesId)
+          .select((value) => value.asData?.value.readCount),
+    );
+    if (read == null || total <= 0) return const SizedBox.shrink();
+    final done = read.clamp(0, total);
+    final ratio = done / total;
+    final strings = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      key: const Key('series-reading-progress'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: strings.text('{0} / {1} read', [
+                  done,
+                  strings.quantity(total, 'book'),
+                ]),
+              ),
+              const TextSpan(text: ' · '),
+              TextSpan(
+                text: percentLabel(strings, ratio, finished: done >= total),
+                style: TextStyle(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          style: style,
+        ),
+        const SizedBox(height: InkSpace.xs + 2),
+        ExcludeSemantics(
+          child: LinearProgressIndicator(
+            value: ratio,
+            minHeight: 6,
+            borderRadius: InkRadius.small,
           ),
         ),
       ],

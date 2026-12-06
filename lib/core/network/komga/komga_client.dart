@@ -207,6 +207,9 @@ final class KomgaClient {
     bool onDeck = false,
     bool history = false,
     bool parseInBackground = false,
+
+    /// Overrides the default `id,asc` order (probes sort by modification).
+    String? sort,
   }) async {
     final resource = switch (kind) {
       'series' => 'series',
@@ -235,9 +238,11 @@ final class KomgaClient {
         'page': page,
         'size': size,
         if (!onDeck)
-          'sort': inProgress || history
-              ? 'readProgress.lastModified,desc'
-              : 'id,asc',
+          'sort':
+              sort ??
+              (inProgress || history
+                  ? 'readProgress.lastModified,desc'
+                  : 'id,asc'),
         if (inProgress) 'read_status': 'IN_PROGRESS',
         // Verified 1.28.1 (2026-10-20): repeated read_status values select
         // their union; Dio's default list format repeats the parameter.

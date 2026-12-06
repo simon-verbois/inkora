@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../settings/application/ui_preferences_provider.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
 import 'catalogue_link_button.dart';
@@ -198,7 +196,7 @@ class _CatalogueSummaryState extends State<CatalogueSummary> {
   );
 }
 
-class CatalogueMetadataSection extends ConsumerWidget {
+class CatalogueMetadataSection extends StatelessWidget {
   const CatalogueMetadataSection({super.key, required this.metadata});
   final CatalogueMetadata metadata;
 
@@ -216,17 +214,9 @@ class CatalogueMetadataSection extends ConsumerWidget {
       metadata.ageRating != null;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final (:showGenres, :showDetails) = ref.watch(
-      uiPreferencesProvider.select(
-        (value) => (
-          showGenres: value.asData?.value.showGenres ?? false,
-          showDetails: value.asData?.value.showPublicationDetails ?? false,
-        ),
-      ),
-    );
-    final genres = showGenres && metadata.genres.isNotEmpty;
-    final publication = showDetails && _hasPublicationDetails;
+  Widget build(BuildContext context) {
+    final genres = metadata.genres.isNotEmpty;
+    final publication = _hasPublicationDetails;
     if (!genres && !publication) return const SizedBox.shrink();
 
     final roles = <String, List<String>>{};

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../../../app/l10n/app_strings.dart';
 import '../../data/reader_repository.dart';
 import '../../domain/content_key.dart';
 import '../../domain/page_content_bounds.dart';
@@ -23,7 +22,6 @@ class ZoomSpread extends StatefulWidget {
     required this.reverse,
     required this.fit,
     required this.onZoom,
-    required this.onTap,
     required this.visible,
     required this.direction,
     required this.onSwipe,
@@ -46,7 +44,6 @@ class ZoomSpread extends StatefulWidget {
   final bool Function(Offset movement, Offset origin)? onCurlDrag;
   final void Function(Offset movement, Offset velocity) onCurlEnd;
   final VoidCallback onCurlCancel;
-  final VoidCallback? onTap;
   @override
   State<ZoomSpread> createState() => _ZoomSpreadState();
 }
@@ -270,17 +267,11 @@ class _ZoomSpreadState extends State<ZoomSpread> {
             final delta = forward ? 1 : -1;
             if (committed) widget.onSwipe(delta);
           },
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onTap,
-            child: Semantics(
-              label: context.tr('Reading controls'),
-              child: SizedBox.expand(
-                child: widget.fit == ReadingFit.width
-                    ? SingleChildScrollView(child: spread)
-                    : Center(child: spread),
-              ),
-            ),
+          // Taps are observed by the reader's ReaderTapDetector around the page.
+          child: SizedBox.expand(
+            child: widget.fit == ReadingFit.width
+                ? SingleChildScrollView(child: spread)
+                : Center(child: spread),
           ),
         ),
       );

@@ -25,8 +25,8 @@ void main() {
     final scrollable = find.byWidget(
       tester.widget<Scrollable>(
         find
-            .ancestor(
-              of: find.byType(TextField),
+            .descendant(
+              of: find.byKey(const Key('settings-index-scroll')),
               matching: find.byType(Scrollable),
             )
             .first,
@@ -117,7 +117,7 @@ void main() {
             .path,
         '/settings/quality',
       );
-      await tester.tap(toggle);
+      await tester.tap(find.byKey(const Key('close-search')));
       await tester.pumpAndSettle();
       expect(field, findsNothing);
       // The bottom overlay reduces the available category height; long
@@ -148,7 +148,7 @@ void main() {
   }
   for (final reducedMotion in [false, true]) {
     testWidgets(
-      'search covers heading from the icon with reduced motion $reducedMotion',
+      'search overlay covers the heading with reduced motion $reducedMotion',
       (tester) async {
         tester.view.physicalSize = const Size(1205, 753);
         tester.view.devicePixelRatio = 1;
@@ -166,20 +166,14 @@ void main() {
         final toggle = find.byKey(const Key('settings-sidebar-search-toggle'));
         final heading = find.byKey(const Key('settings-sidebar-heading'));
         final field = find.byKey(const Key('settings-sidebar-search'));
-        final reveal = find.byKey(const Key('settings-sidebar-search-reveal'));
         final closedRect = tester.getRect(heading);
         final categoryTop = tester.getTopLeft(
           find.byKey(const ValueKey('settings-category-servers')),
         );
         await tester.tap(toggle);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 40));
-        final intermediateClip = tester
-            .widget<ClipRect>(reveal)
-            .clipper!
-            .getClip(tester.getSize(reveal));
-        expect(tester.testTextInput.isVisible, isTrue);
         await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isTrue);
+        // The overlay floats over the heading: nothing beneath moves.
         expect(tester.getRect(heading), closedRect);
         expect(
           tester.getTopLeft(
@@ -189,22 +183,8 @@ void main() {
         );
         expect(tester.getRect(field).overlaps(closedRect), isTrue);
         expect(
-          tester.getRect(field).right,
-          greaterThanOrEqualTo(tester.getRect(toggle).right),
-        );
-        if (reducedMotion) {
-          expect(intermediateClip.left, 0);
-        } else {
-          expect(intermediateClip.left, greaterThan(0));
-          expect(intermediateClip.left, lessThan(intermediateClip.right));
-        }
-        expect(
-          tester
-              .widget<ClipRect>(reveal)
-              .clipper!
-              .getClip(tester.getSize(reveal))
-              .left,
-          0,
+          tester.getRect(find.byKey(const Key('search-overlay'))).left,
+          lessThan(closedRect.right),
         );
         final editable = find.descendant(
           of: field,
@@ -218,7 +198,7 @@ void main() {
         tester.view.resetViewInsets();
         await tester.pumpAndSettle();
         expect(tester.state<EditableTextState>(editable), same(editableState));
-        await tester.tap(toggle);
+        await tester.tap(find.byKey(const Key('close-search')));
         await tester.pumpAndSettle();
         expect(tester.testTextInput.isVisible, isFalse);
         expect(tester.getRect(heading), closedRect);

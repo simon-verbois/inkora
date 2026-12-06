@@ -38,6 +38,7 @@ Future<void> seedSeries(
   int read = 2,
   int? current = 3,
   String status = 'ONGOING',
+  String readingDirection = '',
   bool ebooks = false,
   int summaryRepeats = 14,
   String generation = 'series-page',
@@ -62,6 +63,7 @@ Future<void> seedSeries(
       metadata: CatalogueMetadata(
         links: links,
         status: status,
+        readingDirection: readingDirection,
         publisher: 'Fixture Press',
         genres: const ['Mystery', 'Drama'],
         authors: const [
@@ -110,6 +112,7 @@ Future<UiHarness> openSeries(
   int read = 2,
   int? current = 3,
   String status = 'ONGOING',
+  String readingDirection = '',
   bool ebooks = false,
   int summaryRepeats = 14,
   List<ResumeEntry> resumeEntries = const [],
@@ -123,12 +126,7 @@ Future<UiHarness> openSeries(
   addTearDown(tester.view.resetDevicePixelRatio);
   final harness = await UiHarness.create(
     tester,
-    preferences: UiPreferences(
-      locale: locale,
-      appearance: appearance,
-      showGenres: true,
-      showPublicationDetails: true,
-    ),
+    preferences: UiPreferences(locale: locale, appearance: appearance),
     resumeEntries: resumeEntries,
     refreshCatalogue: false,
     covers: covers,
@@ -141,6 +139,7 @@ Future<UiHarness> openSeries(
     read: read,
     current: current,
     status: status,
+    readingDirection: readingDirection,
     ebooks: ebooks,
     summaryRepeats: summaryRepeats,
   );
@@ -214,41 +213,6 @@ Future<void> chooseFilter(WidgetTester tester, String name) async {
 Finder row(String id) => find.byKey(ValueKey('volume-$id'));
 
 void main() {
-  testWidgets('series external links have their own localized heading', (
-    tester,
-  ) async {
-    final harness = await UiHarness.create(
-      tester,
-      preferences: const UiPreferences(showPublicationDetails: true),
-    );
-    addTearDown(() => harness.close(tester));
-    await seedSeries(
-      harness,
-      tester,
-      summaryRepeats: 0,
-      links: const [CatalogueLink('AniList', 'https://anilist.co/manga/1')],
-    );
-    await harness.mount(tester);
-    harness.container.read(routerProvider).go('/catalogue/series/series-a');
-    await tester.pumpAndSettle();
-    final heading = find.text('Links');
-    await tester.scrollUntilVisible(heading, 200, scrollable: mainScroll());
-    await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(heading).dy,
-      greaterThan(tester.getBottomLeft(find.text('Publisher')).dy),
-    );
-    expect(
-      tester.getBottomLeft(heading).dy,
-      lessThanOrEqualTo(tester.getTopLeft(find.text('AniList')).dy),
-    );
-    expect(
-      tester.widget<Text>(heading).style,
-      tester.widget<Text>(find.text('Publication details')).style,
-    );
-    expect(tester.takeException(), isNull);
-    await harness.close(tester);
-  });
   testWidgets(
     'phone series header keeps its artwork band transparent while scrolling',
     (tester) async {
@@ -390,14 +354,11 @@ void main() {
         ),
         findsOneWidget,
       );
-      // Publication facts with localized roles and server names.
-      await tester.scrollUntilVisible(
-        find.text('Writer'),
-        200,
-        scrollable: mainScroll(),
-      );
+      // Key facts with server names; no publication details below them.
       expect(find.text('Writer Name'), findsOneWidget);
-      expect(find.text('Release date'), findsOneWidget);
+      expect(find.text('Artist Name'), findsOneWidget);
+      expect(find.text('Publication details'), findsNothing);
+      expect(find.text('Release date'), findsNothing);
       expect(tester.takeException(), isNull);
       await harness.close(tester);
     },
@@ -495,23 +456,57 @@ void main() {
     }
   }
 
-  for (final status in ['ENDED', 'HIATUS', '']) {
-    testWidgets('status chip is always shown ($status)', (tester) async {
+  for (final status in ['ENDED', 'HIATUS']) {
+    testWidgets('status chip is shown with its icon ($status)', (tester) async {
       final harness = await openSeries(tester, status: status);
       expect(
         find.descendant(
           of: find.byKey(const Key('series-status')),
-          matching: find.text(switch (status) {
-            'ENDED' => 'Ended',
-            'HIATUS' => 'Hiatus',
-            _ => 'Status unknown',
-          }),
+          matching: find.text(status == 'ENDED' ? 'Ended' : 'Hiatus'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('series-status')),
+          matching: find.byIcon(seriesStatusIcon(status)),
         ),
         findsOneWidget,
       );
       await harness.close(tester);
     });
   }
+
+  testWidgets('status chip is hidden when the server has no status', (
+    tester,
+  ) async {
+    final harness = await openSeries(tester, status: '');
+    expect(find.byKey(const Key('series-status')), findsNothing);
+    expect(find.byKey(const Key('series-count')), findsOneWidget);
+    await harness.close(tester);
+  });
+
+  testWidgets('hero shows the overall reading progress', (tester) async {
+    final harness = await openSeries(tester, volumes: 6, read: 2);
+    final progress = find.byKey(const Key('series-reading-progress'));
+    expect(progress, findsOneWidget);
+    expect(
+      find.descendant(
+        of: progress,
+        matching: find.textContaining('2 / 6 books read · 33 %'),
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.descendant(
+        of: progress,
+        matching: find.byType(LinearProgressIndicator),
+      ),
+    );
+    expect(bar.value, closeTo(2 / 6, 1e-9));
+    await harness.close(tester);
+  });
 
   testWidgets('server resume uses the book title without number or page', (
     tester,
@@ -1210,50 +1205,69 @@ void main() {
     }
   }
 
-  for (final size in [const Size(1280, 800), const Size(1366, 1024)]) {
-    testWidgets(
-      'collapsing a visible tablet synopsis preserves the pane offset at $size',
-      (tester) async {
-        final harness = await openSeries(tester, size: size, summaryRepeats: 6);
-        final synopsis = find.byType(SeriesSynopsis);
-        final toggle = find.byKey(const Key('detail-summary-toggle'));
-        await tester.tap(toggle);
-        await tester.pumpAndSettle();
-        final pane = find.byKey(const Key('series-about-pane'));
-        final position = tester
-            .state<ScrollableState>(
-              find
-                  .descendant(of: pane, matching: find.byType(Scrollable))
-                  .first,
-            )
-            .position;
-        final before = position.pixels;
-        final top = tester.getTopLeft(synopsis).dy;
-        expect(top, greaterThanOrEqualTo(tester.getTopLeft(pane).dy));
-        expect(toggle.hitTestable(), findsOneWidget);
-        final firstVolume = find.byKey(const ValueKey('volume-v1'));
-        final volumes = tester.getTopLeft(firstVolume);
-        await tester.tap(toggle);
-        await tester.pumpAndSettle();
-        expect(find.text('Read more'), findsOneWidget);
-        expect(position.pixels, before);
-        expect(tester.getTopLeft(synopsis).dy, top);
-        expect(tester.getTopLeft(firstVolume), volumes);
-        expect(tester.takeException(), isNull);
-        await harness.close(tester);
-      },
+  testWidgets('About shows genre chips and key facts above the synopsis', (
+    tester,
+  ) async {
+    final harness = await openSeries(tester, readingDirection: 'RIGHT_TO_LEFT');
+    final genres = find.byKey(const Key('series-genres'));
+    final facts = find.byKey(const Key('series-key-facts'));
+    final synopsis = find.byKey(const Key('series-synopsis'));
+    expect(genres, findsOneWidget);
+    expect(facts, findsOneWidget);
+    // Each genre chip carries an icon.
+    expect(
+      find.descendant(of: genres, matching: find.byType(Icon)),
+      findsWidgets,
     );
-  }
+    expect(tester.getTopLeft(genres).dy, lessThan(tester.getTopLeft(facts).dy));
+    expect(
+      tester.getTopLeft(facts).dy,
+      lessThan(tester.getTopLeft(synopsis).dy),
+    );
+    for (final text in [
+      'Penciller',
+      'Artist Name',
+      'Publisher',
+      'Year',
+      '2019',
+      'Type',
+      'Manga',
+    ]) {
+      expect(
+        find.descendant(of: facts, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
+    expect(tester.takeException(), isNull);
+    await harness.close(tester);
+  });
 
-  testWidgets('synopsis collapses with Read more', (tester) async {
+  testWidgets('a series without a reading direction has no Type fact', (
+    tester,
+  ) async {
     final harness = await openSeries(tester);
-    final toggle = find.byKey(const Key('detail-summary-toggle'));
-    await tester.ensureVisible(toggle);
-    expect(find.text('Read more'), findsOneWidget);
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(find.text('Show less'), findsOneWidget);
-    expect(find.byType(SelectableText), findsWidgets);
+    final facts = find.byKey(const Key('series-key-facts'));
+    expect(
+      find.descendant(of: facts, matching: find.text('Year')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: facts, matching: find.text('Type')),
+      findsNothing,
+    );
+    await harness.close(tester);
+  });
+
+  testWidgets('the synopsis is shown in full without a disclosure', (
+    tester,
+  ) async {
+    final harness = await openSeries(tester);
+    expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
+    expect(find.text('Read more'), findsNothing);
+    final synopsis = tester.widget<Text>(
+      find.byKey(const Key('series-synopsis')),
+    );
+    expect(synopsis.maxLines, isNull);
     await harness.close(tester);
   });
 

@@ -16,6 +16,7 @@ import 'reader_chrome.dart';
 import 'reader_image_provider.dart';
 import 'reader_page_image.dart';
 import 'reader_progress_writer.dart';
+import 'reader_tap_detector.dart';
 import 'reading_colors.dart';
 import 'viewport/paged_viewport.dart';
 import 'viewport/webtoon_viewport.dart';
@@ -219,8 +220,8 @@ class _ReaderViewportState extends State<ReaderViewport>
   Widget build(BuildContext context) {
     final count = widget.reader.manifest.pages.length;
     final settings = widget.settings;
-    // One paper palette for raster and ebook readers and their previews.
-    final background = settings.background.paperColor;
+    // Raster pages sit on true white; ebooks keep their warmer paper tone.
+    final background = settings.background.artworkColor;
     return LayoutBuilder(
       builder: (context, viewport) {
         final isWebtoon = settings.mode == ReadingMode.webtoon;
@@ -281,39 +282,35 @@ class _ReaderViewportState extends State<ReaderViewport>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              // Screen readers announce what the page tap does.
+              ReaderTapDetector(
                 onTap: widget.onToggleControls,
-                // Screen readers announce what the page tap does.
-                child: Semantics(
-                  label: context.tr('Reading controls'),
-                  child: ColoredBox(
-                    color: background,
-                    child: settings.mode == ReadingMode.webtoon
-                        ? WebtoonViewport(
-                            active: _active,
-                            key: ValueKey(
-                              'webtoon-${widget.reader.manifest.revision}',
-                            ),
-                            reader: widget.reader,
-                            settings: settings,
-                            locator: _locator,
-                            onPosition: _position,
-                          )
-                        : PagedViewport(
-                            active: _active,
-                            key: _pagedKey,
-                            turns: _pagedTurns,
-                            reader: widget.reader,
-                            background: background,
-                            settings: settings,
-                            locator: _locator,
-                            layout: _pagedLayout!,
-                            onPosition: _position,
-                            onTap: widget.onToggleControls,
-                            onEnd: widget.onEnd,
+                semanticLabel: context.tr('Reading controls'),
+                child: ColoredBox(
+                  color: background,
+                  child: settings.mode == ReadingMode.webtoon
+                      ? WebtoonViewport(
+                          active: _active,
+                          key: ValueKey(
+                            'webtoon-${widget.reader.manifest.revision}',
                           ),
-                  ),
+                          reader: widget.reader,
+                          settings: settings,
+                          locator: _locator,
+                          onPosition: _position,
+                        )
+                      : PagedViewport(
+                          active: _active,
+                          key: _pagedKey,
+                          turns: _pagedTurns,
+                          reader: widget.reader,
+                          background: background,
+                          settings: settings,
+                          locator: _locator,
+                          layout: _pagedLayout!,
+                          onPosition: _position,
+                          onEnd: widget.onEnd,
+                        ),
                 ),
               ),
               Positioned(

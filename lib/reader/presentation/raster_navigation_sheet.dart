@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/theme/inkora_motion.dart';
 import '../../app/widgets/inkora_widgets.dart';
 import '../../features/library/presentation/progress_format.dart';
 import '../data/raster_bookmarks.dart';
@@ -57,6 +58,7 @@ class _RasterNavigationSheetState extends State<RasterNavigationSheet> {
     setState(() => _busy = true);
     final result = await showDialog<String>(
       context: context,
+      animationStyle: InkoraMotion.fastStyle(context),
       builder: (_) => const _BookmarkNoteDialog(),
     );
     if (mounted) setState(() => _busy = false);

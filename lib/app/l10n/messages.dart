@@ -696,7 +696,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Status",
     "Status unknown": "Status unknown",
     "p. {0}": "p. {0}",
-    "Read more": "Read more",
     "All": "All",
     "Downloaded": "Downloaded",
     "Reverse order": "Reverse order",
@@ -823,7 +822,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "Setup is complete. Enjoy your reading!",
     "Welcome to Inkora": "Welcome to Inkora",
-    "Visible metadata": "Visible metadata",
     "Cover artist": "Cover artist",
     "Apply": "Apply",
     "Apply to all": "Apply to all",
@@ -857,6 +855,10 @@ const Map<String, Map<String, String>> messages = {
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "Downloads from this server still use storage on this device. Your reading progress is kept.",
     "Including {0} MiB from other servers":
         "Including {0} MiB from other servers",
+    "{0} / {1} read": "{0} / {1} read",
+    "Year": "Year",
+    "Type": "Type",
+    "Comic": "Comic",
   },
   "fr": {
     "A personal, offline-first reading home for your Komga libraries.": "Un espace de lecture personnel, privilégiant le mode hors ligne, dédié à vos bibliothèques Komga.",
@@ -1562,7 +1564,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Statut",
     "Status unknown": "Statut inconnu",
     "p. {0}": "p. {0}",
-    "Read more": "Lire la suite",
     "All": "Tous",
     "Downloaded": "Téléchargés",
     "Reverse order": "Inverser l’ordre",
@@ -1690,7 +1691,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "La configuration est terminée. Bonne lecture !",
     "Welcome to Inkora": "Bienvenue sur Inkora",
-    "Visible metadata": "Métadonnées affichées",
     "Cover artist": "Illustrateur de couverture",
     "Apply": "Appliquer",
     "Apply to all": "Appliquer à tous",
@@ -1724,6 +1724,10 @@ const Map<String, Map<String, String>> messages = {
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "Les téléchargements de ce serveur occupent toujours de l’espace sur cet appareil. Votre progression de lecture sera conservée.",
     "Including {0} MiB from other servers":
         "Dont {0} MiB provenant d’autres serveurs",
+    "{0} / {1} read": "{0} / {1} lus",
+    "Year": "Année",
+    "Type": "Type",
+    "Comic": "Comics",
   },
   "de": {
     "A personal, offline-first reading home for your Komga libraries.": "Ein persönlicher Lesebereich für Ihre Komga-Bibliotheken, bei dem die Offline-Nutzung im Mittelpunkt steht.",
@@ -2417,7 +2421,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Status",
     "Status unknown": "Status unbekannt",
     "p. {0}": "S. {0}",
-    "Read more": "Mehr anzeigen",
     "All": "Alle",
     "Downloaded": "Heruntergeladen",
     "Reverse order": "Reihenfolge umkehren",
@@ -2542,7 +2545,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "Die Einrichtung ist abgeschlossen. Viel Spaß beim Lesen!",
     "Welcome to Inkora": "Willkommen bei Inkora",
-    "Visible metadata": "Sichtbare Metadaten",
     "Cover artist": "Coverillustrator",
     "Apply": "Anwenden",
     "Apply to all": "Auf alle anwenden",
@@ -2576,6 +2578,10 @@ const Map<String, Map<String, String>> messages = {
         "Noch keine technischen Details aufgezeichnet.",
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "Downloads von diesem Server belegen weiterhin Speicherplatz auf diesem Gerät. Ihr Lesefortschritt bleibt erhalten.",
     "Including {0} MiB from other servers": "Davon {0} MiB von anderen Servern",
+    "{0} / {1} read": "{0} / {1} gelesen",
+    "Year": "Jahr",
+    "Type": "Typ",
+    "Comic": "Comic",
   },
   "es": {
     "A personal, offline-first reading home for your Komga libraries.": "Un espacio de lectura personal, con prioridad para el modo sin conexión, para sus bibliotecas de Komga.",
@@ -3280,7 +3286,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Estado",
     "Status unknown": "Estado desconocido",
     "p. {0}": "p. {0}",
-    "Read more": "Leer más",
     "All": "Todos",
     "Downloaded": "Descargados",
     "Reverse order": "Invertir orden",
@@ -3408,7 +3413,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "La configuración ha terminado. ¡Disfruta de la lectura!",
     "Welcome to Inkora": "Bienvenido a Inkora",
-    "Visible metadata": "Metadatos visibles",
     "Cover artist": "Ilustrador de portada",
     "Apply": "Aplicar",
     "Apply to all": "Aplicar a todos",
@@ -3442,6 +3446,10 @@ const Map<String, Map<String, String>> messages = {
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "Las descargas de este servidor siguen ocupando espacio en este dispositivo. Se conservará su progreso de lectura.",
     "Including {0} MiB from other servers":
         "Incluye {0} MiB de otros servidores",
+    "{0} / {1} read": "{0} / {1} leídos",
+    "Year": "Año",
+    "Type": "Tipo",
+    "Comic": "Cómic",
   },
   "it": {
     "A personal, offline-first reading home for your Komga libraries.": "Uno spazio di lettura personale che privilegia l’uso offline per le sue librerie Komga.",
@@ -4143,7 +4151,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Stato",
     "Status unknown": "Stato sconosciuto",
     "p. {0}": "p. {0}",
-    "Read more": "Leggi tutto",
     "All": "Tutti",
     "Downloaded": "Scaricati",
     "Reverse order": "Inverti ordine",
@@ -4272,7 +4279,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "La configurazione è terminata. Buona lettura!",
     "Welcome to Inkora": "Benvenuto in Inkora",
-    "Visible metadata": "Metadati visibili",
     "Cover artist": "Illustratore della copertina",
     "Apply": "Applica",
     "Apply to all": "Applica a tutti",
@@ -4304,6 +4310,10 @@ const Map<String, Map<String, String>> messages = {
         "Nessun dettaglio tecnico registrato finora.",
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "I download di questo server occupano ancora spazio su questo dispositivo. Il suo progresso di lettura verrà conservato.",
     "Including {0} MiB from other servers": "Inclusi {0} MiB di altri server",
+    "{0} / {1} read": "{0} / {1} letti",
+    "Year": "Anno",
+    "Type": "Tipo",
+    "Comic": "Fumetto",
   },
   "pl": {
     "A personal, offline-first reading home for your Komga libraries.": "Osobista przestrzeń do czytania z bibliotek Komga, stworzona z myślą o działaniu offline.",
@@ -5001,7 +5011,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Status",
     "Status unknown": "Status nieznany",
     "p. {0}": "s. {0}",
-    "Read more": "Czytaj więcej",
     "All": "Wszystkie",
     "Downloaded": "Pobrane",
     "Reverse order": "Odwróć kolejność",
@@ -5130,7 +5139,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "Konfiguracja została zakończona. Miłej lektury!",
     "Welcome to Inkora": "Witamy w aplikacji Inkora",
-    "Visible metadata": "Widoczne metadane",
     "Cover artist": "Ilustrator okładki",
     "Apply": "Zastosuj",
     "Apply to all": "Zastosuj do wszystkich",
@@ -5162,6 +5170,10 @@ const Map<String, Map<String, String>> messages = {
         "Nie zapisano jeszcze żadnych szczegółów technicznych.",
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "Pliki pobrane z tego serwera nadal zajmują miejsce na tym urządzeniu. Postęp czytania zostanie zachowany.",
     "Including {0} MiB from other servers": "W tym {0} MiB z innych serwerów",
+    "{0} / {1} read": "Przeczytano: {0} / {1}",
+    "Year": "Rok",
+    "Type": "Typ",
+    "Comic": "Komiks",
   },
   "nl": {
     "A personal, offline-first reading home for your Komga libraries.": "Een persoonlijke leesomgeving voor uw Komga-bibliotheken, met offlinegebruik als uitgangspunt.",
@@ -5873,7 +5885,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Status",
     "Status unknown": "Status onbekend",
     "p. {0}": "blz. {0}",
-    "Read more": "Lees meer",
     "All": "Alle",
     "Downloaded": "Gedownload",
     "Reverse order": "Volgorde omkeren",
@@ -5999,7 +6010,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "De configuratie is voltooid. Veel leesplezier!",
     "Welcome to Inkora": "Welkom bij Inkora",
-    "Visible metadata": "Zichtbare metagegevens",
     "Cover artist": "Omslagillustrator",
     "Apply": "Toepassen",
     "Apply to all": "Op alles toepassen",
@@ -6033,6 +6043,10 @@ const Map<String, Map<String, String>> messages = {
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "Downloads van deze server gebruiken nog steeds opslagruimte op dit apparaat. Uw leesvoortgang blijft behouden.",
     "Including {0} MiB from other servers":
         "Inclusief {0} MiB van andere servers",
+    "{0} / {1} read": "{0} / {1} gelezen",
+    "Year": "Jaar",
+    "Type": "Type",
+    "Comic": "Strip",
   },
   "pt": {
     "A personal, offline-first reading home for your Komga libraries.": "Um espaço de leitura pessoal, com prioridade para a utilização offline, para as suas bibliotecas Komga.",
@@ -6735,7 +6749,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Estado",
     "Status unknown": "Estado desconhecido",
     "p. {0}": "pág. {0}",
-    "Read more": "Ler mais",
     "All": "Todos",
     "Downloaded": "Descarregados",
     "Reverse order": "Inverter ordem",
@@ -6862,7 +6875,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "A configuração está concluída. Boas leituras!",
     "Welcome to Inkora": "Bem-vindo ao Inkora",
-    "Visible metadata": "Metadados visíveis",
     "Cover artist": "Ilustrador da capa",
     "Apply": "Aplicar",
     "Apply to all": "Aplicar a todos",
@@ -6896,6 +6908,10 @@ const Map<String, Map<String, String>> messages = {
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "As transferências deste servidor continuam a ocupar espaço neste dispositivo. O seu progresso de leitura será mantido.",
     "Including {0} MiB from other servers":
         "Inclui {0} MiB de outros servidores",
+    "{0} / {1} read": "{0} / {1} lidos",
+    "Year": "Ano",
+    "Type": "Tipo",
+    "Comic": "Banda desenhada",
   },
   "ro": {
     "A personal, offline-first reading home for your Komga libraries.": "Un spațiu personal de lectură, conceput pentru utilizare offline, pentru bibliotecile dvs. Komga.",
@@ -7595,7 +7611,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Stare",
     "Status unknown": "Stare necunoscută",
     "p. {0}": "pag. {0}",
-    "Read more": "Citiți mai mult",
     "All": "Toate",
     "Downloaded": "Descărcate",
     "Reverse order": "Inversare ordine",
@@ -7722,7 +7737,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "Configurarea este finalizată. Lectură plăcută!",
     "Welcome to Inkora": "Bine ați venit la Inkora",
-    "Visible metadata": "Metadate vizibile",
     "Cover artist": "Ilustrator de copertă",
     "Apply": "Aplică",
     "Apply to all": "Aplică tuturor",
@@ -7757,6 +7771,10 @@ const Map<String, Map<String, String>> messages = {
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "Descărcările de pe acest server ocupă în continuare spațiu pe acest dispozitiv. Progresul dvs. de citire va fi păstrat.",
     "Including {0} MiB from other servers":
         "Inclusiv {0} MiB de pe alte servere",
+    "{0} / {1} read": "Citite: {0} / {1}",
+    "Year": "An",
+    "Type": "Tip",
+    "Comic": "Benzi desenate",
   },
   "el": {
     "A personal, offline-first reading home for your Komga libraries.": "Ένα προσωπικό περιβάλλον ανάγνωσης για τις βιβλιοθήκες σας στο Komga, σχεδιασμένο κυρίως για χρήση εκτός σύνδεσης.",
@@ -8468,7 +8486,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Κατάσταση",
     "Status unknown": "Άγνωστη κατάσταση",
     "p. {0}": "σ. {0}",
-    "Read more": "Περισσότερα",
     "All": "Όλοι",
     "Downloaded": "Ληφθέντα",
     "Reverse order": "Αντιστροφή σειράς",
@@ -8598,7 +8615,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "Η ρύθμιση έχει ολοκληρωθεί. Καλή ανάγνωση!",
     "Welcome to Inkora": "Καλώς ήρθατε στο Inkora",
-    "Visible metadata": "Ορατά μεταδεδομένα",
     "Cover artist": "Καλλιτέχνης εξωφύλλου",
     "Apply": "Εφαρμογή",
     "Apply to all": "Εφαρμογή σε όλα",
@@ -8632,6 +8648,10 @@ const Map<String, Map<String, String>> messages = {
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "Οι λήψεις από αυτόν τον διακομιστή εξακολουθούν να καταλαμβάνουν χώρο σε αυτή τη συσκευή. Η πρόοδος ανάγνωσής σας διατηρείται.",
     "Including {0} MiB from other servers":
         "Συμπεριλαμβάνονται {0} MiB από άλλους διακομιστές",
+    "{0} / {1} read": "{0} / {1} αναγνωσμένα",
+    "Year": "Έτος",
+    "Type": "Τύπος",
+    "Comic": "Κόμικ",
   },
   "hu": {
     "A personal, offline-first reading home for your Komga libraries.": "Személyes olvasási kezdőlap a Komga-könyvtáraihoz, elsősorban offline használatra.",
@@ -9327,7 +9347,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Állapot",
     "Status unknown": "Ismeretlen állapot",
     "p. {0}": "{0}. o.",
-    "Read more": "Bővebben",
     "All": "Összes",
     "Downloaded": "Letöltve",
     "Reverse order": "Sorrend megfordítása",
@@ -9454,7 +9473,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "A beállítás befejeződött. Jó olvasást!",
     "Welcome to Inkora": "Üdvözöljük az Inkora alkalmazásban",
-    "Visible metadata": "Látható metaadatok",
     "Cover artist": "Borítórajzoló",
     "Apply": "Alkalmazás",
     "Apply to all": "Alkalmazás az összesre",
@@ -9488,6 +9506,10 @@ const Map<String, Map<String, String>> messages = {
         "Még nincs rögzített technikai részlet.",
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "Az erről a szerverről származó letöltések továbbra is tárhelyet foglalnak ezen az eszközön. Az olvasási előrehaladása megmarad.",
     "Including {0} MiB from other servers": "Ebből {0} MiB más szerverekről",
+    "{0} / {1} read": "{0} / {1} elolvasva",
+    "Year": "Év",
+    "Type": "Típus",
+    "Comic": "Képregény",
   },
   "cs": {
     "A personal, offline-first reading home for your Komga libraries.": "Osobní prostor pro čtení z knihoven Komga s důrazem na používání offline.",
@@ -10175,7 +10197,6 @@ const Map<String, Map<String, String>> messages = {
     "Status": "Stav",
     "Status unknown": "Neznámý stav",
     "p. {0}": "s. {0}",
-    "Read more": "Číst dál",
     "All": "Všechny",
     "Downloaded": "Stažené",
     "Reverse order": "Obrátit pořadí",
@@ -10301,7 +10322,6 @@ const Map<String, Map<String, String>> messages = {
     "Setup is complete. Enjoy your reading!":
         "Nastavení je dokončeno. Příjemné čtení!",
     "Welcome to Inkora": "Vítejte v aplikaci Inkora",
-    "Visible metadata": "Viditelná metadata",
     "Cover artist": "Ilustrátor obálky",
     "Apply": "Použít",
     "Apply to all": "Použít na všechny",
@@ -10335,5 +10355,9 @@ const Map<String, Map<String, String>> messages = {
         "Zatím nebyly zaznamenány žádné technické podrobnosti.",
     "Downloads from this server still use storage on this device. Your reading progress is kept.": "Stažená data z tohoto serveru stále zabírají místo v tomto zařízení. Váš průběh čtení zůstane zachován.",
     "Including {0} MiB from other servers": "Z toho {0} MiB z jiných serverů",
+    "{0} / {1} read": "Přečteno: {0} / {1}",
+    "Year": "Rok",
+    "Type": "Typ",
+    "Comic": "Komiks",
   },
 };

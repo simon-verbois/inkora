@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_filter_bar.dart';
 import 'package:inkora/features/library/presentation/catalogue_screen.dart';
-import 'package:inkora/features/settings/presentation/settings_workspace.dart';
 import 'package:inkora/reader/data/reader_repository.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
@@ -93,7 +92,7 @@ void main() {
   });
 
   testWidgets(
-    'wide Settings search excludes hidden controls and restores trigger focus',
+    'wide Settings search overlay is keyboard reachable and restores trigger focus',
     (tester) async {
       _window(tester, const Size(1280, 800));
       final harness = await UiHarness.create(tester, resumeEntries: const []);
@@ -113,32 +112,13 @@ void main() {
         tester.widget<TextField>(field).focusNode!.hasPrimaryFocus,
         isTrue,
       );
-      final back = find.byKey(
-        const Key('settings-sidebar-back'),
-        skipOffstage: false,
-      );
-      final heading = tester
-          .element(back)
-          .findAncestorWidgetOfExactType<ExcludeFocus>();
-      expect(heading, isNotNull);
-      final scope = FocusScope.of(
-        tester.element(find.byType(SettingsWorkspace)),
-      );
-      expect(
-        scope.traversalDescendants.any(
-          (node) =>
-              node.context?.findAncestorWidgetOfExactType<ExcludeFocus>() ==
-              heading,
-        ),
-        isFalse,
-      );
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       expect(
         FocusManager.instance.primaryFocus!.context!
             .findAncestorWidgetOfExactType<IconButton>()
             ?.tooltip,
-        'Close',
+        'Clear search',
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();

@@ -36,8 +36,6 @@ final class UiPreferences {
     this.catalogueListView = false,
     this.textScale = 1,
     this.reduceMotion = false,
-    this.showGenres = false,
-    this.showPublicationDetails = false,
     this.floatingNavigation = true,
     this.locale,
     this.setupCompleted = false,
@@ -59,8 +57,9 @@ final class UiPreferences {
       width > height ? homeLandscapeColumns : homePortraitColumns;
   final double textScale;
   final bool reduceMotion, setupCompleted;
-  final bool showGenres, showPublicationDetails;
-  bool get hasOptionalMetadata => showGenres || showPublicationDetails;
+  // `showGenres` and `showPublicationDetails` are retired: genres and key
+  // facts are always shown and publication details never are on the series
+  // page. Saved values and backup keys are ignored.
   final bool floatingNavigation;
   final String? locale;
   final int setupStep;
@@ -76,8 +75,6 @@ final class UiPreferences {
     bool? catalogueListView,
     double? textScale,
     bool? reduceMotion,
-    bool? showGenres,
-    bool? showPublicationDetails,
     bool? floatingNavigation,
     String? locale,
     bool systemLocale = false,
@@ -94,9 +91,6 @@ final class UiPreferences {
     catalogueListView: catalogueListView ?? this.catalogueListView,
     textScale: textScale ?? this.textScale,
     reduceMotion: reduceMotion ?? this.reduceMotion,
-    showGenres: showGenres ?? this.showGenres,
-    showPublicationDetails:
-        showPublicationDetails ?? this.showPublicationDetails,
     floatingNavigation: floatingNavigation ?? this.floatingNavigation,
     locale: systemLocale ? null : locale ?? this.locale,
     setupCompleted: setupCompleted ?? this.setupCompleted,
@@ -114,8 +108,6 @@ final class UiPreferences {
     'catalogueListView': catalogueListView,
     'textScale': textScale,
     'reduceMotion': reduceMotion,
-    'showGenres': showGenres,
-    'showPublicationDetails': showPublicationDetails,
     'floatingNavigation': floatingNavigation,
     'locale': locale,
     'setupCompleted': setupCompleted,
@@ -193,8 +185,6 @@ final class UiPreferences {
           : 1,
       catalogueListView: json['catalogueListView'] == true,
       reduceMotion: json['reduceMotion'] == true,
-      showGenres: json['showGenres'] == true,
-      showPublicationDetails: json['showPublicationDetails'] == true,
       floatingNavigation: json['floatingNavigation'] != false,
       imageEnhancement: ImageEnhancement.parse(json['imageEnhancement']),
       locale: json['locale'] is String ? json['locale'] as String : null,

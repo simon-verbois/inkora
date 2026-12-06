@@ -48,6 +48,7 @@ final class CatalogueRepository {
           await store.needsMediaRefresh() ||
           _now().difference(snapshot.updatedAt) >=
               const Duration(minutes: 15)) {
+        if (snapshot != null && await _unchanged()) return;
         await refresh();
       }
     } catch (_) {
@@ -58,6 +59,23 @@ final class CatalogueRepository {
           ),
         );
       }
+    }
+  }
+
+  /// True when the server's fingerprint equals the stored one, so a full
+  /// refresh would only rewrite identical rows. Any doubt (no probe support,
+  /// a failed request, a differing figure) answers false and the caller
+  /// refreshes as before; this only ever skips work, never data.
+  Future<bool> _unchanged() async {
+    final source = remote;
+    if (source is! CatalogueProbeSource) return false;
+    try {
+      final local = await store.probe();
+      if (local == null || !_canCommit) return false;
+      final server = await (source as CatalogueProbeSource).probe();
+      return _canCommit && server.matches(local);
+    } catch (_) {
+      return false;
     }
   }
 

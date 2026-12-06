@@ -48,6 +48,65 @@ final class CatalogueStore {
     return rows.isNotEmpty;
   }
 
+  /// The same fingerprint [CatalogueProbeSource] builds from the server, read
+  /// from the active generation. Unavailable rows (kept for history) are left
+  /// out so they never look like server items.
+  Future<CatalogueProbe?> probe() async {
+    final active = await snapshot();
+    if (active == null) return null;
+    final variables = [Variable(accountId), Variable(active.generation)];
+    final kinds = await database.customSelect(
+      """SELECT kind, COUNT(*) AS n, COALESCE(MAX(modified), 0) AS latest
+          FROM catalogue_entries WHERE account_id=? AND generation=? AND available=1
+          AND kind IN ('series','book','collection','readlist') GROUP BY kind""",
+      variables: variables,
+    ).get();
+    final libraries = await database.customSelect(
+      """SELECT remote_id, title FROM catalogue_entries
+          WHERE account_id=? AND generation=? AND kind='library' AND available=1""",
+      variables: variables,
+    ).get();
+    final progress = await database.customSelect(
+      """SELECT json_extract(descriptive_metadata, '\$.readModified') AS read
+          FROM catalogue_entries WHERE account_id=? AND generation=? AND kind='book'
+          AND available=1 AND json_extract(descriptive_metadata, '\$.readingStatus')
+          IN ('inProgress','completed')""",
+      variables: variables,
+    ).get();
+    final signatures = {
+      for (final row in kinds)
+        CatalogueKind.values.byName(row.read<String>('kind')): KindSignature(
+          row.read<int>('n'),
+          row.read<int>('latest'),
+        ),
+    };
+    return CatalogueProbe(
+      libraries: [
+        for (final row in libraries)
+          '${row.read<String>('remote_id')}|${row.read<String>('title')}',
+      ]..sort(),
+      kinds: {
+        for (final kind in const [
+          CatalogueKind.series,
+          CatalogueKind.book,
+          CatalogueKind.collection,
+          CatalogueKind.readlist,
+        ])
+          kind: signatures[kind] ?? const KindSignature(0, 0),
+      },
+      progress: KindSignature(
+        progress.length,
+        progress.fold<int>(
+          0,
+          (latest, row) =>
+              readTimestamp(row.readNullable<String>('read')) > latest
+              ? readTimestamp(row.readNullable<String>('read'))
+              : latest,
+        ),
+      ),
+    );
+  }
+
   Future<CatalogueSnapshot?> snapshot() => (database.select(
     database.catalogueSnapshots,
   )..where((row) => row.accountId.equals(accountId))).getSingleOrNull();

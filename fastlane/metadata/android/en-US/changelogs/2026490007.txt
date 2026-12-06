@@ -1,0 +1,1 @@
+Stop storing the release APK as a Forgejo artifact: it is published on GitHub only (the private debug symbols stay on Forgejo). Give the release job more memory and CPU (12 GiB, 6 CPUs, larger Gradle heaps) and a 45-minute timeout so that builds no longer stall or get cut off.

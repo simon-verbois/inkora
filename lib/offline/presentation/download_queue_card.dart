@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/theme/inkora_motion.dart';
 import '../../app/theme/inkora_theme.dart';
 import '../../app/widgets/ink_divider.dart';
 import '../../app/widgets/inkora_widgets.dart';
@@ -141,6 +142,7 @@ class DownloadTransferRowState extends ConsumerState<DownloadTransferRow> {
   void _showLogs(BuildContext context, DownloadJob job) {
     showDialog<void>(
       context: context,
+      animationStyle: InkoraMotion.fastStyle(context),
       builder: (context) => DownloadLogDialog(job: job),
     );
   }
@@ -176,6 +178,7 @@ class DownloadListRow extends StatelessWidget {
     );
     final action = await showMenu<VoidCallback>(
       context: context,
+      popUpAnimationStyle: InkoraMotion.fastStyle(context),
       position: RelativeRect.fromRect(
         anchor & Size.zero,
         Offset.zero & overlay.size,

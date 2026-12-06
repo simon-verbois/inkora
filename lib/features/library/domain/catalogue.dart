@@ -179,6 +179,68 @@ abstract interface class CatalogueRemote {
   void cancel();
 }
 
+/// What one kind of the catalogue looks like at a glance: how many items it
+/// has and when the most recently modified one changed.
+final class KindSignature {
+  const KindSignature(this.total, this.latest);
+  final int total;
+  final int latest;
+
+  @override
+  bool operator ==(Object other) =>
+      other is KindSignature && other.total == total && other.latest == latest;
+
+  @override
+  int get hashCode => Object.hash(total, latest);
+
+  @override
+  String toString() => 'KindSignature($total, $latest)';
+}
+
+/// A cheap fingerprint of the account's catalogue, built the same way from the
+/// server (a handful of one-item requests) and from the local snapshot. Equal
+/// fingerprints mean a full refresh would download exactly what is stored.
+final class CatalogueProbe {
+  const CatalogueProbe({
+    required this.libraries,
+    required this.kinds,
+    required this.progress,
+  });
+
+  /// `id|title|available` of every library, sorted.
+  final List<String> libraries;
+
+  /// Series, books, collections and read lists.
+  final Map<CatalogueKind, KindSignature> kinds;
+
+  /// Books with reading progress, and when that progress last changed.
+  final KindSignature progress;
+
+  bool matches(CatalogueProbe other) =>
+      libraries.length == other.libraries.length &&
+      [for (var i = 0; i < libraries.length; i++) libraries[i]]
+          .every((library) => other.libraries.contains(library)) &&
+      progress == other.progress &&
+      kinds.length == other.kinds.length &&
+      kinds.entries.every((entry) => other.kinds[entry.key] == entry.value);
+}
+
+/// `id|title` of the libraries that are currently available, sorted.
+List<String> libraryFingerprints(Iterable<CatalogueItem> libraries) => [
+  for (final library in libraries)
+    if (library.available) '${library.id}|${library.title}',
+]..sort();
+
+/// Milliseconds of a Komga progress timestamp; 0 when absent or unparsable.
+int readTimestamp(String? value) => value == null
+    ? 0
+    : DateTime.tryParse(value)?.toUtc().millisecondsSinceEpoch ?? 0;
+
+/// Remotes that can fingerprint the catalogue without downloading it.
+abstract interface class CatalogueProbeSource {
+  Future<CatalogueProbe> probe();
+}
+
 final class CatalogueRefreshState {
   const CatalogueRefreshState({this.busy = false, this.message});
   final bool busy;

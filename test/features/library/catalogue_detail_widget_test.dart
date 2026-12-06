@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/application/catalogue_providers.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
@@ -124,16 +125,12 @@ void main() {
       await harness.close(tester);
     },
   );
-  testWidgets('French publication labels preserve server-owned credits', (
+  testWidgets('French series labels preserve server-owned credits', (
     tester,
   ) async {
     final harness = await UiHarness.create(
       tester,
-      preferences: const UiPreferences(
-        locale: 'fr',
-        showGenres: true,
-        showPublicationDetails: true,
-      ),
+      preferences: const UiPreferences(locale: 'fr'),
       resumeEntries: const [],
     );
     addTearDown(() => harness.close(tester));
@@ -156,22 +153,26 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('2 livres'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Scénariste'),
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(CustomScrollView).last,
-            matching: find.byType(Scrollable),
-          )
-          .first,
+    // Key facts: localized labels around server-owned values.
+    final strings = AppStrings('fr');
+    final facts = find.byKey(const Key('series-key-facts'));
+    for (final label in ['Penciller', 'Publisher', 'Type']) {
+      expect(
+        find.descendant(of: facts, matching: find.text(strings.text(label))),
+        findsOneWidget,
+      );
+    }
+    // The artist leads the facts; the writer is the byline above.
+    expect(
+      find.descendant(of: facts, matching: find.text('Artist Name')),
+      findsOneWidget,
     );
-    expect(find.text('Scénariste'), findsOneWidget);
-    expect(find.text('Dessinateur'), findsOneWidget);
     expect(find.text('Writer Name'), findsOneWidget);
-    expect(find.text('Artist Name'), findsOneWidget);
-    expect(find.text('Fixture Press'), findsWidgets);
-    expect(find.text('Sample tag'), findsOneWidget);
+    expect(
+      find.descendant(of: facts, matching: find.text('Fixture Press')),
+      findsOneWidget,
+    );
+    expect(find.text('Sample tag'), findsNothing);
     expect(tester.takeException(), isNull);
     await harness.close(tester);
   });
@@ -182,7 +183,7 @@ void main() {
   ]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets(
-        'series metadata, expandable summary and volume rows at $size/$scale',
+        'series metadata, full summary and volume rows at $size/$scale',
         (tester) async {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
@@ -190,10 +191,7 @@ void main() {
           addTearDown(tester.view.resetDevicePixelRatio);
           final harness = await UiHarness.create(
             tester,
-            preferences: const UiPreferences(
-              appearance: AppAppearance.light,
-              showPublicationDetails: true,
-            ),
+            preferences: const UiPreferences(appearance: AppAppearance.light),
             resumeEntries: const [],
           );
           addTearDown(() => harness.close(tester));
@@ -261,39 +259,19 @@ void main() {
               );
             }
           }
-          final toggle = find.byKey(const Key('detail-summary-toggle'));
-          await tester.scrollUntilVisible(toggle, 200, scrollable: scrollable);
-          await tester.pumpAndSettle();
-          await tester.ensureVisible(toggle);
-          await tester.pumpAndSettle();
-          await tester.tap(toggle);
-          await tester.pumpAndSettle();
-          expect(
-            find.byWidgetPredicate(
-              (w) => w is SelectableText && w.data == longSummary,
-            ),
-            findsOneWidget,
-          );
-          await tester.ensureVisible(toggle);
-          await tester.pumpAndSettle();
-          await tester.tap(toggle);
-          await tester.pumpAndSettle();
-          expect(
-            find.byWidgetPredicate(
-              (w) => w is SelectableText && w.data == longSummary,
-            ),
-            findsNothing,
-          );
+          // The synopsis always shows in full; there is no disclosure.
+          expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
+          final synopsis = find.byKey(const Key('series-synopsis'));
           await tester.scrollUntilVisible(
-            find.text('Reference'),
+            synopsis,
             200,
             scrollable: scrollable,
           );
-          expect(find.text('https://example.test/reference'), findsNothing);
-          expect(find.text('Status'), findsNothing);
-          expect(find.text('Sample tag'), findsOneWidget);
-          expect(find.text('Writer'), findsOneWidget);
-          expect(find.text('Penciller'), findsOneWidget);
+          expect(tester.widget<Text>(synopsis).data, longSummary);
+          expect(tester.widget<Text>(synopsis).maxLines, isNull);
+          // Tags, links and credits rows left the series page.
+          expect(find.text('Reference'), findsNothing);
+          expect(find.text('Sample tag'), findsNothing);
           final volumesTab = find.byKey(const Key('series-tab-volumes'));
           if (volumesTab.evaluate().isNotEmpty) {
             await tester.tap(volumesTab);

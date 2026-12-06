@@ -595,7 +595,6 @@
   "Status": "Κατάσταση",
   "Status unknown": "Άγνωστη κατάσταση",
   "p. {0}": "σ. {0}",
-  "Read more": "Περισσότερα",
   "All": "Όλοι",
   "Downloaded": "Ληφθέντα",
   "Reverse order": "Αντιστροφή σειράς",
@@ -711,7 +710,6 @@
   "Remove saved search": "Κατάργηση αποθηκευμένης αναζήτησης",
   "Setup is complete. Enjoy your reading!": "Η ρύθμιση έχει ολοκληρωθεί. Καλή ανάγνωση!",
   "Welcome to Inkora": "Καλώς ήρθατε στο Inkora",
-  "Visible metadata": "Ορατά μεταδεδομένα",
   "Cover artist": "Καλλιτέχνης εξωφύλλου",
   "Apply": "Εφαρμογή",
   "Apply to all": "Εφαρμογή σε όλα",
@@ -738,5 +736,9 @@
   "Technical details": "Τεχνικές λεπτομέρειες",
   "No technical details recorded yet.": "Δεν έχουν καταγραφεί ακόμη τεχνικές λεπτομέρειες.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Οι λήψεις από αυτόν τον διακομιστή εξακολουθούν να καταλαμβάνουν χώρο σε αυτή τη συσκευή. Η πρόοδος ανάγνωσής σας διατηρείται.",
-  "Including {0} MiB from other servers": "Συμπεριλαμβάνονται {0} MiB από άλλους διακομιστές"
+  "Including {0} MiB from other servers": "Συμπεριλαμβάνονται {0} MiB από άλλους διακομιστές",
+  "{0} / {1} read": "{0} / {1} αναγνωσμένα",
+  "Year": "Έτος",
+  "Type": "Τύπος",
+  "Comic": "Κόμικ"
 }

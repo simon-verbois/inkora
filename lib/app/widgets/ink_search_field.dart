@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../icons/inkora_icons.dart';
 import '../l10n/app_strings.dart';
+import '../theme/inkora_motion.dart';
 import '../theme/inkora_theme.dart';
+import 'ink_surface.dart';
 
-/// Local search starts as an icon and expands with keyboard focus. Its owner
-/// keeps the debounced query; opening/closing affects only this control.
+/// Local search starts as an icon. Opening it floats a clean search bar over
+/// the top of the screen, covering the header without moving or resizing
+/// anything beneath it. Its owner keeps the debounced query; opening/closing
+/// affects only this control, and closing clears the query.
 class InkSearchField extends StatefulWidget {
   const InkSearchField({
     super.key,
@@ -13,162 +17,232 @@ class InkSearchField extends StatefulWidget {
     required this.hint,
     required this.onChanged,
     required this.onClear,
-    this.showPrefixIcon = true,
-    this.expandedWidth = 280,
     this.leadingActions = const [],
-    this.coverActions = false,
+    this.triggerKey = const Key('open-search'),
+    this.fieldKey = const Key('expanded-search'),
+    this.barWidth,
   });
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
-  final bool showPrefixIcon;
-  final double expandedWidth;
+  final Key triggerKey;
+  final Key fieldKey;
+
+  /// Fixed bar width anchored to the leading edge (a side pane); by default
+  /// the bar spans the screen up to [maxBarWidth], centred.
+  final double? barWidth;
+
+  /// Header actions shown before the search icon. They stay mounted (and keep
+  /// their state) while the overlay covers them.
   final List<Widget> leadingActions;
-  final bool coverActions;
+
+  /// Widest the overlay bar grows on large windows.
+  static const double maxBarWidth = 640;
 
   @override
   State<InkSearchField> createState() => _InkSearchFieldState();
 }
 
-class _InkSearchFieldState extends State<InkSearchField> {
+class _InkSearchFieldState extends State<InkSearchField>
+    with SingleTickerProviderStateMixin {
   final _focus = FocusNode();
   final _triggerFocus = FocusNode();
+  final _portal = OverlayPortalController();
+  late final AnimationController _reveal = AnimationController(
+    vsync: this,
+    duration: InkoraMotion.fast,
+    reverseDuration: InkoraMotion.fastReverse,
+  );
   bool _open = false;
 
   @override
   void initState() {
     super.initState();
     _open = widget.controller.text.isNotEmpty;
+    if (_open) {
+      _reveal.value = 1;
+      // Restored query (rotation, state reuse): show the bar without focus.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _open) _portal.show();
+      });
+    }
   }
 
   @override
   void dispose() {
+    _reveal.dispose();
     _focus.dispose();
     _triggerFocus.dispose();
     super.dispose();
   }
 
-  void _toggle() {
-    if (_open) {
-      _focus.unfocus();
-      widget.onClear();
+  void _openBar() {
+    if (_open) return;
+    setState(() => _open = true);
+    _portal.show();
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    if (animate) {
+      _reveal.forward();
+    } else {
+      _reveal.value = 1;
     }
-    setState(() => _open = !_open);
-    final opening = _open;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _open != opening) return;
-      final target = opening ? _focus : _triggerFocus;
-      if (target.context != null) target.requestFocus();
+      if (mounted && _open && _focus.context != null) _focus.requestFocus();
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final child = !_open
-        ? IconButton(
-            key: const Key('open-search'),
-            focusNode: _triggerFocus,
-            tooltip: context.tr(widget.hint),
-            onPressed: _toggle,
-            icon: const Icon(InkIcons.magnifyingGlass),
-          )
-        : SizedBox(
-            width: widget.expandedWidth,
-            child: ListenableBuilder(
-              listenable: _focus,
-              builder: (context, child) => Stack(
-                children: [
-                  Positioned.fill(
-                    top:
-                        (InkoraLayout.touchTarget -
-                            InkoraLayout.controlHeight) /
-                        2,
-                    bottom:
-                        (InkoraLayout.touchTarget -
-                            InkoraLayout.controlHeight) /
-                        2,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).inputDecorationTheme.fillColor,
-                        borderRadius: InkRadius.large,
-                        border: Border.all(
-                          color: _focus.hasFocus
-                              ? Theme.of(context).colorScheme.primary
-                              : InkoraColors.of(context).border,
-                          width: _focus.hasFocus ? 2 : 1,
+  Future<void> _close() async {
+    if (!_open) return;
+    _focus.unfocus();
+    widget.onClear();
+    setState(() => _open = false);
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    if (animate) await _reveal.reverse();
+    if (!mounted || _open) return;
+    _reveal.value = 0;
+    _portal.hide();
+    // The covered trigger rejoins focus traversal on the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_open && _triggerFocus.context != null) {
+        _triggerFocus.requestFocus();
+      }
+    });
+  }
+
+  Widget _bar(BuildContext context, OverlayChildLayoutInfo info) {
+    // Sit exactly over the header band: centred on the search icon.
+    final anchor = info.childPaintTransform.getTranslation();
+    final centre = anchor.y + info.childSize.height / 2;
+    final top = (centre - kToolbarHeight / 2).clamp(
+      0.0,
+      info.overlaySize.height,
+    );
+    final scheme = Theme.of(context).colorScheme;
+    final width = info.overlaySize.width;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final fixed = widget.barWidth;
+    // Grow from the search icon across the header: toward the screen's
+    // leading edge, up to [InkSearchField.maxBarWidth]; a side pane's bar
+    // keeps its fixed width at the leading edge instead.
+    final trailing = rtl
+        ? anchor.x - InkSpace.sm
+        : anchor.x + info.childSize.width + InkSpace.sm;
+    var start = fixed == null
+        ? (rtl ? trailing : trailing - InkSearchField.maxBarWidth)
+        : (rtl ? width - InkSpace.md - fixed : InkSpace.md);
+    var end = fixed == null
+        ? (rtl ? trailing + InkSearchField.maxBarWidth : trailing)
+        : start + fixed;
+    start = start.clamp(InkSpace.md, width - InkSpace.md);
+    end = end.clamp(start, width - InkSpace.md);
+    return Stack(
+      children: [
+        Positioned(
+          top: top,
+          left: start,
+          width: end - start,
+          child: FadeTransition(
+            opacity: CurvedAnimation(parent: _reveal, curve: Curves.easeOut),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: kToolbarHeight),
+              child: FocusTraversalGroup(
+                child: InkSurface(
+                  key: const Key('search-overlay'),
+                  child: Row(
+                    children: [
+                      const Padding(
+                        padding: EdgeInsetsDirectional.only(start: InkSpace.lg),
+                        child: Icon(InkIcons.magnifyingGlass, size: 20),
+                      ),
+                      Expanded(
+                        child: TextField(
+                          key: widget.fieldKey,
+                          controller: widget.controller,
+                          focusNode: _focus,
+                          textAlignVertical: TextAlignVertical.center,
+                          textInputAction: TextInputAction.search,
+                          onChanged: widget.onChanged,
+                          onSubmitted: (_) => _focus.unfocus(),
+                          decoration: InputDecoration(
+                            filled: false,
+                            isDense: true,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            hintText: context.tr(widget.hint),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: InkSpace.md,
+                              vertical: InkSpace.md,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  child!,
-                ],
-              ),
-              child: TextField(
-                key: const Key('expanded-search'),
-                controller: widget.controller,
-                focusNode: _focus,
-                textAlignVertical: TextAlignVertical.center,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  isDense: true,
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  constraints: const BoxConstraints(
-                    minHeight: InkoraLayout.touchTarget,
-                  ),
-                  hintText: context.tr(widget.hint),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: InkSpace.lg,
-                  ),
-                  prefixIcon: widget.showPrefixIcon
-                      ? const Icon(InkIcons.magnifyingGlass, size: 18)
-                      : null,
-                  suffixIcon: IconButton(
-                    tooltip: context.tr('Clear search'),
-                    onPressed: _toggle,
-                    icon: const Icon(InkIcons.x, size: 18),
+                      IconButton(
+                        key: const Key('close-search'),
+                        tooltip: context.tr('Clear search'),
+                        color: scheme.onSurfaceVariant,
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size.square(
+                            InkoraLayout.touchTarget,
+                          ),
+                        ),
+                        onPressed: _close,
+                        icon: const Icon(InkIcons.x, size: 20),
+                      ),
+                      const SizedBox(width: InkSpace.xs),
+                    ],
                   ),
                 ),
-                onChanged: widget.onChanged,
               ),
             ),
-          );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Keep the actions mounted across search/rotation, but remove covered
-        // controls from painting, hit testing and accessibility traversal.
-        for (final action in widget.leadingActions)
-          Offstage(
-            offstage: _open && widget.coverActions,
-            child: ExcludeFocus(
-              excluding: _open && widget.coverActions,
-              child: action,
-            ),
-          ),
-        Flexible(
-          child: Align(
-            alignment: AlignmentDirectional.centerEnd,
-            widthFactor: 1,
-            child: MediaQuery.disableAnimationsOf(context)
-                ? child
-                : AnimatedSize(
-                    duration: const Duration(milliseconds: 200),
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: child,
-                  ),
           ),
         ),
       ],
     );
   }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    // Back closes the overlay first, before leaving the screen.
+    canPop: !_open,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _close();
+    },
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Covered controls stay mounted but leave focus and accessibility
+        // traversal while the overlay owns the header.
+        for (final action in widget.leadingActions)
+          ExcludeSemantics(
+            excluding: _open,
+            child: ExcludeFocus(excluding: _open, child: action),
+          ),
+        OverlayPortal.overlayChildLayoutBuilder(
+          controller: _portal,
+          overlayChildBuilder: _bar,
+          child: ExcludeSemantics(
+            excluding: _open,
+            child: ExcludeFocus(
+              excluding: _open,
+              child: IconButton(
+                key: widget.triggerKey,
+                focusNode: _triggerFocus,
+                tooltip: context.tr(widget.hint),
+                onPressed: _openBar,
+                icon: const Icon(InkIcons.magnifyingGlass),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
-/// Search in a screen header, bounded to leave room for its title on phones.
-/// The expanded field takes the place of [actions] in both orientations.
+/// Search in a screen header: [actions] then the search icon, whose overlay
+/// covers the whole header while open.
 class InkHeaderSearch extends StatelessWidget {
   const InkHeaderSearch({
     super.key,
@@ -176,44 +250,29 @@ class InkHeaderSearch extends StatelessWidget {
     required this.hint,
     required this.onChanged,
     required this.onClear,
-    this.compact = false,
     this.actions = const [],
+    this.triggerKey = const Key('open-search'),
+    this.fieldKey = const Key('expanded-search'),
   });
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
-  final bool compact;
   final List<Widget> actions;
+  final Key triggerKey;
+  final Key fieldKey;
 
   @override
-  Widget build(BuildContext context) {
-    final window = MediaQuery.sizeOf(context);
-    final landscape = window.width > window.height;
-    final maxWidth = (window.width - 180).clamp(48.0, 640.0);
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: InkSpace.sm),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: landscape
-              ? maxWidth.clamp(
-                  (actions.length + 1) * InkoraLayout.touchTarget,
-                  double.infinity,
-                )
-              : (window.width - 180).clamp(48.0, 280.0) +
-                    actions.length * InkoraLayout.touchTarget,
-        ),
-        child: InkSearchField(
-          controller: controller,
-          hint: hint,
-          onChanged: onChanged,
-          onClear: onClear,
-          showPrefixIcon: !compact,
-          expandedWidth: landscape ? maxWidth : 280,
-          leadingActions: actions,
-          coverActions: true,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(end: InkSpace.sm),
+    child: InkSearchField(
+      controller: controller,
+      hint: hint,
+      onChanged: onChanged,
+      onClear: onClear,
+      leadingActions: actions,
+      triggerKey: triggerKey,
+      fieldKey: fieldKey,
+    ),
+  );
 }

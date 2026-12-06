@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/features/library/presentation/series_header.dart';
 import 'package:inkora/features/library/presentation/volume_browser.dart';
 import 'package:inkora/offline/data/download_retention_store.dart';
 import 'package:inkora/offline/data/progress_store.dart';
@@ -167,11 +166,10 @@ void main() {
         current: null,
       );
       expect(find.text('Start - Moonlit District 01'), findsOneWidget);
+      // The synopsis always shows in full.
       expect(
         tester.widget<Text>(find.byKey(const Key('series-synopsis'))).maxLines,
-        size.width < size.height
-            ? SeriesSynopsis.portraitLines
-            : SeriesSynopsis.lines,
+        isNull,
       );
       await tester.tap(find.byKey(const Key('detail-mark')));
       await tester.pumpAndSettle();

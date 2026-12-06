@@ -151,6 +151,7 @@ Future<bool> confirmInk(
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
+    animationStyle: InkoraMotion.fastStyle(context),
     builder: (context) {
       final colors = InkoraColors.of(context);
       final text = LText(message, arguments: messageArguments);

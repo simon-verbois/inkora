@@ -1,0 +1,1 @@
+Run the quality checks locally before each release and build releases on a dedicated Android runner image; the app itself is unchanged.

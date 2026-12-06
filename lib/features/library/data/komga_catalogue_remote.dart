@@ -139,7 +139,8 @@ CatalogueItem parseCatalogueItem(Object? value, CatalogueKind kind) {
 CatalogueItem Function(Object?) catalogueItemParser(CatalogueKind kind) =>
     (json) => parseCatalogueItem(json, kind);
 
-final class KomgaCatalogueRemote implements CatalogueRemote {
+final class KomgaCatalogueRemote
+    implements CatalogueRemote, CatalogueProbeSource {
   KomgaCatalogueRemote(this.client);
   final KomgaClient client;
   final _cancel = CancelToken();
@@ -171,6 +172,64 @@ final class KomgaCatalogueRemote implements CatalogueRemote {
       totalElements: result.totalElements,
       totalPages: result.totalPages,
       last: result.last,
+    );
+  }
+
+  /// Six small requests (libraries plus one item per kind and for progress)
+  /// instead of the whole catalogue. Modification order is the server's own:
+  /// `lastModified` for series and books, `lastModifiedDate` for collections
+  /// and read lists, and reading-progress order for the progress fingerprint.
+  @override
+  Future<CatalogueProbe> probe() async {
+    Future<KindSignature> latest(
+      CatalogueKind kind, {
+      String sort = 'lastModified,desc',
+    }) async {
+      final page = await client.cataloguePage(
+        kind.name,
+        catalogueItemParser(kind),
+        size: 1,
+        sort: sort,
+        cancelToken: _cancel,
+      );
+      return KindSignature(
+        page.totalElements,
+        page.items.isEmpty ? 0 : page.items.first.modified,
+      );
+    }
+
+    final libraries = client.catalogueLibraries(
+      (json) => parseCatalogueItem(json, CatalogueKind.library),
+      cancelToken: _cancel,
+    );
+    final progress = client.cataloguePage(
+      CatalogueKind.book.name,
+      catalogueItemParser(CatalogueKind.book),
+      size: 1,
+      history: true,
+      cancelToken: _cancel,
+    );
+    final results = await Future.wait<Object>([
+      latest(CatalogueKind.series),
+      latest(CatalogueKind.book),
+      latest(CatalogueKind.collection, sort: 'lastModifiedDate,desc'),
+      latest(CatalogueKind.readlist, sort: 'lastModifiedDate,desc'),
+      libraries,
+      progress,
+    ]);
+    final progressPage = results[5] as CataloguePage<CatalogueItem>;
+    final read = progressPage.items.isEmpty
+        ? null
+        : progressPage.items.first.readModified;
+    return CatalogueProbe(
+      libraries: libraryFingerprints(results[4] as List<CatalogueItem>),
+      kinds: {
+        CatalogueKind.series: results[0] as KindSignature,
+        CatalogueKind.book: results[1] as KindSignature,
+        CatalogueKind.collection: results[2] as KindSignature,
+        CatalogueKind.readlist: results[3] as KindSignature,
+      },
+      progress: KindSignature(progressPage.totalElements, readTimestamp(read)),
     );
   }
 

@@ -43,7 +43,7 @@ void main() {
         tester,
         'reader-choice-quality-all-sampling-nearest',
       );
-      await tester.tap(find.byKey(const Key('settings-sidebar-search')));
+      await tester.tap(find.byKey(const Key('settings-sidebar-search-toggle')));
       await tester.pump(const Duration(milliseconds: 700));
       debugPrint('LANDSCAPE_CAPTURE_READY: keyboard');
       await Future<void>.delayed(const Duration(seconds: 5));

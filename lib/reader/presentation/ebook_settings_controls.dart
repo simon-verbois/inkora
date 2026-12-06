@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/theme/inkora_motion.dart';
 import '../domain/ebook_settings.dart';
 import 'ebook_font_picker.dart';
 import 'ebook_margins_dialog.dart';
@@ -62,6 +63,7 @@ class EbookSettingsControls extends StatelessWidget {
                 onPressed: () async {
                   final result = await showDialog<EbookPageInsets>(
                     context: context,
+                    animationStyle: InkoraMotion.fastStyle(context),
                     builder: (_) => EbookMarginsDialog(settings: settings),
                   );
                   if (result != null && context.mounted) {

@@ -31,7 +31,6 @@ class PagedViewport extends StatefulWidget {
     required this.locator,
     required this.layout,
     required this.onPosition,
-    required this.onTap,
     required this.onEnd,
     super.key,
   });
@@ -43,7 +42,6 @@ class PagedViewport extends StatefulWidget {
   final ReaderLocator locator;
   final PagedLayout layout;
   final void Function(ReaderLocator) onPosition;
-  final VoidCallback? onTap;
   final VoidCallback? onEnd;
   @override
   State<PagedViewport> createState() => _PagedViewportState();
@@ -460,7 +458,6 @@ class _PagedViewportState extends State<PagedViewport>
               visible:
                   widget.layout.groupFor(widget.locator.pageIndex) == group,
               direction: widget.settings.direction,
-              onTap: widget.onTap,
               onSwipe: _turn,
               onCurlDrag: _curlEnabled ? _dragCurl : null,
               onCurlEnd: _endCurlDrag,

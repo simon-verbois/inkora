@@ -165,7 +165,6 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
                             SeriesHero(
                               item: item,
                               volumeCount: count,
-                              coverWidth: 120,
                               topInset: InkFloatingHeader.contentInset(context),
                               showBackdrop: false,
                             ),
@@ -285,8 +284,20 @@ class _TabStrip extends StatelessWidget {
       // Fixed tabs keep both labels on screen at any text size; long labels
       // wrap to a second line instead of scrolling out of view.
       child: InkBottomDivider(
+        // A clearly visible rule that fades out toward both edges.
+        ruleColor: Theme.of(context).colorScheme.onSurface
+            .withValues(alpha: .4),
         child: TabBar(
           dividerColor: Colors.transparent,
+          indicatorSize: TabBarIndicatorSize.label,
+          indicator: UnderlineTabIndicator(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+            borderSide: BorderSide(
+              width: 3,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+          labelStyle: const TextStyle(fontWeight: FontWeight.w700),
           key: const Key('series-tabs'),
           controller: controller,
           padding: const EdgeInsets.symmetric(horizontal: InkSpace.sm),

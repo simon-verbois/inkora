@@ -3,9 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
-import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_divider.dart';
+import '../../../app/widgets/ink_search_field.dart';
 import 'settings_adaptive_layout.dart';
 import 'settings_navigation.dart';
 
@@ -31,36 +31,14 @@ class SettingsWorkspace extends StatefulWidget {
 
 class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   String _query = '';
-  bool _searchOpen = false;
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
-  final _searchFocus = FocusNode();
-  final _searchTriggerFocus = FocusNode();
 
   @override
   void dispose() {
     _scrollController.dispose();
     _searchController.dispose();
-    _searchFocus.dispose();
-    _searchTriggerFocus.dispose();
     super.dispose();
-  }
-
-  void _toggleSearch() {
-    setState(() {
-      _searchOpen = !_searchOpen;
-      if (!_searchOpen) {
-        _query = '';
-        _searchController.clear();
-      }
-    });
-    final opening = _searchOpen;
-    if (!opening) _searchFocus.unfocus();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _searchOpen != opening) return;
-      final target = opening ? _searchFocus : _searchTriggerFocus;
-      if (target.context != null) target.requestFocus();
-    });
   }
 
   Widget _sidebar(BuildContext context) {
@@ -69,76 +47,38 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       padding: const EdgeInsets.only(bottom: InkSpace.xl),
       child: SizedBox(
         height: MediaQuery.textScalerOf(context).scale(24) + 32,
-        child: Stack(
+        child: Row(
           key: const Key('settings-sidebar-heading'),
-          fit: StackFit.expand,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Offstage(
-              offstage: _searchOpen,
-              child: ExcludeFocus(
-                excluding: _searchOpen,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      key: const Key('settings-sidebar-back'),
-                      tooltip: MaterialLocalizations.of(context)
-                          .backButtonTooltip,
-                      onPressed: () => Navigator.of(context).canPop()
-                          ? Navigator.of(context).pop()
-                          : context.go('/'),
-                      icon: const Icon(InkIcons.caretLeft),
-                    ),
-                    Expanded(
-                      child: LText(
-                        'Settings',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                    IconButton(
-                      key: const Key('settings-sidebar-search-toggle'),
-                      focusNode: _searchTriggerFocus,
-                      tooltip: context.tr('Search settings'),
-                      icon: const Icon(InkIcons.magnifyingGlass),
-                      onPressed: _toggleSearch,
-                    ),
-                  ],
-                ),
+            IconButton(
+              key: const Key('settings-sidebar-back'),
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              onPressed: () => Navigator.of(context).canPop()
+                  ? Navigator.of(context).pop()
+                  : context.go('/'),
+              icon: const Icon(InkIcons.caretLeft),
+            ),
+            Expanded(
+              child: LText(
+                'Settings',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: _searchOpen ? 1 : 0),
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : InkoraMotion.tab,
-              curve: Curves.easeOutCubic,
-              builder: (context, value, child) => Offstage(
-                offstage: value == 0,
-                child: ClipRect(
-                  key: const Key('settings-sidebar-search-reveal'),
-                  clipper: _SearchRevealClipper(value),
-                  child: child,
-                ),
-              ),
-              child: ExcludeFocus(
-                excluding: !_searchOpen,
-                child: ExcludeSemantics(
-                  excluding: !_searchOpen,
-                  child: IgnorePointer(
-                    ignoring: !_searchOpen,
-                    child: SettingsSearchField(
-                      fieldKey: const Key('settings-sidebar-search'),
-                      controller: _searchController,
-                      focusNode: _searchFocus,
-                      onClose: _toggleSearch,
-                      onChanged: (value) {
-                        final query = value.toLowerCase().trim();
-                        if (query != _query) setState(() => _query = query);
-                      },
-                    ),
-                  ),
-                ),
-              ),
+            InkSearchField(
+              controller: _searchController,
+              hint: 'Search settings',
+              triggerKey: const Key('settings-sidebar-search-toggle'),
+              fieldKey: const Key('settings-sidebar-search'),
+              barWidth: 360,
+              onChanged: (value) {
+                final query = value.toLowerCase().trim();
+                if (query != _query) setState(() => _query = query);
+              },
+              onClear: () {
+                _searchController.clear();
+                if (_query.isNotEmpty) setState(() => _query = '');
+              },
             ),
           ],
         ),
@@ -254,18 +194,4 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
       );
     },
   );
-}
-
-/// Reveal the full-width field from its adjacent search icon without relayout.
-class _SearchRevealClipper extends CustomClipper<Rect> {
-  const _SearchRevealClipper(this.fraction);
-  final double fraction;
-
-  @override
-  Rect getClip(Size size) =>
-      Rect.fromLTRB(size.width * (1 - fraction), 0, size.width, size.height);
-
-  @override
-  bool shouldReclip(_SearchRevealClipper oldClipper) =>
-      fraction != oldClipper.fraction;
 }

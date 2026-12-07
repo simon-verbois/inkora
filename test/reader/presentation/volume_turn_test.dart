@@ -160,4 +160,125 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  for (final direction in ReadingDirection.values) {
+    testWidgets('first-page swipe back leaves the volume: $direction', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var starts = 0, ends = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ReaderViewport(
+              reader: OpenReader(
+                readerManifest(),
+                FixturePageSource(),
+                ReaderLocator(0),
+              ),
+              settings: ReadingSettings(
+                direction: direction,
+                layout: ReadingLayout.single,
+              ),
+              controlsVisible: false,
+              onStart: () => starts++,
+              onEnd: () => ends++,
+              saveLocator: (_) async {},
+            ),
+          ),
+        ),
+      );
+      await settleReaderImages(tester);
+      final bounds = tester.getRect(find.byKey(const Key('paged-reader')));
+      final forward = switch (direction) {
+        ReadingDirection.leftToRight => Offset(-bounds.width * .75, 0),
+        ReadingDirection.rightToLeft => Offset(bounds.width * .75, 0),
+        ReadingDirection.vertical => Offset(0, -bounds.height * .75),
+      };
+      Future<void> swipe(Offset movement) => tester.dragFrom(
+        bounds.center - Offset(movement.dx.sign * bounds.width * .4, 0),
+        movement,
+      );
+      // Moving into the book is not a handoff; pulling back on page one is.
+      await swipe(forward);
+      await settleReaderImages(tester);
+      expect((starts, ends), (0, 0));
+      await swipe(-forward);
+      await settleReaderImages(tester);
+      expect((starts, ends), (0, 0), reason: 'landing on page one is silent');
+      await swipe(-forward);
+      await settleReaderImages(tester);
+      expect((starts, ends), (1, 0));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  for (final physics in [
+    const ClampingScrollPhysics(),
+    const BouncingScrollPhysics(),
+  ]) {
+    for (final atEnd in [false, true]) {
+      testWidgets('webtoon ${atEnd ? 'bottom' : 'top'} pull hands off once '
+          'with $physics', (tester) async {
+        var starts = 0, ends = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            scrollBehavior: const MaterialScrollBehavior().copyWith(
+              physics: physics,
+            ),
+            home: Scaffold(
+              body: ReaderViewport(
+                reader: OpenReader(
+                  readerManifest(),
+                  FixturePageSource(),
+                  ReaderLocator(0),
+                ),
+                settings: const ReadingSettings(mode: ReadingMode.webtoon),
+                controlsVisible: false,
+                onStart: () => starts++,
+                onEnd: () => ends++,
+                saveLocator: (_) async {},
+              ),
+            ),
+          ),
+        );
+        await settleReaderImages(tester);
+        final position = tester
+            .widget<ListView>(find.byKey(const Key('webtoon-reader')))
+            .controller!
+            .position;
+        Future<void> pull(double sign) async {
+          final drag = position.drag(DragStartDetails(), () {});
+          for (var i = 0; i < 6; i++) {
+            drag.update(
+              DragUpdateDetails(
+                globalPosition: Offset.zero,
+                delta: Offset(0, 30 * sign),
+                primaryDelta: 30 * sign,
+              ),
+            );
+            await tester.pump();
+          }
+          expect((starts, ends), (0, 0), reason: 'waits for release');
+          drag.end(DragEndDetails(primaryVelocity: 0));
+          await settleReaderImages(tester);
+        }
+
+        // Scrolling through the middle never leaves the volume.
+        position.jumpTo(position.maxScrollExtent / 2);
+        await tester.pump();
+        await pull(-1);
+        await pull(1);
+        expect((starts, ends), (0, 0));
+        position.jumpTo(atEnd ? position.maxScrollExtent : 0);
+        await tester.pump();
+        await pull(atEnd ? -1 : 1);
+        expect((starts, ends), atEnd ? (0, 1) : (1, 0));
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
 }

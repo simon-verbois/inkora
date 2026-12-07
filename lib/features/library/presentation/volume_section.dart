@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
-import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../offline/application/offline_coordinator.dart';
@@ -12,7 +11,7 @@ import 'series_header.dart';
 import 'volume_browser_controller.dart';
 import 'volume_sliver.dart';
 
-/// Volumes list section: "jump to current volume", the lazy sliver and its
+/// Volumes list section: the lazy sliver and its
 /// loading/empty/error states. Filtered membership is selected from the
 /// series progress, so page saves that do not move a volume in or out of
 /// the filter rebuild only the affected row.
@@ -23,7 +22,6 @@ class VolumeSection extends ConsumerWidget {
     required this.controller,
     required this.actions,
     required this.sliverKey,
-    required this.onJump,
     this.onInitialJump,
     this.focusedId,
   });
@@ -32,10 +30,7 @@ class VolumeSection extends ConsumerWidget {
   final VolumeBrowserController controller;
   final VolumeActions actions;
   final GlobalKey<VolumeSliverState> sliverKey;
-  final void Function(int index) onJump;
   final ValueChanged<int>? onInitialJump;
-
-  static const jumpThreshold = 12;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -125,29 +120,8 @@ class VolumeSection extends ConsumerWidget {
         });
       }
     }
-    final strings = AppStrings.of(context);
     return SliverMainAxisGroup(
       slivers: [
-        if (all.length > jumpThreshold &&
-            jumpIndex >= 0 &&
-            !all.every((volume) => volume.isEbook))
-          SliverToBoxAdapter(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: InkSpace.sm),
-                child: TextButton.icon(
-                  key: const Key('volume-jump'),
-                  onPressed: () => onJump(jumpIndex),
-                  icon: const Icon(InkIcons.crosshairSimple, size: 18),
-                  label: LText(
-                    'Jump to current volume · {0}',
-                    arguments: [volumeName(strings, byId[currentId]!)],
-                  ),
-                ),
-              ),
-            ),
-          ),
         if (volumes.isEmpty)
           const SliverToBoxAdapter(
             child: InkEmptyState(

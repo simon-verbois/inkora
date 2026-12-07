@@ -36,7 +36,6 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
       controller: _browser,
       actions: _actions,
       sliverKey: _sliverKey,
-      onJump: (index) => _jump(index, wide: wide),
       onInitialJump: wide && !_positionedVolumes
           ? (index) {
               if (!_positionedVolumes) _jump(index, wide: true, initial: true);

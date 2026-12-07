@@ -52,17 +52,12 @@ class SeriesAbout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (metadata.genres.isNotEmpty) ...[
-          Wrap(
+          GenreRow(
             key: const Key('series-genres'),
-            spacing: InkSpace.sm,
-            // Each chip carries 4 dp of touch padding above and below.
-            runSpacing: 0,
-            children: [
-              for (final genre in metadata.genres)
-                GenreChip(genre: genre, onTap: () => openGenre(context, genre)),
-            ],
+            genres: metadata.genres,
+            onTap: (genre) => openGenre(context, genre),
           ),
-          const SizedBox(height: InkSpace.md),
+          const SizedBox(height: InkSpace.sm),
         ],
         if (facts.isNotEmpty) ...[
           SeriesKeyFacts(key: const Key('series-key-facts'), entries: facts),
@@ -71,6 +66,82 @@ class SeriesAbout extends StatelessWidget {
         if (item.summary.isNotEmpty)
           SeriesSynopsis(key: ValueKey(item.id), summary: item.summary),
       ],
+    );
+  }
+}
+
+/// Genre pills on a single line. Long lists scroll sideways, with a fade at
+/// each edge that still has pills beyond it, instead of taking a row per few
+/// genres.
+class GenreRow extends StatefulWidget {
+  const GenreRow({super.key, required this.genres, required this.onTap});
+  final List<String> genres;
+  final ValueChanged<String> onTap;
+
+  @override
+  State<GenreRow> createState() => _GenreRowState();
+}
+
+class _GenreRowState extends State<GenreRow> {
+  static const _fade = 28.0;
+  bool _before = false, _after = false;
+
+  void _measure(ScrollMetrics metrics) {
+    final before = metrics.extentBefore > 0.5;
+    final after = metrics.extentAfter > 0.5;
+    if (before == _before && after == _after) return;
+    // Metrics arrive during layout; apply them once the frame is done.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        _before = before;
+        _after = after;
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final direction = Directionality.of(context);
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notification) {
+        _measure(notification.metrics);
+        return false;
+      },
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification.depth == 0) _measure(notification.metrics);
+          return false;
+        },
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) {
+            final fade = (_fade / bounds.width).clamp(0.0, .5);
+            return LinearGradient(
+              begin: AlignmentDirectional.centerStart,
+              end: AlignmentDirectional.centerEnd,
+              colors: const [
+                Color(0x00000000),
+                Color(0xFF000000),
+                Color(0xFF000000),
+                Color(0x00000000),
+              ],
+              stops: [0, _before ? fade : 0, _after ? 1 - fade : 1, 1],
+            ).createShader(bounds, textDirection: direction);
+          },
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final genre in widget.genres) ...[
+                  GenreChip(genre: genre, onTap: () => widget.onTap(genre)),
+                  const SizedBox(width: InkSpace.sm),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -86,7 +157,7 @@ class GenreChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = genreStyle(genre);
     final color = style.foreground(Theme.of(context).brightness);
-    // The pill is 40 dp tall; the touch target (ripple included) is 48 dp.
+    // The pill is 36 dp tall; the touch target (ripple included) is 44 dp.
     return Material(
       key: ValueKey('genre-$genre'),
       type: MaterialType.transparency,
@@ -103,24 +174,23 @@ class GenreChip extends StatelessWidget {
               ),
             ),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 40),
+              constraints: const BoxConstraints(minHeight: 36),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: InkSpace.md,
-                  vertical: InkSpace.sm,
+                  vertical: InkSpace.xs + 2,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(style.icon, size: 18, color: color),
                     const SizedBox(width: InkSpace.sm - 2),
-                    Flexible(
-                      child: Text(
-                        genre,
-                        softWrap: true,
-                        style: Theme.of(context).textTheme.labelLarge
-                            ?.copyWith(color: color),
-                      ),
+                    Text(
+                      genre,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(color: color),
                     ),
                   ],
                 ),

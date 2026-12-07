@@ -599,7 +599,6 @@
   "Downloaded": "Downloaded",
   "Reverse order": "Reverse order",
   "Select volumes": "Select volumes",
-  "Jump to current volume · {0}": "Jump to current volume · {0}",
   "No volumes match this filter.": "No volumes match this filter.",
   "Selected: {0}": "Selected: {0}",
   "Select all": "Select all",
@@ -736,7 +735,6 @@
   "No technical details recorded yet.": "No technical details recorded yet.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Downloads from this server still use storage on this device. Your reading progress is kept.",
   "Including {0} MiB from other servers": "Including {0} MiB from other servers",
-  "{0} / {1} read": "{0} / {1} read",
   "Year": "Year",
   "Type": "Type",
   "Comic": "Comic"

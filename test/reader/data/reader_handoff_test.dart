@@ -70,6 +70,32 @@ void main() {
       isNull,
     );
   });
+  test('previous volume follows the same order and stops at gaps', () async {
+    await catalogue.stage('a', [
+      entry('id-z', seriesId: manifest.seriesId, number: 1),
+      entry(manifest.bookId, seriesId: manifest.seriesId, number: 2),
+      entry('unrelated', seriesId: 'another', number: 0),
+    ]);
+    await catalogue.publish('a', DateTime.utc(2026), () => true);
+    expect(await repository.previousChapterId(manifest), 'id-z');
+    await catalogue.stage('b', [
+      entry('id-first', seriesId: manifest.seriesId, number: 1),
+      entry('id-z', seriesId: manifest.seriesId, number: 2, available: false),
+      entry(manifest.bookId, seriesId: manifest.seriesId, number: 3),
+    ]);
+    await catalogue.publish('b', DateTime.utc(2026), () => true);
+    expect(await repository.previousChapterId(manifest), isNull);
+    await catalogue.stage('c', [
+      entry(manifest.bookId, seriesId: manifest.seriesId, number: 1),
+      entry('after', seriesId: manifest.seriesId, number: 2),
+    ]);
+    await catalogue.publish('c', DateTime.utc(2026), () => true);
+    expect(await repository.previousChapterId(manifest), isNull);
+    expect(
+      await repository.previousChapterId(readerManifest(account: 'other')),
+      isNull,
+    );
+  });
   test('explicit reading-list order overrides series numbers and retains permissions', () async {
     await catalogue.stage('a', [
       entry(manifest.bookId, number: 9),

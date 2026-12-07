@@ -598,7 +598,6 @@
   "Downloaded": "Pobrane",
   "Reverse order": "Odwróć kolejność",
   "Select volumes": "Zaznacz tomy",
-  "Jump to current volume · {0}": "Przejdź do bieżącego tomu · {0}",
   "No volumes match this filter.": "Żaden tom nie pasuje do tego filtra.",
   "Selected: {0}": "Zaznaczone: {0}",
   "Select all": "Zaznacz wszystko",
@@ -736,7 +735,6 @@
   "No technical details recorded yet.": "Nie zapisano jeszcze żadnych szczegółów technicznych.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Pliki pobrane z tego serwera nadal zajmują miejsce na tym urządzeniu. Postęp czytania zostanie zachowany.",
   "Including {0} MiB from other servers": "W tym {0} MiB z innych serwerów",
-  "{0} / {1} read": "Przeczytano: {0} / {1}",
   "Year": "Rok",
   "Type": "Typ",
   "Comic": "Komiks"

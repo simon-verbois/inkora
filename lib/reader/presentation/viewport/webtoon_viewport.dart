@@ -8,6 +8,7 @@ import '../../domain/reading_settings.dart';
 import '../../domain/webtoon_layout.dart';
 import '../reader_page_image.dart';
 import '../webtoon_scroll_physics.dart';
+import 'edge_drag.dart';
 
 /// Continuous vertical strip reader.
 class WebtoonViewport extends StatefulWidget {
@@ -17,6 +18,8 @@ class WebtoonViewport extends StatefulWidget {
     required this.settings,
     required this.locator,
     required this.onPosition,
+    this.onStart,
+    this.onEnd,
     super.key,
   });
   final bool active;
@@ -24,6 +27,9 @@ class WebtoonViewport extends StatefulWidget {
   final ReadingSettings settings;
   final ReaderLocator locator;
   final ValueChanged<ReaderLocator> onPosition;
+
+  /// Called after a deliberate drag past the top or bottom of the strip.
+  final VoidCallback? onStart, onEnd;
   @override
   State<WebtoonViewport> createState() => _WebtoonViewportState();
 }
@@ -37,6 +43,13 @@ class _WebtoonViewportState extends State<WebtoonViewport> {
   ({int first, int last})? _preparedRange;
   double _cacheExtent = 0;
   ReaderLocator? _lastReported;
+  late final _edge = EdgeDrag(
+    enabled: () => true,
+    atStart: () => true,
+    atEnd: () => true,
+    onStart: () => widget.onStart?.call(),
+    onEnd: () => widget.onEnd?.call(),
+  );
   ({int page, int visible, double offset, WebtoonLayout layout})? _planned;
   void _scroll() {
     if (_restoring || !mounted || !widget.active || !_controller!.hasClients) {
@@ -215,38 +228,41 @@ class _WebtoonViewportState extends State<WebtoonViewport> {
         'constrained': widget.reader.prefetch?.policy.constrained,
       });
       // The viewport owns gestures across both gutters; only artwork is narrow.
-      return ListView.builder(
-        key: const Key('webtoon-reader'),
-        physics: const WebtoonScrollPhysics(),
-        controller: _controller,
-        padding: EdgeInsets.zero,
-        scrollCacheExtent: cachePixels(_cacheExtent),
-        addAutomaticKeepAlives: false,
-        itemCount: widget.reader.manifest.pages.length,
-        itemExtentBuilder: (index, _) =>
-            _layout!.height(index) + widget.settings.spacing,
-        itemBuilder: (context, index) => Padding(
-          padding: EdgeInsets.only(
-            left: (constraints.maxWidth - readingWidth) / 2,
-            right: (constraints.maxWidth - readingWidth) / 2,
-            bottom: widget.settings.spacing,
-          ),
-          child: ReaderPageImage(
-            key: ValueKey(widget.reader.manifest.key(index)),
-            manifest: widget.reader.manifest,
-            index: index,
-            source: widget.reader.source,
-            imageQuality: widget.settings.imageQuality,
-            deepenBlacks: widget.settings.deepenBlacks,
-            prefetch: widget.reader.prefetch,
-            telemetry: widget.reader.telemetry,
-            fit: ReadingFit.width,
-            edgeToEdge: true,
-            visible: visiblePages.contains(index),
-            decodeBudget: _layout!.decodeBudget(
-              index,
-              _viewportHeight,
-              perScreenBytes: budget.perScreenBytes,
+      return NotificationListener<ScrollNotification>(
+        onNotification: _edge.handle,
+        child: ListView.builder(
+          key: const Key('webtoon-reader'),
+          physics: const WebtoonScrollPhysics(),
+          controller: _controller,
+          padding: EdgeInsets.zero,
+          scrollCacheExtent: cachePixels(_cacheExtent),
+          addAutomaticKeepAlives: false,
+          itemCount: widget.reader.manifest.pages.length,
+          itemExtentBuilder: (index, _) =>
+              _layout!.height(index) + widget.settings.spacing,
+          itemBuilder: (context, index) => Padding(
+            padding: EdgeInsets.only(
+              left: (constraints.maxWidth - readingWidth) / 2,
+              right: (constraints.maxWidth - readingWidth) / 2,
+              bottom: widget.settings.spacing,
+            ),
+            child: ReaderPageImage(
+              key: ValueKey(widget.reader.manifest.key(index)),
+              manifest: widget.reader.manifest,
+              index: index,
+              source: widget.reader.source,
+              imageQuality: widget.settings.imageQuality,
+              deepenBlacks: widget.settings.deepenBlacks,
+              prefetch: widget.reader.prefetch,
+              telemetry: widget.reader.telemetry,
+              fit: ReadingFit.width,
+              edgeToEdge: true,
+              visible: visiblePages.contains(index),
+              decodeBudget: _layout!.decodeBudget(
+                index,
+                _viewportHeight,
+                perScreenBytes: budget.perScreenBytes,
+              ),
             ),
           ),
         ),

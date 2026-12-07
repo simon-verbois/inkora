@@ -202,10 +202,6 @@ class SeriesHero extends ConsumerWidget {
               ),
           ],
         ),
-        if (item.canOpen) ...[
-          const SizedBox(height: InkSpace.md),
-          SeriesReadingProgress(seriesId: item.id, total: volumeCount),
-        ],
       ],
     );
     return Stack(
@@ -221,70 +217,6 @@ class SeriesHero extends ConsumerWidget {
           child: DetailHeroLayout(
             cover: BookCover(item: item, width: coverWidth, showStatus: false),
             information: information,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Overall progress of a series: "12 / 102 books read · 12 %" above a thin
-/// bar. Hidden until the volumes' progress is known.
-class SeriesReadingProgress extends ConsumerWidget {
-  const SeriesReadingProgress({
-    super.key,
-    required this.seriesId,
-    required this.total,
-  });
-  final String seriesId;
-  final int total;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final read = ref.watch(
-      seriesProgressProvider(seriesId)
-          .select((value) => value.asData?.value.readCount),
-    );
-    if (read == null || total <= 0) return const SizedBox.shrink();
-    final done = read.clamp(0, total);
-    final ratio = done / total;
-    final strings = AppStrings.of(context);
-    final theme = Theme.of(context);
-    final style = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    return Column(
-      key: const Key('series-reading-progress'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: strings.text('{0} / {1} read', [
-                  done,
-                  strings.quantity(total, 'book'),
-                ]),
-              ),
-              const TextSpan(text: ' · '),
-              TextSpan(
-                text: percentLabel(strings, ratio, finished: done >= total),
-                style: TextStyle(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          style: style,
-        ),
-        const SizedBox(height: InkSpace.xs + 2),
-        ExcludeSemantics(
-          child: LinearProgressIndicator(
-            value: ratio,
-            minHeight: 6,
-            borderRadius: InkRadius.small,
           ),
         ),
       ],

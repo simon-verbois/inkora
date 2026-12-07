@@ -598,7 +598,6 @@
   "Downloaded": "Scaricati",
   "Reverse order": "Inverti ordine",
   "Select volumes": "Seleziona volumi",
-  "Jump to current volume · {0}": "Vai al volume corrente · {0}",
   "No volumes match this filter.": "Nessun volume corrisponde a questo filtro.",
   "Selected: {0}": "Selezione: {0}",
   "Select all": "Seleziona tutto",
@@ -736,7 +735,6 @@
   "No technical details recorded yet.": "Nessun dettaglio tecnico registrato finora.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "I download di questo server occupano ancora spazio su questo dispositivo. Il suo progresso di lettura verrà conservato.",
   "Including {0} MiB from other servers": "Inclusi {0} MiB di altri server",
-  "{0} / {1} read": "{0} / {1} letti",
   "Year": "Anno",
   "Type": "Tipo",
   "Comic": "Fumetto"

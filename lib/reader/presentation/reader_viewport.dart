@@ -37,10 +37,11 @@ class ReaderViewport extends StatefulWidget {
     this.controlsActions,
     this.navigation,
     this.onEnd,
+    this.onStart,
     super.key,
   });
   final ValueNotifier<ReaderLocator?>? navigation;
-  final VoidCallback? onEnd;
+  final VoidCallback? onEnd, onStart;
   final OpenReader reader;
   final ReadingSettings settings;
   final Future<void> Function(ReaderLocator) saveLocator;
@@ -193,6 +194,14 @@ class _ReaderViewportState extends State<ReaderViewport>
       widget.onEnd!();
       return;
     }
+    final atStart = widget.settings.mode == ReadingMode.webtoon
+        ? _locator.pageIndex == 0
+        : _pagedLayout != null &&
+              _pagedLayout!.groupFor(_locator.pageIndex) == 0;
+    if (delta < 0 && atStart && widget.onStart != null) {
+      widget.onStart!();
+      return;
+    }
 
     if (widget.settings.mode == ReadingMode.webtoon || _pagedLayout == null) {
       _jump(_locator.pageIndex + delta);
@@ -298,6 +307,8 @@ class _ReaderViewportState extends State<ReaderViewport>
                           settings: settings,
                           locator: _locator,
                           onPosition: _position,
+                          onStart: widget.onStart,
+                          onEnd: widget.onEnd,
                         )
                       : PagedViewport(
                           active: _active,
@@ -310,6 +321,7 @@ class _ReaderViewportState extends State<ReaderViewport>
                           layout: _pagedLayout!,
                           onPosition: _position,
                           onEnd: widget.onEnd,
+                          onStart: widget.onStart,
                         ),
                 ),
               ),
@@ -370,7 +382,8 @@ class _ReaderViewportState extends State<ReaderViewport>
                                         count,
                                       ),
                                       onSeek: _jump,
-                                      onPrevious: hasPrevious
+                                      onPrevious:
+                                          hasPrevious || widget.onStart != null
                                           ? () => _advance(-1)
                                           : null,
                                       onNext: hasNext || widget.onEnd != null

@@ -14,6 +14,7 @@ import '../data/reading_history.dart';
 import '../data/tiered_page_source.dart';
 import '../domain/page_source.dart';
 import '../domain/reading_settings.dart';
+import '../domain/volume_handoff.dart';
 import '../presentation/reader_image_provider.dart';
 
 final readerAssetStoreProvider = Provider<Future<ReaderAssetStore>>((
@@ -77,6 +78,11 @@ final readerRepositoryProvider = FutureProvider.autoDispose<ReaderRepository?>((
 /// only at foreground opportunities; changes never rebuild the application.
 final activeReadingBooksProvider = Provider<Set<String>>((ref) => {});
 
+/// Direction of a pending volume handoff per destination book. The leaving
+/// reader sets it just before navigating; the destination consumes it once,
+/// so a later refresh or reopen resumes the saved position instead.
+final volumeEntriesProvider = Provider<Map<String, VolumeStep>>((ref) => {});
+
 final openReaderProvider = FutureProvider.autoDispose
     .family<OpenReader, String>((ref, bookId) async {
       final active = ref.read(activeReadingBooksProvider)..add(bookId);
@@ -91,8 +97,14 @@ final openReaderProvider = FutureProvider.autoDispose
         alive = false;
         if (opened != null) repository.release(opened);
       });
+      final step = ref.read(volumeEntriesProvider).remove(bookId);
       try {
         opened = await repository.open(bookId);
+        // A document has no page-based end; it keeps its saved position.
+        if (step != null &&
+            !(step == VolumeStep.previous && opened.manifest.isDocument)) {
+          opened = opened.startingAt(step.entry(opened.manifest.pages.length));
+        }
       } catch (error) {
         DiagnosticLog.shared.warning(
           'reader',

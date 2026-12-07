@@ -9,6 +9,7 @@ import '../../domain/paged_layout.dart';
 import '../../domain/reader_manifest.dart';
 import '../../domain/reading_settings.dart';
 import '../reader_page_curl.dart';
+import 'edge_drag.dart';
 import 'paged_decode_warmer.dart';
 import 'zoom_spread.dart';
 
@@ -32,6 +33,7 @@ class PagedViewport extends StatefulWidget {
     required this.layout,
     required this.onPosition,
     required this.onEnd,
+    this.onStart,
     super.key,
   });
   final bool active;
@@ -42,7 +44,7 @@ class PagedViewport extends StatefulWidget {
   final ReaderLocator locator;
   final PagedLayout layout;
   final void Function(ReaderLocator) onPosition;
-  final VoidCallback? onEnd;
+  final VoidCallback? onEnd, onStart;
   @override
   State<PagedViewport> createState() => _PagedViewportState();
 }
@@ -82,7 +84,10 @@ class _PagedViewportState extends State<PagedViewport>
       widget.onEnd?.call();
       return;
     }
-    if (target < 0) return;
+    if (target < 0) {
+      widget.onStart?.call();
+      return;
+    }
     if (_curlEnabled && !_zoomed && _startCurl(delta)) {
       unawaited(_settleCurl(commit: true));
       return;
@@ -207,6 +212,10 @@ class _PagedViewportState extends State<PagedViewport>
     final target = _group + delta;
     if (target >= widget.layout.groups.length) {
       if (distance >= _dragLength / 3) widget.onEnd?.call();
+      return;
+    }
+    if (target < 0) {
+      if (distance >= _dragLength / 3) widget.onStart?.call();
       return;
     }
     final progressVelocity = (rtl ? delta : -delta) * velocity.dx / _dragTravel;
@@ -351,46 +360,18 @@ class _PagedViewportState extends State<PagedViewport>
 
   bool _programmaticJump = false;
 
-  bool _dragStartedAtEnd = false;
-  double _endDragDistance = 0;
-
   // PageView may win the gesture arena instead of InteractiveViewer. Only a
-  // new forward drag starting at the final group can leave this volume; merely
-  // landing on the final group or a ballistic bounce must not trigger handoff.
-  bool _endDrag(ScrollNotification notification) {
-    if (notification.depth != 0) return false;
-    if (notification is ScrollStartNotification) {
-      _dragStartedAtEnd =
-          notification.dragDetails != null &&
-          !_zoomed &&
-          notification.metrics.extentAfter == 0 &&
-          widget.layout.groupFor(widget.locator.pageIndex) ==
-              widget.layout.groups.length - 1;
-      _endDragDistance = 0;
-    } else if (_dragStartedAtEnd) {
-      if (notification is OverscrollNotification &&
-          notification.dragDetails != null) {
-        _endDragDistance = math.max(
-          0,
-          _endDragDistance + notification.overscroll,
-        );
-      } else if (notification is ScrollUpdateNotification &&
-          notification.dragDetails != null) {
-        _endDragDistance = math.max(
-          0,
-          notification.metrics.pixels - notification.metrics.maxScrollExtent,
-        );
-      } else if (notification is ScrollEndNotification) {
-        _dragStartedAtEnd = false;
-        if (!_zoomed &&
-            _endDragDistance >=
-                math.min(80, notification.metrics.viewportDimension * .15)) {
-          widget.onEnd?.call();
-        }
-      }
-    }
-    return false;
-  }
+  // new drag starting at the first or last group can leave this volume; merely
+  // landing on it or a ballistic bounce must not trigger handoff.
+  late final _edge = EdgeDrag(
+    enabled: () => !_zoomed,
+    atStart: () => widget.layout.groupFor(widget.locator.pageIndex) == 0,
+    atEnd: () =>
+        widget.layout.groupFor(widget.locator.pageIndex) ==
+        widget.layout.groups.length - 1,
+    onStart: () => widget.onStart?.call(),
+    onEnd: () => widget.onEnd?.call(),
+  );
 
   void _stopWarming() => _warmer.stop();
 
@@ -422,7 +403,7 @@ class _PagedViewportState extends State<PagedViewport>
         }
       });
       final pages = NotificationListener<ScrollNotification>(
-        onNotification: _endDrag,
+        onNotification: _edge.handle,
         child: PageView.builder(
           key: const Key('paged-reader'),
           controller: _controller,

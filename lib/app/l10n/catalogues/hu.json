@@ -598,7 +598,6 @@
   "Downloaded": "Letöltve",
   "Reverse order": "Sorrend megfordítása",
   "Select volumes": "Kötetek kijelölése",
-  "Jump to current volume · {0}": "Ugrás az aktuális kötetre · {0}",
   "No volumes match this filter.": "Egy kötet sem felel meg ennek a szűrőnek.",
   "Selected: {0}": "Kijelölve: {0}",
   "Select all": "Összes kijelölése",
@@ -736,7 +735,6 @@
   "No technical details recorded yet.": "Még nincs rögzített technikai részlet.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Az erről a szerverről származó letöltések továbbra is tárhelyet foglalnak ezen az eszközön. Az olvasási előrehaladása megmarad.",
   "Including {0} MiB from other servers": "Ebből {0} MiB más szerverekről",
-  "{0} / {1} read": "{0} / {1} elolvasva",
   "Year": "Év",
   "Type": "Típus",
   "Comic": "Képregény"

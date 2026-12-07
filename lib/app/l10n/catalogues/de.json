@@ -598,7 +598,6 @@
   "Downloaded": "Heruntergeladen",
   "Reverse order": "Reihenfolge umkehren",
   "Select volumes": "Bände auswählen",
-  "Jump to current volume · {0}": "Zum aktuellen Band springen · {0}",
   "No volumes match this filter.": "Keine Bände entsprechen diesem Filter.",
   "Selected: {0}": "Ausgewählt: {0}",
   "Select all": "Alle auswählen",
@@ -736,7 +735,6 @@
   "No technical details recorded yet.": "Noch keine technischen Details aufgezeichnet.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Downloads von diesem Server belegen weiterhin Speicherplatz auf diesem Gerät. Ihr Lesefortschritt bleibt erhalten.",
   "Including {0} MiB from other servers": "Davon {0} MiB von anderen Servern",
-  "{0} / {1} read": "{0} / {1} gelesen",
   "Year": "Jahr",
   "Type": "Typ",
   "Comic": "Comic"

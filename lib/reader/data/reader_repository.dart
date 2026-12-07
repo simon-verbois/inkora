@@ -40,6 +40,16 @@ final class OpenReader {
   final bool offline;
   final PrefetchSession? prefetch;
   final ReaderTelemetry? telemetry;
+
+  /// The same open book, starting at [start] instead of the saved position.
+  OpenReader startingAt(ReaderLocator start) => OpenReader(
+    manifest,
+    source,
+    start,
+    offline: offline,
+    prefetch: prefetch,
+    telemetry: telemetry,
+  );
 }
 
 final class ReaderRepository {
@@ -279,6 +289,19 @@ final class ReaderRepository {
   Future<String?> nextChapterId(
     ReaderManifest manifest, {
     CatalogueQuery? order,
+  }) => _adjacentChapterId(manifest, order, forward: true);
+
+  /// The volume before [manifest] in the same verified order as
+  /// [nextChapterId]. An inaccessible predecessor stops the handoff.
+  Future<String?> previousChapterId(
+    ReaderManifest manifest, {
+    CatalogueQuery? order,
+  }) => _adjacentChapterId(manifest, order, forward: false);
+
+  Future<String?> _adjacentChapterId(
+    ReaderManifest manifest,
+    CatalogueQuery? order, {
+    required bool forward,
   }) async {
     _check();
     if (manifest.accountId != store.accountId ||
@@ -298,6 +321,7 @@ final class ReaderRepository {
     }
     final catalogue = CatalogueStore(store.database, store.accountId);
     var found = false;
+    CatalogueItem? before;
     // Include unavailable entries: never speculate across an inaccessible chapter.
     for (var page = 0; ; page++) {
       final result = await catalogue.read(
@@ -313,8 +337,15 @@ final class ReaderRepository {
       );
       _check();
       for (final book in result.items) {
-        if (found) return book.canOpen ? book.id : null;
-        if (book.id == manifest.bookId) found = book.canOpen;
+        if (forward) {
+          if (found) return book.canOpen ? book.id : null;
+          if (book.id == manifest.bookId) found = book.canOpen;
+        } else {
+          if (book.id == manifest.bookId) {
+            return before != null && before.canOpen ? before.id : null;
+          }
+          before = book;
+        }
       }
       if ((page + 1) * 200 >= result.total) return null;
     }

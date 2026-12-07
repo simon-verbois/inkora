@@ -598,7 +598,6 @@
   "Downloaded": "Descărcate",
   "Reverse order": "Inversare ordine",
   "Select volumes": "Selectare volume",
-  "Jump to current volume · {0}": "Salt la volumul curent · {0}",
   "No volumes match this filter.": "Niciun volum nu corespunde acestui filtru.",
   "Selected: {0}": "Selecție: {0}",
   "Select all": "Selectează tot",
@@ -736,7 +735,6 @@
   "No technical details recorded yet.": "Încă nu au fost înregistrate detalii tehnice.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Descărcările de pe acest server ocupă în continuare spațiu pe acest dispozitiv. Progresul dvs. de citire va fi păstrat.",
   "Including {0} MiB from other servers": "Inclusiv {0} MiB de pe alte servere",
-  "{0} / {1} read": "Citite: {0} / {1}",
   "Year": "An",
   "Type": "Tip",
   "Comic": "Benzi desenate"

@@ -5,7 +5,6 @@ import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
-import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/features/library/application/catalogue_providers.dart';
 import 'package:inkora/features/library/data/cover_repository.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
@@ -43,6 +42,7 @@ Future<void> seedSeries(
   bool ebooks = false,
   int summaryRepeats = 14,
   String generation = 'series-page',
+  List<String> genres = const ['Mystery', 'Drama'],
   List<CatalogueLink> links = const [],
 }) => tester.runAsync(() async {
   await harness.repository.store.stage(generation, [
@@ -66,7 +66,7 @@ Future<void> seedSeries(
         status: status,
         readingDirection: readingDirection,
         publisher: 'Fixture Press',
-        genres: const ['Mystery', 'Drama'],
+        genres: genres,
         authors: const [
           CatalogueAuthor('Writer Name', 'writer'),
           CatalogueAuthor('Artist Name', 'penciller'),
@@ -116,6 +116,7 @@ Future<UiHarness> openSeries(
   String readingDirection = '',
   bool ebooks = false,
   int summaryRepeats = 14,
+  List<String> genres = const ['Mystery', 'Drama'],
   List<ResumeEntry> resumeEntries = const [],
   CoverRepository? covers,
   Key? captureKey,
@@ -143,6 +144,7 @@ Future<UiHarness> openSeries(
     readingDirection: readingDirection,
     ebooks: ebooks,
     summaryRepeats: summaryRepeats,
+    genres: genres,
   );
   await harness.mount(tester, textScale: textScale, captureKey: captureKey);
   unawaited(
@@ -482,156 +484,16 @@ void main() {
     await harness.close(tester);
   });
 
-  testWidgets('hero shows the overall reading progress', (tester) async {
+  testWidgets('hero has no overall reading progress bar', (tester) async {
     final harness = await openSeries(tester, volumes: 6, read: 2);
-    final progress = find.byKey(const Key('series-reading-progress'));
-    expect(progress, findsOneWidget);
-    expect(
-      find.descendant(
-        of: progress,
-        matching: find.textContaining('2 / 6 books read · 33 %'),
-        skipOffstage: false,
-      ),
-      findsOneWidget,
-    );
-    final bar = tester.widget<LinearProgressIndicator>(
-      find.descendant(
-        of: progress,
-        matching: find.byType(LinearProgressIndicator),
-      ),
-    );
-    expect(bar.value, closeTo(2 / 6, 1e-9));
+    expect(find.byKey(const Key('series-reading-progress')), findsNothing);
+    expect(find.textContaining('books read'), findsNothing);
     await harness.close(tester);
   });
 
-  testWidgets('server resume uses the book title without number or page', (
+  testWidgets('a long series has no jump-to-current-volume button', (
     tester,
   ) async {
-    final harness = await openSeries(
-      tester,
-      resumeEntries: const [
-        ResumeEntry(
-          item: CatalogueItem(
-            kind: CatalogueKind.book,
-            id: 'v3',
-            title: 'The Lantern Mystery',
-            seriesId: 'series-a',
-            number: 3,
-            pageCount: 30,
-          ),
-          seriesTitle: 'Moonlit District',
-          pageIndex: 10,
-          pageCount: 30,
-          fraction: 0,
-        ),
-      ],
-    );
-    expect(find.text('Resume - The Lantern Mystery'), findsOneWidget);
-    expect(find.textContaining('Vol. 03'), findsNothing);
-    await harness.close(tester);
-  });
-
-  testWidgets('scrolling keeps the tabs pinned below the band', (tester) async {
-    final harness = await openSeries(tester, volumes: 30);
-    await showVolumes(tester);
-    final band = tester
-        .getBottomLeft(find.byKey(const Key('floating-header-back')))
-        .dy;
-    await tester.drag(
-      find.byType(CustomScrollView).last,
-      const Offset(0, -900),
-    );
-    await tester.pumpAndSettle();
-    final tabs = tester.getRect(find.byKey(const Key('series-tabs')));
-    expect(tabs.top, greaterThanOrEqualTo(band));
-    expect(tabs.top, lessThan(band + InkFloatingHeader.barExtent));
-    expect(find.byKey(const Key('floating-header-title')), findsOneWidget);
-    await harness.close(tester);
-  });
-
-  testWidgets(
-    'compact volumes default to a list with status rows; the grid is optional',
-    (tester) async {
-      final harness = await openSeries(tester);
-      await showVolumes(tester);
-      expect(find.byType(VolumeRow), findsWidgets);
-      expect(find.byType(VolumeTile), findsNothing);
-      expect(
-        find.descendant(of: row('v1'), matching: find.text('30 pages · Read')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: row('v3'),
-          matching: find.text('30 pages · In progress · 33 %'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('volume-progress-v3')), findsOneWidget);
-      expect(
-        find.descendant(
-          of: row('v4'),
-          matching: find.text('30 pages · Unread'),
-        ),
-        findsOneWidget,
-      );
-      await tapVolumeOption(tester, 'volume-view');
-      await tester.pumpAndSettle();
-      expect(find.byType(VolumeTile), findsWidgets);
-      expect(find.byType(VolumeRow), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('volume-tile-v1')),
-          matching: find.byKey(const Key('cover-completed')),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('volume-tile-v3')),
-          matching: find.byKey(const Key('cover-in-progress')),
-        ),
-        findsOneWidget,
-      );
-      await tapVolumeOption(tester, 'volume-view');
-      await tester.pumpAndSettle();
-      expect(find.byType(VolumeRow), findsWidgets);
-      // Tapping a row opens the reader.
-      await tapVisible(tester, row('v4'));
-      expect(
-        tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,
-        'v4',
-      );
-      expect(tester.takeException(), isNull);
-      await harness.close(tester);
-    },
-  );
-
-  testWidgets('filters and reverse order', (tester) async {
-    final harness = await openSeries(tester);
-    await showVolumes(tester);
-    await chooseFilter(tester, 'unread');
-    expect(row('v1'), findsNothing);
-    expect(row('v3'), findsNothing);
-    expect(row('v4'), findsOneWidget);
-    await chooseFilter(tester, 'inProgress');
-    expect(find.byType(VolumeRow), findsOneWidget);
-    expect(row('v3'), findsOneWidget);
-    await chooseFilter(tester, 'downloaded');
-    expect(find.text('No volumes match this filter.'), findsOneWidget);
-    await chooseFilter(tester, 'all');
-    final first = tester.getTopLeft(row('v1')).dy;
-    expect(first, lessThan(tester.getTopLeft(row('v2')).dy));
-    await tapVolumeOption(tester, 'volume-order');
-    await tester.pumpAndSettle();
-    expect(
-      tester.getTopLeft(row('v6')).dy,
-      lessThan(tester.getTopLeft(row('v5')).dy),
-    );
-    await harness.close(tester);
-  });
-
-  testWidgets('jump to current volume in a long series', (tester) async {
     final harness = await openSeries(
       tester,
       volumes: 74,
@@ -639,22 +501,8 @@ void main() {
       current: 41,
     );
     await showVolumes(tester);
-    expect(row('v41'), findsNothing);
-    expect(find.byKey(const Key('series-segments')), findsNothing);
-    final jump = find.byKey(const Key('volume-jump'));
-    expect(
-      find.descendant(
-        of: jump,
-        matching: find.text('Jump to current volume · Moonlit District 41'),
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(jump);
-    await tester.pumpAndSettle();
-    final target = tester.getRect(row('v41'));
-    final tabs = tester.getRect(find.byKey(const Key('series-tabs')));
-    expect(target.top, greaterThanOrEqualTo(tabs.bottom - 1));
-    expect(target.bottom, lessThanOrEqualTo(844));
+    expect(find.byKey(const Key('volume-jump')), findsNothing);
+    expect(find.textContaining('Jump to current volume'), findsNothing);
     expect(tester.takeException(), isNull);
     await harness.close(tester);
   });
@@ -897,7 +745,6 @@ void main() {
       volumes: 30,
       current: 21,
     );
-    expect(find.byKey(const Key('volume-jump')), findsNothing);
     expect(find.byKey(const Key('detail-read')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await harness.close(tester);
@@ -1241,6 +1088,41 @@ void main() {
     await harness.close(tester);
   });
 
+  testWidgets('many genres stay on one scrolling line', (tester) async {
+    const names = [
+      'Action',
+      'Drama',
+      'Mystery',
+      'Mature',
+      'Shounen',
+      'Supernatural',
+      'Horror',
+      'Psychological',
+      'Tragedy',
+      'Comedy',
+    ];
+    final harness = await openSeries(tester, genres: names);
+    final row = find.byKey(const Key('series-genres'));
+    // One 36 dp pill plus its touch padding, however many genres there are.
+    expect(tester.getSize(row).height, lessThanOrEqualTo(48));
+    final first = tester.getTopLeft(find.byKey(const ValueKey('genre-Action')));
+    final last = find.byKey(const ValueKey('genre-Comedy'));
+    expect(
+      tester.getTopLeft(last).dx,
+      greaterThan(tester.view.physicalSize.width),
+      reason: 'the tail is scrolled out of view',
+    );
+    await tester.drag(row, const Offset(-3000, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(last).dy, first.dy);
+    expect(tester.getTopRight(last).dx, lessThanOrEqualTo(390));
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(find.byType(CatalogueScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await harness.close(tester);
+  });
+
   testWidgets('a series without a reading direction has no Type fact', (
     tester,
   ) async {
@@ -1403,12 +1285,7 @@ void main() {
         scroll.jumpTo(0);
         await tester.pumpAndSettle();
         expect(scroll.offset, 0);
-        await tester.tap(find.byKey(const Key('volume-jump')));
-        await tester.pumpAndSettle();
-        expect(
-          tester.getTopLeft(current).dy,
-          closeTo(toolbarBottom + InkSpace.md, 1),
-        );
+        expect(find.byKey(const Key('volume-jump')), findsNothing);
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       },

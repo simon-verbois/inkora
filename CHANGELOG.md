@@ -10,6 +10,20 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.1] - 2026-12-07
+
+### Changed
+
+- Show a series' genre chips on a single line that scrolls sideways (with a fade at the edge where more follow) and make them slightly lower, so a long list of genres no longer takes four rows of the About tab.
+
+### Removed
+
+- Remove the overall reading progress ("0 / 24 books read · 0 %" with its bar) from the series page header, and the "Jump to current volume" button above the volume list.
+
+### Added
+
+- Move between volumes in both directions without a confirmation sheet: pulling back past the first page opens the previous volume on its last page, and going on past the last page opens the next one from its first page. The new volume appears behind a black page naming it for about a second. Manga, Comics and Webtoon all do this; the Webtoon strip now hands off after a deliberate pull past its bottom or top edge, and the Previous button on the seek bar works on the first page. Nothing happens when there is no accessible neighbouring volume.
+
 ## [2026.49.8] - 2026-12-06
 
 ### Changed

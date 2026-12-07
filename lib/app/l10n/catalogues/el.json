@@ -598,7 +598,6 @@
   "Downloaded": "Ληφθέντα",
   "Reverse order": "Αντιστροφή σειράς",
   "Select volumes": "Επιλογή τόμων",
-  "Jump to current volume · {0}": "Μετάβαση στον τρέχοντα τόμο · {0}",
   "No volumes match this filter.": "Κανένας τόμος δεν ταιριάζει με αυτό το φίλτρο.",
   "Selected: {0}": "Επιλογή: {0}",
   "Select all": "Επιλογή όλων",
@@ -736,7 +735,6 @@
   "No technical details recorded yet.": "Δεν έχουν καταγραφεί ακόμη τεχνικές λεπτομέρειες.",
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Οι λήψεις από αυτόν τον διακομιστή εξακολουθούν να καταλαμβάνουν χώρο σε αυτή τη συσκευή. Η πρόοδος ανάγνωσής σας διατηρείται.",
   "Including {0} MiB from other servers": "Συμπεριλαμβάνονται {0} MiB από άλλους διακομιστές",
-  "{0} / {1} read": "{0} / {1} αναγνωσμένα",
   "Year": "Έτος",
   "Type": "Τύπος",
   "Comic": "Κόμικ"

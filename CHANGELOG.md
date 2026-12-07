@@ -10,6 +10,17 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.2] - 2026-12-07
+
+### Changed
+
+- Remove the black title page between volumes; the next or previous volume now opens directly.
+- Redesign the page overview sheet: a segmented Pages/Bookmarks switch, a compact bookmark button, three-or-more clean thumbnails per row with rounded corners, the current page highlighted, and the grid opening on the current page's row. Thumbnails load one screen ahead of the scroll so they are ready when a flick reaches them.
+
+### Fixed
+
+- A volume reached by handoff and left on its entry page now reaches Continue reading and the server; paged modes only reported page changes, so nothing was saved.
+
 ## [2026.50.1] - 2026-12-07
 
 ### Changed

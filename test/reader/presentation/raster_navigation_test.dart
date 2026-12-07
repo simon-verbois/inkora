@@ -66,9 +66,9 @@ void main() {
           await tester.tap(find.text('Open'));
           await settleReaderImages(tester);
           expect(source.requests.length, allOf(greaterThan(0), lessThan(40)));
-          await tester.ensureVisible(find.text('Page 1/400'));
+          await tester.ensureVisible(find.byKey(const Key('page-tile-0')));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Page 1/400'));
+          await tester.tap(find.byKey(const Key('page-tile-0')));
           await tester.pumpAndSettle();
           expect(result?.pageIndex, 0);
           expect(tester.takeException(), isNull);

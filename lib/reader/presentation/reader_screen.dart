@@ -29,7 +29,6 @@ import 'reader_progress_hold.dart';
 import 'reader_settings_sheet.dart';
 import 'reader_system_ui.dart';
 import 'reader_viewport.dart';
-import 'volume_curtain.dart';
 import 'volume_end_flow.dart';
 
 export 'raster_top_bar.dart' show ReaderHeading, loadReaderHeading;
@@ -38,14 +37,12 @@ class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({
     required this.bookId,
     this.gestureZones = const GestureZones(),
-    this.handoff,
     super.key,
   });
   final GestureZones gestureZones;
   final String bookId;
 
   /// Set when this reader replaced the neighbouring volume's reader.
-  final VolumeHandoff? handoff;
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
 }
@@ -221,21 +218,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   Future<bool> _openVolume(
     OpenReader reader,
     String id,
-    VolumeHandoff handoff,
+    VolumeStep step,
   ) async {
     setState(() => _changingChapter = true);
     final entries = ref.read(volumeEntriesProvider);
     try {
       if (!mounted) return false;
       reader.prefetch?.suspend(true);
-      entries[id] = handoff.step;
+      entries[id] = step;
       if (GoRouterState.of(context).name != 'series-reader' ||
           reader.manifest.seriesId == null) {
-        context.pushReplacementNamed(
-          'reader',
-          pathParameters: {'id': id},
-          extra: handoff,
-        );
+        context.pushReplacementNamed('reader', pathParameters: {'id': id});
         return true;
       }
       context.pushReplacementNamed(
@@ -245,7 +238,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           'id': reader.manifest.seriesId!,
           'bookId': id,
         },
-        extra: handoff,
       );
       return true;
     } catch (_) {
@@ -253,7 +245,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       if (mounted) {
         notifyInk(
           context,
-          handoff.step == VolumeStep.next
+          step == VolumeStep.next
               ? 'Unable to open the next chapter.'
               : 'Unable to open this book.',
         );
@@ -262,13 +254,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     } finally {
       if (mounted) setState(() => _changingChapter = false);
     }
-  }
-
-  Future<String> _title(String id) async {
-    final catalogue = await ref.read(catalogueRepositoryProvider.future);
-    // Exact lookup remains account/publication scoped; never infer remote IDs.
-    return (await catalogue?.store.item(CatalogueKind.book, id).first)?.title ??
-        '';
   }
 
   /// Dragging or turning back past the first page opens the previous volume
@@ -281,9 +266,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       if (repository == null || !mounted) return;
       final id = await repository.previousChapterId(reader.manifest);
       if (id == null || !mounted) return;
-      final title = await _title(id);
-      if (!mounted) return;
-      await _openVolume(reader, id, VolumeHandoff(VolumeStep.previous, title));
+      await _openVolume(reader, id, VolumeStep.previous);
     } catch (_) {
       if (mounted) notifyInk(context, 'Unable to open this book.');
     } finally {
@@ -347,8 +330,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       }
       if (!mounted) return;
       if (action == 'next' && nextId != null) {
-        final handoff = VolumeHandoff(VolumeStep.next, nextItem?.title ?? '');
-        if (!await _openVolume(reader, nextId, handoff)) _hold.held = previous;
+        if (!await _openVolume(reader, nextId, VolumeStep.next)) {
+          _hold.held = previous;
+        }
       } else {
         final seriesId = reader.manifest.seriesId;
         if (seriesId == null || seriesId.isEmpty) {
@@ -431,7 +415,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     final preferences = ref.watch(readingSettingsProvider(widget.bookId));
     final repository = ref.watch(readerRepositoryProvider).asData?.value;
     final opened = data.asData?.value;
-    final handoff = widget.handoff;
     if (opened != null && opened.manifest.isDocument && repository != null) {
       final ebook = EbookReaderScreen(
         key: ObjectKey(opened),
@@ -445,15 +428,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             preferences.asData?.value ??
             const ReadingSettings(mode: ReadingMode.ebook),
       );
-      return handoff == null
-          ? ebook
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                ebook,
-                VolumeCurtain(title: handoff.title, ready: true),
-              ],
-            );
+      return ebook;
     }
     // System Back leaves the reader only while its overlay is shown; with the
     // overlay hidden it reveals it first, so a stray swipe never exits.
@@ -477,11 +452,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                   preferences.asData?.value.mode != ReadingMode.webtoon,
               child: _body(data, preferences, repository),
             ),
-            if (handoff != null)
-              VolumeCurtain(
-                title: handoff.title,
-                ready: !data.isLoading && !preferences.isLoading,
-              ),
             ValueListenableBuilder<bool>(
               valueListenable: _controls,
               builder: (context, visible, _) =>

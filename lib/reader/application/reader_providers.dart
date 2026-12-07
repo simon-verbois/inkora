@@ -104,6 +104,13 @@ final openReaderProvider = FutureProvider.autoDispose
         if (step != null &&
             !(step == VolumeStep.previous && opened.manifest.isDocument)) {
           opened = opened.startingAt(step.entry(opened.manifest.pages.length));
+          // Paged readers report only page changes, so a volume left on its
+          // entry page would never reach Continue reading or the server.
+          if (!opened.manifest.isDocument) {
+            await repository.store
+                .saveLocator(opened.manifest, opened.locator)
+                .catchError((Object _) {});
+          }
         }
       } catch (error) {
         DiagnosticLog.shared.warning(

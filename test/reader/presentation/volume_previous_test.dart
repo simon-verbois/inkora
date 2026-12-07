@@ -40,139 +40,125 @@ Future<void> _frames(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets(
-    'going back opens the previous volume behind a black title page',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final db = AppDatabase(NativeDatabase.memory());
-      final dir = (await tester.runAsync(
-        () => Directory.systemTemp.createTemp('inkora-previous-test-'),
-      ))!;
-      final store = CatalogueStore(
+  testWidgets('going back opens the previous volume', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final db = AppDatabase(NativeDatabase.memory());
+    final dir = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('inkora-previous-test-'),
+    ))!;
+    final store = CatalogueStore(
+      db,
+      'reader-account',
+      applyLibraryVisibility: false,
+    );
+    await tester.runAsync(() async {
+      await store.stage('g', [
+        const CatalogueItem(
+          kind: CatalogueKind.book,
+          id: 'a',
+          title: 'First volume',
+          seriesId: 'series',
+          number: 1,
+        ),
+        const CatalogueItem(
+          kind: CatalogueKind.book,
+          id: 'b',
+          title: 'Second volume',
+          seriesId: 'series',
+          number: 2,
+        ),
+      ]);
+      await store.publish('g', DateTime.now(), () => true);
+    });
+    final catalogue = CatalogueRepository(store, FakeCatalogueRemote());
+    final client = fixtureClient(
+      savedSession.endpoint,
+      savedSession.credentials,
+      FixtureAdapter((options) => jsonResponse(userJson)),
+    );
+    final repository = ReaderRepository(
+      ReaderStore(db, 'reader-account'),
+      ReaderAssetStore(
         db,
-        'reader-account',
-        applyLibraryVisibility: false,
-      );
-      await tester.runAsync(() async {
-        await store.stage('g', [
-          const CatalogueItem(
-            kind: CatalogueKind.book,
-            id: 'a',
-            title: 'First volume',
-            seriesId: 'series',
-            number: 1,
-          ),
-          const CatalogueItem(
-            kind: CatalogueKind.book,
-            id: 'b',
-            title: 'Second volume',
-            seriesId: 'series',
-            number: 2,
-          ),
-        ]);
-        await store.publish('g', DateTime.now(), () => true);
-      });
-      final catalogue = CatalogueRepository(store, FakeCatalogueRemote());
-      final client = fixtureClient(
-        savedSession.endpoint,
-        savedSession.credentials,
-        FixtureAdapter((options) => jsonResponse(userJson)),
-      );
-      final repository = ReaderRepository(
-        ReaderStore(db, 'reader-account'),
-        ReaderAssetStore(
-          db,
-          Directory('${dir.path}/cache'),
-          Directory('${dir.path}/downloads'),
-        ),
-        client,
-        PageNetworkGate(),
-        isCurrent: () => true,
-      );
-      final container = ProviderContainer(
-        overrides: [
-          databaseProvider.overrideWithValue(Future.value(db)),
-          readerRepositoryProvider.overrideWith((ref) async => repository),
-          catalogueRepositoryProvider.overrideWith((ref) async => catalogue),
-          coverRepositoryProvider.overrideWith((ref) async => null),
-          downloadedBooksProvider.overrideWith((ref) => Stream.value([])),
-          for (final id in ['a', 'b']) ...[
-            openReaderProvider(id).overrideWith(
-              (ref) async => OpenReader(
-                readerManifest(book: id),
-                FixturePageSource(),
-                ReaderLocator(0),
-              ),
+        Directory('${dir.path}/cache'),
+        Directory('${dir.path}/downloads'),
+      ),
+      client,
+      PageNetworkGate(),
+      isCurrent: () => true,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(Future.value(db)),
+        readerRepositoryProvider.overrideWith((ref) async => repository),
+        catalogueRepositoryProvider.overrideWith((ref) async => catalogue),
+        coverRepositoryProvider.overrideWith((ref) async => null),
+        downloadedBooksProvider.overrideWith((ref) => Stream.value([])),
+        for (final id in ['a', 'b']) ...[
+          openReaderProvider(id).overrideWith(
+            (ref) async => OpenReader(
+              readerManifest(book: id),
+              FixturePageSource(),
+              ReaderLocator(0),
             ),
-            readingSettingsProvider(id).overrideWith(
-              (ref) => Stream.value(
-                const ReadingSettings(layout: ReadingLayout.single),
-              ),
-            ),
-          ],
-        ],
-      );
-      final router = GoRouter(
-        initialLocation: '/reader/b',
-        routes: [
-          GoRoute(
-            name: 'reader',
-            path: '/reader/:id',
-            builder: (_, state) => ReaderScreen(
-              bookId: state.pathParameters['id']!,
-              handoff: state.extra as VolumeHandoff?,
+          ),
+          readingSettingsProvider(id).overrideWith(
+            (ref) => Stream.value(
+              const ReadingSettings(layout: ReadingLayout.single),
             ),
           ),
         ],
-      );
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp.router(routerConfig: router),
+      ],
+    );
+    final router = GoRouter(
+      initialLocation: '/reader/b',
+      routes: [
+        GoRoute(
+          name: 'reader',
+          path: '/reader/:id',
+          builder: (_, state) =>
+              ReaderScreen(bookId: state.pathParameters['id']!),
         ),
-      );
-      await _frames(tester);
-      expect(find.byKey(const Key('volume-curtain')), findsNothing);
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await _frames(tester);
 
-      tester.widget<ReaderViewport>(find.byType(ReaderViewport)).onStart!();
-      await _frames(tester);
-      expect(
-        router.routerDelegate.currentConfiguration.last.matchedLocation,
-        '/reader/a',
-      );
-      expect(container.read(volumeEntriesProvider)['a'], VolumeStep.previous);
-      expect(find.byKey(const Key('volume-curtain')), findsOneWidget);
-      expect(find.text('First volume'), findsOneWidget);
-      expect(
-        tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,
-        'a',
-      );
+    tester.widget<ReaderViewport>(find.byType(ReaderViewport)).onStart!();
+    await _frames(tester);
+    expect(
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/reader/a',
+    );
+    expect(container.read(volumeEntriesProvider)['a'], VolumeStep.previous);
+    expect(tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId, 'a');
 
-      await tester.pump(const Duration(seconds: 2));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('volume-curtain')), findsNothing);
-      expect(find.byType(ReaderViewport), findsOneWidget);
+    expect(find.byType(ReaderViewport), findsOneWidget);
 
-      // Nothing precedes the first volume.
-      tester.widget<ReaderViewport>(find.byType(ReaderViewport)).onStart!();
-      await _frames(tester);
-      expect(
-        router.routerDelegate.currentConfiguration.last.matchedLocation,
-        '/reader/a',
-      );
+    // Nothing precedes the first volume.
+    tester.widget<ReaderViewport>(find.byType(ReaderViewport)).onStart!();
+    await _frames(tester);
+    expect(
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
+      '/reader/a',
+    );
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      container.dispose();
-      await tester.pump(const Duration(milliseconds: 20));
-      router.dispose();
-      repository.close();
-      catalogue.close();
-      client.close();
-      await tester.runAsync(db.close);
-      await tester.runAsync(() => dir.delete(recursive: true));
-    },
-  );
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    await tester.pump(const Duration(milliseconds: 20));
+    router.dispose();
+    repository.close();
+    catalogue.close();
+    client.close();
+    await tester.runAsync(db.close);
+    await tester.runAsync(() => dir.delete(recursive: true));
+  });
 }

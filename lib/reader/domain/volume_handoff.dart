@@ -13,12 +13,3 @@ enum VolumeStep {
     VolumeStep.previous => ReaderLocator(pages < 1 ? 0 : pages - 1, 1),
   };
 }
-
-/// A volume reached from its neighbour.
-final class VolumeHandoff {
-  const VolumeHandoff(this.step, this.title);
-  final VolumeStep step;
-
-  /// Server-owned display title shown on the interstitial.
-  final String title;
-}

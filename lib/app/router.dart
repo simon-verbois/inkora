@@ -18,7 +18,6 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/settings_workspace.dart';
 import '../features/settings/presentation/setup_screen.dart';
 import '../offline/presentation/downloads_screen.dart';
-import '../reader/domain/volume_handoff.dart';
 import '../reader/presentation/configured_reader_screen.dart';
 import 'icons/inkora_icons.dart';
 import 'inkora_page.dart';
@@ -153,10 +152,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/reader/:id',
         pageBuilder: (_, state) => page(
           state,
-          ConfiguredReaderScreen(
-            bookId: state.pathParameters['id']!,
-            handoff: _handoff(state),
-          ),
+          ConfiguredReaderScreen(bookId: state.pathParameters['id']!),
         ),
       ),
       GoRoute(
@@ -258,7 +254,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                       state,
                       ConfiguredReaderScreen(
                         bookId: state.pathParameters['bookId']!,
-                        handoff: _handoff(state),
                       ),
                     ),
                   ),
@@ -377,12 +372,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
-
-/// A reader opened from its neighbouring volume carries the handoff as extra.
-VolumeHandoff? _handoff(GoRouterState state) {
-  final extra = state.extra;
-  return extra is VolumeHandoff ? extra : null;
-}
 
 CatalogueKind? _catalogueKind(String? name) =>
     CatalogueKind.values.where((value) => value.name == name).firstOrNull;

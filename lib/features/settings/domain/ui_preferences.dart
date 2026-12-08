@@ -1,5 +1,6 @@
 import '../../../core/images/image_enhancement.dart';
 import '../../../reader/domain/gesture_zones.dart';
+import '../../library/domain/info_card.dart';
 
 enum AppAppearance {
   system,
@@ -42,6 +43,8 @@ final class UiPreferences {
     this.setupStep = 0,
     this.gestures = const GestureZones(),
     this.imageEnhancement = ImageEnhancement.balanced,
+    this.seriesInfoCard = InfoCardConfig.series,
+    this.bookInfoCard = InfoCardConfig.book,
   });
 
   final AppAppearance appearance;
@@ -66,6 +69,9 @@ final class UiPreferences {
   final GestureZones gestures;
   final ImageEnhancement imageEnhancement;
 
+  /// What the information card of a series page and of a book page shows.
+  final InfoCardConfig seriesInfoCard, bookInfoCard;
+
   UiPreferences copyWith({
     AppAppearance? appearance,
     AppAppearance? systemLightTheme,
@@ -82,6 +88,8 @@ final class UiPreferences {
     int? setupStep,
     GestureZones? gestures,
     ImageEnhancement? imageEnhancement,
+    InfoCardConfig? seriesInfoCard,
+    InfoCardConfig? bookInfoCard,
   }) => UiPreferences(
     appearance: appearance ?? this.appearance,
     systemLightTheme: systemLightTheme ?? this.systemLightTheme,
@@ -97,6 +105,8 @@ final class UiPreferences {
     setupStep: setupStep ?? this.setupStep,
     gestures: gestures ?? this.gestures,
     imageEnhancement: imageEnhancement ?? this.imageEnhancement,
+    seriesInfoCard: seriesInfoCard ?? this.seriesInfoCard,
+    bookInfoCard: bookInfoCard ?? this.bookInfoCard,
   );
 
   Map<String, Object?> toJson() => {
@@ -115,6 +125,8 @@ final class UiPreferences {
     'setupVersion': setupVersion,
     'gestures': gestures.toJson(),
     'imageEnhancement': imageEnhancement.name,
+    'seriesInfoCard': seriesInfoCard.toJson(),
+    'bookInfoCard': bookInfoCard.toJson(),
   };
 
   factory UiPreferences.fromJson(Map<String, dynamic> json) {
@@ -187,6 +199,14 @@ final class UiPreferences {
       reduceMotion: json['reduceMotion'] == true,
       floatingNavigation: json['floatingNavigation'] != false,
       imageEnhancement: ImageEnhancement.parse(json['imageEnhancement']),
+      seriesInfoCard: InfoCardConfig.fromJson(
+        json['seriesInfoCard'],
+        InfoCardConfig.series,
+      ),
+      bookInfoCard: InfoCardConfig.fromJson(
+        json['bookInfoCard'],
+        InfoCardConfig.book,
+      ),
       locale: json['locale'] is String ? json['locale'] as String : null,
       setupCompleted: json['setupCompleted'] == true,
       setupStep: step,

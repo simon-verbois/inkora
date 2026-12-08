@@ -12,6 +12,7 @@ import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/catalogue_artwork.dart';
 import '../support/connection_fakes.dart';
@@ -116,6 +117,32 @@ void main() {
           title: 'Bibliothèque',
         ),
         const CatalogueItem(
+          kind: CatalogueKind.series,
+          id: 'series-a',
+          libraryId: 'library-a',
+          title: 'Moonlit District',
+          itemCount: 20,
+          summary:
+              'Dans les ruelles d’une ville où la nuit semble ne jamais finir, '
+              'une jeune enquêtrice suit la trace de lanternes mystérieuses.',
+          metadata: CatalogueMetadata(
+            status: 'ENDED',
+            readingDirection: 'WEBTOON',
+            genres: ['action', 'fantastique', 'drame'],
+            publisher: 'Daum, DNC Webtoon, Kakao',
+            releaseDate: '2018-03-04',
+            authors: [
+              CatalogueAuthor('Camille Laurent', 'writer'),
+              CatalogueAuthor('Jang Seong-Rak', 'penciller'),
+            ],
+            links: [
+              CatalogueLink('Google Books', 'https://books.google.test/x'),
+              CatalogueLink('Open Library', 'https://openlibrary.org/x'),
+              CatalogueLink('AniList', 'https://anilist.co/x'),
+            ],
+          ),
+        ),
+        const CatalogueItem(
           kind: CatalogueKind.book,
           id: 'novel',
           libraryId: 'library-a',
@@ -179,5 +206,23 @@ void main() {
     await tester.tap(find.byKey(const Key('book-details-button')));
     await tester.pumpAndSettle();
     await capture('book-page-details');
+    // Close the details sheet before opening the series page.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    harness.container.read(routerProvider).go('/catalogue/series/series-a');
+    await tester.pumpAndSettle();
+    await capture('series-page');
+    harness.container.read(routerProvider).go('/settings/appearance');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('info-template-series')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await capture('settings-info-cards');
+    await tester.tap(find.byKey(const ValueKey('info-cell-series-0')));
+    await tester.pumpAndSettle();
+    await capture('settings-choose-fact');
   });
 }

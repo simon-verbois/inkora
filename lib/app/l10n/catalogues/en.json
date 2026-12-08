@@ -736,6 +736,17 @@
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Downloads from this server still use storage on this device. Your reading progress is kept.",
   "Including {0} MiB from other servers": "Including {0} MiB from other servers",
   "Year": "Year",
-  "Type": "Type",
-  "Comic": "Comic"
+  "A wide cell above two cells": "A wide cell above two cells",
+  "Book page": "Book page",
+  "Cell {0}": "Cell {0}",
+  "Choose what to show": "Choose what to show",
+  "Four cells": "Four cells",
+  "Nothing": "Nothing",
+  "One wide cell": "One wide cell",
+  "Series page": "Series page",
+  "Tap a cell to choose what it shows.": "Tap a cell to choose what it shows.",
+  "Two cells": "Two cells",
+  "Two cells above a wide cell": "Two cells above a wide cell",
+  "Two wide cells": "Two wide cells",
+  "Websites": "Websites"
 }

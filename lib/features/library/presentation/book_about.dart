@@ -5,27 +5,33 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
+import '../../settings/application/ui_preferences_provider.dart';
 import '../application/website_icon_providers.dart';
 import '../data/website_icon_repository.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
+import '../domain/info_card.dart';
 import 'catalogue_detail_widgets.dart' show humanizeMetadata;
 import 'catalogue_link_button.dart';
+import 'info_card.dart';
 import 'series_about.dart';
 
 /// "About" content of a book, built like the series page: genre chips, the
-/// key facts (publisher, year, language, format) with the book's websites as
-/// round icons in the same card, then the synopsis and a button opening the
-/// remaining publication details. Empty parts disappear.
-class BookAbout extends StatelessWidget {
+/// information card the user configured (the websites among its possible
+/// cells), then the synopsis and a button opening the publication details the
+/// card does not show. Empty parts disappear.
+class BookAbout extends ConsumerWidget {
   const BookAbout({super.key, required this.item});
   final CatalogueItem item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final config = ref.watch(
+      uiPreferencesProvider.select(
+        (value) => value.asData?.value.bookInfoCard ?? InfoCardConfig.book,
+      ),
+    );
     final metadata = item.metadata;
-    final facts = SeriesKeyFacts.forBook(metadata);
-    final links = metadata.links;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -38,17 +44,10 @@ class BookAbout extends StatelessWidget {
           ),
           const SizedBox(height: InkSpace.sm),
         ],
-        if (facts.isNotEmpty || links.isNotEmpty) ...[
-          SeriesKeyFacts(
-            key: const Key('book-key-facts'),
-            entries: facts,
-            footer: links.isEmpty ? null : WebsiteIcons(links: links),
-          ),
-          const SizedBox(height: InkSpace.lg),
-        ],
+        InfoCard(key: const Key('book-key-facts'), item: item, config: config),
         if (item.summary.isNotEmpty)
           SeriesSynopsis(key: ValueKey(item.id), summary: item.summary),
-        BookDetailsButton(metadata: metadata),
+        BookDetailsButton(item: item, shown: config.facts.toSet()),
       ],
     );
   }
@@ -150,69 +149,77 @@ class WebsiteIcon extends ConsumerWidget {
   }
 }
 
-/// A label with its values; [translated] values are source keys to translate.
-typedef _Row = ({String label, List<String> values, bool translated});
+/// A detail line: the label, then either text or a widget.
+typedef _Row = ({String label, String? value, bool translated, Widget? widget});
 
-/// What the key facts and the byline do not already show: the other credits,
-/// tags, ISBN, the full release date, direction, age rating and status. They
-/// open from a button instead of taking room on the page.
+/// The publication details the card does not show: every other fact the book
+/// has, the credits beyond writer and artist, and the websites. They open from
+/// a button instead of taking room on the page.
 class BookDetailsButton extends StatelessWidget {
-  const BookDetailsButton({super.key, required this.metadata});
-  final CatalogueMetadata metadata;
+  const BookDetailsButton({super.key, required this.item, required this.shown});
+  final CatalogueItem item;
 
-  /// The full release date, when it is more precise than the year already
-  /// shown in the key facts and is not a placeholder.
-  static String? _fullDate(String releaseDate) {
-    final date = releaseDate.trim();
-    final year = SeriesKeyFacts.yearOf(date);
-    return year == null || date == year ? null : date;
-  }
+  /// The facts already in the card.
+  final Set<InfoFact> shown;
 
-  List<_Row> _rows() {
+  CatalogueMetadata get metadata => item.metadata;
+
+  List<_Row> _rows(AppStrings strings) {
+    final rows = <_Row>[];
+    for (final fact in InfoFact.forKind(CatalogueKind.book)) {
+      // The writer is the byline; the websites come last.
+      if (fact == InfoFact.none ||
+          fact == InfoFact.writer ||
+          fact == InfoFact.websites ||
+          shown.contains(fact)) {
+        continue;
+      }
+      final value = infoValue(strings, item, fact);
+      if (value != null) {
+        rows.add((
+          label: value.label,
+          value: value.value,
+          translated: value.translated,
+          widget: null,
+        ));
+      }
+    }
+    // Credits that are neither the byline nor a fact of their own.
     final byline = bylineNames(metadata).toSet();
     final roles = <String, Set<String>>{};
     for (final author in metadata.authors) {
+      final role = author.role.toLowerCase();
+      if (role == 'writer' || role == 'penciller') continue;
       roles.putIfAbsent(author.role, () => {}).add(author.name);
     }
-    final date = _fullDate(metadata.releaseDate);
-    return [
+    final credits = [
       for (final role in roles.entries)
         if (!byline.containsAll(role.value))
           (
             label: role.key.isEmpty ? 'Authors' : humanizeMetadata(role.key),
-            values: role.value.toList(),
+            value: role.value.join(', '),
             translated: false,
+            widget: null,
           ),
-      if (metadata.tags.isNotEmpty)
-        (label: 'Tags', values: metadata.tags, translated: false),
-      if (metadata.isbn.isNotEmpty)
-        (label: 'ISBN', values: [metadata.isbn], translated: false),
-      if (date != null)
-        (label: 'Release date', values: [date], translated: false),
-      if (metadata.readingDirection.isNotEmpty)
-        (
-          label: 'Direction',
-          values: [humanizeMetadata(metadata.readingDirection)],
-          translated: true,
-        ),
-      if (metadata.ageRating != null)
-        (
-          label: 'Age rating',
-          values: ['${metadata.ageRating}+'],
-          translated: false,
-        ),
-      if (metadata.status.isNotEmpty)
-        (
-          label: 'Publication status',
-          values: [humanizeMetadata(metadata.status)],
-          translated: true,
-        ),
     ];
+    rows.insertAll(
+      rows.indexWhere((row) => row.label == 'Language').clamp(0, rows.length),
+      credits,
+    );
+    if (metadata.links.isNotEmpty && !shown.contains(InfoFact.websites)) {
+      rows.add((
+        label: infoFactLabel(InfoFact.websites),
+        value: null,
+        translated: false,
+        widget: WebsiteIcons(links: metadata.links),
+      ));
+    }
+    return rows;
   }
 
   @override
   Widget build(BuildContext context) {
-    final rows = _rows();
+    final rows = _rows(AppStrings.of(context));
     if (rows.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Padding(
@@ -251,7 +258,7 @@ class BookDetailsButton extends StatelessWidget {
           children: [
             const ExcludeSemantics(child: Icon(InkIcons.info, size: 24)),
             const SizedBox(width: InkSpace.md),
-            Expanded(child: LText('Publication details')),
+            const Expanded(child: LText('Publication details')),
             const SizedBox(width: InkSpace.sm),
             const ExcludeSemantics(child: Icon(InkIcons.caretRight, size: 18)),
           ],
@@ -275,9 +282,11 @@ class _DetailRow extends StatelessWidget {
         color: theme.colorScheme.onSurfaceVariant,
       ),
     );
-    final value = row.translated
-        ? LText(row.values.join(', '), style: theme.textTheme.bodyMedium)
-        : Text(row.values.join(', '), style: theme.textTheme.bodyMedium);
+    final value =
+        row.widget ??
+        (row.translated
+            ? LText(row.value!, style: theme.textTheme.bodyMedium)
+            : Text(row.value!, style: theme.textTheme.bodyMedium));
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: InkSpace.sm),

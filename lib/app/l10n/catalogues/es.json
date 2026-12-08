@@ -736,6 +736,17 @@
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Las descargas de este servidor siguen ocupando espacio en este dispositivo. Se conservará su progreso de lectura.",
   "Including {0} MiB from other servers": "Incluye {0} MiB de otros servidores",
   "Year": "Año",
-  "Type": "Tipo",
-  "Comic": "Cómic"
+  "A wide cell above two cells": "Una celda ancha encima de dos celdas",
+  "Book page": "Página del libro",
+  "Cell {0}": "Celda {0}",
+  "Choose what to show": "Elija qué mostrar",
+  "Four cells": "Cuatro celdas",
+  "Nothing": "Nada",
+  "One wide cell": "Una celda ancha",
+  "Series page": "Página de la serie",
+  "Tap a cell to choose what it shows.": "Toque una celda para elegir lo que muestra.",
+  "Two cells": "Dos celdas",
+  "Two cells above a wide cell": "Dos celdas encima de una celda ancha",
+  "Two wide cells": "Dos celdas anchas",
+  "Websites": "Sitios web"
 }

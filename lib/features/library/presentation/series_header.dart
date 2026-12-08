@@ -17,8 +17,7 @@ import 'series_about.dart';
 
 export '../application/series_resume.dart'
     show currentVolume, seriesResume, seriesResumeIdsProvider;
-export 'series_about.dart'
-    show SeriesAbout, SeriesKeyFacts, SeriesSynopsis, GenreChip;
+export 'series_about.dart' show SeriesAbout, SeriesSynopsis, GenreChip;
 
 /// Source key of a Komga series status, when its metadata is visible.
 String seriesStatusLabel(String status) => switch (status.toUpperCase()) {

@@ -736,6 +736,17 @@
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Az erről a szerverről származó letöltések továbbra is tárhelyet foglalnak ezen az eszközön. Az olvasási előrehaladása megmarad.",
   "Including {0} MiB from other servers": "Ebből {0} MiB más szerverekről",
   "Year": "Év",
-  "Type": "Típus",
-  "Comic": "Képregény"
+  "A wide cell above two cells": "Széles cella két cella felett",
+  "Book page": "Könyvoldal",
+  "Cell {0}": "{0}. cella",
+  "Choose what to show": "Válassza ki, mit szeretne megjeleníteni",
+  "Four cells": "Négy cella",
+  "Nothing": "Semmi",
+  "One wide cell": "Egy széles cella",
+  "Series page": "Sorozatoldal",
+  "Tap a cell to choose what it shows.": "Koppintson egy cellára annak kiválasztásához, hogy mit jelenítsen meg.",
+  "Two cells": "Két cella",
+  "Two cells above a wide cell": "Két cella egy széles cella felett",
+  "Two wide cells": "Két széles cella",
+  "Websites": "Weboldalak"
 }

@@ -736,6 +736,17 @@
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Οι λήψεις από αυτόν τον διακομιστή εξακολουθούν να καταλαμβάνουν χώρο σε αυτή τη συσκευή. Η πρόοδος ανάγνωσής σας διατηρείται.",
   "Including {0} MiB from other servers": "Συμπεριλαμβάνονται {0} MiB από άλλους διακομιστές",
   "Year": "Έτος",
-  "Type": "Τύπος",
-  "Comic": "Κόμικ"
+  "A wide cell above two cells": "Ένα πλατύ κελί πάνω από δύο κελιά",
+  "Book page": "Σελίδα βιβλίου",
+  "Cell {0}": "Κελί {0}",
+  "Choose what to show": "Επιλέξτε τι θα εμφανιστεί",
+  "Four cells": "Τέσσερα κελιά",
+  "Nothing": "Τίποτα",
+  "One wide cell": "Ένα πλατύ κελί",
+  "Series page": "Σελίδα σειράς",
+  "Tap a cell to choose what it shows.": "Πατήστε ένα κελί για να επιλέξετε τι θα εμφανίζεται.",
+  "Two cells": "Δύο κελιά",
+  "Two cells above a wide cell": "Δύο κελιά πάνω από ένα πλατύ κελί",
+  "Two wide cells": "Δύο πλατιά κελιά",
+  "Websites": "Ιστοσελίδες"
 }

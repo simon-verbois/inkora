@@ -736,6 +736,17 @@
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Stažená data z tohoto serveru stále zabírají místo v tomto zařízení. Váš průběh čtení zůstane zachován.",
   "Including {0} MiB from other servers": "Z toho {0} MiB z jiných serverů",
   "Year": "Rok",
-  "Type": "Typ",
-  "Comic": "Komiks"
+  "A wide cell above two cells": "Široká buňka nad dvěma buňkami",
+  "Book page": "Stránka knihy",
+  "Cell {0}": "Buňka {0}",
+  "Choose what to show": "Vyberte, co chcete zobrazit",
+  "Four cells": "Čtyři buňky",
+  "Nothing": "Nic",
+  "One wide cell": "Jedna široká buňka",
+  "Series page": "Stránka série",
+  "Tap a cell to choose what it shows.": "Klepnutím na buňku vyberte, co se má zobrazit.",
+  "Two cells": "Dvě buňky",
+  "Two cells above a wide cell": "Dvě buňky nad širokou buňkou",
+  "Two wide cells": "Dvě široké buňky",
+  "Websites": "Webové stránky"
 }

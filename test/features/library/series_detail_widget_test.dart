@@ -1070,15 +1070,7 @@ void main() {
       tester.getTopLeft(facts).dy,
       lessThan(tester.getTopLeft(synopsis).dy),
     );
-    for (final text in [
-      'Penciller',
-      'Artist Name',
-      'Publisher',
-      'Year',
-      '2019',
-      'Type',
-      'Manga',
-    ]) {
+    for (final text in ['Penciller', 'Artist Name', 'Publisher']) {
       expect(
         find.descendant(of: facts, matching: find.text(text)),
         findsOneWidget,
@@ -1123,19 +1115,15 @@ void main() {
     await harness.close(tester);
   });
 
-  testWidgets('a series without a reading direction has no Type fact', (
-    tester,
-  ) async {
-    final harness = await openSeries(tester);
+  testWidgets('a series never shows a Type fact', (tester) async {
+    final harness = await openSeries(tester, readingDirection: 'RIGHT_TO_LEFT');
     final facts = find.byKey(const Key('series-key-facts'));
-    expect(
-      find.descendant(of: facts, matching: find.text('Year')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: facts, matching: find.text('Type')),
-      findsNothing,
-    );
+    for (final text in ['Type', 'Manga', 'Comic', 'Webtoon']) {
+      expect(
+        find.descendant(of: facts, matching: find.text(text)),
+        findsNothing,
+      );
+    }
     await harness.close(tester);
   });
 

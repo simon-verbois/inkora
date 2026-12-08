@@ -39,6 +39,11 @@ void main() {
             matching: find.byType(InkDropdown<int>),
           );
           await tester.ensureVisible(choices);
+          // ensureVisible can leave the control under the floating top bar.
+          await tester.drag(
+            find.byType(Scrollable).first,
+            const Offset(0, 160),
+          );
           await tester.pumpAndSettle();
           expect(choices.hitTestable(), findsOneWidget);
           expect(tester.getSize(choices).width, lessThanOrEqualTo(320));

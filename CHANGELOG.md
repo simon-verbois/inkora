@@ -10,6 +10,14 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.4] - 2026-12-08
+
+### Changed
+
+- Series pages show their websites as logos at the bottom of the key-facts card, like book pages, and no longer show a "Type" fact (Manga, Comic or Webtoon).
+- The key-facts card of series and book pages is now a template you configure in Settings > Appearance ("Series page" and "Book page"). Pick a layout (four cells, two cells above a wide one, a wide one above two cells, two cells, two wide cells or one wide cell; at most two rows), then tap a cell to choose what it shows: writer, penciller, publisher, year, release date, language, age rating, publication status, book count, pages, ISBN, reading direction, tags, websites or nothing. A cell without a value disappears and its neighbour takes the full width. Defaults: series show penciller, publisher and websites; books show publisher, year and websites.
+- A book's "Publication details" sheet now lists every fact its card does not show.
+
 ## [2026.50.3] - 2026-12-08
 
 ### Changed

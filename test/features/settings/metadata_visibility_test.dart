@@ -133,21 +133,29 @@ void main() {
         expect(find.text('Writer Name'), findsOneWidget);
         expect(find.text('Artist Name'), findsOneWidget);
         expect(find.text('Fixture Press'), findsOneWidget);
-        expect(find.text('2024'), findsOneWidget);
+        // The default series card shows artist and publisher, not the year.
+        expect(find.text('2024'), findsNothing);
         expect(find.byKey(const Key('series-count')), findsOneWidget);
         expect(find.byKey(const Key('series-status')), findsOneWidget);
-        // No publication details, tags or links on the series page.
+        // The series page shows its website as a logo in the key facts, but no
+        // publication details or tags.
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('series-key-facts')),
+            matching: find.byTooltip('Fixture website'),
+          ),
+          findsOneWidget,
+        );
         for (final text in [
           'Publication details',
           'Fixture tag',
-          'Fixture website',
           '9780000000002',
         ]) {
           expect(find.text(text), findsNothing);
         }
       } else {
         // A book shows the writer as byline, the publisher and year
-        // as key facts with its website as a round icon, and keeps the other
+        // as key facts with its website as a logo, and keeps the other
         // credits, tag and ISBN behind the details button.
         expect(find.text('Writer Name'), findsOneWidget);
         final facts = find.byKey(const Key('book-key-facts'));

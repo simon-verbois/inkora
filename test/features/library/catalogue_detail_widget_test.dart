@@ -156,7 +156,7 @@ void main() {
     // Key facts: localized labels around server-owned values.
     final strings = AppStrings('fr');
     final facts = find.byKey(const Key('series-key-facts'));
-    for (final label in ['Penciller', 'Publisher', 'Type']) {
+    for (final label in ['Penciller', 'Publisher']) {
       expect(
         find.descendant(of: facts, matching: find.text(strings.text(label))),
         findsOneWidget,
@@ -269,7 +269,7 @@ void main() {
           );
           expect(tester.widget<Text>(synopsis).data, longSummary);
           expect(tester.widget<Text>(synopsis).maxLines, isNull);
-          // Tags, links and credits rows left the series page.
+          // Tags and credits rows left the series page; links are logos.
           expect(find.text('Reference'), findsNothing);
           expect(find.text('Sample tag'), findsNothing);
           final volumesTab = find.byKey(const Key('series-tab-volumes'));

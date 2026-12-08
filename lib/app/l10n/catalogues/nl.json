@@ -736,6 +736,17 @@
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Downloads van deze server gebruiken nog steeds opslagruimte op dit apparaat. Uw leesvoortgang blijft behouden.",
   "Including {0} MiB from other servers": "Inclusief {0} MiB van andere servers",
   "Year": "Jaar",
-  "Type": "Type",
-  "Comic": "Strip"
+  "A wide cell above two cells": "Een brede cel boven twee cellen",
+  "Book page": "Boekpagina",
+  "Cell {0}": "Cel {0}",
+  "Choose what to show": "Kies wat je wilt laten zien",
+  "Four cells": "Vier cellen",
+  "Nothing": "Niets",
+  "One wide cell": "Eén brede cel",
+  "Series page": "Seriepagina",
+  "Tap a cell to choose what it shows.": "Tik op een cel om te kiezen wat deze toont.",
+  "Two cells": "Twee cellen",
+  "Two cells above a wide cell": "Twee cellen boven een brede cel",
+  "Two wide cells": "Twee brede cellen",
+  "Websites": "Websites"
 }

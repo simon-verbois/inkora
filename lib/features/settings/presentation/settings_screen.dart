@@ -16,12 +16,14 @@ import '../../../reader/data/reader_store.dart';
 import '../../../reader/presentation/reader_settings_sheet.dart';
 import '../../connection/application/session_controller.dart';
 import '../../diagnostics/diagnostics_panel.dart';
+import '../../library/domain/catalogue.dart';
 import '../application/ui_preferences_provider.dart';
 import '../domain/ui_preferences.dart';
 import 'about_content.dart';
 import 'appearance_picker.dart';
 import 'gesture_settings.dart';
 import 'image_enhancement_control.dart';
+import 'info_card_settings.dart';
 import 'language_settings.dart';
 import 'library_defaults_screen.dart';
 import 'servers_screen.dart';
@@ -293,6 +295,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ),
                     ),
                   ],
+                ),
+              ),
+              InkSettingsSection(
+                title: 'Series page',
+                child: InfoCardEditor(
+                  kind: CatalogueKind.series,
+                  config: preferences.seriesInfoCard,
+                  onChanged: _saving || !data.hasValue
+                      ? null
+                      : (value) =>
+                            _save((p) => p.copyWith(seriesInfoCard: value)),
+                ),
+              ),
+              InkSettingsSection(
+                title: 'Book page',
+                child: InfoCardEditor(
+                  kind: CatalogueKind.book,
+                  config: preferences.bookInfoCard,
+                  onChanged: _saving || !data.hasValue
+                      ? null
+                      : (value) =>
+                            _save((p) => p.copyWith(bookInfoCard: value)),
                 ),
               ),
             ],

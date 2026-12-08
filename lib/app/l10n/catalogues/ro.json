@@ -736,6 +736,17 @@
   "Downloads from this server still use storage on this device. Your reading progress is kept.": "Descărcările de pe acest server ocupă în continuare spațiu pe acest dispozitiv. Progresul dvs. de citire va fi păstrat.",
   "Including {0} MiB from other servers": "Inclusiv {0} MiB de pe alte servere",
   "Year": "An",
-  "Type": "Tip",
-  "Comic": "Benzi desenate"
+  "A wide cell above two cells": "O celulă largă deasupra a două celule",
+  "Book page": "Pagina cărții",
+  "Cell {0}": "Celula {0}",
+  "Choose what to show": "Alegeți ce să afișați",
+  "Four cells": "Patru celule",
+  "Nothing": "Nimic",
+  "One wide cell": "O celulă largă",
+  "Series page": "Pagina seriei",
+  "Tap a cell to choose what it shows.": "Atingeți o celulă pentru a alege ce afișează.",
+  "Two cells": "Două celule",
+  "Two cells above a wide cell": "Două celule deasupra unei celule largi",
+  "Two wide cells": "Două celule largi",
+  "Websites": "Site-uri web"
 }

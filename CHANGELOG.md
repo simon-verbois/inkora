@@ -10,6 +10,18 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.3] - 2026-12-08
+
+### Changed
+
+- Book pages now share the series page layout: genre chips on one sideways-scrolling line, a key-facts card (publisher, year, language), then the synopsis. The byline shows the writer.
+- Book pages show their websites as bare 32 dp logos (no circle) at the bottom of the key-facts card instead of link rows. Known sites keep their bundled logo; any other https site's logo is fetched once from the site itself (its largest declared icon, else `/favicon.ico`; no favicon service) and cached on the device for 30 days (3 days when the site has none).
+- The remaining publication details (other credits, tags, ISBN, full release date, direction, age rating, status) now open from a "Publication details" button instead of filling the page.
+
+### Fixed
+
+- A placeholder release date such as `0101-01-01` no longer appears as a year on book and series pages.
+
 ## [2026.50.2] - 2026-12-07
 
 ### Changed

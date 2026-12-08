@@ -7,6 +7,44 @@ import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../domain/catalogue_metadata.dart';
 
+/// Opens [url] in the browser once the user has reviewed the destination.
+Future<void> openExternalLink(BuildContext context, String url) async {
+  try {
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) {
+      throw const FormatException('Invalid website URL');
+    }
+    if (!await confirmInk(
+          context,
+          title: 'Open external link?',
+          message: 'This link opens in your browser outside the app.',
+          confirmLabel: 'Open link',
+          details: SelectableText(uri.toString()),
+        ) ||
+        !context.mounted) {
+      return;
+    }
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      throw StateError('Website launcher unavailable');
+    }
+  } catch (_) {
+    if (context.mounted) notifyInk(context, 'Unable to open this link.');
+  }
+}
+
+/// Name of the bundled icon of a well-known site, null for any other host.
+String? bundledWebsiteIcon(String url) =>
+    switch (Uri.tryParse(url)?.host.toLowerCase()) {
+      'anilist.co' || 'www.anilist.co' => 'anilist',
+      'mangadex.org' || 'www.mangadex.org' => 'mangadex',
+      'mangaupdates.com' || 'www.mangaupdates.com' => 'mangaupdates',
+      'openlibrary.org' || 'www.openlibrary.org' => 'openlibrary',
+      _ => null,
+    };
+
 /// Server-owned website labels open only after the user reviews the destination.
 class CatalogueLinkButton extends StatefulWidget {
   const CatalogueLinkButton({super.key, required this.link});
@@ -22,28 +60,7 @@ class _CatalogueLinkButtonState extends State<CatalogueLinkButton> {
     if (_opening) return;
     setState(() => _opening = true);
     try {
-      final uri = Uri.tryParse(widget.link.url);
-      if (uri == null ||
-          !uri.hasAuthority ||
-          uri.host.isEmpty ||
-          (uri.scheme != 'https' && uri.scheme != 'http')) {
-        throw const FormatException('Invalid website URL');
-      }
-      if (!await confirmInk(
-            context,
-            title: 'Open external link?',
-            message: 'This link opens in your browser outside the app.',
-            confirmLabel: 'Open link',
-            details: SelectableText(uri.toString()),
-          ) ||
-          !mounted) {
-        return;
-      }
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        throw StateError('Website launcher unavailable');
-      }
-    } catch (_) {
-      if (mounted) notifyInk(context, 'Unable to open this link.');
+      await openExternalLink(context, widget.link.url);
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -51,14 +68,7 @@ class _CatalogueLinkButtonState extends State<CatalogueLinkButton> {
 
   @override
   Widget build(BuildContext context) {
-    final host = Uri.tryParse(widget.link.url)?.host.toLowerCase();
-    final asset = switch (host) {
-      'anilist.co' || 'www.anilist.co' => 'anilist',
-      'mangadex.org' || 'www.mangadex.org' => 'mangadex',
-      'mangaupdates.com' || 'www.mangaupdates.com' => 'mangaupdates',
-      'openlibrary.org' || 'www.openlibrary.org' => 'openlibrary',
-      _ => null,
-    };
+    final asset = bundledWebsiteIcon(widget.link.url);
     return TextButton(
       key: ValueKey('catalogue-link-${widget.link.url}'),
       style: TextButton.styleFrom(

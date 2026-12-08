@@ -10,9 +10,11 @@ import '../../../offline/presentation/download_book_action.dart';
 import '../application/catalogue_providers.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_filters.dart';
+import 'book_about.dart';
 import 'book_cover.dart';
 import 'catalogue_detail_widgets.dart';
 import 'catalogue_presentation.dart';
+import 'series_about.dart' show bylineNames;
 import 'series_header.dart';
 
 /// Individual book facts use the same hero, Back and metadata vocabulary as
@@ -69,16 +71,7 @@ class BookDetailScreen extends ConsumerWidget {
                             );
                             final about = Padding(
                               padding: const EdgeInsets.all(InkSpace.lg),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (item.summary.isNotEmpty)
-                                    SeriesSynopsis(summary: item.summary),
-                                  CatalogueMetadataSection(
-                                    metadata: item.metadata,
-                                  ),
-                                ],
-                              ),
+                              child: BookAbout(item: item),
                             );
                             return bounds.maxWidth >= 800 &&
                                     MediaQuery.textScalerOf(context).scale(1) <=
@@ -160,7 +153,7 @@ class BookDetailHero extends ConsumerWidget {
       ),
     );
     final theme = Theme.of(context);
-    final authors = item.metadata.authors.map((author) => author.name).toSet();
+    final authors = bylineNames(item.metadata);
     final information = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

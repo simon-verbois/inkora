@@ -11,7 +11,8 @@ Open Library: https://openlibrary.org/static/images/openlibrary-128x128.png
 MangaUpdates: https://www.mangaupdates.com/images/manga-updates.svg
 MangaDex: https://www.google.com/s2/favicons?domain=mangadex.org&sz=64
 (The cached site favicon was used because the site's image endpoints returned
-an HTML challenge. No favicon service is contacted by the app.)
+an HTML challenge. No favicon service is contacted by the app; logos of other
+sites linked from a book are fetched from the site itself and cached.)
 
 MangaUpdates' original SVG is rasterized at 64 pixels; the other icons retain
 the retrieved pixels. Icons are displayed at 24 logical pixels and decoded

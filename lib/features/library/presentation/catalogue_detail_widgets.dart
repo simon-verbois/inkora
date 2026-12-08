@@ -209,7 +209,6 @@ class CatalogueMetadataSection extends StatelessWidget {
       metadata.releaseDate.isNotEmpty ||
       metadata.isbn.isNotEmpty ||
       metadata.tags.isNotEmpty ||
-      metadata.mediaType.isNotEmpty ||
       metadata.readingDirection.isNotEmpty ||
       metadata.ageRating != null;
 
@@ -260,11 +259,6 @@ class CatalogueMetadataSection extends StatelessWidget {
             ),
           if (metadata.isbn.isNotEmpty)
             _MetadataRow(label: context.tr("ISBN"), values: [metadata.isbn]),
-          if (metadata.mediaType.isNotEmpty)
-            _MetadataRow(
-              label: context.tr('Format'),
-              values: [catalogueFormatLabel(metadata.mediaType)],
-            ),
           if (metadata.readingDirection.isNotEmpty)
             _MetadataRow(
               label: context.tr('Direction'),

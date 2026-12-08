@@ -146,10 +146,48 @@ void main() {
           expect(find.text(text), findsNothing);
         }
       } else {
-        // A book keeps its credits and publication details.
-        expect(find.text('Writer Name, Artist Name'), findsOneWidget);
-        expect(find.text('Fixture Press'), findsOneWidget);
-        expect(find.text('Publication details'), findsOneWidget);
+        // A book shows the writer as byline, the publisher and year
+        // as key facts with its website as a round icon, and keeps the other
+        // credits, tag and ISBN behind the details button.
+        expect(find.text('Writer Name'), findsOneWidget);
+        final facts = find.byKey(const Key('book-key-facts'));
+        for (final text in ['Fixture Press', '2024']) {
+          expect(
+            find.descendant(of: facts, matching: find.text(text)),
+            findsOneWidget,
+          );
+        }
+        expect(
+          find.descendant(
+            of: facts,
+            matching: find.byKey(
+              const ValueKey('catalogue-link-https://example.test'),
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(find.byTooltip('Fixture website'), findsOneWidget);
+        for (final text in ['Artist Name', '9780000000002', 'Fixture tag']) {
+          expect(find.text(text), findsNothing);
+        }
+        final button = find.byKey(const Key('book-details-button'));
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        final sheet = find.byKey(const Key('book-details-sheet'));
+        for (final text in [
+          'Artist Name',
+          '9780000000002',
+          'Fixture tag',
+          '2024-03-01',
+        ]) {
+          expect(
+            find.descendant(of: sheet, matching: find.text(text)),
+            findsOneWidget,
+          );
+        }
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
       }
       final synopsis = tester.widget<Text>(
         find.byKey(const Key('series-synopsis')),

@@ -6,6 +6,7 @@ import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
+import 'book_about.dart';
 import 'genre_style.dart';
 
 /// Names shown under the series title and in the key facts: the writers, or
@@ -23,14 +24,18 @@ List<String> bylineNames(CatalogueMetadata metadata) {
 
 /// Opens the catalogue filtered by [genre], from a series page or from the
 /// series page of the reader.
-void openGenre(BuildContext context, String genre) {
+void openGenre(
+  BuildContext context,
+  String genre, {
+  CatalogueKind kind = CatalogueKind.series,
+}) {
   final route = GoRouterState.of(context);
   final fromReader = route.name?.startsWith('reader-parent') == true;
   context.pushNamed(
     fromReader ? 'reader-parent-catalogue' : 'catalogue',
     pathParameters: fromReader
         ? {'id': route.pathParameters['id']!}
-        : {'kind': CatalogueKind.series.name},
+        : {'kind': kind.name},
     queryParameters: {
       if (fromReader) ...route.uri.queryParameters,
       'genre': genre,
@@ -39,13 +44,15 @@ void openGenre(BuildContext context, String genre) {
 }
 
 /// "About" content: genre chips (tapping one opens the catalogue filtered by
-/// it), the key facts, then the full synopsis.
+/// it), the key facts, then the full synopsis. A book (a focused volume or
+/// the standalone book page) gets the same layout from [BookAbout].
 class SeriesAbout extends StatelessWidget {
   const SeriesAbout({super.key, required this.item});
   final CatalogueItem item;
 
   @override
   Widget build(BuildContext context) {
+    if (item.kind == CatalogueKind.book) return BookAbout(item: item);
     final metadata = item.metadata;
     final facts = SeriesKeyFacts.from(metadata);
     return Column(
@@ -215,10 +222,20 @@ typedef SeriesKeyFact = ({
 /// Artist (or language, or age rating), publisher, year and type as a compact
 /// two-column card; facts the server does not provide are left out.
 class SeriesKeyFacts extends StatelessWidget {
-  const SeriesKeyFacts({super.key, required this.entries});
+  const SeriesKeyFacts({super.key, required this.entries, this.footer});
   final List<SeriesKeyFact> entries;
 
+  /// Full-width last row of the card (a book's website icons).
+  final Widget? footer;
+
   static final _year = RegExp(r'(?:^|\D)(\d{4})(?:\D|$)');
+
+  /// The four-digit year of a release date, or null when there is none or
+  /// it is a placeholder such as `0101-01-01`.
+  static String? yearOf(String releaseDate) {
+    final year = _year.firstMatch(releaseDate)?.group(1);
+    return year != null && int.parse(year) >= 1000 ? year : null;
+  }
 
   /// "Manga", "Comic" or "Webtoon" from the reading direction; null for
   /// ebooks and unknown directions.
@@ -286,7 +303,7 @@ class SeriesKeyFacts extends StatelessWidget {
 
   static List<SeriesKeyFact> from(CatalogueMetadata metadata) {
     final lead = _lead(metadata);
-    final year = _year.firstMatch(metadata.releaseDate)?.group(1);
+    final year = yearOf(metadata.releaseDate);
     final type = typeOf(metadata);
     return [
       ?lead,
@@ -310,6 +327,35 @@ class SeriesKeyFacts extends StatelessWidget {
           label: 'Type',
           value: type,
           translated: true,
+        ),
+    ];
+  }
+
+  /// Publisher, year and language of a book, in that order, as far as the
+  /// server provides them.
+  static List<SeriesKeyFact> forBook(CatalogueMetadata metadata) {
+    final year = yearOf(metadata.releaseDate);
+    return [
+      if (metadata.publisher.isNotEmpty)
+        (
+          icon: InkIcons.buildings,
+          label: 'Publisher',
+          value: metadata.publisher,
+          translated: false,
+        ),
+      if (year != null)
+        (
+          icon: InkIcons.calendarBlank,
+          label: 'Year',
+          value: year,
+          translated: false,
+        ),
+      if (metadata.language.isNotEmpty)
+        (
+          icon: InkIcons.globe,
+          label: 'Language',
+          value: languageOf(metadata.language),
+          translated: false,
         ),
     ];
   }
@@ -389,6 +435,7 @@ class SeriesKeyFacts extends StatelessWidget {
                   : cell(pair[0]),
             );
           }
+          if (footer != null) rows.add(footer!);
           return Column(
             children: [
               for (var i = 0; i < rows.length; i++) ...[

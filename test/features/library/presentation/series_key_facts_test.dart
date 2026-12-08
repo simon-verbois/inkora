@@ -105,6 +105,46 @@ void main() {
       );
     });
 
+    test('a placeholder release date gives no year', () {
+      expect(SeriesKeyFacts.yearOf('0101-01-01'), isNull);
+      expect(SeriesKeyFacts.yearOf('0001-01-01'), isNull);
+      expect(SeriesKeyFacts.yearOf('2021-04-06'), '2021');
+      expect(
+        labels(const CatalogueMetadata(releaseDate: '0101-01-01')),
+        isEmpty,
+      );
+    });
+
+    test('a book shows publisher, year and language', () {
+      const metadata = CatalogueMetadata(
+        authors: [CatalogueAuthor('Writer', 'writer')],
+        publisher: 'Fixture Press',
+        releaseDate: '2021-04-06',
+        language: 'fr',
+        mediaType: 'application/epub+zip',
+        readingDirection: 'LEFT_TO_RIGHT',
+        ageRating: 12,
+      );
+      final facts = SeriesKeyFacts.forBook(metadata);
+      expect(facts.map((fact) => fact.label), [
+        'Publisher',
+        'Year',
+        'Language',
+      ]);
+      expect(facts.map((fact) => fact.value), [
+        'Fixture Press',
+        '2021',
+        'Français',
+      ]);
+      expect(SeriesKeyFacts.forBook(const CatalogueMetadata()), isEmpty);
+      expect(
+        SeriesKeyFacts.forBook(
+          const CatalogueMetadata(releaseDate: '0101-01-01'),
+        ),
+        isEmpty,
+      );
+    });
+
     test('maps the reading direction to a type, except for ebooks', () {
       String? type(String direction, [String media = '']) =>
           SeriesKeyFacts.typeOf(

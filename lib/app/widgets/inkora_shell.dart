@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/l10n/app_strings.dart';
 import '../../features/connection/application/session_controller.dart';
 import '../../features/settings/application/ui_preferences_provider.dart';
+import '../../features/updates/presentation/update_prompt.dart';
 import '../icons/inkora_icons.dart';
 import '../theme/inkora_theme.dart';
 import 'ink_bottom_bar.dart';
@@ -23,6 +26,15 @@ class InkoraShell extends ConsumerStatefulWidget {
 
 class _InkoraShellState extends ConsumerState<InkoraShell> {
   final _bar = InkBottomBarController();
+
+  @override
+  void initState() {
+    super.initState();
+    // GitHub build only, once per launch; any other build returns at once.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(offerUpdateAtLaunch(context));
+    });
+  }
 
   @override
   void dispose() {

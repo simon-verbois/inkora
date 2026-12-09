@@ -971,6 +971,31 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Profile",
     "Connected": "Connected",
     "Working offline": "Working offline",
+    "Updates": "Updates",
+    "Installed version: {0}": "Installed version: {0}",
+    "Checking for updates…": "Checking for updates…",
+    "Inkora is up to date (version {0}).":
+        "Inkora is up to date (version {0}).",
+    "The downloaded file could not be verified and was deleted.":
+        "The downloaded file could not be verified and was deleted.",
+    "The installation could not be started.":
+        "The installation could not be started.",
+    "Could not reach GitHub. Check your connection.":
+        "Could not reach GitHub. Check your connection.",
+    "Downloading…": "Downloading…",
+    "Version {0} is available, you are using {1}.":
+        "Version {0} is available, you are using {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Allow Inkora to install apps in the screen that opened, then come back here and try again.",
+    "Try installing again": "Try installing again",
+    "Download and install": "Download and install",
+    "Check for updates": "Check for updates",
+    "Check at launch": "Check at launch",
+    "Asks GitHub once per launch and offers each version only once.":
+        "Asks GitHub once per launch and offers each version only once.",
+    "Update available": "Update available",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Inkora {0} is available. You are using {1}. You can also find it later in About.",
+    "Update": "Update",
+    "Later": "Later",
   },
   "fr": {
     "A personal, offline-first reading home for your Komga libraries.": "Un espace de lecture personnel, privilégiant le mode hors ligne, dédié à vos bibliothèques Komga.",
@@ -1948,6 +1973,29 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Profil",
     "Connected": "Connecté",
     "Working offline": "Mode hors ligne",
+    "Updates": "Mises à jour",
+    "Installed version: {0}": "Version installée : {0}",
+    "Checking for updates…": "Recherche de mises à jour…",
+    "Inkora is up to date (version {0}).": "Inkora est à jour (version {0}).",
+    "The downloaded file could not be verified and was deleted.":
+        "Le fichier téléchargé n’a pas pu être vérifié et a été supprimé.",
+    "The installation could not be started.":
+        "L’installation n’a pas pu être lancée.",
+    "Could not reach GitHub. Check your connection.":
+        "Impossible de joindre GitHub. Vérifiez votre connexion.",
+    "Downloading…": "Téléchargement…",
+    "Version {0} is available, you are using {1}.":
+        "La version {0} est disponible, vous utilisez la version {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Autorisez Inkora à installer des applications dans l’écran qui s’est ouvert, puis revenez ici et réessayez.",
+    "Try installing again": "Réessayer l’installation",
+    "Download and install": "Télécharger et installer",
+    "Check for updates": "Rechercher des mises à jour",
+    "Check at launch": "Vérifier au lancement",
+    "Asks GitHub once per launch and offers each version only once.": "Interroge GitHub une fois par lancement et ne propose chaque version qu’une seule fois.",
+    "Update available": "Mise à jour disponible",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Inkora {0} est disponible. Vous utilisez la version {1}. Vous la retrouverez aussi plus tard dans À propos.",
+    "Update": "Mettre à jour",
+    "Later": "Plus tard",
   },
   "de": {
     "A personal, offline-first reading home for your Komga libraries.": "Ein persönlicher Lesebereich für Ihre Komga-Bibliotheken, bei dem die Offline-Nutzung im Mittelpunkt steht.",
@@ -2911,6 +2959,29 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Profil",
     "Connected": "Verbunden",
     "Working offline": "Offline-Modus",
+    "Updates": "Updates",
+    "Installed version: {0}": "Installierte Version: {0}",
+    "Checking for updates…": "Suche nach Updates…",
+    "Inkora is up to date (version {0}).":
+        "Inkora ist auf dem neuesten Stand (Version {0}).",
+    "The downloaded file could not be verified and was deleted.": "Die heruntergeladene Datei konnte nicht überprüft werden und wurde gelöscht.",
+    "The installation could not be started.":
+        "Die Installation konnte nicht gestartet werden.",
+    "Could not reach GitHub. Check your connection.":
+        "GitHub ist nicht erreichbar. Prüfen Sie Ihre Verbindung.",
+    "Downloading…": "Wird heruntergeladen…",
+    "Version {0} is available, you are using {1}.":
+        "Version {0} ist verfügbar, Sie verwenden Version {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Erlauben Sie Inkora im geöffneten Bildschirm, Apps zu installieren, kehren Sie dann hierher zurück und versuchen Sie es erneut.",
+    "Try installing again": "Installation erneut versuchen",
+    "Download and install": "Herunterladen und installieren",
+    "Check for updates": "Nach Updates suchen",
+    "Check at launch": "Beim Start prüfen",
+    "Asks GitHub once per launch and offers each version only once.": "Fragt einmal pro Start bei GitHub nach und bietet jede Version nur einmal an.",
+    "Update available": "Update verfügbar",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Inkora {0} ist verfügbar. Sie verwenden Version {1}. Sie finden das Update auch später unter Info.",
+    "Update": "Aktualisieren",
+    "Later": "Später",
   },
   "es": {
     "A personal, offline-first reading home for your Komga libraries.": "Un espacio de lectura personal, con prioridad para el modo sin conexión, para sus bibliotecas de Komga.",
@@ -3886,6 +3957,29 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Perfil",
     "Connected": "Conectado",
     "Working offline": "Sin conexión",
+    "Updates": "Actualizaciones",
+    "Installed version: {0}": "Versión instalada: {0}",
+    "Checking for updates…": "Buscando actualizaciones…",
+    "Inkora is up to date (version {0}).": "Inkora está al día (versión {0}).",
+    "The downloaded file could not be verified and was deleted.":
+        "No se pudo verificar el archivo descargado y se ha eliminado.",
+    "The installation could not be started.":
+        "No se pudo iniciar la instalación.",
+    "Could not reach GitHub. Check your connection.":
+        "No se pudo conectar con GitHub. Compruebe su conexión.",
+    "Downloading…": "Descargando…",
+    "Version {0} is available, you are using {1}.":
+        "Está disponible la versión {0}; utiliza la versión {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Permita que Inkora instale aplicaciones en la pantalla que se ha abierto; después vuelva aquí e inténtelo de nuevo.",
+    "Try installing again": "Reintentar la instalación",
+    "Download and install": "Descargar e instalar",
+    "Check for updates": "Buscar actualizaciones",
+    "Check at launch": "Comprobar al iniciar",
+    "Asks GitHub once per launch and offers each version only once.": "Consulta GitHub una vez por inicio y ofrece cada versión una sola vez.",
+    "Update available": "Actualización disponible",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Inkora {0} está disponible. Utiliza la versión {1}. También podrá encontrarla más tarde en Información.",
+    "Update": "Actualizar",
+    "Later": "Más tarde",
   },
   "it": {
     "A personal, offline-first reading home for your Komga libraries.": "Uno spazio di lettura personale che privilegia l’uso offline per le sue librerie Komga.",
@@ -4860,6 +4954,30 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Profilo",
     "Connected": "Connesso",
     "Working offline": "Modalità offline",
+    "Updates": "Aggiornamenti",
+    "Installed version: {0}": "Versione installata: {0}",
+    "Checking for updates…": "Ricerca di aggiornamenti…",
+    "Inkora is up to date (version {0}).":
+        "Inkora è aggiornata (versione {0}).",
+    "The downloaded file could not be verified and was deleted.":
+        "Impossibile verificare il file scaricato, che è stato eliminato.",
+    "The installation could not be started.":
+        "Impossibile avviare l’installazione.",
+    "Could not reach GitHub. Check your connection.":
+        "Impossibile raggiungere GitHub. Controlli la connessione.",
+    "Downloading…": "Download in corso…",
+    "Version {0} is available, you are using {1}.":
+        "È disponibile la versione {0}; sta usando la versione {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Consenta a Inkora di installare app nella schermata che si è aperta, quindi torni qui e riprovi.",
+    "Try installing again": "Riprova l’installazione",
+    "Download and install": "Scarica e installa",
+    "Check for updates": "Cerca aggiornamenti",
+    "Check at launch": "Controlla all’avvio",
+    "Asks GitHub once per launch and offers each version only once.": "Interroga GitHub una volta per avvio e propone ogni versione una sola volta.",
+    "Update available": "Aggiornamento disponibile",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Inkora {0} è disponibile. Sta usando la versione {1}. Potrà trovarla anche in seguito in Informazioni.",
+    "Update": "Aggiorna",
+    "Later": "Più tardi",
   },
   "pl": {
     "A personal, offline-first reading home for your Komga libraries.": "Osobista przestrzeń do czytania z bibliotek Komga, stworzona z myślą o działaniu offline.",
@@ -5828,6 +5946,29 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Profil",
     "Connected": "Połączono",
     "Working offline": "Praca offline",
+    "Updates": "Aktualizacje",
+    "Installed version: {0}": "Zainstalowana wersja: {0}",
+    "Checking for updates…": "Szukanie aktualizacji…",
+    "Inkora is up to date (version {0}).": "Inkora jest aktualna (wersja {0}).",
+    "The downloaded file could not be verified and was deleted.":
+        "Nie udało się zweryfikować pobranego pliku, więc został usunięty.",
+    "The installation could not be started.":
+        "Nie udało się rozpocząć instalacji.",
+    "Could not reach GitHub. Check your connection.":
+        "Nie można połączyć się z GitHubem. Sprawdź połączenie.",
+    "Downloading…": "Pobieranie…",
+    "Version {0} is available, you are using {1}.":
+        "Dostępna jest wersja {0}, korzystasz z wersji {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Zezwól Inkora na instalowanie aplikacji na otwartym ekranie, a potem wróć tutaj i spróbuj ponownie.",
+    "Try installing again": "Ponów instalację",
+    "Download and install": "Pobierz i zainstaluj",
+    "Check for updates": "Sprawdź aktualizacje",
+    "Check at launch": "Sprawdzaj przy uruchomieniu",
+    "Asks GitHub once per launch and offers each version only once.": "Pyta GitHub raz przy każdym uruchomieniu i proponuje każdą wersję tylko raz.",
+    "Update available": "Dostępna aktualizacja",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Dostępna jest Inkora {0}. Korzystasz z wersji {1}. Znajdziesz ją też później w sekcji Informacje.",
+    "Update": "Aktualizuj",
+    "Later": "Później",
   },
   "nl": {
     "A personal, offline-first reading home for your Komga libraries.": "Een persoonlijke leesomgeving voor uw Komga-bibliotheken, met offlinegebruik als uitgangspunt.",
@@ -6810,6 +6951,28 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Profiel",
     "Connected": "Verbonden",
     "Working offline": "Offline werken",
+    "Updates": "Updates",
+    "Installed version: {0}": "Geïnstalleerde versie: {0}",
+    "Checking for updates…": "Zoeken naar updates…",
+    "Inkora is up to date (version {0}).": "Inkora is up-to-date (versie {0}).",
+    "The downloaded file could not be verified and was deleted.": "Het gedownloade bestand kon niet worden geverifieerd en is verwijderd.",
+    "The installation could not be started.":
+        "De installatie kon niet worden gestart.",
+    "Could not reach GitHub. Check your connection.":
+        "GitHub is niet bereikbaar. Controleer uw verbinding.",
+    "Downloading…": "Downloaden…",
+    "Version {0} is available, you are using {1}.":
+        "Versie {0} is beschikbaar, u gebruikt versie {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Sta Inkora toe om apps te installeren in het scherm dat is geopend, kom daarna hier terug en probeer het opnieuw.",
+    "Try installing again": "Installatie opnieuw proberen",
+    "Download and install": "Downloaden en installeren",
+    "Check for updates": "Zoeken naar updates",
+    "Check at launch": "Controleren bij starten",
+    "Asks GitHub once per launch and offers each version only once.": "Vraagt GitHub één keer per start en biedt elke versie maar één keer aan.",
+    "Update available": "Update beschikbaar",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Inkora {0} is beschikbaar. U gebruikt versie {1}. U vindt de update later ook onder Info.",
+    "Update": "Bijwerken",
+    "Later": "Later",
   },
   "pt": {
     "A personal, offline-first reading home for your Komga libraries.": "Um espaço de leitura pessoal, com prioridade para a utilização offline, para as suas bibliotecas Komga.",
@@ -7784,6 +7947,30 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Perfil",
     "Connected": "Ligado",
     "Working offline": "Sem ligação",
+    "Updates": "Atualizações",
+    "Installed version: {0}": "Versão instalada: {0}",
+    "Checking for updates…": "A procurar atualizações…",
+    "Inkora is up to date (version {0}).":
+        "A Inkora está atualizada (versão {0}).",
+    "The downloaded file could not be verified and was deleted.":
+        "Não foi possível verificar o ficheiro descarregado e foi eliminado.",
+    "The installation could not be started.":
+        "Não foi possível iniciar a instalação.",
+    "Could not reach GitHub. Check your connection.":
+        "Não foi possível contactar o GitHub. Verifique a sua ligação.",
+    "Downloading…": "A descarregar…",
+    "Version {0} is available, you are using {1}.":
+        "Está disponível a versão {0}; está a utilizar a versão {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Permita que a Inkora instale aplicações no ecrã que foi aberto e, depois, volte aqui e tente novamente.",
+    "Try installing again": "Tentar instalar novamente",
+    "Download and install": "Descarregar e instalar",
+    "Check for updates": "Procurar atualizações",
+    "Check at launch": "Verificar ao abrir",
+    "Asks GitHub once per launch and offers each version only once.": "Consulta o GitHub uma vez por abertura e propõe cada versão apenas uma vez.",
+    "Update available": "Atualização disponível",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "A Inkora {0} está disponível. Está a utilizar a versão {1}. Também a pode encontrar mais tarde em Sobre.",
+    "Update": "Atualizar",
+    "Later": "Mais tarde",
   },
   "ro": {
     "A personal, offline-first reading home for your Komga libraries.": "Un spațiu personal de lectură, conceput pentru utilizare offline, pentru bibliotecile dvs. Komga.",
@@ -8756,6 +8943,29 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Profil",
     "Connected": "Conectat",
     "Working offline": "Lucru offline",
+    "Updates": "Actualizări",
+    "Installed version: {0}": "Versiunea instalată: {0}",
+    "Checking for updates…": "Se caută actualizări…",
+    "Inkora is up to date (version {0}).": "Inkora este la zi (versiunea {0}).",
+    "The downloaded file could not be verified and was deleted.":
+        "Fișierul descărcat nu a putut fi verificat și a fost șters.",
+    "The installation could not be started.":
+        "Instalarea nu a putut fi pornită.",
+    "Could not reach GitHub. Check your connection.":
+        "Nu s-a putut contacta GitHub. Verificați conexiunea.",
+    "Downloading…": "Se descarcă…",
+    "Version {0} is available, you are using {1}.":
+        "Versiunea {0} este disponibilă, utilizați versiunea {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Permiteți Inkora să instaleze aplicații în ecranul care s-a deschis, apoi reveniți aici și încercați din nou.",
+    "Try installing again": "Încercați din nou instalarea",
+    "Download and install": "Descărcare și instalare",
+    "Check for updates": "Căutare actualizări",
+    "Check at launch": "Verificare la pornire",
+    "Asks GitHub once per launch and offers each version only once.": "Interoghează GitHub o dată la fiecare pornire și oferă fiecare versiune o singură dată.",
+    "Update available": "Actualizare disponibilă",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Inkora {0} este disponibilă. Utilizați versiunea {1}. O puteți găsi și mai târziu la Despre.",
+    "Update": "Actualizare",
+    "Later": "Mai târziu",
   },
   "el": {
     "A personal, offline-first reading home for your Komga libraries.": "Ένα προσωπικό περιβάλλον ανάγνωσης για τις βιβλιοθήκες σας στο Komga, σχεδιασμένο κυρίως για χρήση εκτός σύνδεσης.",
@@ -9744,6 +9954,30 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Προφίλ",
     "Connected": "Συνδεδεμένο",
     "Working offline": "Εκτός σύνδεσης",
+    "Updates": "Ενημερώσεις",
+    "Installed version: {0}": "Εγκατεστημένη έκδοση: {0}",
+    "Checking for updates…": "Αναζήτηση ενημερώσεων…",
+    "Inkora is up to date (version {0}).":
+        "Η Inkora είναι ενημερωμένη (έκδοση {0}).",
+    "The downloaded file could not be verified and was deleted.":
+        "Το αρχείο που λήφθηκε δεν μπόρεσε να επαληθευτεί και διαγράφηκε.",
+    "The installation could not be started.":
+        "Η εγκατάσταση δεν μπόρεσε να ξεκινήσει.",
+    "Could not reach GitHub. Check your connection.":
+        "Δεν ήταν δυνατή η επικοινωνία με το GitHub. Ελέγξτε τη σύνδεσή σας.",
+    "Downloading…": "Λήψη…",
+    "Version {0} is available, you are using {1}.":
+        "Η έκδοση {0} είναι διαθέσιμη, χρησιμοποιείτε την έκδοση {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Επιτρέψτε στην Inkora να εγκαθιστά εφαρμογές στην οθόνη που άνοιξε και, στη συνέχεια, επιστρέψτε εδώ και δοκιμάστε ξανά.",
+    "Try installing again": "Δοκιμή εγκατάστασης ξανά",
+    "Download and install": "Λήψη και εγκατάσταση",
+    "Check for updates": "Έλεγχος για ενημερώσεις",
+    "Check at launch": "Έλεγχος κατά την εκκίνηση",
+    "Asks GitHub once per launch and offers each version only once.": "Ρωτά το GitHub μία φορά σε κάθε εκκίνηση και προτείνει κάθε έκδοση μόνο μία φορά.",
+    "Update available": "Διαθέσιμη ενημέρωση",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Η Inkora {0} είναι διαθέσιμη. Χρησιμοποιείτε την έκδοση {1}. Μπορείτε να τη βρείτε και αργότερα στις Πληροφορίες.",
+    "Update": "Ενημέρωση",
+    "Later": "Αργότερα",
   },
   "hu": {
     "A personal, offline-first reading home for your Komga libraries.": "Személyes olvasási kezdőlap a Komga-könyvtáraihoz, elsősorban offline használatra.",
@@ -10710,6 +10944,29 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Profil",
     "Connected": "Csatlakoztatva",
     "Working offline": "Offline mód",
+    "Updates": "Frissítések",
+    "Installed version: {0}": "Telepített verzió: {0}",
+    "Checking for updates…": "Frissítések keresése…",
+    "Inkora is up to date (version {0}).": "Az Inkora naprakész (verzió: {0}).",
+    "The downloaded file could not be verified and was deleted.":
+        "A letöltött fájlt nem sikerült ellenőrizni, ezért törölve lett.",
+    "The installation could not be started.":
+        "A telepítést nem sikerült elindítani.",
+    "Could not reach GitHub. Check your connection.":
+        "A GitHub nem érhető el. Ellenőrizze a kapcsolatot.",
+    "Downloading…": "Letöltés…",
+    "Version {0} is available, you are using {1}.":
+        "Elérhető a(z) {0} verzió, Ön a(z) {1} verziót használja.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Engedélyezze, hogy az Inkora alkalmazásokat telepíthessen a megnyílt képernyőn, majd térjen vissza ide, és próbálja újra.",
+    "Try installing again": "Telepítés újrapróbálása",
+    "Download and install": "Letöltés és telepítés",
+    "Check for updates": "Frissítések keresése",
+    "Check at launch": "Ellenőrzés indításkor",
+    "Asks GitHub once per launch and offers each version only once.": "Indításonként egyszer lekérdezi a GitHubot, és minden verziót csak egyszer ajánl fel.",
+    "Update available": "Frissítés érhető el",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Elérhető az Inkora {0}. Ön a(z) {1} verziót használja. Később az Információ részben is megtalálja.",
+    "Update": "Frissítés",
+    "Later": "Később",
   },
   "cs": {
     "A personal, offline-first reading home for your Komga libraries.": "Osobní prostor pro čtení z knihoven Komga s důrazem na používání offline.",
@@ -11670,5 +11927,29 @@ const Map<String, Map<String, String>> messages = {
     "Profile": "Profil",
     "Connected": "Připojeno",
     "Working offline": "Režim offline",
+    "Updates": "Aktualizace",
+    "Installed version: {0}": "Nainstalovaná verze: {0}",
+    "Checking for updates…": "Hledání aktualizací…",
+    "Inkora is up to date (version {0}).":
+        "Aplikace Inkora je aktuální (verze {0}).",
+    "The downloaded file could not be verified and was deleted.":
+        "Stažený soubor se nepodařilo ověřit a byl smazán.",
+    "The installation could not be started.":
+        "Instalaci se nepodařilo spustit.",
+    "Could not reach GitHub. Check your connection.":
+        "GitHub se nepodařilo kontaktovat. Zkontrolujte připojení.",
+    "Downloading…": "Stahování…",
+    "Version {0} is available, you are using {1}.":
+        "Je dostupná verze {0}, používáte verzi {1}.",
+    "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Povolte aplikaci Inkora instalovat aplikace na obrazovce, která se otevřela, poté se sem vraťte a zkuste to znovu.",
+    "Try installing again": "Zkusit instalaci znovu",
+    "Download and install": "Stáhnout a nainstalovat",
+    "Check for updates": "Vyhledat aktualizace",
+    "Check at launch": "Zkontrolovat při spuštění",
+    "Asks GitHub once per launch and offers each version only once.": "Při každém spuštění se jednou zeptá GitHubu a každou verzi nabídne jen jednou.",
+    "Update available": "Dostupná aktualizace",
+    "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Je dostupná Inkora {0}. Používáte verzi {1}. Najdete ji také později v části Informace.",
+    "Update": "Aktualizovat",
+    "Later": "Později",
   },
 };

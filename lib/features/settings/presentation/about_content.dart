@@ -7,6 +7,8 @@ import '../../../app/l10n/app_strings.dart';
 import '../../../app/release_information.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
+import '../../updates/presentation/update_panel.dart';
+import 'changelog_blocks.dart';
 
 class AboutContent extends ConsumerWidget {
   const AboutContent({super.key});
@@ -45,6 +47,7 @@ class AboutContent extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: InkSpace.md),
+        const UpdatePanel(),
         if (information.asData?.value case final info?) ...[
           InkPanel(
             framed: false,
@@ -165,32 +168,7 @@ class _ChangelogSection extends StatelessWidget {
             InkSpace.lg,
             InkSpace.lg,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final block in section.blocks)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: switch (block.kind) {
-                    ChangelogBlockKind.heading => Semantics(
-                      header: true,
-                      child: Text(
-                        block.text,
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                    ),
-                    ChangelogBlockKind.paragraph => Text(block.text),
-                    ChangelogBlockKind.bullet => Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('•  '),
-                        Expanded(child: Text(block.text)),
-                      ],
-                    ),
-                  },
-                ),
-            ],
-          ),
+          child: ChangelogBlockList(section.blocks),
         ),
       ),
     ],

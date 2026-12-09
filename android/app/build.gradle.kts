@@ -19,6 +19,12 @@ val inkoraKeystorePath = System.getenv("INKORA_KEYSTORE_PATH")
 val inkoraRequireSigning = System.getenv("INKORA_REQUIRE_RELEASE_SIGNING") == "true"
 val inkoraDevRelease = System.getenv("INKORA_DEVELOPMENT_BUILD") == "true"
 val inkoraUnsignedRelease = System.getenv("INKORA_UNSIGNED_BUILD") == "true"
+// The build published on GitHub updates itself from GitHub releases. It is the only
+// one that declares the install permission and the file provider the update needs.
+val inkoraGithubUpdates = System.getenv("INKORA_GITHUB_UPDATES") == "true"
+require(!(inkoraGithubUpdates && (inkoraDevRelease || inkoraUnsignedRelease))) {
+    "The GitHub update feature belongs to the signed distribution build only."
+}
 require(!(inkoraUnsignedRelease && (inkoraRequireSigning || inkoraDevRelease || !inkoraKeystorePath.isNullOrBlank()))) {
     "Unsigned builds cannot use development identity or distribution signing."
 }
@@ -50,6 +56,12 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = inkoraVersionCode
         versionName = inkoraVersion
+    }
+
+    sourceSets {
+        if (inkoraGithubUpdates) {
+            getByName("release").manifest.srcFile("src/githubUpdates/AndroidManifest.xml")
+        }
     }
 
     signingConfigs {

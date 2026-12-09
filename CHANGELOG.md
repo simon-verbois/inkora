@@ -10,6 +10,12 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.6] - 2026-12-09
+
+### Added
+
+- Automatic updates for the version installed from GitHub (Android only). At launch Inkora looks for a newer release on the project's GitHub page and, once per version, offers it. About has a new Updates section to check on demand, read the release notes, download the APK, verify its SHA-256 and open the system installer (Android first asks you to allow Inkora to install apps). The launch check can be turned off there. Other builds do not contain this feature. The first release that includes it has to be installed by hand.
+
 ## [2026.50.5] - 2026-12-09
 
 ### Added

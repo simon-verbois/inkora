@@ -49,6 +49,19 @@ class MainActivity : FlutterFragmentActivity() {
                     ))
                 }
             }
+        // Self-update of the GitHub build (see AppUpdateInstaller); Dart only calls it there.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "inkora/app_update")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "installApk") {
+                    result.notImplemented()
+                } else {
+                    try {
+                        result.success(AppUpdateInstaller.install(this, call.argument<String>("path")!!))
+                    } catch (error: Exception) {
+                        result.error("install_failed", error.message, null)
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "inkora/download_background")
             .setMethodCallHandler { call, result ->
                 try {

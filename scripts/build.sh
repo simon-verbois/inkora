@@ -4,7 +4,7 @@ set -euo pipefail
 source "$(dirname "$0")/env.sh"
 cd "$INKORA_ROOT"
 if [[ $# -eq 0 ]]; then
-  echo 'Usage: scripts/build.sh apk|appbundle [--dev|--unsigned] [Flutter build options]' >&2
+  echo 'Usage: scripts/build.sh apk|appbundle [--dev|--unsigned|--github-updates] [Flutter build options]' >&2
   exit 2
 fi
 case "$1" in apk|appbundle) ;; *) echo 'Unsupported build target.' >&2; exit 2 ;; esac
@@ -12,6 +12,12 @@ build_options=()
 for argument in "$@"; do
   if [[ "$argument" == --unsigned ]]; then
     export INKORA_UNSIGNED_BUILD=true
+    continue
+  fi
+  if [[ "$argument" == --github-updates ]]; then
+    # Only the build published on GitHub updates itself (see docs/development/RELEASING.md).
+    export INKORA_GITHUB_UPDATES=true
+    build_options+=(--dart-define=INKORA_GITHUB_UPDATES=true)
     continue
   fi
   if [[ "$argument" == --dev ]]; then
@@ -42,6 +48,14 @@ if [[ "${INKORA_UNSIGNED_BUILD:-false}" == true ]]; then
       exit 2
     fi
   done
+fi
+if [[ "${INKORA_GITHUB_UPDATES:-false}" == true ]]; then
+  if [[ "$1" != apk || " ${build_options[*]} " != *" --release "* ||
+        " ${build_options[*]} " == *" --debug "* || " ${build_options[*]} " == *" --profile "* ||
+        "${INKORA_DEVELOPMENT_BUILD:-false}" == true || "${INKORA_UNSIGNED_BUILD:-false}" == true ]]; then
+    echo 'GitHub updates require an explicit signed release APK and cannot use development identity or an unsigned build.' >&2
+    exit 2
+  fi
 fi
 if [[ "${INKORA_DEVELOPMENT_BUILD:-false}" == true && "${INKORA_REQUIRE_RELEASE_SIGNING:-false}" == true ]]; then
   echo 'Distribution signing cannot be combined with a development build.' >&2

@@ -38,6 +38,13 @@ final class ReleaseInformation {
     return ReleaseInformation(version.trim(), parse(changelog));
   }
 
+  /// The notes of one GitHub release: the body of a changelog section, without
+  /// its `## [version]` heading.
+  static List<ChangelogBlock> parseNotes(String markdown) {
+    final sections = parse('## notes\n$markdown');
+    return sections.isEmpty ? const [] : sections.first.blocks;
+  }
+
   /// The maintained changelog uses release headings, subheadings, paragraphs
   /// and bullet lists. Ignore its editorial preamble and empty Unreleased
   /// placeholder. Preserve source order and wrap continuation lines.

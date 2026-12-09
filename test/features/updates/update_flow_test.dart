@@ -1,0 +1,292 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/release_information.dart';
+import 'package:inkora/app/theme/inkora_theme.dart';
+import 'package:inkora/core/storage/app_database.dart';
+import 'package:inkora/features/connection/application/session_controller.dart';
+import 'package:inkora/features/settings/presentation/about_content.dart';
+import 'package:inkora/features/updates/application/update_controller.dart';
+import 'package:inkora/features/updates/data/apk_installer.dart';
+import 'package:inkora/features/updates/data/github_updater.dart';
+import 'package:inkora/features/updates/data/update_preferences_store.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../support/localized_app.dart';
+
+AppRelease _release(String version) => AppRelease(
+  version: version,
+  notes: '### Added\n\n- A new thing',
+  apkName: 'dev.inkora.inkora_1.apk',
+  apkUrl: Uri.parse('https://github.com/x/y/releases/download/a/b.apk'),
+  size: 1,
+  sha256: 'ab',
+);
+
+class _Updater extends GithubUpdater {
+  _Updater(this.result, {this.fail = false});
+  final AppRelease? result;
+  final bool fail;
+  var checks = 0, downloads = 0;
+  @override
+  Future<AppRelease?> latest() async {
+    checks++;
+    if (fail) throw const UpdateException('network');
+    return result;
+  }
+
+  @override
+  Future<File> download(
+    AppRelease release, {
+    void Function(int received, int total)? onProgress,
+    cancel,
+  }) async {
+    downloads++;
+    onProgress?.call(1, 2);
+    return File('/tmp/${release.apkName}');
+  }
+}
+
+class _Installer extends ApkInstaller {
+  _Installer({this.outcome = true, this.fail = false});
+  final bool outcome, fail;
+  var installs = 0;
+  @override
+  Future<bool> install(File file) async {
+    installs++;
+    if (fail) throw PlatformException(code: 'install_failed');
+    return outcome;
+  }
+}
+
+ProviderContainer _container({
+  bool enabled = true,
+  required _Updater updater,
+  _Installer? installer,
+  String current = '2026.50.5',
+  AppDatabase? database,
+}) {
+  final container = ProviderContainer(
+    overrides: [
+      githubUpdatesProvider.overrideWithValue(enabled),
+      githubUpdaterProvider.overrideWithValue(updater),
+      apkInstallerProvider.overrideWithValue(installer ?? _Installer()),
+      installedVersionProvider.overrideWith((ref) async => current),
+      databaseProvider.overrideWithValue(
+        Future.value(database ?? AppDatabase(NativeDatabase.memory())),
+      ),
+    ],
+  );
+  addTearDown(container.dispose);
+  return container;
+}
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  group('check', () {
+    test('offers only a release newer than the installed version', () async {
+      final newer = _container(updater: _Updater(_release('2026.50.6')));
+      final controller = newer.read(updateControllerProvider.notifier);
+      expect((await controller.check())?.version, '2026.50.6');
+      expect(newer.read(updateControllerProvider).stage, UpdateStage.available);
+      expect(newer.read(updateControllerProvider).hasUpdate, isTrue);
+
+      for (final version in ['2026.50.5', '2026.49.20']) {
+        final same = _container(updater: _Updater(_release(version)));
+        expect(
+          await same.read(updateControllerProvider.notifier).check(),
+          isNull,
+        );
+        expect(same.read(updateControllerProvider).stage, UpdateStage.upToDate);
+      }
+    });
+
+    test('a failed check shows an error, but not when it is quiet', () async {
+      final loud = _container(updater: _Updater(null, fail: true));
+      await loud.read(updateControllerProvider.notifier).check();
+      expect(loud.read(updateControllerProvider).stage, UpdateStage.failed);
+      expect(
+        loud.read(updateControllerProvider).problem,
+        UpdateProblem.network,
+      );
+
+      final quiet = _container(updater: _Updater(null, fail: true));
+      await quiet.read(updateControllerProvider.notifier).check(quiet: true);
+      expect(quiet.read(updateControllerProvider).stage, UpdateStage.idle);
+    });
+
+    test('does nothing in a build that is not the GitHub one', () async {
+      final updater = _Updater(_release('2026.50.6'));
+      final container = _container(enabled: false, updater: updater);
+      expect(
+        await container.read(updateControllerProvider.notifier).check(),
+        isNull,
+      );
+      expect(await findReleaseToOffer(container), isNull);
+      expect(updater.checks, 0);
+      expect(container.read(updateControllerProvider).stage, UpdateStage.idle);
+    });
+  });
+
+  group('install', () {
+    Future<ProviderContainer> available(_Installer installer) async {
+      final container = _container(
+        updater: _Updater(_release('2026.50.6')),
+        installer: installer,
+      );
+      await container.read(updateControllerProvider.notifier).check();
+      return container;
+    }
+
+    test('downloads, then hands the file to the system installer', () async {
+      final installer = _Installer();
+      final container = await available(installer);
+      await container.read(updateControllerProvider.notifier).install();
+      expect(installer.installs, 1);
+      expect(
+        container.read(updateControllerProvider).stage,
+        UpdateStage.available,
+      );
+    });
+
+    test('asks to allow installs when Android has not yet', () async {
+      final container = await available(_Installer(outcome: false));
+      await container.read(updateControllerProvider.notifier).install();
+      expect(
+        container.read(updateControllerProvider).stage,
+        UpdateStage.needsPermission,
+      );
+    });
+
+    test('reports an install that could not start', () async {
+      final container = await available(_Installer(fail: true));
+      await container.read(updateControllerProvider.notifier).install();
+      final state = container.read(updateControllerProvider);
+      expect(state.stage, UpdateStage.failed);
+      expect(state.problem, UpdateProblem.install);
+      expect(state.hasUpdate, isTrue);
+    });
+  });
+
+  group('launch', () {
+    test('offers each version once and respects the setting', () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      Future<AppRelease?> launch({bool off = false}) async {
+        final container = _container(
+          updater: _Updater(_release('2026.50.6')),
+          database: database,
+        );
+        if (off) {
+          final store = await container.read(updatePreferencesStoreProvider);
+          await store.update((p) => p.copyWith(checkAtLaunch: false));
+        }
+        return findReleaseToOffer(container);
+      }
+
+      expect((await launch())?.version, '2026.50.6');
+      expect(await launch(), isNull, reason: 'already offered');
+
+      final other = AppDatabase(NativeDatabase.memory());
+      addTearDown(other.close);
+      final updater = _Updater(_release('2026.50.6'));
+      final container = _container(updater: updater, database: other);
+      final store = await container.read(updatePreferencesStoreProvider);
+      await store.update((p) => p.copyWith(checkAtLaunch: false));
+      expect(await findReleaseToOffer(container), isNull);
+      expect(updater.checks, 0);
+    });
+
+    test('runs at most once per launch', () async {
+      final updater = _Updater(null);
+      final container = _container(updater: updater);
+      final ref = container;
+      await findReleaseToOffer(ref);
+      await findReleaseToOffer(ref);
+      expect(updater.checks, 1);
+    });
+  });
+
+  group('About', () {
+    Future<void> mount(
+      WidgetTester tester, {
+      required bool enabled,
+      AppRelease? release,
+    }) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            githubUpdatesProvider.overrideWithValue(enabled),
+            githubUpdaterProvider.overrideWithValue(_Updater(release)),
+            apkInstallerProvider.overrideWithValue(_Installer()),
+            installedVersionProvider.overrideWith((ref) async => '2026.50.5'),
+            releaseInformationProvider.overrideWith(
+              (ref) async => const ReleaseInformation('2026.50.5', []),
+            ),
+            databaseProvider.overrideWithValue(Future.value(database)),
+            // A live drift stream never lets pumpAndSettle finish.
+            updatePreferencesProvider.overrideWith(
+              (ref) => Stream.value(const UpdatePreferences()),
+            ),
+          ],
+          child: localizedApp(
+            theme: InkoraTheme.dark(),
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: AboutContent(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is absent from any other build', (tester) async {
+      await mount(tester, enabled: false);
+      expect(find.byKey(const Key('about-updates')), findsNothing);
+      expect(find.text('Check for updates'), findsNothing);
+    });
+
+    testWidgets('checks on demand and offers the newer release', (
+      tester,
+    ) async {
+      await mount(tester, enabled: true, release: _release('2026.50.6'));
+      expect(find.byKey(const Key('about-updates')), findsOneWidget);
+      expect(find.byKey(const Key('update-check-at-launch')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('update-check')));
+      await tester.tap(find.byKey(const Key('update-check')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Version 2026.50.6 is available, you are using 2026.50.5.'),
+        findsOneWidget,
+      );
+      expect(find.text('A new thing'), findsOneWidget);
+      expect(find.byKey(const Key('update-install')), findsOneWidget);
+    });
+
+    testWidgets('says when Inkora is up to date', (tester) async {
+      await mount(tester, enabled: true, release: _release('2026.50.5'));
+      await tester.ensureVisible(find.byKey(const Key('update-check')));
+      await tester.tap(find.byKey(const Key('update-check')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Inkora is up to date (version 2026.50.5).'),
+        findsOneWidget,
+      );
+    });
+  });
+}

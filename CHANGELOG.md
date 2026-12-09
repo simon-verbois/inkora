@@ -10,6 +10,35 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.5] - 2026-12-09
+
+### Added
+
+- A new Inkora appearance, drawn from the app icon: wine surfaces, cream text, a gold accent and a copper action button. It is the default dark theme of Follow system; the former navy Dark is still available.
+- A profile button at the end of the Home, Downloads and History headers. Its menu shows your account, the server and whether you are connected or offline, and opens Settings and About.
+- A bottom navigation bar with Libraries, Downloads and History, plus a round Search button and an accent Filters button. Two styles in Settings > Appearance > Navigation bar: One UI floating capsules (default) and a Material attached bar.
+- The library choice is a field at the top of the Filters sheet.
+- Settings > Reader: keep the screen on while reading, lock the reader orientation (Automatic, Portrait or Landscape), a reader-only brightness, tapping the screen edges to turn the page (with reversible sides) and an optional double-tap to zoom on comic pages.
+- Settings > Accessibility: High contrast and Larger touch targets.
+- EPUB text size: a Text size slider (80–200 %) is back in the ebook Appearance settings, inherited like the other reading settings.
+- Settings > Downloads: device-wide automatic rules (keep the next volumes, remove finished volumes after 1 hour, 24 hours or 7 days), the size of the caches with a Clear caches button, and Reading data on mobile networks (Limited or Normal).
+- Settings > Library display: Default sort for libraries.
+- Settings > Reading: a "Default for all libraries" row, and a clearer "Apply to all series and books in this library" action.
+
+### Changed
+
+- The Light theme uses the icon's wine red for its accent, buttons and logo. The Play Store icon and the site favicon now show the current app icon.
+- About Inkora moved out of Settings into the profile menu, and Settings left the bottom bar.
+- Settings, Downloads and reading history no longer sit in the Home header, and the library choice moved from a floating round button into the Filters sheet.
+- The Settings index is regrouped (Account, Reading, Appearance and language, Storage and data, About) and the search also finds a setting by the words on its page, in every language.
+- Appearance now only holds themes. The library grid or list, covers per row and the series and book information cards moved to a new Library display page. Information-card layouts say "tiles" instead of "cells".
+- Servers: the active server has an Active badge, an API-key connection says "API key" instead of showing an e-mail, the e-mail is no longer cut mid-word, the actions have distinct icons, and the add and edit dialogs fit their content.
+- Reading profiles and Image quality no longer leave a gap under the header, and their help texts sit under the field they explain. "Preloading" is now "Webtoon".
+- Grid or list and covers per row use segmented controls; the cover counts are disabled with a note when the list layout is chosen.
+- Settings pages, Language, Diagnostics and the Downloads empty state were polished (labels, a shorter privacy text, a destructive Clear log button, distinct icons, an opaque header).
+- Settings > Appearance can now hide the genre chips of the series and book pages (a "Genres" switch per page) and the whole info card (the layout "No card").
+- Website logos in the info card stay on one line that scrolls sideways, with the same edge fade as the genre chips, instead of wrapping onto several rows.
+
 ## [2026.50.4] - 2026-12-08
 
 ### Changed

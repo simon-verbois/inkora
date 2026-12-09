@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/widgets/ink_settings_section.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
@@ -47,7 +48,12 @@ void main() {
     Future<void> open() async {
       await tester.tap(find.text('Preferences'));
       await settle();
-      await tester.ensureVisible(find.text('Preloading'));
+      await tester.ensureVisible(
+        find.descendant(
+          of: find.byType(InkSettingsHeading),
+          matching: find.text('Webtoon'),
+        ),
+      );
       await settle();
     }
 

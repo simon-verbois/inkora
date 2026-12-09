@@ -47,7 +47,7 @@ class _ImageEnhancementControlState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const LText(
-            'Sharpen enlarged images and covers on this device. Missing detail cannot be reconstructed.',
+            'Device setting: applies to every book and cover on this device. Sharpens enlarged images; missing detail cannot be reconstructed.',
           ),
           const SizedBox(height: InkSpace.lg),
           InkDropdown<ImageEnhancement>(

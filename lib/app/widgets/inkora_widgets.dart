@@ -16,15 +16,26 @@ class InkoraWordmark extends StatelessWidget {
   Widget build(BuildContext context) {
     // Size follows the former font size so the artwork fits the same headers.
     final height = MediaQuery.textScalerOf(context).scale(size) * .8;
-    return SvgPicture.asset(
+    final gradient = Theme.of(context).extension<InkoraColors>()?.brandGradient;
+    final logo = SvgPicture.asset(
       'assets/branding/inkora-wordmark.svg',
       width: height * (802 / 197),
       height: height,
       semanticsLabel: 'Inkora',
-      colorFilter: ColorFilter.mode(
-        InkoraTheme.brandColorOf(context),
-        BlendMode.srcIn,
-      ),
+      colorFilter: gradient == null
+          ? ColorFilter.mode(InkoraTheme.brandColorOf(context), BlendMode.srcIn)
+          : null,
+    );
+    if (gradient == null) return logo;
+    // Metallic gold: the artwork only supplies the alpha mask.
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (bounds) => LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: gradient,
+      ).createShader(bounds),
+      child: logo,
     );
   }
 }

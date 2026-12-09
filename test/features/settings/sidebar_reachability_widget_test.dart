@@ -5,6 +5,7 @@ import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/setup_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/home_navigation.dart';
 import '../../support/ui_harness.dart';
 
 void main() {
@@ -21,27 +22,13 @@ void main() {
     final router = harness.container.read(routerProvider);
     router.go('/settings');
     await tester.pumpAndSettle();
+    // Settings no longer lists About: guided setup is offered from the About
+    // page, opened from the profile menu.
     expect(find.text('Guided setup'), findsNothing);
-    final scrollable = find.byWidget(
-      tester.widget<Scrollable>(
-        find
-            .descendant(
-              of: find.byKey(const Key('settings-index-scroll')),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      ),
-    );
-    await tester.scrollUntilVisible(
-      find.text('About Inkora'),
-      180,
-      scrollable: scrollable,
-    );
-    // Scroll to the end so the last row clears the floating navigation bar.
-    await tester.drag(scrollable, const Offset(0, -400));
+    expect(find.text('About Inkora'), findsNothing);
+    router.go('/');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('About Inkora'));
-    await tester.pumpAndSettle();
+    await openAboutFromProfile(tester);
     final setup = find.byKey(const Key('about-guided-setup'));
     await tester.ensureVisible(setup);
     await tester.pumpAndSettle();
@@ -105,7 +92,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('settings-category-appearance')),
+        find.byKey(const ValueKey('settings-category-downloads')),
         findsNothing,
       );
       expect(
@@ -248,16 +235,25 @@ void main() {
           greaterThan(0),
         );
         expect(find.byKey(const Key('settings-sidebar-setup')), findsNothing);
-        final about = find.byKey(const ValueKey('settings-category-about'));
-        await tester.scrollUntilVisible(about, 120, scrollable: scrollable);
+        final last = find.byKey(
+          const ValueKey('settings-category-diagnostics'),
+        );
+        await tester.scrollUntilVisible(last, 120, scrollable: scrollable);
         await tester.pumpAndSettle();
-        expect(about.hitTestable(), findsOneWidget);
-        await tester.tap(about);
+        expect(last.hitTestable(), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('settings-category-about')),
+          findsNothing,
+        );
+        await tester.tap(last);
         await tester.pumpAndSettle();
         expect(
           router.routeInformationProvider.value.uri.path,
-          '/settings/about',
+          '/settings/diagnostics',
         );
+        router.go('/');
+        await tester.pumpAndSettle();
+        await openAboutFromProfile(tester);
         final setup = find.byKey(const Key('about-guided-setup'));
         await tester.ensureVisible(setup);
         await tester.pumpAndSettle();

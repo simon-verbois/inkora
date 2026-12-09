@@ -10,6 +10,7 @@ import '../../app/theme/inkora_theme.dart';
 import '../../app/widgets/ink_dropdown.dart';
 import '../../app/widgets/ink_settings_section.dart';
 import '../../app/widgets/inkora_widgets.dart';
+import '../../features/settings/presentation/settings_adaptive_layout.dart';
 import '../data/reader_store.dart';
 import '../domain/reader_manifest.dart';
 import '../domain/reading_settings.dart';
@@ -195,22 +196,34 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
     children: [
       ReaderSettingsGrid(
         children: [
-          _qualityChoice<ImageSampling>(
-            'Image scaling',
-            ImageSampling.values,
-            _effective.imageQuality[RasterFormat.jpeg]?.sampling ??
-                ImageSampling.high,
-            (value) => switch (value) {
-              ImageSampling.nearest => 'Nearest neighbour',
-              ImageSampling.smooth => 'Bilinear',
-              ImageSampling.high => 'High quality',
-            },
-            (value) => RasterQuality(
-              sampling: value,
-              filter:
-                  _effective.imageQuality[RasterFormat.jpeg]?.filter ??
-                  VisualFilter.original,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _qualityChoice<ImageSampling>(
+                'Image scaling',
+                ImageSampling.values,
+                _effective.imageQuality[RasterFormat.jpeg]?.sampling ??
+                    ImageSampling.high,
+                (value) => switch (value) {
+                  ImageSampling.nearest => 'Nearest neighbour',
+                  ImageSampling.smooth => 'Bilinear',
+                  ImageSampling.high => 'High quality',
+                },
+                (value) => RasterQuality(
+                  sampling: value,
+                  filter:
+                      _effective.imageQuality[RasterFormat.jpeg]?.filter ??
+                      VisualFilter.original,
+                ),
+              ),
+              const SizedBox(height: 8),
+              LText(
+                'High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
           _qualityChoice<VisualFilter>(
             'Visual filter',
@@ -232,13 +245,11 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
           ),
         ],
       ),
-      const SizedBox(height: 24),
-      const LText(
-        'High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.',
-      ),
+      const SizedBox(height: 8),
       SwitchListTile.adaptive(
         contentPadding: EdgeInsets.zero,
         title: const LText('Deepen blacks'),
+        subtitle: const LText('Makes dark areas of pages darker and richer.'),
         value: _effective.deepenBlacks,
         onChanged: _loading ? null : (value) => _change('deepenBlacks', value),
       ),
@@ -436,6 +447,9 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
   Widget _animationControl() => SwitchListTile.adaptive(
     contentPadding: EdgeInsets.zero,
     title: const LText('Page turn animation'),
+    subtitle: const LText(
+      'Ignored while Reduce motion is on (Settings, Accessibility).',
+    ),
     value: _effective.pageAnimation,
     onChanged: _loading ? null : (value) => _change('pageAnimation', value),
   );
@@ -604,10 +618,16 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
       ],
       if (widget.qualityOnly || widget.manifest?.isDocument == false) ...[
         _sectionHeading('Rendering', first: widget.qualityOnly),
+        if (widget.qualityOnly) ...[
+          const LText(
+            'Part of your reading defaults. A library, series or book can override these.',
+          ),
+          const SizedBox(height: 16),
+        ],
         _imageQuality(),
         if (widget.upscalingControls != null) ...[widget.upscalingControls!],
         if (widget.qualityOnly || _effective.mode == ReadingMode.webtoon) ...[
-          _sectionHeading('Preloading'),
+          _sectionHeading('Webtoon'),
           WebtoonQualityControls(
             settings: _effective,
             maximumStripRatio: _maximumStripRatio,
@@ -618,9 +638,26 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
     ],
   );
 
+  bool get _showsScope => widget.showScope && !widget.qualityOnly;
+
+  /// True inside a settings page whose header floats above the form.
+  bool get _underHeader => SettingsContentInset.topOf(context) != 0;
+
+  Widget _scopeSelector() => ReaderSettingsScopeSelector(
+    scope: _scope,
+    choices: widget.manifest != null && widget.libraryId == null
+        ? _scopeChoices
+        : {_scope: _scopeChoices[_scope]!},
+    onSelected: widget.manifest != null && widget.libraryId == null && !_loading
+        ? (value) => _load(value)
+        : null,
+  );
+
   @override
   Widget build(BuildContext context) => SafeArea(
-    top: !widget.modal,
+    // Under a faded settings header the page's inset already clears the status
+    // bar; a second safe-area inset would leave an empty band below the header.
+    top: !widget.modal && !_underHeader,
     child: Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -637,31 +674,26 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
                     ? 'Image quality'
                     : 'Reading preferences',
               ),
-            if (widget.showScope && !widget.qualityOnly)
+            if (_showsScope && !_underHeader)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                child: ReaderSettingsScopeSelector(
-                  scope: _scope,
-                  choices: widget.manifest != null && widget.libraryId == null
-                      ? _scopeChoices
-                      : {_scope: _scopeChoices[_scope]!},
-                  onSelected:
-                      widget.manifest != null &&
-                          widget.libraryId == null &&
-                          !_loading
-                      ? (value) => _load(value)
-                      : null,
-                ),
+                child: _scopeSelector(),
               ),
             Flexible(
               child: Stack(
                 children: [
                   SingleChildScrollView(
                     key: PageStorageKey(('reader-settings', _scope)),
-                    padding: InkoraLayout.settingsPagePadding,
+                    padding: SettingsContentInset.padding(context),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // Beneath a faded header the selector scrolls with the
+                        // form instead of sitting behind the bar.
+                        if (_showsScope && _underHeader) ...[
+                          _scopeSelector(),
+                          const SizedBox(height: 8),
+                        ],
                         AbsorbPointer(
                           absorbing: _loading,
                           child: _sectionedContent(),
@@ -681,7 +713,20 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
                                 ? null
                                 : _applyToLibrary,
                             icon: const Icon(InkIcons.books),
-                            label: const LText('Apply to all'),
+                            label: const LText(
+                              'Apply to all series and books in this library',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          LText(
+                            'Replaces the custom reading preferences of every series and book in this library with these settings.',
+                            key: const Key('apply-library-help'),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                           ),
                         ],
                         if (_message != null) ...[

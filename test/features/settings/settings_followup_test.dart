@@ -139,7 +139,10 @@ void main() {
           email: 'very.long.reader.address@example.test',
           roles: {'USER'},
         ),
-        credentials: Credentials.apiKey('fixture'),
+        credentials: Credentials.basic(
+          'very.long.reader.address@example.test',
+          'fixture',
+        ),
       );
       await harness.container.read(sessionStoreProvider).remember(server);
       const capture = Key('server-identity-capture');
@@ -158,9 +161,11 @@ void main() {
       );
       for (final text in [server.endpoint.uri.host, server.user.email]) {
         final label = find.text(text);
+        // Long values end in an ellipsis on one line rather than being cut
+        // mid-letter by the actions.
         final paragraph = tester.renderObject<RenderParagraph>(label);
-        expect(paragraph.didExceedMaxLines, isFalse);
-        expect(tester.getSize(label).width, greaterThan(180));
+        expect(paragraph.maxLines, 1);
+        expect(tester.getSize(label).width, greaterThan(150));
       }
       expect(
         find.descendant(of: actions, matching: find.byType(IconButton)),
@@ -184,9 +189,7 @@ void main() {
     addTearDown(() => harness.close(tester));
     await harness.mount(tester);
     final router = harness.container.read(routerProvider);
-    router.go('/settings');
-    await tester.pumpAndSettle();
-    router.go('/settings/about');
+    router.go('/about');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('about-guided-setup')));
     await tester.pumpAndSettle();
@@ -231,7 +234,7 @@ void main() {
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
       final router = harness.container.read(routerProvider);
-      router.go('/settings/appearance');
+      router.go('/settings/library-display');
       await tester.pumpAndSettle();
       final field = find.byKey(const Key('catalogue-layout'));
       await tester.scrollUntilVisible(
@@ -246,9 +249,9 @@ void main() {
       );
       await tester.ensureVisible(field);
       await tester.pumpAndSettle();
-      await tester.tap(field);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Show list').last);
+      // Two or three choices are segments, not a dropdown.
+      expect(find.byType(SegmentedButton<bool>), findsOneWidget);
+      await tester.tap(find.text('Show list'));
       await tester.pumpAndSettle();
       final saved = (await tester.runAsync(
         () => UiPreferencesStore(harness.database).watch().first,
@@ -277,6 +280,7 @@ void main() {
       for (final section in [
         'quality',
         'appearance',
+        'library-display',
         'accessibility',
         'downloads',
         'gestures',

@@ -122,7 +122,7 @@ void main() {
         final applied = style.apply(draft);
         final settings = ReadingSettings.resolve([applied]);
         expect(settings.ebook.publisherStyles, true);
-        expect(settings.ebook.fontSize, 1);
+        expect(settings.ebook.textScale, 1);
         expect(settings.ebook.fontChoice, style.fontChoice);
         for (final field in [
           'lineHeight',
@@ -155,7 +155,7 @@ void main() {
       final restored = ReadingOverrides.fromJson(applied.toJson());
       final settings = ReadingSettings.resolve([restored]);
       expect(style.matches(settings), true);
-      expect(settings.ebook.fontSize, 1.0);
+      expect(settings.ebook.textScale, 1.0);
       expect(settings.ebook.scroll, true);
       expect(settings.ebook.columns, 'one');
       expect(EbookSettings.fromJson(settings.ebook.toJson()), settings.ebook);

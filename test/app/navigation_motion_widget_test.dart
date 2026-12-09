@@ -16,6 +16,7 @@ import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/connection_fakes.dart';
+import '../support/home_navigation.dart';
 import '../support/ui_harness.dart';
 
 class _DeferredSessionStore extends MemorySessionStore {
@@ -49,7 +50,7 @@ void main({bool checkOpeningFrames = true}) {
       addTearDown(() => harness.close(tester));
       const capture = Key('wide-settings-transition');
       await harness.mount(tester, captureKey: capture);
-      await tester.tap(find.byKey(const Key('open-settings')));
+      await openSettingsFromProfile(tester, settle: false);
       await tester.pump();
       await tester.pump();
 
@@ -129,7 +130,7 @@ void main({bool checkOpeningFrames = true}) {
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
       expect(store.reads, 1);
-      await tester.tap(find.byKey(const Key('open-settings')));
+      await openSettingsFromProfile(tester, settle: false);
       await tester.pump();
       await tester.pump();
       final active = find.byKey(ValueKey(savedSession.accountId));
@@ -156,7 +157,7 @@ void main({bool checkOpeningFrames = true}) {
       expect(store.reads, 1);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('open-settings')));
+      await openSettingsFromProfile(tester, settle: false);
       await tester.pump();
       await tester.pump();
       expect(active, findsOneWidget);
@@ -167,7 +168,7 @@ void main({bool checkOpeningFrames = true}) {
   );
 
   for (final reduced in [false, true]) {
-    testWidgets('compact Home closes the menu before navigation ($reduced)', (
+    testWidgets('compact Home opens a destination from the bar ($reduced)', (
       tester,
     ) async {
       _window(tester, const Size(320, 760));
@@ -179,32 +180,21 @@ void main({bool checkOpeningFrames = true}) {
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
       final router = harness.container.read(routerProvider);
-      final menu = find.byKey(const Key('home-menu'));
-      final item = find.byKey(const Key('home-menu-settings'));
       final workspace = find.byType(SettingsWorkspace);
 
-      await tester.tap(menu);
+      // The bar replaces the header overflow menu at every width.
+      expect(find.byKey(const Key('home-menu')), findsNothing);
+      await openSettingsFromProfile(tester, settle: false);
       await tester.pump();
-      expect(item.hitTestable(), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pump();
-      expect(item, findsNothing);
-      expect(router.routeInformationProvider.value.uri.path, '/');
-
-      await tester.tap(menu);
-      await tester.pump();
-      await tester.tap(item);
-      await tester.pump();
-      expect(item, findsNothing);
       await tester.pump();
       await tester.pump();
       final route = ModalRoute.of(tester.element(workspace))!;
-      expect(item, findsNothing);
       expect(
         route.animation!.status,
         reduced ? AnimationStatus.completed : AnimationStatus.forward,
       );
       await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/settings');
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/');
@@ -220,7 +210,7 @@ void main({bool checkOpeningFrames = true}) {
       final harness = await UiHarness.create(tester, resumeEntries: const []);
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
-      await tester.tap(find.byKey(const Key('open-settings')));
+      await openSettingsFromProfile(tester);
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(SettingsWorkspace));
       final route = ModalRoute.of(context)! as TransitionRoute<void>;

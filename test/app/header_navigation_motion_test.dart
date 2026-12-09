@@ -13,6 +13,7 @@ import 'package:inkora/offline/presentation/downloads_screen.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/home_navigation.dart';
 import '../support/ui_harness.dart';
 import 'home_navigation_widget_test.dart' show backEvent;
 
@@ -52,7 +53,7 @@ void main() {
       final homeState = tester.state(home);
       final homeRect = tester.getRect(home);
       for (final destination in destinations) {
-        await tester.tap(find.byKey(ValueKey(destination.key)));
+        await tapDestinationKey(tester, destination.key);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 60));
         final page = find.byType(destination.type);
@@ -92,7 +93,7 @@ void main() {
         final harness = await mount(tester, size, reduceMotion: !systemMotion);
         final router = harness.container.read(routerProvider);
         for (final destination in destinations) {
-          await tester.tap(find.byKey(ValueKey(destination.key)));
+          await tapDestinationKey(tester, destination.key);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 1));
           expect(tester.getTopLeft(find.byType(destination.type)), Offset.zero);
@@ -112,7 +113,7 @@ void main() {
       final harness = await mount(tester, const Size(1280, 800));
       final router = harness.container.read(routerProvider);
       for (final destination in destinations) {
-        await tester.tap(find.byKey(ValueKey(destination.key)));
+        await tapDestinationKey(tester, destination.key);
         await tester.pumpAndSettle();
         final page = find.byType(destination.type);
         final rect = tester.getRect(page);
@@ -157,7 +158,7 @@ void main() {
     tester,
   ) async {
     final harness = await mount(tester, const Size(1280, 800));
-    await tester.tap(find.byKey(const Key('open-settings')));
+    await openSettingsFromProfile(tester);
     await tester.pumpAndSettle();
     final workspace = tester.state(find.byType(SettingsWorkspace));
     await tester.tap(find.byKey(const Key('settings-sidebar-search-toggle')));

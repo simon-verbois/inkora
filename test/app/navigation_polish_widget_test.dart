@@ -153,7 +153,7 @@ void main() {
       expect(find.byKey(key), findsNothing);
       expect(find.byKey(key, skipOffstage: false), findsNothing);
       expect(
-        find.byKey(const ValueKey('settings-entry-appearance')),
+        find.byKey(const ValueKey('settings-entry-servers')),
         findsOneWidget,
       );
       final router = harness.container.read(routerProvider);

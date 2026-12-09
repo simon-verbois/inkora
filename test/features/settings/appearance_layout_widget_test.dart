@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/ink_dropdown.dart';
+import 'package:inkora/app/widgets/ink_segmented.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/appearance_picker.dart';
@@ -50,9 +50,13 @@ void main() {
             );
             expect(tester.takeException(), isNull);
           }
-          expect(colors, hasLength(12));
+          expect(colors, hasLength(AppAppearance.values.length - 1));
+          // Layout and cover counts moved to Library display.
+          expect(find.byKey(const Key('catalogue-layout')), findsNothing);
+          router.go('/settings/library-display');
+          await tester.pumpAndSettle();
           await tester.scrollUntilVisible(
-            find.byKey(const Key('catalogue-layout')),
+            find.byKey(const Key('home-landscape-columns')),
             300,
             scrollable: find
                 .descendant(
@@ -61,15 +65,13 @@ void main() {
                 )
                 .last,
           );
-          await tester.ensureVisible(find.byKey(const Key('catalogue-layout')));
           await tester.pumpAndSettle();
           final selectors = tester
-              .widgetList<InkDropdown<int>>(find.byType(InkDropdown<int>))
+              .widgetList<InkSegmented<int>>(find.byType(InkSegmented<int>))
               .toList();
           expect(selectors, hasLength(2));
-
-          expect(selectors[0].items.map((s) => s.value), [2, 3, 4]);
-          expect(selectors[1].items.map((s) => s.value), [5, 6, 7]);
+          expect(selectors[0].options.map((s) => s.value), [2, 3, 4]);
+          expect(selectors[1].options.map((s) => s.value), [5, 6, 7]);
           expect(find.byKey(const Key('panel-opacity')), findsNothing);
           router.go('/settings/servers');
           await tester.pumpAndSettle();

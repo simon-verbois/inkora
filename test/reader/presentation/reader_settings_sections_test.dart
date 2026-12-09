@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/ink_dropdown.dart';
+import 'package:inkora/app/widgets/ink_settings_section.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/reader/data/reader_store.dart';
@@ -205,7 +206,10 @@ void main() {
               document ? findsNothing : findsOneWidget,
             );
             expect(
-              find.text('Preloading'),
+              find.descendant(
+                of: find.byType(InkSettingsHeading),
+                matching: find.text('Webtoon'),
+              ),
               kind == 'webtoon' ? findsOneWidget : findsNothing,
             );
             expect(

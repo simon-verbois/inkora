@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:material_ui/material_ui.dart';
 
 /// A deliberate tap for toggling the reader controls.
@@ -16,14 +17,30 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// It observes raw pointer events and scroll notifications, so it never joins
 /// the gesture arena: scrolling, zooming and page turns are unaffected.
+///
+/// With [onDoubleTapAt] set, a single tap is reported only after the
+/// double-tap window ([doubleTapWindow]) passes without a second nearby tap,
+/// which is the price of telling the two apart. Without it, taps are reported
+/// immediately, so the default reader pays no delay.
 class ReaderTapDetector extends StatefulWidget {
   const ReaderTapDetector({
     super.key,
     required this.onTap,
     required this.child,
     this.semanticLabel,
+    this.onTapAt,
+    this.onDoubleTapAt,
   });
+
+  /// Plain tap, also the accessibility action. Ignored for pointer taps when
+  /// [onTapAt] is given.
   final VoidCallback? onTap;
+
+  /// Tap with its position in this widget's coordinates.
+  final ValueChanged<Offset>? onTapAt;
+
+  /// Two deliberate taps close in time and place.
+  final ValueChanged<Offset>? onDoubleTapAt;
   final Widget child;
   final String? semanticLabel;
 
@@ -32,6 +49,12 @@ class ReaderTapDetector extends StatefulWidget {
 
   /// Longest press that still counts as a tap.
   static const Duration maxPress = Duration(milliseconds: 300);
+
+  /// Time within which a second tap makes a double tap.
+  static const Duration doubleTapWindow = kDoubleTapTimeout;
+
+  /// Largest distance between the two taps of a double tap.
+  static const double doubleTapSlop = 64;
 
   @override
   State<ReaderTapDetector> createState() => _ReaderTapDetectorState();
@@ -97,7 +120,42 @@ class _ReaderTapDetectorState extends State<ReaderTapDetector> {
         (event.position - _origin).distance <= ReaderTapDetector.slop;
     _pointers = _pointers > 0 ? _pointers - 1 : 0;
     if (_pointers == 0) _valid = false;
-    if (tap) widget.onTap?.call();
+    if (tap) _report(event.localPosition);
+  }
+
+  Timer? _pending;
+  Offset _pendingAt = Offset.zero;
+
+  void _single(Offset at) {
+    if (widget.onTapAt != null) {
+      widget.onTapAt!(at);
+    } else {
+      widget.onTap?.call();
+    }
+  }
+
+  void _report(Offset at) {
+    final doubleTap = widget.onDoubleTapAt;
+    if (doubleTap == null) {
+      _single(at);
+      return;
+    }
+    if (_pending?.isActive ?? false) {
+      _pending!.cancel();
+      if ((at - _pendingAt).distance <= ReaderTapDetector.doubleTapSlop) {
+        doubleTap(at);
+        return;
+      }
+      _single(_pendingAt);
+    }
+    _pendingAt = at;
+    _pending = Timer(ReaderTapDetector.doubleTapWindow, () => _single(at));
+  }
+
+  @override
+  void dispose() {
+    _pending?.cancel();
+    super.dispose();
   }
 
   void _cancel(PointerCancelEvent event) {

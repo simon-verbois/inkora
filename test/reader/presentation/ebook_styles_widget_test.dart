@@ -124,11 +124,11 @@ void main() {
           tester.widget<EbookFontPicker>(dropdown).font,
           EbookFont.gentium,
         );
-        expect(find.byKey(const ValueKey('ebook-fontSize')), findsNothing);
+        expect(find.byKey(const ValueKey('ebook-textScale')), findsOneWidget);
         expect(
           (await tester.runAsync(() => store.settings(manifest).first))!
               .ebook
-              .fontSize,
+              .textScale,
           1.0,
         );
         if (captureEnabled) {
@@ -235,14 +235,14 @@ void main() {
           await tester.ensureVisible(find.text('Appearance'));
           await tester.tap(find.text('Appearance'));
           await tester.pumpAndSettle();
-          expect(find.byKey(const ValueKey('ebook-fontSize')), findsNothing);
+          expect(find.byKey(const ValueKey('ebook-textScale')), findsOneWidget);
           expect(find.byType(EbookFontPicker), findsOneWidget);
           expect(find.text('Save'), findsNothing);
           final saved = (await tester.runAsync(
             () => store.settings(manifest).first,
           ))!;
           expect(EbookStyle.scienceFiction.matches(saved), true);
-          expect(saved.ebook.fontSize, 1.0);
+          expect(saved.ebook.textScale, 1.0);
           expect(saved.ebook.scroll, true);
           expect(saved.ebook.columns, 'one');
           await tester.binding.handlePopRoute();

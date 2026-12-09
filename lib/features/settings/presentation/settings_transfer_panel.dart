@@ -103,7 +103,7 @@ class _SettingsTransferPanelState extends ConsumerState<SettingsTransferPanel> {
         ),
         const SizedBox(height: InkSpace.md),
         OutlinedButton.icon(
-          icon: const Icon(InkIcons.arrowsDownUp),
+          icon: const Icon(InkIcons.uploadSimple),
           onPressed: _busy
               ? null
               : () => _run((transfer, _) async {

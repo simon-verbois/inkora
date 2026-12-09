@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
@@ -10,6 +11,16 @@ import '../../domain/paged_layout.dart';
 import '../../domain/reading_settings.dart';
 import '../reader_content_bounds.dart';
 import '../reader_page_image.dart';
+
+/// Lets the reader shell zoom the visible spread (double tap). The visible
+/// [ZoomSpread] registers itself; neighbouring mounted spreads never do.
+final class ZoomHandle {
+  void Function(Offset focal)? _toggle;
+
+  /// Zooms the visible spread in around [focal] (spread coordinates), or back
+  /// to fit when it is already zoomed. Ignored while no spread is visible.
+  void toggle(Offset focal) => _toggle?.call(focal);
+}
 
 /// One spread of the paged reader: zoomable, content-cropped pages.
 class ZoomSpread extends StatefulWidget {
@@ -28,6 +39,7 @@ class ZoomSpread extends StatefulWidget {
     required this.onCurlDrag,
     required this.onCurlEnd,
     required this.onCurlCancel,
+    this.zoomHandle,
     super.key,
   });
   final OpenReader reader;
@@ -44,11 +56,16 @@ class ZoomSpread extends StatefulWidget {
   final bool Function(Offset movement, Offset origin)? onCurlDrag;
   final void Function(Offset movement, Offset velocity) onCurlEnd;
   final VoidCallback onCurlCancel;
+  final ZoomHandle? zoomHandle;
+
+  /// Magnification of a double tap; pinch still reaches 4x.
+  static const doubleTapScale = 2.5;
   @override
   State<ZoomSpread> createState() => _ZoomSpreadState();
 }
 
-class _ZoomSpreadState extends State<ZoomSpread> {
+class _ZoomSpreadState extends State<ZoomSpread>
+    with SingleTickerProviderStateMixin {
   final _transform = TransformationController();
   Offset _pan = Offset.zero;
   Offset? _pointerOrigin;
@@ -94,10 +111,90 @@ class _ZoomSpreadState extends State<ZoomSpread> {
     }
   }
 
+  late final AnimationController _zoomMotion = AnimationController(vsync: this)
+    ..addListener(_zoomFrame);
+  Matrix4Tween? _tween;
+
   @override
   void initState() {
     super.initState();
     _transform.addListener(_zoom);
+    _register();
+  }
+
+  void _register() {
+    final handle = widget.zoomHandle;
+    if (handle != null && widget.visible) handle._toggle = _toggleZoom;
+  }
+
+  void _unregister(ZoomHandle? handle) {
+    if (handle != null && handle._toggle == _toggleZoom) handle._toggle = null;
+  }
+
+  @override
+  void didUpdateWidget(ZoomSpread oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.zoomHandle, widget.zoomHandle) ||
+        oldWidget.visible != widget.visible) {
+      _unregister(oldWidget.zoomHandle);
+      _register();
+    }
+  }
+
+  /// Double tap: animate to [ZoomSpread.doubleTapScale] around [focal], or
+  /// back to fit. One short controller run, no per-frame widget work.
+  void _toggleZoom(Offset focal) {
+    final size = _viewportSize;
+    if (!mounted || size == null || size.isEmpty) return;
+    final zoomed = _transform.value.getMaxScaleOnAxis() > 1.01;
+    const scale = ZoomSpread.doubleTapScale;
+    final x = focal.dx.clamp(0.0, size.width);
+    final y = focal.dy.clamp(0.0, size.height);
+    final target = zoomed
+        ? Matrix4.identity()
+        : Matrix4(
+            scale,
+            0,
+            0,
+            0, //
+            0,
+            scale,
+            0,
+            0, //
+            0,
+            0,
+            1,
+            0, //
+            x * (1 - scale),
+            y * (1 - scale),
+            0,
+            1,
+          );
+    final from = _transform.value.clone();
+    _zoomMotion.stop();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _transform.value = target;
+      _settleZoom();
+      return;
+    }
+    _tween = Matrix4Tween(begin: from, end: target);
+    _zoomMotion.value = 0;
+    unawaited(
+      _zoomMotion
+          .animateTo(1, duration: const Duration(milliseconds: 180))
+          .whenComplete(() {
+            if (mounted) _settleZoom();
+          }),
+    );
+  }
+
+  void _zoomFrame() {
+    final tween = _tween;
+    if (tween != null) {
+      _transform.value = tween.transform(
+        Curves.easeOutCubic.transform(_zoomMotion.value),
+      );
+    }
   }
 
   void _zoom() {
@@ -113,6 +210,8 @@ class _ZoomSpreadState extends State<ZoomSpread> {
 
   @override
   void dispose() {
+    _unregister(widget.zoomHandle);
+    _zoomMotion.dispose();
     _transform.dispose();
     super.dispose();
   }
@@ -213,6 +312,7 @@ class _ZoomSpreadState extends State<ZoomSpread> {
           minScale: 1,
           maxScale: 4,
           onInteractionStart: (details) {
+            _zoomMotion.stop();
             _pan = Offset.zero;
             _panOrigin = _pointerOrigin ?? details.localFocalPoint;
             _dragCancelled = false;

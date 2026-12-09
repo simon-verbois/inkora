@@ -90,4 +90,77 @@ void main() {
     await tester.pump();
     expect(m.taps, hasLength(1));
   });
+
+  group('positions and double taps', () {
+    Future<({List<Offset> taps, List<Offset> doubles})> mountAt(
+      WidgetTester tester, {
+      bool doubleTap = false,
+    }) async {
+      final taps = <Offset>[];
+      final doubles = <Offset>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReaderTapDetector(
+            onTap: null,
+            onTapAt: taps.add,
+            onDoubleTapAt: doubleTap ? doubles.add : null,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      return (taps: taps, doubles: doubles);
+    }
+
+    testWidgets('a tap reports its position at once without double tap', (
+      tester,
+    ) async {
+      final m = await mountAt(tester);
+      await tester.tapAt(const Offset(120, 340));
+      await tester.pump();
+      expect(m.taps, [const Offset(120, 340)]);
+    });
+
+    testWidgets('with double tap a single tap waits out the window', (
+      tester,
+    ) async {
+      final m = await mountAt(tester, doubleTap: true);
+      await tester.tapAt(const Offset(120, 340));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(m.taps, isEmpty);
+      await tester.pump(ReaderTapDetector.doubleTapWindow);
+      expect(m.taps, [const Offset(120, 340)]);
+      expect(m.doubles, isEmpty);
+    });
+
+    testWidgets('two close taps make one double tap and no single tap', (
+      tester,
+    ) async {
+      final m = await mountAt(tester, doubleTap: true);
+      await tester.tapAt(const Offset(120, 340));
+      await tester.pump(const Duration(milliseconds: 90));
+      await tester.tapAt(const Offset(130, 350));
+      await tester.pump(ReaderTapDetector.doubleTapWindow * 2);
+      expect(m.doubles, [const Offset(130, 350)]);
+      expect(m.taps, isEmpty);
+    });
+
+    testWidgets('a second tap far away is two single taps', (tester) async {
+      final m = await mountAt(tester, doubleTap: true);
+      await tester.tapAt(const Offset(40, 100));
+      await tester.pump(const Duration(milliseconds: 90));
+      await tester.tapAt(const Offset(600, 400));
+      await tester.pump(ReaderTapDetector.doubleTapWindow * 2);
+      expect(m.taps, [const Offset(40, 100), const Offset(600, 400)]);
+      expect(m.doubles, isEmpty);
+    });
+
+    testWidgets('disposal cancels a pending single tap', (tester) async {
+      final m = await mountAt(tester, doubleTap: true);
+      await tester.tapAt(const Offset(40, 100));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(ReaderTapDetector.doubleTapWindow * 2);
+      expect(m.taps, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

@@ -389,6 +389,9 @@ void main() {
           find.text(strings.text('Mark read')).hitTestable(),
           findsOneWidget,
         );
+        // The bottom bar leaves less room: the menu scrolls at 200% text.
+        await tester.ensureVisible(find.text(strings.text('Mark unread')));
+        await tester.pumpAndSettle();
         expect(
           find.text(strings.text('Mark unread')).hitTestable(),
           findsOneWidget,

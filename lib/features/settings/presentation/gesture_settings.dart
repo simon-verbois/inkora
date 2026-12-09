@@ -66,6 +66,11 @@ class GestureSettings extends ConsumerWidget {
             if (value != null) await save(value);
           },
         ),
+        const SizedBox(height: InkSpace.sm),
+        LText(
+          gesturePresetDescription(zones.preset),
+          key: const Key('gesture-preset-help'),
+        ),
         if (zones.preset == GesturePreset.custom)
           TextButton.icon(
             key: const Key('gesture-custom-edit'),

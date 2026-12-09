@@ -12,9 +12,22 @@ class AppearancePalette {
     this.button,
     this.onButton,
     this.heading,
+    this.text,
+    this.secondary,
+    this.border,
+    this.brand,
+    this.brandGradient,
   });
   final Color background, panel, raised, accent;
   final Color? button, onButton, heading;
+
+  /// Optional overrides of the shared text, secondary text and outline colours
+  /// and of the logo colour; appearances that do not set them use the shared
+  /// neutral values chosen by the theme.
+  final Color? text, secondary, border, brand;
+
+  /// Optional metallic gradient for the wordmark (top to bottom).
+  final List<Color>? brandGradient;
 
   /// Badge/control fill over cover artwork and reader pages, in every
   /// appearance (artwork colours do not follow the application theme).
@@ -37,11 +50,31 @@ class AppearancePalette {
       dark ? const Color(0xFFFFB4AB) : const Color(0xFFA4221A);
 
   static AppearancePalette of(AppAppearance appearance) => switch (appearance) {
+    // Paper surfaces and the launcher icon's wine red as the accent.
     AppAppearance.system || AppAppearance.light => const AppearancePalette(
       Color(0xFFFBF6ED),
       Color(0xFFFFFAF2),
       Color(0xFFF1EADF),
-      Color(0xFF9C4700),
+      Color(0xFF80213A),
+      button: Color(0xFF80213A),
+      onButton: Colors.white,
+      heading: Color(0xFF5C1627),
+      brand: Color(0xFF80213A),
+    ),
+    // The launcher icon's wine red surfaces with its gold and copper accents.
+    AppAppearance.inkora => const AppearancePalette(
+      Color(0xFF1C0A10),
+      Color(0xFF2A1018),
+      Color(0xFF3A1822),
+      Color(0xFFEDB17A),
+      button: Color(0xFFDC6633),
+      onButton: Color(0xFF2A0F08),
+      heading: Color(0xFFF6D09E),
+      text: Color(0xFFF7E6D4),
+      secondary: Color(0xFFCDB3A8),
+      border: Color(0xFF5A2A36),
+      brand: Color(0xFFEDB17A),
+      brandGradient: [Color(0xFFD49456), Color(0xFFEDB17A), Color(0xFFF6D09E)],
     ),
     AppAppearance.dark => const AppearancePalette(
       Color(0xFF0D1115),

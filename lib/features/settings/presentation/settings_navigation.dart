@@ -7,16 +7,15 @@ import 'settings_sections.dart';
 
 /// Group heading above a block of settings entries.
 class SettingsGroupLabel extends StatelessWidget {
-  const SettingsGroupLabel(this.group, {super.key});
+  const SettingsGroupLabel(this.group, {super.key, this.inset = InkSpace.md});
   final SettingsGroup group;
+
+  /// Horizontal padding. The index passes 0 so group titles line up with the
+  /// 20 dp content edge of the settings pages.
+  final double inset;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      InkSpace.md,
-      InkSpace.lg,
-      InkSpace.md,
-      InkSpace.sm,
-    ),
+    padding: EdgeInsets.fromLTRB(inset, InkSpace.lg, inset, InkSpace.sm),
     child: Semantics(
       header: true,
       child: LText(
@@ -34,6 +33,7 @@ List<Widget> settingsMenu(
   BuildContext context, {
   required String query,
   required Widget Function(SettingsSection section, String? path) entry,
+  double groupInset = InkSpace.md,
 }) {
   final strings = AppStrings.of(context);
   if (query.isNotEmpty) {
@@ -53,7 +53,7 @@ List<Widget> settingsMenu(
   }
   return [
     for (final group in SettingsGroup.values) ...[
-      SettingsGroupLabel(group),
+      SettingsGroupLabel(group, inset: groupInset),
       for (final section in settingsSections)
         if (section.group == group) entry(section, null),
     ],
@@ -86,7 +86,7 @@ class SettingsNavTile extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: ListTile(
-          minTileHeight: InkoraLayout.touchTarget,
+          minTileHeight: InkoraLayout.touchTargetOf(context),
           contentPadding: const EdgeInsets.symmetric(horizontal: InkSpace.md),
           shape: const RoundedRectangleBorder(borderRadius: InkRadius.medium),
           selected: selected,

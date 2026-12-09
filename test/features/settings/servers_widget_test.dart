@@ -56,8 +56,17 @@ void main() {
       for (final size in [const Size(390, 640), const Size(1280, 800)]) {
         tester.view.physicalSize = size;
         await tester.pumpAndSettle();
-        expect(tester.getCenter(actions).dy, tester.getCenter(identity).dy);
-        expect(tester.getRect(actions).left, tester.getRect(identity).right);
+        if (size.width < 600) {
+          // Too narrow for the identity beside three actions: they stack
+          // below it, still aligned right, so the e-mail is never cut mid-word.
+          expect(
+            tester.getRect(actions).top,
+            greaterThanOrEqualTo(tester.getRect(identity).bottom),
+          );
+        } else {
+          expect(tester.getCenter(actions).dy, tester.getCenter(identity).dy);
+          expect(tester.getRect(actions).left, tester.getRect(identity).right);
+        }
         expect(tester.getRect(actions).right, tester.getRect(card).right - 12);
         expect(tester.getCenter(add).dx, tester.getCenter(card).dx);
         final buttons = find.descendant(

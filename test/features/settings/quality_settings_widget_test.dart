@@ -67,7 +67,16 @@ void main() {
       expect(find.text('Image quality'), findsOneWidget);
       unawaited(router.push<void>('/settings/reading'));
       await tester.pumpAndSettle();
+      expect(find.text('Default for all libraries'), findsOneWidget);
+      expect(find.text('Uses app defaults'), findsWidgets);
+      expect(find.text('Manga shelf'), findsOneWidget);
+      // The first row opens the global defaults.
+      await tester.tap(find.byKey(const Key('library-defaults-global')));
+      await tester.pumpAndSettle();
       expect(find.text('Global defaults'), findsWidgets);
+      expect(find.text('Mode'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
       expect(find.text('Manga shelf'), findsOneWidget);
       await tester.tap(find.text('Manga shelf'));
       await tester.pumpAndSettle();

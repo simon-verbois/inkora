@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_filter_bar.dart';
+import '../../../app/widgets/ink_profile_menu.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../connection/application/session_controller.dart';
@@ -24,6 +26,7 @@ import 'catalogue_filters_sheet.dart';
 import 'catalogue_grid.dart';
 import 'catalogue_toolbar.dart';
 import 'catalogue_widgets.dart';
+import 'library_choice_button.dart';
 import 'saved_searches_sheet.dart';
 import 'volume_list.dart';
 import 'volume_list_tile.dart';
@@ -63,9 +66,14 @@ class CatalogueScreen extends ConsumerStatefulWidget {
 
 class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   final _search = TextEditingController();
+  final _searchHandle = InkSearchHandle();
   final _scroll = ScrollController();
   Timer? _debounce;
   late CatalogueSort _sort;
+
+  /// Set once the user picks a sort for this list (filters sheet or a saved
+  /// search); until then the list follows the default sort of Settings.
+  bool _sortChosen = false;
   late CatalogueKind _kind;
   String? _libraryId;
   String? _seriesId, _groupId;
@@ -114,15 +122,29 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     _seriesId = widget.seriesId;
     _groupId = widget.groupId;
     _groupKind = widget.groupKind;
+    _sortChosen = false;
     _sort =
         widget.initialSort ??
         (widget.ordered || widget.seriesId != null
             ? CatalogueSort.sequence
+            : _followsDefaultSort
+            ? _defaultSort(ref.read(uiPreferencesProvider).asData?.value)
             : CatalogueSort.title);
     _searchQuery = '';
     _search.clear();
     _showUnavailable = false;
   }
+
+  /// Plain library lists open in the user's default sort; a series, group or
+  /// a link that names its own sort keeps that order.
+  bool get _followsDefaultSort =>
+      widget.initialSort == null &&
+      !widget.ordered &&
+      widget.seriesId == null &&
+      widget.groupId == null;
+
+  static CatalogueSort _defaultSort(UiPreferences? preferences) =>
+      preferences?.defaultCatalogueSort ?? CatalogueSort.title;
 
   @override
   void didUpdateWidget(CatalogueScreen oldWidget) {
@@ -187,6 +209,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       }
       _metadataFilters = filters;
       _showUnavailable = showUnavailable ?? _showUnavailable;
+      if (sort != null && sort != _sort) _sortChosen = true;
       _sort = sort ?? _sort;
     });
   }
@@ -261,6 +284,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       _seriesId = query.seriesId;
       _groupId = query.groupId;
       _groupKind = query.groupKind;
+      _sortChosen = true;
       _sort = query.sort;
       _showUnavailable = query.showUnavailable;
       _metadataFilters = query.filters;
@@ -298,6 +322,11 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
         );
     var sort = _sort;
     var openSavedSearches = false;
+    var openLibraryChoice = false;
+    final libraryChoice = _seriesId == null && _groupId == null;
+    final libraryTitle = _libraryTitle(
+      ref.read(cataloguePageProvider(_librariesQuery)),
+    );
     final result = await showInkPopup<CatalogueFilterResult>(
       context: context,
       child: CatalogueFiltersSheet(
@@ -308,28 +337,45 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
         options: options,
         count: count,
         catalogueControls: StatefulBuilder(
-          builder: (panelContext, update) => Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          builder: (panelContext, update) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              InkSortButton<CatalogueSort>(
-                key: const Key('catalogue-sort'),
-                value: sort,
-                options: catalogueSortOptions(
-                  sequence: _groupId != null || _seriesId != null,
-                  groupOrder: _groupId != null,
+              // The library is also chosen here, not only from the header.
+              if (libraryChoice) ...[
+                LibraryChoiceButton(
+                  key: const Key('filters-library'),
+                  title: libraryTitle,
+                  onPressed: () {
+                    openLibraryChoice = true;
+                    Navigator.pop(panelContext);
+                  },
                 ),
-                onSelected: (value) => update(() => sort = value),
-              ),
-              TextButton.icon(
-                key: const Key('catalogue-saved-searches'),
-                onPressed: () {
-                  openSavedSearches = true;
-                  Navigator.pop(panelContext);
-                },
-                icon: const Icon(InkIcons.bookmarks),
-                label: const LText('Saved searches'),
+                const SizedBox(height: 12),
+              ],
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  InkSortButton<CatalogueSort>(
+                    key: const Key('catalogue-sort'),
+                    value: sort,
+                    options: catalogueSortOptions(
+                      sequence: _groupId != null || _seriesId != null,
+                      groupOrder: _groupId != null,
+                    ),
+                    onSelected: (value) => update(() => sort = value),
+                  ),
+                  TextButton.icon(
+                    key: const Key('catalogue-saved-searches'),
+                    onPressed: () {
+                      openSavedSearches = true;
+                      Navigator.pop(panelContext);
+                    },
+                    icon: const Icon(InkIcons.bookmarks),
+                    label: const LText('Saved searches'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -339,6 +385,12 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     if (!mounted) return;
     if (openSavedSearches) {
       await _savedSearches();
+      return;
+    }
+    if (openLibraryChoice) {
+      // Choose, then come back to the panel scoped to the new library.
+      await _chooseLibrary();
+      if (mounted) await _filters();
       return;
     }
     if (result == null) return;
@@ -359,6 +411,21 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       _reset();
     }
     _queryAccount = account;
+    // The saved default can load after this list opened, or change while it is
+    // open: follow it until the user picks a sort here.
+    ref.listen(
+      uiPreferencesProvider.select(
+        (value) => value.asData?.value.defaultCatalogueSort,
+      ),
+      (_, next) {
+        if (next != null &&
+            _followsDefaultSort &&
+            !_sortChosen &&
+            next != _sort) {
+          _change(() => _sort = next);
+        }
+      },
+    );
     if (_sortingAccount != account) _sortingPage = null;
     final query = _query;
     final data = ref.watch(catalogueFeedStateProvider(query));
@@ -410,11 +477,18 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       16,
     );
     final librarySelection = _seriesId == null && _groupId == null;
+    // Home inside the shell: the bottom bar holds navigation, search and
+    // filters (which also hold the library choice); the header keeps the
+    // wordmark.
+    final hosted =
+        widget.embedded && InkBottomBarScope.maybeOf(context) != null;
     final search = InkHeaderSearch(
       key: const Key('catalogue-search'),
       controller: _search,
       hint: 'Search saved catalogue',
-      actions: widget.headerActions,
+      actions: hosted ? const [InkProfileButton()] : widget.headerActions,
+      handle: _searchHandle,
+      showTrigger: !hosted,
       onChanged: _searchChanged,
       onClear: _clearSearch,
     );
@@ -422,11 +496,13 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       // Content scrolls beneath the header's fade, as in Settings.
       extendBodyBehindAppBar: !widget.embedded,
       // Home and every browse page share these floating tools.
-      floatingActionButton: BrowseFloatingTools(
-        onFilters: _filters,
-        filtersActive: !_metadataFilters.isEmpty,
-        library: librarySelection ? _libraryButton(libraries) : null,
-      ),
+      floatingActionButton: hosted
+          ? null
+          : BrowseFloatingTools(
+              onFilters: _filters,
+              filtersActive: !_metadataFilters.isEmpty,
+              library: librarySelection ? _libraryButton(libraries) : null,
+            ),
       appBar: widget.embedded
           ? null
           : InkScreenHeader(
@@ -596,7 +672,9 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                         height: MediaQuery.paddingOf(context).bottom + 12,
                       ),
                     ),
-                    const SliverToBoxAdapter(child: BrowseToolsClearance()),
+                    SliverToBoxAdapter(
+                      child: BrowseToolsClearance(hosted: hosted),
+                    ),
                     if (widget.embedded && _filterMinimumExtent != null)
                       SliverLayoutBuilder(builder: _filterSpace),
                   ],
@@ -607,8 +685,19 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
         ),
       ),
     );
-    return widget.embedded
+    final screen = widget.embedded
         ? InkHomeHeader(actions: [search], child: scaffold)
         : scaffold;
+    return hosted
+        ? InkBottomBarSlot(
+            actions: InkBottomBarActions(
+              onSearch: _searchHandle.open,
+              searchLabel: 'Search saved catalogue',
+              onFilters: _filters,
+              filtersActive: !_metadataFilters.isEmpty,
+            ),
+            child: screen,
+          )
+        : screen;
   }
 }

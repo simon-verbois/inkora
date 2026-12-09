@@ -8,7 +8,9 @@ import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
 import '../../app/scroll_cache.dart';
 import '../../app/theme/inkora_theme.dart';
+import '../../app/widgets/ink_bottom_bar.dart';
 import '../../app/widgets/ink_filter_bar.dart';
+import '../../app/widgets/ink_profile_menu.dart';
 import '../../app/widgets/ink_screen_header.dart';
 import '../../app/widgets/inkora_widgets.dart';
 import '../../features/library/domain/catalogue.dart';
@@ -38,6 +40,7 @@ class DownloadsScreen extends ConsumerStatefulWidget {
 
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   final _search = TextEditingController();
+  final _searchHandle = InkSearchHandle();
   final _scroll = ScrollController();
   final _browser = VolumeBrowserController();
   late final _actions = VolumeActions(
@@ -52,6 +55,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   MetadataFilters _metadataFilters = const MetadataFilters();
 
   bool get _root => widget.seriesId == null;
+
+  /// The Downloads destination inside the shell: its search and filters live
+  /// in the bottom bar.
+  bool _hosted(BuildContext context) =>
+      _root && InkBottomBarScope.maybeOf(context) != null;
 
   Future<void> _mark(SeriesVolume volume, {required bool read}) async {
     try {
@@ -194,13 +202,16 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     final queueError =
         _root && ref.watch(downloadsProvider.select((value) => value.hasError));
 
-    return Scaffold(
+    final hosted = _hosted(context);
+    final page = Scaffold(
       extendBodyBehindAppBar: true,
-      floatingActionButton: BrowseFloatingTools(
-        filtersKey: const Key('downloads-filters'),
-        onFilters: _filters,
-        filtersActive: !_metadataFilters.isEmpty,
-      ),
+      floatingActionButton: hosted
+          ? null
+          : BrowseFloatingTools(
+              filtersKey: const Key('downloads-filters'),
+              onFilters: _filters,
+              filtersActive: !_metadataFilters.isEmpty,
+            ),
       appBar: InkScreenHeader(
         fadeBehind: true,
         title: LText(_root ? 'Downloads' : 'Downloaded volumes'),
@@ -209,9 +220,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             key: const Key('downloads-search'),
             controller: _search,
             hint: _root ? 'Search' : 'Search downloaded volumes',
+            handle: _searchHandle,
+            showTrigger: !hosted,
             onChanged: _searchChanged,
             onClear: _clearSearch,
           ),
+          if (hosted) const InkProfileButton(),
         ],
       ),
       body: Builder(
@@ -249,6 +263,18 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         ),
       ),
     );
+    return hosted
+        ? InkBottomBarSlot(
+            actions: InkBottomBarActions(
+              onSearch: _searchHandle.open,
+              searchKey: const Key('open-search'),
+              onFilters: _filters,
+              filtersKey: const Key('downloads-filters'),
+              filtersActive: !_metadataFilters.isEmpty,
+            ),
+            child: page,
+          )
+        : page;
   }
 
   Widget _content(
@@ -368,7 +394,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               },
             ),
           ),
-        const SliverToBoxAdapter(child: BrowseToolsClearance()),
+        SliverToBoxAdapter(
+          child: BrowseToolsClearance(hosted: _hosted(context)),
+        ),
       ],
     );
   }

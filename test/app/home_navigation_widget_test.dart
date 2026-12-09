@@ -9,6 +9,7 @@ import 'package:inkora/offline/presentation/downloads_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/catalogue_fakes.dart';
+import '../support/home_navigation.dart';
 import '../support/ui_harness.dart';
 
 Future<Object?> backEvent(
@@ -73,19 +74,12 @@ void main() {
           final harness = await mount(tester, size, scale: scale);
           final router = harness.container.read(routerProvider);
           final home = tester.state(find.byType(CatalogueScreen));
-          final overflow = find
-              .byKey(const Key('home-menu'))
-              .evaluate()
-              .isNotEmpty;
+          // The bottom bar replaces the header actions at every width.
+          expect(find.byKey(const Key('home-menu')), findsNothing);
           final keys = [
-            if (overflow)
-              'home-menu'
-            else ...[
-              'open-settings',
-              'open-downloads',
-              'reading-history-action',
-            ],
-            'open-search',
+            'open-libraries',
+            'open-downloads',
+            'reading-history-action',
           ];
           double last = -1;
           for (final key in keys) {
@@ -97,6 +91,13 @@ void main() {
             expect(rect.right, lessThanOrEqualTo(size.width));
             last = rect.left;
           }
+          expect(find.byKey(const Key('profile-menu')), findsOneWidget);
+          // Search sits beside the bar, or under it on very narrow screens.
+          final search = tester.getRect(find.byKey(const Key('open-search')));
+          expect(search.width, greaterThanOrEqualTo(48));
+          expect(search.height, greaterThanOrEqualTo(48));
+          expect(search.right, lessThanOrEqualTo(size.width));
+          expect(search.bottom, lessThanOrEqualTo(size.height));
           expect(
             find.byKey(const Key('floating-navigation-panel')),
             findsNothing,
@@ -105,19 +106,7 @@ void main() {
             final key = destination == 'history'
                 ? 'reading-history-action'
                 : 'open-$destination';
-            if (overflow) {
-              await tester.tap(find.byKey(const Key('home-menu')));
-              await tester.pumpAndSettle();
-              await tester.tap(
-                find.text(switch (destination) {
-                  'history' => 'Reading history',
-                  'settings' => 'Settings',
-                  _ => 'Downloads',
-                }),
-              );
-            } else {
-              await tester.tap(find.byKey(ValueKey(key)));
-            }
+            await tapDestinationKey(tester, key);
             await tester.pumpAndSettle();
             expect(
               router.routeInformationProvider.value.uri.path,
@@ -139,12 +128,8 @@ void main() {
             find.byKey(const Key('expanded-search')),
             'Series',
           );
-          // The overlay covers the actions. A route opened externally must
-          // still retain the query when Home is revealed again.
-          expect(
-            find.byKey(const Key('open-downloads')).hitTestable(),
-            findsNothing,
-          );
+          // A route opened externally must still retain the query when Home
+          // is revealed again.
           unawaited(router.push<void>('/downloads'));
           await tester.pumpAndSettle();
           await tester.pageBack();

@@ -1,10 +1,13 @@
 import '../../../core/images/image_enhancement.dart';
 import '../../../reader/domain/gesture_zones.dart';
+import '../../../reader/domain/reader_device_preferences.dart';
+import '../../library/domain/catalogue.dart' show CatalogueSort;
 import '../../library/domain/info_card.dart';
 
 enum AppAppearance {
   system,
   light,
+  inkora,
   dark,
   amoled,
   sepia,
@@ -31,7 +34,7 @@ final class UiPreferences {
   const UiPreferences({
     this.appearance = AppAppearance.system,
     this.systemLightTheme = AppAppearance.light,
-    this.systemDarkTheme = AppAppearance.dark,
+    this.systemDarkTheme = AppAppearance.inkora,
     this.homePortraitColumns = 3,
     this.homeLandscapeColumns = 6,
     this.catalogueListView = false,
@@ -45,6 +48,10 @@ final class UiPreferences {
     this.imageEnhancement = ImageEnhancement.balanced,
     this.seriesInfoCard = InfoCardConfig.series,
     this.bookInfoCard = InfoCardConfig.book,
+    this.defaultCatalogueSort = CatalogueSort.title,
+    this.reader = const ReaderDevicePreferences(),
+    this.highContrast = false,
+    this.largeTouchTargets = false,
   });
 
   final AppAppearance appearance;
@@ -52,7 +59,7 @@ final class UiPreferences {
   AppAppearance get lightTheme =>
       systemLightTheme.isLight ? systemLightTheme : AppAppearance.light;
   AppAppearance get darkTheme =>
-      systemDarkTheme.isDark ? systemDarkTheme : AppAppearance.dark;
+      systemDarkTheme.isDark ? systemDarkTheme : AppAppearance.inkora;
   final int homePortraitColumns, homeLandscapeColumns;
   final bool catalogueListView;
 
@@ -72,6 +79,24 @@ final class UiPreferences {
   /// What the information card of a series page and of a book page shows.
   final InfoCardConfig seriesInfoCard, bookInfoCard;
 
+  /// Order a library list opens in (Home and the series browser). A sort
+  /// picked in the filters sheet applies to the open list only.
+  final CatalogueSort defaultCatalogueSort;
+
+  /// Sorts a library list can open in; Book number and List order only make
+  /// sense inside a series or a collection.
+  static const catalogueSortChoices = [
+    CatalogueSort.title,
+    CatalogueSort.titleDescending,
+    CatalogueSort.recentlyUpdated,
+  ];
+
+  /// Screen, orientation, brightness and tap behavior while a book is open.
+  final ReaderDevicePreferences reader;
+
+  /// Stronger text, border and divider contrast; larger minimum touch targets.
+  final bool highContrast, largeTouchTargets;
+
   UiPreferences copyWith({
     AppAppearance? appearance,
     AppAppearance? systemLightTheme,
@@ -90,6 +115,10 @@ final class UiPreferences {
     ImageEnhancement? imageEnhancement,
     InfoCardConfig? seriesInfoCard,
     InfoCardConfig? bookInfoCard,
+    CatalogueSort? defaultCatalogueSort,
+    ReaderDevicePreferences? reader,
+    bool? highContrast,
+    bool? largeTouchTargets,
   }) => UiPreferences(
     appearance: appearance ?? this.appearance,
     systemLightTheme: systemLightTheme ?? this.systemLightTheme,
@@ -107,6 +136,10 @@ final class UiPreferences {
     imageEnhancement: imageEnhancement ?? this.imageEnhancement,
     seriesInfoCard: seriesInfoCard ?? this.seriesInfoCard,
     bookInfoCard: bookInfoCard ?? this.bookInfoCard,
+    defaultCatalogueSort: defaultCatalogueSort ?? this.defaultCatalogueSort,
+    reader: reader ?? this.reader,
+    highContrast: highContrast ?? this.highContrast,
+    largeTouchTargets: largeTouchTargets ?? this.largeTouchTargets,
   );
 
   Map<String, Object?> toJson() => {
@@ -127,6 +160,10 @@ final class UiPreferences {
     'imageEnhancement': imageEnhancement.name,
     'seriesInfoCard': seriesInfoCard.toJson(),
     'bookInfoCard': bookInfoCard.toJson(),
+    'defaultCatalogueSort': defaultCatalogueSort.name,
+    'reader': reader.toJson(),
+    'highContrast': highContrast,
+    'largeTouchTargets': largeTouchTargets,
   };
 
   factory UiPreferences.fromJson(Map<String, dynamic> json) {
@@ -175,7 +212,7 @@ final class UiPreferences {
                     value.isDark && value.name == json['systemDarkTheme'],
               )
               .firstOrNull ??
-          AppAppearance.dark,
+          AppAppearance.inkora,
       homePortraitColumns: columns(
         'homePortraitColumns',
         2,
@@ -207,6 +244,14 @@ final class UiPreferences {
         json['bookInfoCard'],
         InfoCardConfig.book,
       ),
+      reader: ReaderDevicePreferences.fromJson(json['reader']),
+      highContrast: json['highContrast'] == true,
+      largeTouchTargets: json['largeTouchTargets'] == true,
+      defaultCatalogueSort:
+          catalogueSortChoices
+              .where((sort) => sort.name == json['defaultCatalogueSort'])
+              .firstOrNull ??
+          CatalogueSort.title,
       locale: json['locale'] is String ? json['locale'] as String : null,
       setupCompleted: json['setupCompleted'] == true,
       setupStep: step,

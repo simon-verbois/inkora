@@ -116,7 +116,14 @@ void main() {
         );
         container.read(routerProvider).go('/settings/account');
         await tester.pumpAndSettle();
-        expect(find.text('reader@example.test'), findsOneWidget);
+        expect(
+          find.text(
+            method == AuthenticationMethod.apiKey
+                ? 'API key · reader@example.test'
+                : 'reader@example.test',
+          ),
+          findsOneWidget,
+        );
         await tester.tap(find.byTooltip('Remove server example.test'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('ink-confirm-accept')));

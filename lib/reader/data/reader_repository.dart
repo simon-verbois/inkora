@@ -59,12 +59,17 @@ final class ReaderRepository {
     this.client,
     this.gate, {
     required this.isCurrent,
+    this.limitOnMeteredNetwork = true,
   });
   final ReaderStore store;
   final ReaderAssetStore assets;
   final KomgaClient client;
   final PageNetworkGate gate;
   final bool Function() isCurrent;
+
+  /// Whether a metered network caps lookahead (the "Limited" reading-data
+  /// mode, the default). Visible pages are never capped.
+  final bool limitOnMeteredNetwork;
   final memory = EncodedPageCache();
   final _prefetches = <PrefetchSession>{};
   final _tokens = <CancelToken>{};
@@ -257,6 +262,7 @@ final class ReaderRepository {
       source,
       PrefetchPolicy(gate.estimate),
       memory,
+      limitOnMeteredNetwork: limitOnMeteredNetwork,
       prepareNext: (cancellation) async {
         final next = await nextChapterId(manifest);
         _check();

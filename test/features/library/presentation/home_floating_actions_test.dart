@@ -1,9 +1,6 @@
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/ink_surface.dart';
-import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/presentation/catalogue_filters_sheet.dart';
 import 'package:inkora/features/library/presentation/catalogue_grid.dart';
@@ -80,54 +77,28 @@ void main() {
         expect(overlay, findsOneWidget);
         scroll.jumpTo(threshold + 1);
         await tester.pumpAndSettle();
-        final library = find.byKey(const Key('catalogue-floating-library'));
+        // The Home header has no library button: the Filters sheet offers it.
+        final library = find.byKey(const Key('filters-library'));
         final filters = find.byKey(const Key('catalogue-floating-filters'));
-        Material surface(Finder owner) {
-          final panel = find
-              .descendant(of: owner, matching: find.byType(InkSurface))
-              .first;
-          return tester.widget<Material>(
-            find.descendant(of: panel, matching: find.byType(Material)).first,
-          );
-        }
-
-        final header = surface(find.byKey(const Key('home-header')));
-        final logo = tester.widget<SvgPicture>(
-          find.descendant(
-            of: find.byType(InkoraWordmark),
-            matching: find.byType(SvgPicture),
-          ),
+        // The filters action is a round-cornered FAB filled with the accent.
+        expect(
+          find.byKey(const Key('catalogue-floating-library')),
+          findsNothing,
         );
-        for (final action in [library, filters]) {
-          final panel = surface(action);
-          expect(panel.color, header.color);
-          // Round floating actions share the header's outline.
-          expect(panel.shape, isA<CircleBorder>());
-          final border = panel.shape! as CircleBorder;
-          expect(border.side, (header.shape! as RoundedRectangleBorder).side);
-          expect(border.side.width, greaterThan(0));
-          expect(border.side.style, BorderStyle.solid);
-          final icon = find.descendant(of: action, matching: find.byType(Icon));
-          expect(
-            logo.colorFilter,
-            ColorFilter.mode(
-              IconTheme.of(tester.element(icon)).color!,
-              BlendMode.srcIn,
-            ),
-          );
-        }
-        expect(library.hitTestable(), findsOneWidget);
         expect(filters.hitTestable(), findsOneWidget);
-        for (final action in [library, filters]) {
-          final size = tester.getSize(action);
-          expect(size.width, size.height, reason: 'round button');
-          expect(size.shortestSide, inInclusiveRange(48, 56));
-        }
+        final fab = tester.getSize(filters);
+        expect(fab.width, fab.height, reason: 'square FAB');
+        expect(fab.shortestSide, inInclusiveRange(48, 56));
+        expect(find.byKey(const Key('open-libraries')), findsOneWidget);
         expect(
           tester.getRect(filters).bottom,
-          lessThanOrEqualTo(size.height - 24 - 16),
+          lessThanOrEqualTo(size.height - 24),
         );
-        expect(tester.getRect(filters).right, greaterThan(size.width - 80));
+        // Wide screens keep the actions beside the centred, capped bar.
+        expect(
+          tester.getRect(filters).right,
+          greaterThan(size.width <= 700 ? size.width - 80 : size.width / 2),
+        );
         final grid = find.byType(CatalogueGrid);
         final gridWidget = grid.evaluate().isNotEmpty
             ? tester.widget(grid)
@@ -191,6 +162,9 @@ void main() {
           '/',
         );
         expect(scroll.pixels, closeTo(threshold + 20, 1));
+        await tester.tap(filters);
+        await tester.pumpAndSettle();
+        expect(library.hitTestable(), findsOneWidget);
         await tester.tap(library);
         await tester.pumpAndSettle();
         if (locale == 'fr' && scale == 1 && size.width == 390) {

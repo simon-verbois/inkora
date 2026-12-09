@@ -85,10 +85,14 @@ class BrowseFloatingTools extends StatelessWidget {
 
 /// Bottom spacer that lets the last row scroll clear of the floating tools and
 /// the system navigation area.
+///
+/// [hosted] pages hand their tools to the bottom bar: the shell already adds
+/// the bar's height to the bottom padding, so only a small gap remains.
 class BrowseToolsClearance extends StatelessWidget {
-  const BrowseToolsClearance({super.key});
+  const BrowseToolsClearance({super.key, this.hosted = false});
+  final bool hosted;
 
   @override
   Widget build(BuildContext context) =>
-      SizedBox(height: 152 + MediaQuery.paddingOf(context).bottom);
+      SizedBox(height: hosted ? 8 : 152 + MediaQuery.paddingOf(context).bottom);
 }

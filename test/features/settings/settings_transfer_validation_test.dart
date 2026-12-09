@@ -84,6 +84,47 @@ void main() {
     expect(SettingsTransfer.validate(value), value);
   });
 
+  test(
+    'reader device settings and accessibility options travel with the UI',
+    () {
+      final value = SettingsTransfer.validate(
+        backup(
+          ui: {
+            'reader': {
+              'keepScreenOn': false,
+              'orientation': 'landscape',
+              'brightness': .4,
+              'edgeTap': 'turnPage',
+              'reverseEdgeTaps': true,
+              'doubleTapZoom': true,
+              'unknown': 1,
+            },
+            'highContrast': true,
+            'largeTouchTargets': true,
+          },
+        ),
+      );
+      final ui = value['ui'] as Map<String, Object?>;
+      expect(ui['reader'], {
+        'keepScreenOn': false,
+        'orientation': 'landscape',
+        'brightness': .4,
+        'edgeTap': 'turnPage',
+        'reverseEdgeTaps': true,
+        'doubleTapZoom': true,
+      });
+      expect(ui['highContrast'], isTrue);
+      expect(ui['largeTouchTargets'], isTrue);
+      // Older backups without these keys import the defaults.
+      final old =
+          SettingsTransfer.validate(backup())['ui'] as Map<String, Object?>;
+      expect((old['reader'] as Map)['keepScreenOn'], isTrue);
+      expect((old['reader'] as Map)['edgeTap'], 'controls');
+      expect(old['highContrast'], isFalse);
+      expect(SettingsTransfer.validate(value), value);
+    },
+  );
+
   test('portable files drop the account and keep global preferences', () {
     final value = SettingsTransfer.validate(
       backup(portable: true, account: null, bookmarks: const <Object?>[]),

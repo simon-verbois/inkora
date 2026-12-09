@@ -35,7 +35,7 @@ class BookAbout extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (metadata.genres.isNotEmpty) ...[
+        if (config.genres && metadata.genres.isNotEmpty) ...[
           GenreRow(
             key: const Key('book-genres'),
             genres: metadata.genres,
@@ -53,7 +53,7 @@ class BookAbout extends ConsumerWidget {
   }
 }
 
-/// The book's websites as a row of logos; a tap asks before opening the
+/// The websites as one line of logos that scrolls sideways; a tap asks before opening the
 /// site, and long press or screen readers give its name.
 class WebsiteIcons extends StatelessWidget {
   const WebsiteIcons({super.key, required this.links});
@@ -65,11 +65,8 @@ class WebsiteIcons extends StatelessWidget {
       horizontal: InkSpace.sm,
       vertical: InkSpace.xs,
     ),
-    child: Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: Wrap(
-        children: [for (final link in links) WebsiteIcon(link: link)],
-      ),
+    child: SidewaysRow(
+      children: [for (final link in links) WebsiteIcon(link: link)],
     ),
   );
 }
@@ -132,7 +129,7 @@ class WebsiteIcon extends ConsumerWidget {
           onTap: () => openExternalLink(context, link.url),
           radius: 28,
           child: SizedBox.square(
-            dimension: InkoraLayout.touchTarget + InkSpace.sm,
+            dimension: InkoraLayout.touchTargetOf(context) + InkSpace.sm,
             child: Center(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(logoSize / 4),

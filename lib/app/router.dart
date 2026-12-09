@@ -12,6 +12,7 @@ import '../features/library/presentation/catalogue_screen.dart';
 import '../features/library/presentation/library_screen.dart';
 import '../features/library/presentation/reading_history_screen.dart';
 import '../features/settings/application/ui_preferences_provider.dart';
+import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/library_defaults_screen.dart';
 import '../features/settings/presentation/servers_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -195,6 +196,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     page(state, const ReadingHistoryScreen()),
               ),
               GoRoute(
+                path: 'about',
+                pageBuilder: (_, state) => page(state, const AboutScreen()),
+              ),
+              GoRoute(
                 name: 'catalogue',
                 path: 'catalogue/:kind',
                 redirect: (_, state) {
@@ -338,15 +343,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                         const {
                               'transfer',
                               'appearance',
+                              'library-display',
                               'language',
                               'gestures',
                               'reading',
                               'reading-defaults',
+                              'reader',
                               'quality',
                               'downloads',
                               'accessibility',
                               'diagnostics',
-                              'about',
                             }.contains(section)
                             ? SettingsScreen(section: section)
                             : const Center(

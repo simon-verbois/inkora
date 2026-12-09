@@ -18,6 +18,7 @@ enum EbookFont {
 final class EbookSettings {
   const EbookSettings({
     this.font = 'publisher',
+    this.textScale = 1.0,
     this.lineHeight = 1.5,
     this.margins = 1.0,
     this.pageInsets,
@@ -45,15 +46,19 @@ final class EbookSettings {
   final EbookPageInsets? pageInsets;
   final String font, columns;
 
-  /// Text zoom is fixed; legacy saved factors are validated but not applied.
-  final double fontSize = 1.0;
+  /// Reflowable text size as a fraction of the publication's own size
+  /// (0.8–2.0, 1.0 = 100 %). Inherited like every other ebook setting. The
+  /// legacy `fontSize` key (a retired 0.7–2.5 zoom that is no longer applied)
+  /// is validated when read but never becomes the text size.
+  final double textScale;
+  static const minTextScale = .8, maxTextScale = 2.0;
   final double lineHeight, margins;
   EbookFont get fontChoice => EbookFont.values.firstWhere((v) => v.id == font);
   final bool scroll, publisherStyles, justify, columnSeparator, tapToTurnPages;
   final bool pageNumbers;
   Map<String, dynamic> toJson() => {
     'font': font,
-    'fontSize': fontSize,
+    'textScale': textScale,
     'lineHeight': lineHeight,
     'margins': margins,
     if (pageInsets != null) 'pageInsets': pageInsets!.toJson(),
@@ -94,10 +99,11 @@ final class EbookSettings {
         !['auto', 'one', 'two'].contains(columns)) {
       throw const FormatException('Invalid ebook layout');
     }
-    // Retain validation for old settings/imports without retaining text zoom.
+    // Retain validation for old settings/imports of the retired zoom key.
     value('fontSize', 1, .7, 2.5);
     return EbookSettings(
       font: font,
+      textScale: value('textScale', 1, minTextScale, maxTextScale),
       columns: columns,
       lineHeight: value('lineHeight', 1.5, 1, 2.5),
       margins: value('margins', 1, .2, 2),
@@ -127,7 +133,7 @@ final class EbookSettings {
       paperTexture == other.paperTexture &&
       font == other.font &&
       columns == other.columns &&
-      fontSize == other.fontSize &&
+      textScale == other.textScale &&
       lineHeight == other.lineHeight &&
       margins == other.margins &&
       pageInsets == other.pageInsets &&
@@ -145,7 +151,7 @@ final class EbookSettings {
     paperTexture,
     font,
     columns,
-    fontSize,
+    textScale,
     lineHeight,
     margins,
     pageInsets,

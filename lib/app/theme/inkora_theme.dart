@@ -56,6 +56,17 @@ abstract final class InkoraLayout {
   static const double radius = InkRadius.l;
   static const double touchTarget = 48;
 
+  /// Minimum target with the "Larger touch targets" accessibility option.
+  static const double largeTouchTarget = 56;
+
+  /// The minimum touch target for the current theme: 48 dp, or 56 dp when the
+  /// person turned on larger touch targets.
+  static double touchTargetOf(BuildContext context) =>
+      Theme.of(context).extension<InkoraAccessibility>()?.largeTouchTargets ==
+          true
+      ? largeTouchTarget
+      : touchTarget;
+
   /// Painted button/chip height; Material keeps a separate 48 dp hit region.
   /// A minimum rather than a fixed height lets scaled labels grow.
   static const double controlHeight = 40;
@@ -71,6 +82,28 @@ abstract final class InkoraLayout {
   static const double coverRatio = 0.7;
 }
 
+/// Accessibility options that widgets with their own geometry read from the
+/// theme (see [InkoraLayout.touchTargetOf]). Off by default.
+@immutable
+class InkoraAccessibility extends ThemeExtension<InkoraAccessibility> {
+  const InkoraAccessibility({
+    this.highContrast = false,
+    this.largeTouchTargets = false,
+  });
+  final bool highContrast, largeTouchTargets;
+
+  @override
+  InkoraAccessibility copyWith({bool? highContrast, bool? largeTouchTargets}) =>
+      InkoraAccessibility(
+        highContrast: highContrast ?? this.highContrast,
+        largeTouchTargets: largeTouchTargets ?? this.largeTouchTargets,
+      );
+
+  @override
+  InkoraAccessibility lerp(InkoraAccessibility? other, double t) =>
+      other == null || t < .5 ? this : other;
+}
+
 @immutable
 class InkoraColors extends ThemeExtension<InkoraColors> {
   const InkoraColors({
@@ -82,8 +115,15 @@ class InkoraColors extends ThemeExtension<InkoraColors> {
     required this.danger,
     required this.scrim,
     required this.onScrim,
+    this.brand,
+    this.brandGradient,
   });
   final Color panel, raised, border, heading;
+
+  /// Logo colour and optional metallic wordmark gradient of the appearance;
+  /// null keeps the theme default (see [InkoraTheme.brandColorOf]).
+  final Color? brand;
+  final List<Color>? brandGradient;
 
   /// Completed/read state and positive confirmation.
   final Color success;
@@ -121,6 +161,8 @@ class InkoraColors extends ThemeExtension<InkoraColors> {
     Color? danger,
     Color? scrim,
     Color? onScrim,
+    Color? brand,
+    List<Color>? brandGradient,
   }) => InkoraColors(
     panel: panel ?? this.panel,
     raised: raised ?? this.raised,
@@ -130,6 +172,8 @@ class InkoraColors extends ThemeExtension<InkoraColors> {
     danger: danger ?? this.danger,
     scrim: scrim ?? this.scrim,
     onScrim: onScrim ?? this.onScrim,
+    brand: brand ?? this.brand,
+    brandGradient: brandGradient ?? this.brandGradient,
   );
 
   @override
@@ -144,6 +188,8 @@ class InkoraColors extends ThemeExtension<InkoraColors> {
           danger: Color.lerp(danger, other.danger, t)!,
           scrim: Color.lerp(scrim, other.scrim, t)!,
           onScrim: Color.lerp(onScrim, other.onScrim, t)!,
+          brand: Color.lerp(brand, other.brand, t),
+          brandGradient: t < .5 ? brandGradient : other.brandGradient,
         );
 }
 
@@ -151,9 +197,10 @@ abstract final class InkoraTheme {
   static const lightBrand = Color(0xFFD56A00);
   static Color brandColorOf(BuildContext context) {
     final theme = Theme.of(context);
-    return theme.brightness == Brightness.light
-        ? lightBrand
-        : theme.colorScheme.primary;
+    return theme.extension<InkoraColors>()?.brand ??
+        (theme.brightness == Brightness.light
+            ? lightBrand
+            : theme.colorScheme.primary);
   }
 
   static const action = Color(0xFFFF9A2F);
@@ -165,17 +212,43 @@ abstract final class InkoraTheme {
   static ThemeData ocean() => forAppearance(AppAppearance.ocean);
   static ThemeData forest() => forAppearance(AppAppearance.forest);
 
-  static ThemeData forAppearance(AppAppearance appearance) {
+  /// [highContrast] strengthens text, borders and dividers in every
+  /// appearance; [largeTouchTargets] raises control minimums to 56 dp. Both
+  /// default to off, which keeps the standard theme exactly as before.
+  static ThemeData forAppearance(
+    AppAppearance appearance, {
+    bool highContrast = false,
+    bool largeTouchTargets = false,
+  }) {
     final palette = AppearancePalette.of(appearance);
     final dark = appearance.isDark;
     final brightness = dark ? Brightness.dark : Brightness.light;
     final background = palette.background;
     final panel = palette.panel;
     final raised = palette.raised;
-    final text = dark ? const Color(0xFFF5EFE4) : const Color(0xFF242221);
-    final secondary = dark ? const Color(0xFFBBC3CC) : const Color(0xFF625C55);
+    final text = highContrast
+        ? (dark ? Colors.white : Colors.black)
+        : dark
+        ? (palette.text ?? const Color(0xFFF5EFE4))
+        : const Color(0xFF242221);
+    final secondary = highContrast
+        ? (dark ? const Color(0xFFE6EBF0) : const Color(0xFF2B2824))
+        : dark
+        ? (palette.secondary ?? const Color(0xFFBBC3CC))
+        : const Color(0xFF625C55);
     final amber = palette.accent;
-    final border = dark ? const Color(0xFF49535F) : const Color(0xFFBFAE95);
+    final border = highContrast
+        ? (dark ? const Color(0xFF9AA6B2) : const Color(0xFF5E513B))
+        : dark
+        ? (palette.border ?? const Color(0xFF49535F))
+        : (palette.border ?? const Color(0xFFBFAE95));
+    // Larger touch targets raise every control minimum together.
+    final target = largeTouchTargets
+        ? InkoraLayout.largeTouchTarget
+        : InkoraLayout.touchTarget;
+    final controlHeight = largeTouchTargets
+        ? InkoraLayout.largeTouchTarget
+        : InkoraLayout.controlHeight;
     final danger = palette.danger(dark);
     final scheme =
         ColorScheme.fromSeed(seedColor: amber, brightness: brightness).copyWith(
@@ -189,6 +262,7 @@ abstract final class InkoraTheme {
           onSurface: text,
           onSurfaceVariant: secondary,
           outline: border,
+          outlineVariant: highContrast ? border : null,
           surfaceContainerHighest: raised,
           error: danger,
           onError: dark ? const Color(0xFF3B0907) : Colors.white,
@@ -213,7 +287,16 @@ abstract final class InkoraTheme {
           TargetPlatform.linux: ZoomPageTransitionsBuilder(),
         },
       ),
+      listTileTheme: largeTouchTargets
+          ? const ListTileThemeData(
+              minTileHeight: InkoraLayout.largeTouchTarget,
+            )
+          : null,
       extensions: [
+        InkoraAccessibility(
+          highContrast: highContrast,
+          largeTouchTargets: largeTouchTargets,
+        ),
         InkoraColors(
           panel: panel,
           raised: raised,
@@ -225,6 +308,8 @@ abstract final class InkoraTheme {
           danger: danger,
           scrim: AppearancePalette.scrim,
           onScrim: AppearancePalette.onScrim,
+          brand: palette.brand,
+          brandGradient: palette.brandGradient,
         ),
       ],
     );
@@ -263,7 +348,7 @@ abstract final class InkoraTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, InkoraLayout.controlHeight),
+          minimumSize: Size(target, controlHeight),
           backgroundColor: palette.button ?? action,
           foregroundColor: palette.onButton ?? onAction,
           shape: const StadiumBorder(),
@@ -274,20 +359,18 @@ abstract final class InkoraTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(48, InkoraLayout.controlHeight),
+          minimumSize: Size(target, controlHeight),
           foregroundColor: text,
           side: BorderSide(color: border),
           shape: const StadiumBorder(),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(48, InkoraLayout.controlHeight),
-        ),
+        style: TextButton.styleFrom(minimumSize: Size(target, controlHeight)),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          minimumSize: const Size.square(InkoraLayout.controlHeight),
+          minimumSize: Size.square(controlHeight),
           tapTargetSize: MaterialTapTargetSize.padded,
         ),
       ),
@@ -303,7 +386,7 @@ abstract final class InkoraTheme {
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: border.withValues(alpha: .6),
+        color: highContrast ? border : border.withValues(alpha: .6),
         space: 1,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(

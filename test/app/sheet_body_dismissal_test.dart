@@ -6,6 +6,7 @@ import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/home_navigation.dart';
 import '../support/ui_harness.dart';
 
 void main() {
@@ -25,16 +26,14 @@ void main() {
           );
           addTearDown(() => harness.close(tester));
           await harness.mount(tester);
-          await tester.tap(
-            find.byKey(
-              Key(
-                region == 'filters'
-                    ? 'catalogue-floating-filters'
-                    : 'catalogue-floating-library',
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
+          if (region == 'filters') {
+            await tester.tap(
+              find.byKey(const Key('catalogue-floating-filters')),
+            );
+            await tester.pumpAndSettle();
+          } else {
+            await openLibraryChoice(tester);
+          }
           final sheet = find.byKey(const Key('ink-sheet-surface'));
           final bounds = tester.getRect(sheet);
           final start = switch (region) {
@@ -47,6 +46,12 @@ void main() {
           };
           await tester.flingFrom(start, const Offset(0, 450), 1500);
           await tester.pumpAndSettle();
+          if (region != 'filters') {
+            // The library popup is gone; the Filters sheet it came from returns.
+            expect(find.byKey(const Key('library-choice-all')), findsNothing);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+          }
           expect(sheet, findsNothing);
           expect(find.byKey(const Key('home-header')), findsOneWidget);
           expect(tester.takeException(), isNull);

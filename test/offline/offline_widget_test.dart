@@ -911,15 +911,18 @@ void main() {
     await tester.ensureVisible(quotaSlider);
     await tester.pumpAndSettle();
     final slider = tester.widget<Slider>(quotaSlider);
-    slider.onChanged!(512);
+    // Positions over preset sizes: 1, 2 (default, position 1), 4 ... 32 GiB.
+    expect(slider.divisions, 5);
+    expect(slider.value, 1);
+    slider.onChanged!(0);
     await tester.pump();
     expect(service.store.quota, defaultDownloadQuota);
-    tester.widget<Slider>(quotaSlider).onChangeEnd!(512);
+    tester.widget<Slider>(quotaSlider).onChangeEnd!(0);
     await pumpAsync(tester, turns: 6, settle: true);
-    expect(service.store.quota, 512 * 1024 * 1024);
-    await tester.ensureVisible(find.byType(SwitchListTile));
+    expect(service.store.quota, 1024 * 1024 * 1024);
+    await tester.ensureVisible(find.byKey(const Key('download-wifi-only')));
     await tester.pumpAndSettle();
-    await tap(tester, find.byType(SwitchListTile));
+    await tap(tester, find.byKey(const Key('download-wifi-only')));
     expect(service.store.wifiOnly, isFalse);
     final reopened = DownloadStore(
       database,
@@ -927,7 +930,7 @@ void main() {
       service.store.directory,
     );
     await tester.runAsync(reopened.loadSettings);
-    expect(reopened.quota, 512 * 1024 * 1024);
+    expect(reopened.quota, 1024 * 1024 * 1024);
     expect(reopened.wifiOnly, isFalse);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());

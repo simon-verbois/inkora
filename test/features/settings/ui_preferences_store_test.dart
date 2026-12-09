@@ -31,14 +31,14 @@ void main() {
         });
         expect(value.appearance, AppAppearance.ocean);
         expect(value.lightTheme, AppAppearance.light);
-        expect(value.darkTheme, AppAppearance.dark);
+        expect(value.darkTheme, AppAppearance.inkora);
       }
       final invalid = UiPreferences.fromJson({
         'systemLightTheme': 'plum',
         'systemDarkTheme': 'pearl',
       });
       expect(invalid.lightTheme, AppAppearance.light);
-      expect(invalid.darkTheme, AppAppearance.dark);
+      expect(invalid.darkTheme, AppAppearance.inkora);
       for (final light in AppAppearance.values.where((a) => a.isLight)) {
         for (final dark in AppAppearance.values.where((a) => a.isDark)) {
           final original = UiPreferences(

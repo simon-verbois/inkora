@@ -20,6 +20,15 @@ final class PagedTurnController {
 
   /// Turns by [delta] spreads; ignored while no paged reader is mounted.
   void turn(int delta) => _turn?.call(delta);
+
+  final _zoom = ZoomHandle();
+
+  /// Whether the visible spread is magnified. Written by the mounted viewport
+  /// when zoom starts or ends, read by tap handlers; never listened to.
+  bool zoomed = false;
+
+  /// Double tap: zoom the visible spread around [focal], or back to fit.
+  void toggleZoom(Offset focal) => _zoom.toggle(focal);
 }
 
 class PagedViewport extends StatefulWidget {
@@ -52,7 +61,8 @@ class PagedViewport extends StatefulWidget {
 class _PagedViewportState extends State<PagedViewport>
     with SingleTickerProviderStateMixin {
   late PageController _controller;
-  bool _zoomed = false;
+  bool get _zoomed => widget.turns.zoomed;
+  set _zoomed(bool value) => widget.turns.zoomed = value;
   late final _warmer = PagedDecodeWarmer(
     precache: (provider) =>
         precacheImage(provider, context, onError: (_, _) {}),
@@ -323,6 +333,7 @@ class _PagedViewportState extends State<PagedViewport>
   void initState() {
     super.initState();
     widget.turns._turn = _turn;
+    widget.turns.zoomed = false;
     _controller = PageController(
       initialPage: widget.layout.groupFor(widget.locator.pageIndex),
     );
@@ -377,7 +388,11 @@ class _PagedViewportState extends State<PagedViewport>
 
   @override
   void dispose() {
-    if (widget.turns._turn == _turn) widget.turns._turn = null;
+    if (widget.turns._turn == _turn) {
+      widget.turns
+        .._turn = null
+        ..zoomed = false;
+    }
     _stopWarming();
     _discardCurl();
     _motion.dispose();
@@ -443,6 +458,7 @@ class _PagedViewportState extends State<PagedViewport>
               onCurlDrag: _curlEnabled ? _dragCurl : null,
               onCurlEnd: _endCurlDrag,
               onCurlCancel: _cancelCurlDrag,
+              zoomHandle: widget.turns._zoom,
               onZoom: (zoomed) {
                 if (mounted && _zoomed != zoomed) {
                   setState(() => _zoomed = zoomed);

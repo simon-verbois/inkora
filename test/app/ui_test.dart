@@ -53,12 +53,13 @@ void main() {
             '/settings',
             '/downloads',
             '/settings/appearance',
+            '/settings/library-display',
             '/settings/downloads',
             '/settings/accessibility',
             '/settings/quality',
             '/settings/reading',
             '/settings/reading-defaults',
-            '/settings/about',
+            '/about',
             '/settings/account',
             '/catalogue/series/series-a',
             '/catalogue/book/book-a',
@@ -78,12 +79,14 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byTooltip('Search catalogue'), findsNothing);
           expect(find.text('Favorites'), findsNothing);
-          if (size.width < 360) {
-            expect(find.byKey(const Key('home-menu')), findsOneWidget);
-          } else {
-            expect(find.byKey(const Key('open-downloads')), findsOneWidget);
-            expect(find.byKey(const Key('open-settings')), findsOneWidget);
-          }
+          // The bottom bar replaces the header menu at every width.
+          expect(find.byKey(const Key('home-menu')), findsNothing);
+          expect(find.byKey(const Key('open-downloads')), findsOneWidget);
+          expect(find.byKey(const Key('profile-menu')), findsOneWidget);
+          expect(
+            find.byKey(const Key('reading-history-action')),
+            findsOneWidget,
+          );
           expect(find.byKey(const Key('navigation-home')), findsNothing);
           expect(find.byKey(const Key('navigation-rail')), findsNothing);
           expect(
@@ -410,9 +413,11 @@ void registerCatalogueRetentionTest() {
     await harness.mount(tester);
     await openHomeDestination(tester, 'libraries');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('catalogue-floating-library')));
-    await tester.pumpAndSettle();
+    await openLibraryChoice(tester);
     await tester.tap(find.text('Manga shelf'));
+    await tester.pumpAndSettle();
+    // The Filters sheet returns after the choice; close it.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Moonlit District'), findsOneWidget);
     expect(find.text('Atlas Nine'), findsNothing);
@@ -451,16 +456,6 @@ void registerCatalogueRetentionTest() {
       'Moonlit',
     );
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.byKey(const Key('catalogue-floating-library')));
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<ListTile>(find.byKey(const Key('library-choice-library-a')))
-          .selected,
-      isTrue,
-    );
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalogue-view')), findsNothing);

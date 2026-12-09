@@ -65,7 +65,7 @@ class SeriesAbout extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (metadata.genres.isNotEmpty) ...[
+        if (config.genres && metadata.genres.isNotEmpty) ...[
           GenreRow(
             key: const Key('series-genres'),
             genres: metadata.genres,
@@ -88,16 +88,33 @@ class SeriesAbout extends ConsumerWidget {
 /// Genre pills on a single line. Long lists scroll sideways, with a fade at
 /// each edge that still has pills beyond it, instead of taking a row per few
 /// genres.
-class GenreRow extends StatefulWidget {
+class GenreRow extends StatelessWidget {
   const GenreRow({super.key, required this.genres, required this.onTap});
   final List<String> genres;
   final ValueChanged<String> onTap;
 
   @override
-  State<GenreRow> createState() => _GenreRowState();
+  Widget build(BuildContext context) => SidewaysRow(
+    children: [
+      for (final genre in genres) ...[
+        GenreChip(genre: genre, onTap: () => onTap(genre)),
+        const SizedBox(width: InkSpace.sm),
+      ],
+    ],
+  );
 }
 
-class _GenreRowState extends State<GenreRow> {
+/// Children on a single line that scrolls sideways, with a fade at each edge
+/// that still has content beyond it.
+class SidewaysRow extends StatefulWidget {
+  const SidewaysRow({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  State<SidewaysRow> createState() => _SidewaysRowState();
+}
+
+class _SidewaysRowState extends State<SidewaysRow> {
   static const _fade = 28.0;
   bool _before = false, _after = false;
 
@@ -146,14 +163,7 @@ class _GenreRowState extends State<GenreRow> {
           },
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final genre in widget.genres) ...[
-                  GenreChip(genre: genre, onTap: () => widget.onTap(genre)),
-                  const SizedBox(width: InkSpace.sm),
-                ],
-              ],
-            ),
+            child: Row(children: widget.children),
           ),
         ),
       ),

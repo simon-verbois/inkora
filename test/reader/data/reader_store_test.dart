@@ -46,7 +46,7 @@ void main() {
       'reader-account',
     ).settings(manifest).first;
     expect(restored.ebook.tapToTurnPages, isFalse);
-    expect(restored.ebook.fontSize, 1.0);
+    expect(restored.ebook.textScale, 1.0);
     final other = ReaderStore(database, 'other-account');
     expect((await other.overrides(SettingsScope.global, '')).ebook, isNull);
     expect(

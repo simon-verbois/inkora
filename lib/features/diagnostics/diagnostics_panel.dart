@@ -83,7 +83,7 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const LText(
-            'Inkora keeps a private log of connection, download and error events on this device. Passwords, API keys, usernames, e-mail addresses and server addresses are removed before anything is saved. Nothing is sent anywhere unless you share the file yourself.',
+            'A private log of connection, download and error events, kept on this device. Credentials and server addresses are removed before saving, and nothing is sent unless you share it.',
           ),
           const SizedBox(height: 8),
           SwitchListTile(
@@ -128,7 +128,7 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
           Builder(
             builder: (button) => FilledButton.icon(
               key: const Key('diagnostics-share'),
-              icon: const Icon(InkIcons.shareNetwork),
+              icon: const Icon(InkIcons.share),
               onPressed: _busy
                   ? null
                   : () => _run(() async {
@@ -147,7 +147,7 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             key: const Key('diagnostics-export'),
-            icon: const Icon(InkIcons.arrowsDownUp),
+            icon: const Icon(InkIcons.floppyDisk),
             onPressed: _busy
                 ? null
                 : () => _run(() async {
@@ -174,6 +174,11 @@ class _DiagnosticsPanelState extends ConsumerState<DiagnosticsPanel> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             key: const Key('diagnostics-clear'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+              iconColor: Theme.of(context).colorScheme.error,
+              side: BorderSide(color: Theme.of(context).colorScheme.error),
+            ),
             icon: const Icon(InkIcons.trash),
             onPressed: _busy || (stats?.entries ?? 0) == 0 ? null : _clear,
             label: const LText('Clear log'),

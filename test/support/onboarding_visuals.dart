@@ -54,7 +54,8 @@ Future<void> captureOnboarding(
 
 Future<void> chooseSetupMode(WidgetTester tester, String mode) async {
   final selector = find.byKey(const Key('reader-mode-selector'));
-  await tester.ensureVisible(selector);
+  // Settings forms scroll beneath the floating header: centre the field.
+  await Scrollable.ensureVisible(tester.element(selector), alignment: .5);
   await tester.pumpAndSettle();
   await tester.tap(selector);
   await tester.pumpAndSettle();

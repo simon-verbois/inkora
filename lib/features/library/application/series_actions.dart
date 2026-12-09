@@ -35,6 +35,7 @@ final class SeriesActions {
   Future<int> mark(List<ProgressMark> marks, {required bool read}) =>
       ProgressStore(database, accountId).mark(marks, read: read);
 
+  /// The rules in force for a series: its own, else the device defaults.
   Future<SeriesDownloadRules> downloadRules(String seriesId) async => (
     removeFinished: await DownloadRetentionStore(
       database,
@@ -43,18 +44,20 @@ final class SeriesActions {
     keepAhead: await DownloadAheadStore(database, accountId).count(seriesId),
   );
 
+  /// Saves only what the user changed, so a rule left as shown keeps
+  /// following the device defaults instead of freezing today's value.
   Future<void> saveDownloadRules(
     String seriesId,
     SeriesDownloadRules rules,
   ) async {
-    await DownloadRetentionStore(
-      database,
-      accountId,
-    ).configure(seriesId, rules.removeFinished);
-    await DownloadAheadStore(
-      database,
-      accountId,
-    ).configure(seriesId, rules.keepAhead);
+    final retention = DownloadRetentionStore(database, accountId);
+    final ahead = DownloadAheadStore(database, accountId);
+    if (await retention.enabled(seriesId) != rules.removeFinished) {
+      await retention.configure(seriesId, rules.removeFinished);
+    }
+    if (await ahead.count(seriesId) != rules.keepAhead) {
+      await ahead.configure(seriesId, rules.keepAhead);
+    }
   }
 }
 

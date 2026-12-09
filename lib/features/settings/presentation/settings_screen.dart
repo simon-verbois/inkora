@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/ink_dropdown.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/ink_search_field.dart';
+import '../../../app/widgets/ink_segmented.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/ink_slider.dart';
 import '../../../app/widgets/inkora_widgets.dart';
@@ -16,16 +16,16 @@ import '../../../reader/data/reader_store.dart';
 import '../../../reader/presentation/reader_settings_sheet.dart';
 import '../../connection/application/session_controller.dart';
 import '../../diagnostics/diagnostics_panel.dart';
-import '../../library/domain/catalogue.dart';
 import '../application/ui_preferences_provider.dart';
 import '../domain/ui_preferences.dart';
-import 'about_content.dart';
+import 'accessibility_extra_settings.dart';
 import 'appearance_picker.dart';
 import 'gesture_settings.dart';
 import 'image_enhancement_control.dart';
-import 'info_card_settings.dart';
 import 'language_settings.dart';
 import 'library_defaults_screen.dart';
+import 'library_display_settings.dart';
+import 'reader_device_settings.dart';
 import 'servers_screen.dart';
 import 'settings_adaptive_layout.dart';
 import 'settings_navigation.dart';
@@ -93,6 +93,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         appBar: InkScreenHeader(
           title: const LText('Settings'),
           fadeBehind: true,
+          opaque: true,
           actions: [
             InkHeaderSearch(
               controller: _search,
@@ -121,6 +122,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   children: settingsMenu(
                     context,
                     query: _query,
+                    groupInset: 0,
                     entry: (entry, path) => InkSettingsRow(
                       key: ValueKey('settings-entry-${entry.id}'),
                       icon: entry.icon,
@@ -155,34 +157,42 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         embedded: widget.embedded,
         detail: section == 'reading-defaults',
         child: Builder(
-          builder: (pageContext) => SettingsContentInset.pad(
-            pageContext,
-            database.when(
-              error: (_, _) => const Center(
+          builder: (pageContext) => database.when(
+            error: (_, _) => SettingsContentInset.pad(
+              pageContext,
+              const Center(
                 child: InkEmptyState(
                   icon: InkIcons.warningCircle,
                   title: 'Unable to open reading preferences.',
                 ),
               ),
-              loading: () => const Align(
+            ),
+            loading: () => SettingsContentInset.pad(
+              pageContext,
+              const Align(
                 alignment: Alignment.topCenter,
                 child: LinearProgressIndicator(),
               ),
-              data: (database) => account == null
-                  ? const Align(
+            ),
+            data: (database) => account == null
+                ? SettingsContentInset.pad(
+                    pageContext,
+                    const Align(
                       alignment: Alignment.topCenter,
                       child: LinearProgressIndicator(),
-                    )
-                  : ReaderSettingsSheet(
-                      key: widget.editorKey ?? ValueKey(account),
-                      store: ReaderStore(database, account),
-                      qualityOnly: section == 'quality',
-                      upscalingControls: section == 'quality'
-                          ? const ImageEnhancementControl()
-                          : null,
-                      onSaved: widget.onSaved,
                     ),
-            ),
+                  )
+                // The editor scrolls beneath the faded header with its own
+                // inset; wrapping it in a second inset leaves an empty band.
+                : ReaderSettingsSheet(
+                    key: widget.editorKey ?? ValueKey(account),
+                    store: ReaderStore(database, account),
+                    qualityOnly: section == 'quality',
+                    upscalingControls: section == 'quality'
+                        ? const ImageEnhancementControl()
+                        : null,
+                    onSaved: widget.onSaved,
+                  ),
           ),
         ),
       );
@@ -236,90 +246,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               InkSettingsSection(
-                title: 'Libraries',
+                title: 'Navigation bar',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    InkDropdown<bool>(
-                      key: const Key('catalogue-layout'),
-                      value: preferences.catalogueListView,
-                      decoration: InputDecoration(
-                        labelText: context.tr('Layout'),
-                      ),
-                      items: const [
-                        InkDropdownOption(
-                          value: false,
-                          child: LText('Show grid'),
-                        ),
-                        InkDropdownOption(
-                          value: true,
-                          child: LText('Show list'),
-                        ),
+                    InkSegmented<bool>(
+                      key: const Key('navigation-bar-style'),
+                      label: 'Bar style',
+                      value: preferences.floatingNavigation,
+                      options: const [
+                        InkSegmentedOption(value: true, label: 'One UI'),
+                        InkSegmentedOption(value: false, label: 'Material'),
                       ],
                       onChanged: _saving || !data.hasValue
                           ? null
-                          : (value) {
-                              if (value != preferences.catalogueListView) {
-                                _save(
-                                  (p) => p.copyWith(catalogueListView: value),
-                                );
-                              }
-                            },
-                    ),
-                    const SizedBox(height: InkSpace.lg),
-                    const LText('Home covers per row'),
-                    const SizedBox(height: InkSpace.lg),
-                    _HomeCoverCount(
-                      key: const Key('home-portrait-columns'),
-                      label: 'Portrait',
-                      choices: const [2, 3, 4],
-                      selected: preferences.homePortraitColumns,
-                      onChanged: _saving || !data.hasValue
-                          ? null
                           : (value) => _save(
                               (current) =>
-                                  current.copyWith(homePortraitColumns: value),
+                                  current.copyWith(floatingNavigation: value),
                             ),
                     ),
-                    const SizedBox(height: InkSpace.lg),
-                    _HomeCoverCount(
-                      key: const Key('home-landscape-columns'),
-                      label: 'Landscape',
-                      choices: const [5, 6, 7],
-                      selected: preferences.homeLandscapeColumns,
-                      onChanged: _saving || !data.hasValue
-                          ? null
-                          : (value) => _save(
-                              (current) =>
-                                  current.copyWith(homeLandscapeColumns: value),
-                            ),
+                    const SizedBox(height: InkSpace.md),
+                    const LText(
+                      'One UI: floating capsules. Material: a bar attached to the bottom, with labels.',
                     ),
                   ],
                 ),
               ),
-              InkSettingsSection(
-                title: 'Series page',
-                child: InfoCardEditor(
-                  kind: CatalogueKind.series,
-                  config: preferences.seriesInfoCard,
-                  onChanged: _saving || !data.hasValue
-                      ? null
-                      : (value) =>
-                            _save((p) => p.copyWith(seriesInfoCard: value)),
-                ),
-              ),
-              InkSettingsSection(
-                title: 'Book page',
-                child: InfoCardEditor(
-                  kind: CatalogueKind.book,
-                  config: preferences.bookInfoCard,
-                  onChanged: _saving || !data.hasValue
-                      ? null
-                      : (value) =>
-                            _save((p) => p.copyWith(bookInfoCard: value)),
-                ),
-              ),
             ],
+            if (section == 'library-display') const LibraryDisplaySettings(),
+            if (section == 'reader') const ReaderDeviceSettings(),
             if (section == 'gestures')
               GestureSettings(showTitle: widget.embedded && !wide),
             if (section == 'language')
@@ -355,7 +310,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       contentPadding: EdgeInsets.zero,
                       title: const LText('Reduce motion'),
                       subtitle: const LText(
-                        'Disable theme and navigation transition animations.',
+                        'Disable theme, navigation and page turn animations.',
                       ),
                       value: preferences.reduceMotion,
                       onChanged: _saving
@@ -365,47 +320,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   current.copyWith(reduceMotion: value),
                             ),
                     ),
-                    const SizedBox(height: InkSpace.lg),
-                    const LText(
-                      'Navigation uses labels and icons. Reading controls appear on a single tap.',
-                    ),
                   ],
                 ),
               ),
+            if (section == 'accessibility') const AccessibilityExtraSettings(),
             if (section == 'diagnostics') const DiagnosticsPanel(),
-            if (section == 'about') const AboutContent(),
           ],
         ),
       ),
     );
   }
-}
-
-class _HomeCoverCount extends StatelessWidget {
-  const _HomeCoverCount({
-    super.key,
-    required this.label,
-    required this.choices,
-    required this.selected,
-    required this.onChanged,
-  });
-  final String label;
-  final List<int> choices;
-  final int selected;
-  final ValueChanged<int>? onChanged;
-
-  @override
-  Widget build(BuildContext context) => InkDropdown<int>(
-    value: selected,
-    decoration: InputDecoration(labelText: context.tr(label)),
-    items: [
-      for (final value in choices)
-        InkDropdownOption(value: value, child: Text('$value')),
-    ],
-    onChanged: onChanged == null
-        ? null
-        : (value) {
-            if (value != selected) onChanged!(value);
-          },
-  );
 }

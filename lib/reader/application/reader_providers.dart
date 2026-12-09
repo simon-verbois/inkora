@@ -12,10 +12,12 @@ import '../data/reader_repository.dart';
 import '../data/reader_store.dart';
 import '../data/reading_history.dart';
 import '../data/tiered_page_source.dart';
+import '../domain/mobile_data_mode.dart';
 import '../domain/page_source.dart';
 import '../domain/reading_settings.dart';
 import '../domain/volume_handoff.dart';
 import '../presentation/reader_image_provider.dart';
+import 'mobile_data_mode_providers.dart';
 
 final readerAssetStoreProvider = Provider<Future<ReaderAssetStore>>((
   ref,
@@ -60,6 +62,8 @@ final readerRepositoryProvider = FutureProvider.autoDispose<ReaderRepository?>((
   await ref.watch(nativeForegroundProvider.future);
   final database = await ref.watch(databaseProvider);
   final assets = await ref.watch(readerAssetStoreProvider);
+  // A saved "Normal" lifts only the metered-network lookahead cap.
+  final mobileData = await ref.watch(mobileDataModeProvider.future);
   if (!alive) return null;
   final controller = ref.read(sessionProvider.notifier);
   final client = transport;
@@ -70,6 +74,7 @@ final readerRepositoryProvider = FutureProvider.autoDispose<ReaderRepository?>((
     client,
     ref.watch(pageNetworkGateProvider),
     isCurrent: () => alive && controller.client == client,
+    limitOnMeteredNetwork: mobileData == MobileDataMode.limited,
   );
   return repository;
 });

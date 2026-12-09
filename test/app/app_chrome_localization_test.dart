@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,7 +21,7 @@ void main() {
         );
         addTearDown(() => harness.close(tester));
         await harness.mount(tester, textScale: 2);
-        harness.container.read(routerProvider).go('/settings/appearance');
+        harness.container.read(routerProvider).go('/settings/library-display');
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('panel-opacity')), findsNothing);
         final libraryOptions = find.byKey(const Key('catalogue-layout'));
@@ -36,7 +35,7 @@ void main() {
           final control = find.byKey(Key(key));
           final choices = find.descendant(
             of: control,
-            matching: find.byType(InkDropdown<int>),
+            matching: find.byType(SegmentedButton<int>),
           );
           await tester.ensureVisible(choices);
           // ensureVisible can leave the control under the floating top bar.

@@ -69,12 +69,7 @@ void main() {
     addTearDown(() => harness.close(tester));
     await harness.mount(tester);
     final router = harness.container.read(routerProvider);
-    for (final section in [
-      'appearance',
-      'accessibility',
-      'transfer',
-      'about',
-    ]) {
+    for (final section in ['appearance', 'accessibility', 'transfer']) {
       router.go('/settings/$section');
       await tester.pumpAndSettle();
       final panels = find.descendant(

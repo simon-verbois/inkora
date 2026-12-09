@@ -121,4 +121,8 @@ abstract final class InkIcons {
   static const calendarBlank = IconData(0xe10a, fontFamily: 'PhosphorRegular');
   static const pencilLine = IconData(0xe3b2, fontFamily: 'PhosphorRegular');
   static const bookmarkSimple = IconData(0xe0ea, fontFamily: 'PhosphorRegular');
+  static const plus = IconData(0xe3d4, fontFamily: 'PhosphorRegular');
+  static const share = IconData(0xe406, fontFamily: 'PhosphorRegular');
+  static const uploadSimple = IconData(0xe4c0, fontFamily: 'PhosphorRegular');
+  static const floppyDisk = IconData(0xe248, fontFamily: 'PhosphorRegular');
 }

@@ -12,12 +12,13 @@ import '../../library/presentation/info_card.dart'
 
 /// Source message naming a card template.
 String infoTemplateLabel(InfoTemplate template) => switch (template) {
-  InfoTemplate.grid => 'Four cells',
-  InfoTemplate.pairAndWide => 'Two cells above a wide cell',
-  InfoTemplate.wideAndPair => 'A wide cell above two cells',
-  InfoTemplate.pair => 'Two cells',
-  InfoTemplate.stack => 'Two wide cells',
-  InfoTemplate.wide => 'One wide cell',
+  InfoTemplate.grid => 'Four tiles',
+  InfoTemplate.pairAndWide => 'Two tiles above a wide tile',
+  InfoTemplate.wideAndPair => 'A wide tile above two tiles',
+  InfoTemplate.pair => 'Two tiles',
+  InfoTemplate.stack => 'Two wide tiles',
+  InfoTemplate.wide => 'One wide tile',
+  InfoTemplate.hidden => 'No card',
 };
 
 /// Edits the information card of series or book pages: a template, then what
@@ -80,12 +81,17 @@ class InfoCardEditor extends StatelessWidget {
             child: Semantics(
               button: true,
               label:
-                  '${context.tr('Cell {0}', [cell + 1])}: '
+                  '${context.tr('Tile {0}', [cell + 1])}: '
                   '${context.tr(infoFactLabel(fact))}',
               excludeSemantics: true,
               child: Material(
-                color: colors.raised.withValues(alpha: .55),
-                borderRadius: InkRadius.medium,
+                // Opaque fill and an outline keep the tiles readable on every
+                // theme, including the dark ones whose raised surface is subtle.
+                color: colors.raised,
+                shape: RoundedRectangleBorder(
+                  borderRadius: InkRadius.medium,
+                  side: BorderSide(color: theme.colorScheme.outline),
+                ),
                 child: InkWell(
                   key: ValueKey('info-cell-${kind.name}-$cell'),
                   borderRadius: InkRadius.medium,
@@ -147,13 +153,24 @@ class InfoCardEditor extends StatelessWidget {
               ? null
               : (template) => onChanged!(config.withTemplate(template)),
         ),
-        const SizedBox(height: InkSpace.md),
-        const LText('Tap a cell to choose what it shows.'),
-        const SizedBox(height: InkSpace.md),
+        if (rows.isNotEmpty) ...[
+          const SizedBox(height: InkSpace.md),
+          const LText('Tap a tile to choose what it shows.'),
+          const SizedBox(height: InkSpace.md),
+        ],
         for (var i = 0; i < rows.length; i++) ...[
           if (i > 0) const SizedBox(height: InkSpace.sm),
           rows[i],
         ],
+        SwitchListTile(
+          key: ValueKey('info-genres-${kind.name}'),
+          contentPadding: EdgeInsets.zero,
+          title: const LText('Genres'),
+          value: config.genres,
+          onChanged: onChanged == null
+              ? null
+              : (shown) => onChanged!(config.withGenres(shown)),
+        ),
       ],
     );
   }

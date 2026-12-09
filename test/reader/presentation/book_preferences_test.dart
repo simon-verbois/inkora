@@ -159,7 +159,7 @@ void main() {
             ))!;
             expect(style.matches(saved), true);
             expect(saved.ebook.fontChoice, style.fontChoice);
-            expect(saved.ebook.fontSize, 1.0);
+            expect(saved.ebook.textScale, 1.0);
             expect(saved.ebook.publisherStyles, true);
             // The existing manual values survive, ready if publisher styles are
             // deliberately disabled later. Templates must not invent geometry.

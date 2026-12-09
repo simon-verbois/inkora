@@ -10,7 +10,7 @@ import 'onboarding_visuals.dart' show chooseSetupMode;
 Future<void> chooseReaderPreference(WidgetTester tester, String key) async {
   if (!key.startsWith('reader-choice-')) {
     final target = find.byKey(Key(key));
-    await tester.ensureVisible(target);
+    await Scrollable.ensureVisible(tester.element(target), alignment: .5);
     await tester.pumpAndSettle();
     await tester.tap(target);
     await tester.pumpAndSettle();
@@ -30,7 +30,8 @@ Future<void> chooseReaderPreference(WidgetTester tester, String key) async {
           widget is InkDropdown<String> &&
           widget.items.any((item) => item.key == Key(key)),
     );
-    await tester.ensureVisible(selector);
+    // Settings forms scroll beneath the floating header: centre the field.
+    await Scrollable.ensureVisible(tester.element(selector), alignment: .5);
     await tester.pumpAndSettle();
     await tester.tap(selector);
     await tester.pumpAndSettle();
@@ -47,7 +48,7 @@ Future<void> chooseReaderPreference(WidgetTester tester, String key) async {
 
 Future<void> chooseGesturePreset(WidgetTester tester, String preset) async {
   final selector = find.byType(InkDropdown<GesturePreset>);
-  await tester.ensureVisible(selector);
+  await Scrollable.ensureVisible(tester.element(selector), alignment: .5);
   await tester.pumpAndSettle();
   await tester.tap(selector);
   await tester.pumpAndSettle();

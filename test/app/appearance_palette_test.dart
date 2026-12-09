@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/theme/appearance_palette.dart';
+import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,6 +61,28 @@ void main() {
       }
     });
   }
+
+  test('Inkora is the default dark theme and carries the icon colours', () {
+    expect(const UiPreferences().darkTheme, AppAppearance.inkora);
+    final theme = InkoraTheme.forAppearance(AppAppearance.inkora);
+    final colors = theme.extension<InkoraColors>()!;
+    expect(colors.brand, const Color(0xFFEDB17A));
+    expect(colors.brandGradient, hasLength(3));
+    expect(theme.colorScheme.primary, const Color(0xFFEDB17A));
+    // Light uses the icon's wine red for its logo; other themes keep theirs.
+    expect(
+      InkoraTheme.forAppearance(AppAppearance.light)
+          .extension<InkoraColors>()!
+          .brand,
+      const Color(0xFF80213A),
+    );
+    expect(
+      InkoraTheme.forAppearance(AppAppearance.dark)
+          .extension<InkoraColors>()!
+          .brandGradient,
+      isNull,
+    );
+  });
 
   test('artwork overlays do not depend on the appearance', () {
     final scrimOverWhite = Color.alphaBlend(

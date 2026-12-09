@@ -7,6 +7,7 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_divider.dart';
+import '../../../app/widgets/ink_profile_menu.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../application/catalogue_providers.dart';
@@ -80,6 +81,7 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
             icon: const Icon(InkIcons.trash),
             onPressed: deviceCount > 0 ? _clear : null,
           ),
+          const InkProfileButton(),
         ],
       ),
       body: Builder(

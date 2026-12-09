@@ -7,9 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// Call after the screen has settled; semantics are enabled here for the
 /// checks and released afterwards.
+///
+/// The bottom bar floats over scrolling content, so the contrast sample of text
+/// resting underneath it is meaningless. Contrast is therefore measured with
+/// the bar hidden (a 1 dp keyboard inset hides it) unless [barInContrast] is
+/// true, for pages whose content never reaches the bar.
 Future<void> expectAccessibilityGuidelines(
   WidgetTester tester, {
   bool contrast = true,
+  bool barInContrast = false,
 }) async {
   final semantics = tester.binding.ensureSemantics();
   try {
@@ -17,7 +23,18 @@ Future<void> expectAccessibilityGuidelines(
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     if (contrast) {
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      if (!barInContrast) {
+        tester.view.viewInsets = const FakeViewPadding(bottom: 1);
+        await tester.pump();
+      }
+      try {
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      } finally {
+        if (!barInContrast) {
+          tester.view.resetViewInsets();
+          await tester.pump();
+        }
+      }
     }
   } finally {
     semantics.dispose();

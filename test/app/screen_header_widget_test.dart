@@ -63,21 +63,20 @@ Future<UiHarness> _mount(
 }
 
 void main() {
-  testWidgets('short narrow landscape keeps header controls reachable', (
+  testWidgets('short narrow landscape keeps bar controls reachable', (
     tester,
   ) async {
     final harness = await _mount(tester, const Size(320, 240));
-    expect(find.byKey(const Key('home-menu')).hitTestable(), findsOneWidget);
-    await tester.tap(find.byKey(const Key('home-menu')));
-    await tester.pumpAndSettle();
-    for (final destination in ['settings', 'downloads', 'history']) {
-      expect(
-        find.byKey(ValueKey('home-menu-$destination')).hitTestable(),
-        findsOneWidget,
-      );
+    // Destinations, search and filters sit in the bottom bar at every size.
+    for (final key in const [
+      Key('open-downloads'),
+      Key('open-downloads'),
+      Key('reading-history-action'),
+      Key('open-search'),
+      Key('catalogue-floating-filters'),
+    ]) {
+      expect(find.byKey(key).hitTestable(), findsOneWidget, reason: '$key');
     }
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('open-search')));
     await tester.pumpAndSettle();
     final bounds = tester.getRect(find.byType(TextField));
@@ -98,13 +97,20 @@ void main() {
       'header search overlays the header and survives rotation $size',
       (tester) async {
         final harness = await _mount(tester, size);
-        final settings = find.byKey(const Key('open-settings'));
-        final downloads = find.byKey(const Key('open-downloads'));
-        final history = find.byKey(const Key('reading-history-action'));
+        final settings = find.byKey(const Key('open-downloads'));
         final header = find.byKey(const Key('home-header'));
         final headerRect = tester.getRect(header);
+        // The header keeps the wordmark and the profile button only.
+        expect(
+          find.descendant(
+            of: header,
+            matching: find.byKey(const Key('profile-menu')),
+          ),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('reading-history-action')), findsOneWidget);
+        expect(find.descendant(of: header, matching: settings), findsNothing);
         expect(settings.hitTestable(), findsOneWidget);
-        expect(downloads.hitTestable(), findsOneWidget);
         await tester.tap(find.byKey(const Key('open-search')));
         await tester.pumpAndSettle();
         final field = find.byType(TextField);
@@ -115,10 +121,6 @@ void main() {
         expect(bar.left, greaterThanOrEqualTo(0));
         expect(bar.right, lessThanOrEqualTo(size.width));
         expect(headerRect.inflate(1).contains(bar.center), true);
-        expect(bar.contains(tester.getRect(history).center), true);
-        expect(settings.hitTestable(), findsNothing);
-        expect(downloads.hitTestable(), findsNothing);
-        expect(history.hitTestable(), findsNothing);
         expect(tester.getRect(header), headerRect);
         await tester.enterText(field, 'Moon');
         await tester.pumpAndSettle();
@@ -128,7 +130,6 @@ void main() {
         expect(tester.widget<TextField>(field).controller!.text, 'Moon');
         expect(tester.state(field), same(fieldState));
         expect(focus.hasFocus, true);
-        expect(settings.hitTestable(), findsNothing);
         tester.view.physicalSize = size;
         await tester.pumpAndSettle();
         expect(tester.state(field), same(fieldState));
@@ -137,8 +138,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(TextField), findsNothing);
         expect(settings.hitTestable(), findsOneWidget);
-        expect(downloads.hitTestable(), findsOneWidget);
-        expect(history.hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       },
@@ -156,7 +155,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
     expect(
-      find.byKey(const Key('open-settings')).hitTestable(),
+      find.byKey(const Key('open-downloads')).hitTestable(),
       findsOneWidget,
     );
     await harness.close(tester);
@@ -416,59 +415,67 @@ void main() {
     );
   }
 
-  testWidgets(
-    'Home header keeps search reachable with permanent Home shortcuts',
-    (tester) async {
-      final harness = await _mount(
-        tester,
-        _phone,
-        catalogue: [
-          for (var i = 0; i < 60; i++)
-            entry('series-$i', kind: CatalogueKind.series, title: 'Series $i'),
-        ],
-      );
-      final header = find.byKey(const Key('home-header'));
-      final tools = find.byKey(
-        const Key('catalogue-floating-actions'),
-        skipOffstage: false,
-      );
-      final search = find.byKey(const Key('open-search'));
-      final history = find.byKey(const Key('reading-history-action'));
-      expect(find.descendant(of: header, matching: history), findsOneWidget);
-      expect(tester.widget(history), isA<IconButton>());
-      expect(find.text('Reading history'), findsNothing);
-      final headerRect = tester.getRect(header);
-      expect(headerRect.top, 24);
-      expect(find.descendant(of: header, matching: search), findsOneWidget);
-      expect(find.descendant(of: tools, matching: search), findsNothing);
-      expect(tester.getRect(search).right, lessThanOrEqualTo(headerRect.right));
-      final scroll = tester.state<ScrollableState>(
-        find
-            .descendant(
-              of: find.byType(CustomScrollView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      final visible = tester.widget(header);
-      for (final offset in [1.0, 20.0, 200.0, 600.0]) {
-        scroll.position.jumpTo(offset);
-        await tester.pump();
-        expect(tester.widget(header), same(visible));
-        expect(header.hitTestable(), findsOneWidget);
-        expect(history.hitTestable(), findsOneWidget);
-        expect(tester.getRect(header), headerRect);
-        expect(tools, findsOneWidget);
-        expect(find.byKey(const Key('catalogue-tools')), findsNothing);
-      }
-      await tester.tap(search);
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
-        true,
-      );
-      expect(tester.takeException(), isNull);
-      await harness.close(tester);
-    },
-  );
+  testWidgets('Home header and bottom bar stay fixed while scrolling', (
+    tester,
+  ) async {
+    final harness = await _mount(
+      tester,
+      _phone,
+      catalogue: [
+        for (var i = 0; i < 60; i++)
+          entry('series-$i', kind: CatalogueKind.series, title: 'Series $i'),
+      ],
+    );
+    final header = find.byKey(const Key('home-header'));
+    final tools = find.byKey(
+      const Key('catalogue-floating-actions'),
+      skipOffstage: false,
+    );
+    final search = find.byKey(const Key('open-search'));
+    final history = find.byKey(const Key('reading-history-action'));
+    // Navigation and the library choice moved out of the header.
+    expect(find.descendant(of: header, matching: history), findsNothing);
+    expect(
+      find.descendant(
+        of: header,
+        matching: find.byKey(const Key('catalogue-floating-library')),
+      ),
+      findsNothing,
+    );
+    final headerRect = tester.getRect(header);
+    expect(headerRect.top, 24);
+    expect(find.descendant(of: tools, matching: search), findsOneWidget);
+    final searchRect = tester.getRect(search);
+    final historyRect = tester.getRect(history);
+    final scroll = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    final visible = tester.widget(header);
+    for (final offset in [1.0, 20.0, 200.0, 600.0]) {
+      scroll.position.jumpTo(offset);
+      await tester.pump();
+      expect(tester.widget(header), same(visible));
+      expect(header.hitTestable(), findsOneWidget);
+      expect(history.hitTestable(), findsOneWidget);
+      expect(search.hitTestable(), findsOneWidget);
+      expect(tester.getRect(header), headerRect);
+      expect(tester.getRect(search), searchRect);
+      expect(tester.getRect(history), historyRect);
+      expect(tools, findsOneWidget);
+      expect(find.byKey(const Key('catalogue-tools')), findsNothing);
+    }
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+      true,
+    );
+    expect(tester.takeException(), isNull);
+    await harness.close(tester);
+  });
 }

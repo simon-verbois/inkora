@@ -20,6 +20,24 @@ void main() {
     ),
   );
 
+  test('text size reaches the native preferences as a ratio', () {
+    expect(epubPreferencesFor(settings()).fontSize, 1.0);
+    for (final scale in [.8, 1.3, 2.0]) {
+      final prefs = epubPreferencesFor(
+        ReadingSettings(
+          mode: ReadingMode.ebook,
+          ebook: EbookSettings(textScale: scale),
+        ),
+      );
+      expect(prefs.fontSize, scale);
+    }
+    // Equal settings give equal preferences, so a refresh skips the reflow.
+    expect(
+      epubPreferencesFor(settings()).toString(),
+      epubPreferencesFor(settings()).toString(),
+    );
+  });
+
   test('spreads reserve a native gutter before pagination', () {
     expect(epubPreferencesFor(settings()).pageMargins, .8);
     expect(epubPreferencesFor(settings(margins: 1.2)).pageMargins, 1.2);

@@ -14,7 +14,7 @@ EPUBPreferences epubPreferencesFor(ReadingSettings settings) {
   final ebook = settings.ebook;
   return EPUBPreferences(
     fontFamily: ebook.fontChoice.nativeFamily,
-    fontSize: ebook.fontSize,
+    fontSize: ebook.textScale,
     lineHeight: ebook.lineHeight,
     // Reserve the spread gutter before native pagination, including
     // preloaded chapters. Late DOM padding used to visibly reflow text.

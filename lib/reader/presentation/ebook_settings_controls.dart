@@ -121,6 +121,17 @@ class EbookSettingsControls extends StatelessWidget {
             onSelected: (font) => onChanged('font', font.id),
           ),
         const SizedBox(height: 16),
+        InkSlider(
+          sliderKey: const ValueKey('ebook-textScale'),
+          label: context.tr('Text size'),
+          formatValue: (v) => context.tr('{0} %', [(v * 100).round()]),
+          value: settings.textScale,
+          min: EbookSettings.minTextScale,
+          max: EbookSettings.maxTextScale,
+          divisions: 12,
+          onCommitted: (v) => onChanged('textScale', (v * 10).round() / 10),
+        ),
+        const SizedBox(height: 16),
         _slider(
           context,
           'Line spacing',

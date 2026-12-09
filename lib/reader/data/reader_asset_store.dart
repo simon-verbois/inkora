@@ -393,6 +393,50 @@ final class ReaderAssetStore {
 
   Future<void> recoverCache() => _serial(_evict);
 
+  /// Bytes of the evictable page cache (one aggregate, no directory scan).
+  Future<int> cacheBytes() async =>
+      (await database
+              .customSelect(
+                "SELECT COALESCE(SUM(byte_length), 0) AS n FROM reader_assets WHERE tier = 'cache'",
+              )
+              .getSingle())
+          .read<int>('n');
+
+  /// Removes every evictable page of the reader cache and returns the bytes
+  /// freed. Downloads (a different tier and directory) are never touched, and
+  /// a page an open reader is still using stays until it is released. Pages
+  /// refill from the server or from a download when read again.
+  Future<int> clearCache() => _serial(() async {
+    final rows = await database
+        .customSelect(
+          "SELECT asset_id, checksum, byte_length FROM reader_assets WHERE tier = 'cache'",
+        )
+        .get();
+    var freed = 0;
+    final removed = <String>[];
+    for (final row in rows) {
+      final id = row.read<String>('asset_id');
+      if (_pins.containsKey('cache:$id')) continue;
+      final file = _file('cache', id, row.read<String>('checksum'));
+      try {
+        if (await file.exists()) await file.delete();
+      } on FileSystemException {
+        continue; // Keep the row: the next sweep or clear retries the file.
+      }
+      removed.add(id);
+      freed += row.read<int>('byte_length');
+    }
+    await database.transaction(() async {
+      for (final id in removed) {
+        await _removeIndex(id, 'cache');
+        _touched.remove(id);
+      }
+    });
+    // Unindexed leftovers (crashed writes) go with the rest.
+    await _evict();
+    return freed;
+  });
+
   Future<void> invalidateCache(ContentKey key) => _serial(() async {
     final id = assetId(key);
     final rows = await database

@@ -26,13 +26,15 @@ class LanguageSettings extends ConsumerWidget {
         ),
         const SizedBox(height: InkSpace.lg),
         InkDropdown<String>(
+          key: const Key('app-language'),
+          decoration: InputDecoration(labelText: context.tr('App language')),
           value: languageNames.containsKey(preferences.locale)
               ? preferences.locale
               : 'system',
           items: [
             const InkDropdownOption(
               value: 'system',
-              child: LText('System language'),
+              child: LText('System default'),
             ),
             for (final language in languageNames.entries)
               InkDropdownOption(

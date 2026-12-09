@@ -106,7 +106,7 @@ void main() {
             await tester.tap(option);
             await tester.pumpAndSettle();
             expect(settings.fontChoice, font);
-            expect(settings.fontSize, 1.0);
+            expect(settings.textScale, 1.0);
             final field = tester.getRect(dropdown);
             final selectedLabel = tester.getRect(
               find
@@ -126,7 +126,7 @@ void main() {
             changes,
             EbookFont.values.skip(1).map((font) => font.id).toList(),
           );
-          expect(find.byKey(const ValueKey('ebook-fontSize')), findsNothing);
+          expect(find.byKey(const ValueKey('ebook-textScale')), findsOneWidget);
           // An external template/scope change updates the selected value too.
           final current = tester.widget<EbookFontPicker>(dropdown);
           expect(current.font, EbookFont.ptSerif);
@@ -261,7 +261,7 @@ void main() {
             ),
           ),
         );
-        final slider = find.byType(Slider).first;
+        final slider = find.byKey(const ValueKey('ebook-lineHeight'));
         await tester.ensureVisible(slider);
         final gesture = await tester.startGesture(tester.getCenter(slider));
         await gesture.moveBy(const Offset(30, 0));
@@ -343,4 +343,51 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets(
+    'text size slider spans 80-200% and commits one rounded value on release',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final changes = <(String, Object)>[];
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: EbookSettingsControls(
+                section: EbookControlsSection.typography,
+                settings: const EbookSettings(),
+                onChanged: (key, value) => changes.add((key, value)),
+              ),
+            ),
+          ),
+        ),
+      );
+      final finder = find.byKey(const ValueKey('ebook-textScale'));
+      final slider = tester.widget<Slider>(finder);
+      expect(slider.min, .8);
+      expect(slider.max, 2.0);
+      expect(slider.value, 1.0);
+      expect(find.text('Text size'), findsOneWidget);
+      expect(find.text('100 %'), findsWidgets);
+      final gesture = await tester.startGesture(tester.getCenter(finder));
+      await gesture.moveBy(const Offset(40, 0));
+      await tester.pump();
+      expect(changes, isEmpty, reason: 'nothing is saved while dragging');
+      await gesture.up();
+      await tester.pump();
+      expect(changes, hasLength(1));
+      expect(changes.single.$1, 'textScale');
+      final value = changes.single.$2 as double;
+      expect(value, greaterThan(1.0));
+      expect(value, closeTo((value * 10).round() / 10, 1e-12));
+      expect(
+        () => EbookSettings.fromJson({'textScale': value}),
+        returnsNormally,
+      );
+    },
+  );
 }

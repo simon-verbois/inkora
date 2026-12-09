@@ -24,6 +24,7 @@ final class PrefetchSession {
     this.memory, {
     Duration Function()? now,
     this.prepareNext,
+    this.limitOnMeteredNetwork = true,
   }) {
     final watch = Stopwatch()..start();
     _now = now ?? (() => watch.elapsed);
@@ -38,6 +39,11 @@ final class PrefetchSession {
   final PrefetchPolicy policy;
   final EncodedPageCache memory;
   final Future<ChapterAhead?> Function(CancellationSignal)? prepareNext;
+
+  /// When false ("Normal" reading data), a metered network no longer shortens
+  /// lookahead or stops next-volume preparation. Data Saver ([paused]) still
+  /// stops speculation, and visible pages are unaffected either way.
+  final bool limitOnMeteredNetwork;
   CancellationController? _chapterCancellation;
   late final Duration Function() _now;
   final _work = <ContentKey, _PrefetchWork>{};
@@ -251,6 +257,7 @@ final class PrefetchSession {
   }
 
   void configureNetwork({required bool constrained, required bool paused}) {
+    constrained = constrained && limitOnMeteredNetwork;
     if (policy.constrained == constrained && policy.paused == paused) return;
     policy.constrained = constrained;
     policy.paused = paused;

@@ -243,9 +243,9 @@ class InkSortButton<T> extends StatelessWidget {
           ),
       ],
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: InkoraLayout.touchTarget,
-          minWidth: InkoraLayout.touchTarget,
+        constraints: BoxConstraints(
+          minHeight: InkoraLayout.touchTargetOf(context),
+          minWidth: InkoraLayout.touchTargetOf(context),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: InkSpace.sm),

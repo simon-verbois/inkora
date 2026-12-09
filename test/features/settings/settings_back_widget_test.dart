@@ -13,6 +13,7 @@ import 'package:inkora/features/settings/presentation/settings_workspace.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/home_navigation_widget_test.dart' show backEvent;
+import '../../support/home_navigation.dart';
 import '../../support/ui_harness.dart';
 
 void main() {
@@ -32,6 +33,11 @@ void main() {
         router.go('/settings');
         await tester.pumpAndSettle();
         if (wide) {
+          // The bottom bar takes room below the category list.
+          await tester.ensureVisible(
+            find.byKey(const Key('settings-category-language')),
+          );
+          await tester.pumpAndSettle();
           await tester.tap(find.byKey(const Key('settings-category-language')));
         } else {
           unawaited(router.push<void>('/settings/language'));
@@ -54,6 +60,10 @@ void main() {
                   )
                   .first,
             );
+            await tester.ensureVisible(
+              find.byKey(const Key('settings-sidebar-back')),
+            );
+            await tester.pumpAndSettle();
           }
           await tester.tap(
             wide
@@ -145,7 +155,7 @@ void main() {
     addTearDown(() => harness.close(tester));
     const captureKey = Key('settings-back-capture');
     await harness.mount(tester, captureKey: captureKey);
-    await tester.tap(find.byKey(const Key('open-settings')));
+    await openSettingsFromProfile(tester);
     await tester.pumpAndSettle();
     final tile = find.byKey(const Key('settings-category-servers'));
     final sidebar = find.byKey(const Key('settings-sidebar'));

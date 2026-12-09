@@ -203,6 +203,21 @@ void main() {
           InfoCardConfig.book,
         );
       }
+      // The genre switch is saved, and absent in older saves (shown).
+      final noGenres = config.withGenres(false);
+      expect(
+        InfoCardConfig.fromJson(noGenres.toJson(), InfoCardConfig.book).genres,
+        isFalse,
+      );
+      expect(
+        InfoCardConfig.fromJson({
+          'template': 'pair',
+          'facts': ['publisher', 'year'],
+        }, InfoCardConfig.book).genres,
+        isTrue,
+      );
+      expect(noGenres.withTemplate(InfoTemplate.hidden).genres, isFalse);
+      expect(InfoCardConfig(InfoTemplate.hidden, const []).facts, isEmpty);
       // Unknown facts become empty cells; extra facts are dropped.
       final loose = InfoCardConfig.fromJson({
         'template': 'pair',
@@ -312,6 +327,46 @@ void main() {
         ]),
       );
       expect(find.byType(DecoratedBox), findsNothing);
+    });
+
+    testWidgets('many websites stay on one line that scrolls sideways', (
+      tester,
+    ) async {
+      final links = [
+        for (var i = 0; i < 12; i++)
+          CatalogueLink('Site $i', 'https://anilist.co/$i'),
+      ];
+      await pump(
+        tester,
+        _item(CatalogueMetadata(links: links)),
+        InfoCardConfig(InfoTemplate.wide, const [InfoFact.websites]),
+      );
+      final first = find.byKey(
+        const ValueKey('catalogue-link-https://anilist.co/0'),
+      );
+      final last = find.byKey(
+        const ValueKey('catalogue-link-https://anilist.co/11'),
+      );
+      // One line: the card is as high as one logo, not several rows of them.
+      expect(tester.getSize(find.byType(InfoCard)).height, lessThan(100));
+      expect(tester.getTopLeft(last).dx, greaterThan(400));
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(-1200, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(last).dx, lessThan(400));
+      expect(tester.getTopLeft(first).dx, lessThan(0));
+    });
+
+    testWidgets('the hidden template shows no card', (tester) async {
+      await pump(
+        tester,
+        _item(metadata),
+        InfoCardConfig(InfoTemplate.hidden, const [InfoFact.publisher]),
+      );
+      expect(find.byType(DecoratedBox), findsNothing);
+      expect(find.text('Fixture Press'), findsNothing);
     });
 
     testWidgets('a narrow card stacks its cells', (tester) async {

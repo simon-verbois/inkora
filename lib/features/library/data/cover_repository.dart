@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../../core/network/cancel_token_link.dart';
 import '../../../core/network/komga/komga_client.dart';
+import '../../../core/storage/directory_usage.dart';
 import '../../../reader/data/page_network_gate.dart';
 import '../../../reader/domain/page_source.dart';
 
@@ -407,6 +408,19 @@ final class CoverRepository {
 
   /// Tests/maintenance may wait for queued best-effort writes without delaying UI.
   Future<void> flush() => _diskTail;
+
+  /// Deletes every cached cover (the directory is shared by all accounts) and
+  /// the encoded copies in memory, after queued writes finish. Returns the
+  /// bytes freed. Covers reload from the server when shown again.
+  Future<int> clearDisk() {
+    final cleared = _diskTail.then((_) => clearDirectory(directory.path));
+    _diskTail = cleared.then<void>((_) {}, onError: (Object _) {});
+    return cleared.then((freed) {
+      _diskBytes = 0;
+      trimMemory();
+      return freed;
+    });
+  }
 }
 
 final class _CoverAcquisition {

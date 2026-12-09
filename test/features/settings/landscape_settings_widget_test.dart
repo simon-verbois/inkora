@@ -165,6 +165,7 @@ void main() {
         'quality',
         'servers',
         'appearance',
+        'library-display',
         'gestures',
         'reading',
         'library-defaults/library-a',
@@ -173,7 +174,6 @@ void main() {
         'downloads',
         'transfer',
         'accessibility',
-        'about',
       ]) {
         router.go('/settings/$path');
         await tester.pumpAndSettle();
@@ -264,10 +264,10 @@ void main() {
         position.jumpTo(position.maxScrollExtent);
         await tester.pumpAndSettle();
       }
-      final last = find.byKey(const ValueKey('settings-category-about'));
+      final last = find.byKey(const ValueKey('settings-category-diagnostics'));
       final label = find.descendant(
         of: last,
-        matching: find.text('About Inkora'),
+        matching: find.text('Diagnostics'),
       );
       expect(tester.getRect(label).bottom, lessThan(tester.getRect(fade).top));
       await tester.tap(last);
@@ -279,7 +279,7 @@ void main() {
             .value
             .uri
             .path,
-        '/settings/about',
+        '/settings/diagnostics',
       );
       await harness.close(tester);
     },
@@ -364,7 +364,6 @@ void main() {
         await tester.pumpAndSettle();
         final light = find.byKey(const Key('light-theme-group'));
         final dark = find.byKey(const Key('dark-theme-group'));
-        final coverCounts = find.byKey(const Key('home-portrait-columns'));
         // The rail fits its longest localized word (the square test font
         // widens it), so pair the groups whenever the pane keeps 720px.
         final pane = tester.getTopRight(dark).dx - tester.getTopLeft(light).dx;
@@ -379,9 +378,8 @@ void main() {
             greaterThan(tester.getBottomLeft(light).dy),
           );
         }
-        await tester.ensureVisible(coverCounts);
-        await tester.pumpAndSettle();
-        expect(coverCounts.hitTestable(), findsOneWidget);
+        // Cover counts live on Library display, not Appearance.
+        expect(find.byKey(const Key('home-portrait-columns')), findsNothing);
         expect(find.byKey(const Key('navigation-rail')), findsNothing);
         expect(tester.takeException(), isNull);
         tester.platformDispatcher.textScaleFactorTestValue = 2;

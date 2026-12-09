@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
@@ -26,7 +25,8 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
   Future<void> _select(SavedSession saved) async {
     if (_busy) return;
     if (saved.accountId == ref.read(sessionProvider).session?.accountId) {
-      context.go('/');
+      // Staying here is less surprising than silently closing Settings.
+      notifyInk(context, 'This connection is already active.');
       return;
     }
     setState(() => _busy = true);
@@ -139,7 +139,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
             Center(
               child: OutlinedButton.icon(
                 key: const Key('add-server'),
-                icon: const Icon(InkIcons.books),
+                icon: const Icon(InkIcons.plus),
                 label: const LText('Add server'),
                 onPressed: _busy ? null : () => _showConnectionDialog(context),
               ),
@@ -159,9 +159,33 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     final colors = theme.colorScheme;
     final identity = ListTile(
       key: ValueKey(session.accountId),
-      leading: Icon(selected ? InkIcons.checkCircle : InkIcons.books),
-      title: Text(session.endpoint.uri.host),
-      subtitle: Text(session.user.email),
+      leading: Icon(selected ? InkIcons.checkCircle : InkIcons.hardDrives),
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(
+              session.endpoint.uri.host,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (selected) ...[
+            const SizedBox(width: InkSpace.sm),
+            _ActiveBadge(key: ValueKey('active-server-${session.accountId}')),
+          ],
+        ],
+      ),
+      // An API-key connection names its method next to the account it opens.
+      subtitle: Text(
+        session.credentials.method == AuthenticationMethod.apiKey
+            ? context.tr('{0} · {1}', [
+                context.tr('API key'),
+                session.user.email,
+              ])
+            : session.user.email,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       selectedColor: colors.onSurface,
       subtitleTextStyle: theme.textTheme.bodyMedium?.copyWith(
         color: colors.onSurfaceVariant,
@@ -176,7 +200,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
         IconButton(
           key: ValueKey('edit-server-${session.accountId}'),
           tooltip: context.tr('Edit connection'),
-          icon: const Icon(InkIcons.gearSix),
+          icon: const Icon(InkIcons.pencilLine),
           onPressed: _busy
               ? null
               : () => _showConnectionDialog(context, editing: session),
@@ -194,9 +218,10 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
         ),
       ],
     );
-    // Reserve space for the three action targets and a readable identity.
+    // Reserve space for the three action targets and a readable identity: the
+    // ListTile adds its leading icon and padding (about 88 dp) to the text.
     const actionsWidth = 3 * InkoraLayout.touchTarget + 12;
-    final identityWidth = MediaQuery.textScalerOf(context).scale(16) * 12;
+    final identityWidth = 88 + MediaQuery.textScalerOf(context).scale(16) * 10;
     return Material(
       color: selected
           ? Color.alphaBlend(
@@ -258,9 +283,10 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
         horizontal: InkSpace.lg,
         vertical: InkSpace.xl,
       ),
+      // The form sizes to its content and scrolls only when the screen is
+      // shorter than it.
       child: SizedBox(
         width: 528,
-        height: MediaQuery.sizeOf(context).height * .72,
         child: ConnectionScreen(addServer: true, editing: editing),
       ),
     ),
@@ -289,4 +315,29 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
           ],
         ),
       );
+}
+
+/// "Active" marker of the server currently in use.
+class _ActiveBadge extends StatelessWidget {
+  const _ActiveBadge({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: InkRadius.small,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: LText(
+          'Active',
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: colors.onPrimaryContainer,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -130,18 +130,14 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
               _defaults = _store!.libraryDefaults();
             }
             if (libraryId != null) {
-              return SettingsContentInset.pad(
-                pageContext,
-                ReaderSettingsSheet(
-                  key: widget.editorKey ?? ValueKey((account, libraryId)),
-
-                  showScope: false,
-                  showLibraryApply: !widget.embedded,
-
-                  store: _store!,
-                  libraryId: libraryId,
-                  onSaved: widget.onSaved,
-                ),
+              // The editor scrolls beneath the header with its own inset.
+              return ReaderSettingsSheet(
+                key: widget.editorKey ?? ValueKey((account, libraryId)),
+                showScope: false,
+                showLibraryApply: !widget.embedded,
+                store: _store!,
+                libraryId: libraryId,
+                onSaved: widget.onSaved,
               );
             }
             return StreamBuilder<Map<String, ReadingOverrides>>(
@@ -220,6 +216,15 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
                               'Choose a library to set its default reading profile and page settings. Specific series and book settings still take priority.',
                             ),
                           ),
+                          if (!widget.embedded)
+                            InkSettingsRow(
+                              key: const Key('library-defaults-global'),
+                              icon: InkIcons.slidersHorizontal,
+                              title: context.tr('Default for all libraries'),
+                              subtitle: 'Reading settings used wherever a library has no profile of its own',
+                              onTap: () =>
+                                  context.push('/settings/reading-defaults'),
+                            ),
                           if (items.isEmpty) const LText('No saved libraries'),
                         ],
                       );
@@ -240,7 +245,7 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
                       subtitle: profile == null
                           ? customized
                                 ? 'Custom settings'
-                                : 'Global defaults'
+                                : 'Uses app defaults'
                           : switch (profile) {
                               ReadingMode.manga => 'Manga',
                               ReadingMode.comics => 'Comics',

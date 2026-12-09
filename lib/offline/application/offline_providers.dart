@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/diagnostics/diagnostic_log.dart';
 import '../../features/connection/application/session_controller.dart';
 import '../../reader/application/reader_providers.dart';
+import '../data/download_rules_store.dart';
 import '../data/download_scheduler.dart';
 import '../data/download_store.dart';
 import '../data/progress_store.dart';
@@ -207,3 +208,12 @@ final progressIntentsProvider = StreamProvider<List<ProgressIntent>>((
   final coordinator = await ref.watch(offlineCoordinatorProvider.future);
   if (coordinator != null) yield* coordinator.sync.store.watch();
 });
+
+final downloadRulesStoreProvider = Provider<Future<DownloadRulesStore>>(
+  (ref) async => DownloadRulesStore(await ref.watch(databaseProvider)),
+);
+
+/// Device-wide defaults of the automatic download rules (both off until chosen).
+final downloadRulesProvider = StreamProvider<DownloadRules>((ref) async* {
+  yield* (await ref.watch(downloadRulesStoreProvider)).watch();
+}, retry: (_, _) => null);

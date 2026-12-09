@@ -35,6 +35,8 @@ class InkoraApp extends ConsumerWidget {
           locale: value.locale,
           reduceMotion: value.reduceMotion,
           textScale: value.textScale,
+          highContrast: value.highContrast,
+          largeTouchTargets: value.largeTouchTargets,
         );
       }),
     );
@@ -58,11 +60,15 @@ class InkoraApp extends ConsumerWidget {
         preferences.appearance.isLight
             ? preferences.appearance
             : preferences.lightTheme,
+        highContrast: preferences.highContrast,
+        largeTouchTargets: preferences.largeTouchTargets,
       ),
       darkTheme: InkoraTheme.forAppearance(
         preferences.appearance.isDark
             ? preferences.appearance
             : preferences.darkTheme,
+        highContrast: preferences.highContrast,
+        largeTouchTargets: preferences.largeTouchTargets,
       ),
       themeMode: preferences.appearance == AppAppearance.system
           ? ThemeMode.system

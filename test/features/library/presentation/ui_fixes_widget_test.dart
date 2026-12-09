@@ -24,7 +24,7 @@ Future<List<String>?> intentBooks(UiHarness harness, WidgetTester tester) =>
 
 void main() {
   testWidgets(
-    'portrait tablet selector is icon-only and volume filters float at the bottom right',
+    'portrait tablet Home has no header library button and volume filters float at the bottom right',
     (tester) async {
       final harness = await openSeries(tester, size: const Size(800, 1280));
       await showVolumes(tester);
@@ -35,12 +35,7 @@ void main() {
       );
       harness.container.read(routerProvider).go('/');
       await tester.pumpAndSettle();
-      final selector = find.byKey(const Key('catalogue-floating-library'));
-      expect(tester.getSize(selector), const Size.square(52));
-      expect(
-        find.descendant(of: selector, matching: find.byType(Text)),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('catalogue-floating-library')), findsNothing);
       await harness.close(tester);
     },
   );
@@ -223,7 +218,7 @@ void main() {
   }
 
   testWidgets(
-    'compact Home menus keep destinations and catalogue tools accessible',
+    'compact Home keeps bar destinations and catalogue tools accessible',
     (tester) async {
       final harness = await openSeries(
         tester,
@@ -234,10 +229,9 @@ void main() {
       router.go('/');
       await tester.pumpAndSettle();
       final selector = find.byKey(const Key('catalogue-floating-filters'));
-      expect(tester.getSize(selector), const Size.square(52));
-      await tester.tap(find.byKey(const Key('home-menu')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Downloads'));
+      expect(tester.getSize(selector), const Size.square(56));
+      expect(find.byKey(const Key('home-menu')), findsNothing);
+      await tester.tap(find.byKey(const Key('open-downloads')));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/downloads');
       expect(tester.takeException(), isNull);

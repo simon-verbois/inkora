@@ -33,14 +33,31 @@ void main() {
         addTearDown(() => harness.close(tester));
         await harness.mount(tester);
         final strings = AppStrings(language);
-        expect(find.byTooltip(strings.text('Settings')), findsOneWidget);
+        expect(find.byTooltip(strings.text('Profile')), findsOneWidget);
         expect(find.byTooltip(strings.text('Downloads')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('profile-menu')));
+        await tester.pumpAndSettle();
+        expect(find.text(strings.text('Settings')), findsOneWidget);
+        expect(find.text(strings.text('About Inkora')), findsOneWidget);
+        expect(find.text(strings.text('Connected')), findsOneWidget);
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
         expect(find.text('Moonlit District'), findsWidgets);
         await openHomeDestination(tester, 'settings');
         await tester.pumpAndSettle();
         expect(find.text(strings.text('Settings')), findsWidgets);
         expect(find.text(strings.text('Gestures')), findsOneWidget);
-        for (final group in ['Account', 'Application', 'Data']) {
+        for (final group in [
+          'Account',
+          'Appearance and language',
+          'Storage and data',
+        ]) {
+          // The bottom bar takes room at the end of the settings list.
+          await tester.scrollUntilVisible(
+            find.text(strings.text(group)),
+            120,
+            scrollable: find.byType(Scrollable).first,
+          );
           expect(find.text(strings.text(group)), findsOneWidget);
         }
         expect(find.text(strings.text('Language')), findsOneWidget);

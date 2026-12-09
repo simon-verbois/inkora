@@ -22,6 +22,7 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
     this.automaticallyImplyLeading = true,
     this.outlined = true,
     this.fadeBehind = false,
+    this.opaque = false,
   });
 
   /// Use `LText` for application copy and `Text` for server-owned names.
@@ -30,6 +31,10 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
 
   /// Mask scrolled content above the bar, fading only behind its fill.
   final bool fadeBehind;
+
+  /// A fully opaque bar fill instead of the 96 % overlay fill, for headers
+  /// that forms scroll beneath (Settings): tiles never show through the pill.
+  final bool opaque;
   final List<Widget>? actions;
   final Widget? leading;
 
@@ -52,6 +57,10 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(extent);
 
+  Widget _barSurface({required Widget child}) => opaque
+      ? InkSurface(outlined: outlined, child: child)
+      : InkOverlaySurface(outlined: outlined, child: child);
+
   @override
   Widget build(BuildContext context) {
     final bar = Padding(
@@ -59,8 +68,7 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
         horizontal: InkSpace.md,
         vertical: InkSpace.sm,
       ),
-      child: InkOverlaySurface(
-        outlined: outlined,
+      child: _barSurface(
         child: AppBar(
           primary: false,
           // Text caps sit ~1 dp above the centre of the line box, so a text

@@ -33,14 +33,15 @@ enum InfoFact {
 }
 
 /// The geometry of the card: rows of one wide cell or two small cells, at most
-/// two rows high.
+/// two rows high. [hidden] has no cell at all: the page shows no card.
 enum InfoTemplate {
   grid([2, 2]),
   pairAndWide([2, 1]),
   wideAndPair([1, 2]),
   pair([2]),
   stack([1, 1]),
-  wide([1]);
+  wide([1]),
+  hidden([]);
 
   const InfoTemplate(this.rows);
 
@@ -53,36 +54,45 @@ enum InfoTemplate {
       values.where((template) => template.name == name).firstOrNull;
 }
 
-/// A template and the fact shown in each of its cells, in reading order.
+/// What a series or book page shows above its synopsis: whether the genre
+/// chips appear, and a template with the fact shown in each of its cells, in
+/// reading order.
 final class InfoCardConfig {
-  const InfoCardConfig._(this.template, this.facts);
+  const InfoCardConfig._(this.template, this.facts, this.genres);
 
   /// [facts] cut or padded with empty cells to the template's size.
-  factory InfoCardConfig(InfoTemplate template, List<InfoFact> facts) =>
-      InfoCardConfig._(
-        template,
-        List.unmodifiable([
-          for (var i = 0; i < template.cells; i++)
-            i < facts.length ? facts[i] : InfoFact.none,
-        ]),
-      );
+  factory InfoCardConfig(
+    InfoTemplate template,
+    List<InfoFact> facts, {
+    bool genres = true,
+  }) => InfoCardConfig._(
+    template,
+    List.unmodifiable([
+      for (var i = 0; i < template.cells; i++)
+        i < facts.length ? facts[i] : InfoFact.none,
+    ]),
+    genres,
+  );
 
   final InfoTemplate template;
   final List<InfoFact> facts;
+
+  /// Whether the genre chips are shown.
+  final bool genres;
 
   /// Series: artist and publisher, then the websites.
   static const series = InfoCardConfig._(InfoTemplate.pairAndWide, [
     InfoFact.penciller,
     InfoFact.publisher,
     InfoFact.websites,
-  ]);
+  ], true);
 
   /// Books: publisher and year, then the websites.
   static const book = InfoCardConfig._(InfoTemplate.pairAndWide, [
     InfoFact.publisher,
     InfoFact.year,
     InfoFact.websites,
-  ]);
+  ], true);
 
   static InfoCardConfig defaultFor(CatalogueKind kind) =>
       kind == CatalogueKind.book ? book : series;
@@ -90,15 +100,19 @@ final class InfoCardConfig {
   /// This configuration on another template: the cells keep their content in
   /// reading order and new cells start empty.
   InfoCardConfig withTemplate(InfoTemplate other) =>
-      InfoCardConfig(other, facts);
+      InfoCardConfig(other, facts, genres: genres);
 
   InfoCardConfig withFact(int cell, InfoFact fact) => InfoCardConfig(template, [
     for (var i = 0; i < facts.length; i++) i == cell ? fact : facts[i],
-  ]);
+  ], genres: genres);
+
+  InfoCardConfig withGenres(bool shown) =>
+      InfoCardConfig(template, facts, genres: shown);
 
   Map<String, Object?> toJson() => {
     'template': template.name,
     'facts': [for (final fact in facts) fact.name],
+    'genres': genres,
   };
 
   /// A saved configuration, or [fallback] when it is missing or unreadable.
@@ -109,17 +123,18 @@ final class InfoCardConfig {
     if (template == null || facts is! List) return fallback;
     return InfoCardConfig(template, [
       for (final fact in facts.take(template.cells)) InfoFact.parse(fact),
-    ]);
+    ], genres: json['genres'] is bool ? json['genres'] as bool : true);
   }
 
   @override
   bool operator ==(Object other) =>
       other is InfoCardConfig &&
       other.template == template &&
+      other.genres == genres &&
       _same(other.facts, facts);
 
   @override
-  int get hashCode => Object.hash(template, Object.hashAll(facts));
+  int get hashCode => Object.hash(template, genres, Object.hashAll(facts));
 
   static bool _same(List<InfoFact> a, List<InfoFact> b) {
     if (a.length != b.length) return false;

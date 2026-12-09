@@ -10,6 +10,7 @@ import 'package:inkora/features/library/data/library_visibility_store.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/offline/data/download_ahead_store.dart';
+import 'package:inkora/offline/data/download_rules_store.dart';
 import 'package:inkora/offline/data/download_scheduler.dart';
 import 'package:inkora/offline/data/download_store.dart';
 import 'package:inkora/offline/data/progress_store.dart';
@@ -29,7 +30,7 @@ class _Queries extends QueryInterceptor {
     String statement,
     List<Object?> args,
   ) {
-    if (statement.contains('WITH volumes AS')) plans++;
+    if (statement.contains('volumes AS (')) plans++;
     return super.runSelect(executor, statement, args);
   }
 }
@@ -193,5 +194,64 @@ void main() {
       await assets.idle;
       await root.delete(recursive: true);
     }
+  });
+
+  group('device default', () {
+    late DownloadRulesStore rules;
+    setUp(() => rules = DownloadRulesStore(database));
+
+    test('is off by default and never starts unread series', () async {
+      expect(await ahead.watchTargets().first, isEmpty);
+      await rules.save(const DownloadRules(keepAhead: 2));
+      // Nothing in series-a has been started: no volume is downloaded.
+      expect(await ahead.watchTargets().first, isEmpty);
+      expect(await ahead.count('series-a'), 2);
+      expect(await ahead.explicit('series-a'), isNull);
+    });
+
+    test('continues a started series and follows later changes', () async {
+      await rules.save(const DownloadRules(keepAhead: 2));
+      final values = <List<String>>[];
+      final sub = ahead.watchTargets().listen(values.add);
+      addTearDown(sub.cancel);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(values.last, isEmpty);
+      await observe('b2');
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(values.last, ['b2', 'b3']);
+      await rules.save(const DownloadRules(keepAhead: 3));
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(values.last, ['b2', 'b3', 'b4']);
+      await rules.save(const DownloadRules());
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(values.last, isEmpty);
+    });
+
+    test('a series rule, including an explicit off, wins', () async {
+      await rules.save(const DownloadRules(keepAhead: 3));
+      await observe('b1');
+      expect(await ahead.watchTargets().first, ['b1', 'b2', 'b3']);
+      await ahead.configure('series-a', 2);
+      expect(await ahead.watchTargets().first, ['b1', 'b2']);
+      await ahead.configure('series-a', 0);
+      expect(await ahead.explicit('series-a'), 0);
+      expect(await ahead.count('series-a'), 0);
+      expect(await ahead.watchTargets().first, isEmpty);
+    });
+
+    test('is account-local and ignores a corrupt saved payload', () async {
+      await rules.save(const DownloadRules(keepAhead: 2));
+      await observe('b1');
+      expect(
+        await DownloadAheadStore(database, 'other').watchTargets().first,
+        isEmpty,
+      );
+      await database.customStatement(
+        "UPDATE app_preferences SET payload='{broken' WHERE key=?",
+        [DownloadRulesStore.key],
+      );
+      expect(await ahead.watchTargets().first, isEmpty);
+      expect(await ahead.count('series-a'), 0);
+    });
   });
 }

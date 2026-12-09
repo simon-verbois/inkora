@@ -114,6 +114,7 @@ class MainActivity : FlutterFragmentActivity() {
             }
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "inkora/reader_network_policy/events")
             .setStreamHandler(NetworkPolicyEvents(applicationContext))
+        ReaderDisplay.register(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "inkora/reader_system_ui")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

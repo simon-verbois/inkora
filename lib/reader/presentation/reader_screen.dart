@@ -16,6 +16,7 @@ import '../data/raster_bookmarks.dart';
 import '../data/reader_repository.dart';
 import '../data/reader_store.dart';
 import '../domain/gesture_zones.dart';
+import '../domain/reader_device_preferences.dart';
 import '../domain/reader_manifest.dart';
 import '../domain/reading_settings.dart';
 import '../domain/volume_handoff.dart';
@@ -24,6 +25,7 @@ import 'raster_navigation_sheet.dart';
 import 'raster_top_bar.dart';
 import 'reader_chrome.dart';
 import 'reader_details.dart';
+import 'reader_device_display.dart';
 import 'reader_gesture_guard.dart';
 import 'reader_progress_hold.dart';
 import 'reader_settings_sheet.dart';
@@ -37,9 +39,13 @@ class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({
     required this.bookId,
     this.gestureZones = const GestureZones(),
+    this.device = const ReaderDevicePreferences(),
     super.key,
   });
   final GestureZones gestureZones;
+
+  /// Screen wake lock, orientation, brightness and tap behavior.
+  final ReaderDevicePreferences device;
   final String bookId;
 
   /// Set when this reader replaced the neighbouring volume's reader.
@@ -78,6 +84,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   ModalRoute<dynamic>? _route;
   Animation<double>? _coverAnimation;
   late final ReaderSystemUiOwner _systemUi;
+  late final ReaderDisplayOwner _display;
 
   bool get _immersive => !widget.gestureZones.showSystemBars;
 
@@ -119,6 +126,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       // This reader is on top again: reclaim bars released by a reader that
       // was opened from the parent page in the meantime.
       if (restoreBars) ReaderSystemUi.reacquire(_systemUi, _immersive);
+      ReaderDisplay.reacquire(_display, widget.device);
     }
   }
 
@@ -127,6 +135,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _systemUi = ReaderSystemUi.acquire(_immersive);
+    _display = ReaderDisplay.acquire(widget.device);
   }
 
   /// Book-scoped: pairing depends on this volume's page order. Other book
@@ -170,6 +179,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             widget.gestureZones.showSystemBars) {
       unawaited(ReaderSystemUi.setImmersive(_immersive, owner: _systemUi));
     }
+    if (!_parentOpen && oldWidget.device != widget.device) {
+      unawaited(ReaderDisplay.update(_display, widget.device));
+    }
   }
 
   @override
@@ -178,6 +190,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         !_parentOpen &&
         ModalRoute.of(context)?.isCurrent == true) {
       ReaderSystemUi.reacquire(_systemUi, _immersive);
+      ReaderDisplay.reacquire(_display, widget.device);
     }
   }
 
@@ -189,6 +202,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _controls.dispose();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(ReaderSystemUi.release(_systemUi));
+    unawaited(ReaderDisplay.release(_display));
     super.dispose();
   }
 
@@ -387,6 +401,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     if (_parentOpen || _route?.isCurrent != true) return;
     _parentWasImmersive = _immersive;
     setState(() => _parentOpen = true);
+    // The covering series page is not a reader: free rotation and timeout.
+    unawaited(
+      ReaderDisplay.update(
+        _display,
+        const ReaderDevicePreferences(keepScreenOn: false),
+      ),
+    );
     reader.prefetch?.suspend(true);
     try {
       final dismissed = openReaderSeries(context, reader.manifest);
@@ -522,6 +543,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         reader: reader,
         settings: preferences.asData?.value ?? const ReadingSettings(),
         controls: _controls,
+        device: widget.device,
         controlsActions: ReaderActionRow(
           children: [
             ReaderQuickAction(

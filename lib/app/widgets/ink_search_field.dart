@@ -6,6 +6,15 @@ import '../theme/inkora_motion.dart';
 import '../theme/inkora_theme.dart';
 import 'ink_surface.dart';
 
+/// Lets the owner of an [InkSearchField] open its bar from elsewhere (a button
+/// of the bottom bar), while the field itself stays in the header.
+class InkSearchHandle {
+  VoidCallback? _open;
+
+  /// Opens and focuses the search bar; does nothing once the field is gone.
+  void open() => _open?.call();
+}
+
 /// Local search starts as an icon. Opening it floats a clean search bar over
 /// the top of the screen, covering the header without moving or resizing
 /// anything beneath it. Its owner keeps the debounced query; opening/closing
@@ -21,8 +30,17 @@ class InkSearchField extends StatefulWidget {
     this.triggerKey = const Key('open-search'),
     this.fieldKey = const Key('expanded-search'),
     this.barWidth,
+    this.handle,
+    this.showTrigger = true,
   });
   final TextEditingController controller;
+
+  /// Opens the bar on request; pair it with `showTrigger: false` when another
+  /// control (the bottom bar) holds the search button.
+  final InkSearchHandle? handle;
+
+  /// False draws no icon: the overlay still anchors at the header's end.
+  final bool showTrigger;
   final String hint;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
@@ -59,6 +77,7 @@ class _InkSearchFieldState extends State<InkSearchField>
   @override
   void initState() {
     super.initState();
+    widget.handle?._open = _openBar;
     _open = widget.controller.text.isNotEmpty;
     if (_open) {
       _reveal.value = 1;
@@ -70,7 +89,17 @@ class _InkSearchFieldState extends State<InkSearchField>
   }
 
   @override
+  void didUpdateWidget(InkSearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.handle != widget.handle) {
+      if (oldWidget.handle?._open == _openBar) oldWidget.handle?._open = null;
+      widget.handle?._open = _openBar;
+    }
+  }
+
+  @override
   void dispose() {
+    if (widget.handle?._open == _openBar) widget.handle?._open = null;
     _reveal.dispose();
     _focus.dispose();
     _triggerFocus.dispose();
@@ -183,8 +212,8 @@ class _InkSearchFieldState extends State<InkSearchField>
                         tooltip: context.tr('Clear search'),
                         color: scheme.onSurfaceVariant,
                         style: IconButton.styleFrom(
-                          minimumSize: const Size.square(
-                            InkoraLayout.touchTarget,
+                          minimumSize: Size.square(
+                            InkoraLayout.touchTargetOf(context),
                           ),
                         ),
                         onPressed: _close,
@@ -222,19 +251,21 @@ class _InkSearchFieldState extends State<InkSearchField>
         OverlayPortal.overlayChildLayoutBuilder(
           controller: _portal,
           overlayChildBuilder: _bar,
-          child: ExcludeSemantics(
-            excluding: _open,
-            child: ExcludeFocus(
-              excluding: _open,
-              child: IconButton(
-                key: widget.triggerKey,
-                focusNode: _triggerFocus,
-                tooltip: context.tr(widget.hint),
-                onPressed: _openBar,
-                icon: const Icon(InkIcons.magnifyingGlass),
-              ),
-            ),
-          ),
+          child: !widget.showTrigger
+              ? const SizedBox.shrink()
+              : ExcludeSemantics(
+                  excluding: _open,
+                  child: ExcludeFocus(
+                    excluding: _open,
+                    child: IconButton(
+                      key: widget.triggerKey,
+                      focusNode: _triggerFocus,
+                      tooltip: context.tr(widget.hint),
+                      onPressed: _openBar,
+                      icon: const Icon(InkIcons.magnifyingGlass),
+                    ),
+                  ),
+                ),
         ),
       ],
     ),
@@ -253,12 +284,16 @@ class InkHeaderSearch extends StatelessWidget {
     this.actions = const [],
     this.triggerKey = const Key('open-search'),
     this.fieldKey = const Key('expanded-search'),
+    this.handle,
+    this.showTrigger = true,
   });
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
   final List<Widget> actions;
+  final InkSearchHandle? handle;
+  final bool showTrigger;
   final Key triggerKey;
   final Key fieldKey;
 
@@ -273,6 +308,8 @@ class InkHeaderSearch extends StatelessWidget {
       leadingActions: actions,
       triggerKey: triggerKey,
       fieldKey: fieldKey,
+      handle: handle,
+      showTrigger: showTrigger,
     ),
   );
 }

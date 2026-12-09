@@ -79,7 +79,9 @@ class InkSheetHeader extends StatelessWidget {
       InkSpace.sm,
     ),
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: InkoraLayout.touchTarget),
+      constraints: BoxConstraints(
+        minHeight: InkoraLayout.touchTargetOf(context),
+      ),
       // The action may take at most half the row (long localized labels at
       // large text wrap instead of overflowing).
       child: LayoutBuilder(

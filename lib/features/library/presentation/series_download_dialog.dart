@@ -95,7 +95,7 @@ class _SeriesDownloadDialogState extends State<SeriesDownloadDialog> {
             onChanged: (value) => setState(() => _removeFinished = value),
           ),
           const LText(
-            'For this series only, at least 24 hours after completion, on the next app launch or resume. Reading progress is kept.',
+            'For this series only, once the removal delay chosen in Settings has passed after completion (24 hours by default), on the next app launch or resume. Reading progress is kept.',
           ),
           const SizedBox(height: 16),
           if (_mode == 0 || _mode == -1)

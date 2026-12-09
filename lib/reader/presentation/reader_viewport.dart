@@ -10,6 +10,7 @@ import '../../features/library/presentation/progress_format.dart';
 import '../application/reader_network_policy.dart';
 import '../data/reader_repository.dart';
 import '../domain/paged_layout.dart';
+import '../domain/reader_device_preferences.dart';
 import '../domain/reader_manifest.dart';
 import '../domain/reading_settings.dart';
 import 'reader_chrome.dart';
@@ -38,9 +39,13 @@ class ReaderViewport extends StatefulWidget {
     this.navigation,
     this.onEnd,
     this.onStart,
+    this.device = const ReaderDevicePreferences(),
     super.key,
   });
   final ValueNotifier<ReaderLocator?>? navigation;
+
+  /// Edge-tap and double-tap behavior (device preferences).
+  final ReaderDevicePreferences device;
   final VoidCallback? onEnd, onStart;
   final OpenReader reader;
   final ReadingSettings settings;
@@ -79,6 +84,7 @@ class _ReaderViewportState extends State<ReaderViewport>
   final _pagedKey = GlobalKey();
   final _pagedTurns = PagedTurnController();
   bool _resumed = true;
+  Size _surface = Size.zero;
   bool get _active => widget.active && _resumed;
 
   void _syncActivity() {
@@ -210,6 +216,32 @@ class _ReaderViewportState extends State<ReaderViewport>
     }
   }
 
+  /// One deliberate tap. Runs once per tap; reads only fields, so a tap never
+  /// rebuilds the page stack.
+  void _tapAt(Offset position) {
+    final settings = widget.settings;
+    final result = readerTapResult(
+      position: position,
+      size: _surface,
+      edgeTap: widget.device.edgeTap,
+      direction: settings.mode == ReadingMode.webtoon
+          ? ReadingDirection.vertical
+          : settings.direction,
+      reverse: widget.device.reverseEdgeTaps,
+      zoomed: _pagedTurns.zoomed,
+    );
+    switch (result) {
+      case ReaderTapResult.toggleControls:
+        widget.onToggleControls?.call();
+      case ReaderTapResult.previous:
+        _advance(-1);
+      case ReaderTapResult.next:
+        _advance(1);
+    }
+  }
+
+  void _doubleTapAt(Offset position) => _pagedTurns.toggleZoom(position);
+
   @override
   void dispose() {
     widget.navigation?.removeListener(_navigate);
@@ -233,6 +265,7 @@ class _ReaderViewportState extends State<ReaderViewport>
     final background = settings.background.artworkColor;
     return LayoutBuilder(
       builder: (context, viewport) {
+        _surface = viewport.biggest;
         final isWebtoon = settings.mode == ReadingMode.webtoon;
         final doubles = settings.useDoublePages(
           viewport.maxWidth,
@@ -294,6 +327,12 @@ class _ReaderViewportState extends State<ReaderViewport>
               // Screen readers announce what the page tap does.
               ReaderTapDetector(
                 onTap: widget.onToggleControls,
+                onTapAt: widget.device.edgeTap == ReaderEdgeTap.controls
+                    ? null
+                    : _tapAt,
+                onDoubleTapAt: widget.device.doubleTapZoom && !isWebtoon
+                    ? _doubleTapAt
+                    : null,
                 semanticLabel: context.tr('Reading controls'),
                 child: ColoredBox(
                   color: background,

@@ -188,7 +188,10 @@ void main() {
           locale: reviewDirectory == null
               ? 'en'
               : Platform.environment['INKORA_REVIEW_LOCALE'] ?? 'en',
-          appearance: AppAppearance.ocean,
+          // INKORA_CAPTURE_APPEARANCE previews another palette in review captures.
+          appearance: AppAppearance.values.byName(
+            Platform.environment['INKORA_CAPTURE_APPEARANCE'] ?? 'ocean',
+          ),
           reduceMotion: true,
         ),
         covers: covers,

@@ -51,7 +51,11 @@ class SettingsPage extends StatelessWidget {
               preferredSize: const Size.fromHeight(InkScreenHeader.extent),
               child: InkContent(
                 maxWidth: InkoraLayout.maxSettingsWidth,
-                child: InkScreenHeader(title: title, fadeBehind: true),
+                child: InkScreenHeader(
+                  title: title,
+                  fadeBehind: true,
+                  opaque: true,
+                ),
               ),
             ),
       body: Builder(

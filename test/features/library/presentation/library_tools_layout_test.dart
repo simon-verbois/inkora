@@ -3,6 +3,7 @@ import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
+import '../../../support/home_navigation.dart';
 import '../../../support/ui_harness.dart';
 
 void main() {
@@ -46,17 +47,18 @@ void main() {
         addTearDown(() => harness.close(tester));
         await harness.mount(tester, textScale: scale);
         expect(find.byKey(const Key('catalogue-tools')), findsNothing);
-        final library = find.byKey(const Key('catalogue-floating-library'));
-        final filters = find.byKey(const Key('catalogue-floating-filters'));
-        expect(tester.getSize(library), const Size.square(52));
-        await tester.tap(library);
-        await tester.pumpAndSettle();
+        // The Home header has no library button; the Filters sheet offers it.
+        expect(
+          find.byKey(const Key('catalogue-floating-library')),
+          findsNothing,
+        );
+        await openLibraryChoice(tester);
         await tester.tap(find.byKey(const Key('library-choice-library-b')));
         await tester.pumpAndSettle();
         expect(find.text('Series 000'), findsNothing);
         expect(find.text('Series 001'), findsOneWidget);
-        await tester.tap(filters);
-        await tester.pumpAndSettle();
+        // The Filters sheet returns after the choice, scoped to the library.
+        expect(find.byKey(const Key('catalogue-sort')), findsOneWidget);
         await tester.tap(find.byKey(const Key('catalogue-sort')));
         await tester.pumpAndSettle();
         await tester.tap(
@@ -79,17 +81,16 @@ void main() {
         final floating = find.byKey(const Key('catalogue-floating-actions'));
         expect(floating, findsOneWidget);
         expect(
-          find.byKey(const Key('catalogue-floating-library')).hitTestable(),
-          findsOneWidget,
-        );
-        expect(
           find.byKey(const Key('catalogue-floating-filters')).hitTestable(),
           findsOneWidget,
         );
-        expect(tester.getRect(floating).right, greaterThan(size.width - 80));
+        expect(
+          tester.getRect(floating).right,
+          greaterThan(size.width <= 700 ? size.width - 80 : size.width / 2),
+        );
         expect(
           tester.getRect(floating).bottom,
-          lessThanOrEqualTo(size.height - 16),
+          lessThanOrEqualTo(size.height - 8),
         );
         expect(tester.takeException(), isNull);
         await harness.close(tester);

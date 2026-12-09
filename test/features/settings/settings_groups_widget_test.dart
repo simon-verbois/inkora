@@ -12,8 +12,8 @@ void main() {
     expect(SettingsGroup.values.map((g) => g.label), [
       'Account',
       'Reading',
-      'Application',
-      'Data',
+      'Appearance and language',
+      'Storage and data',
     ]);
     expect(
       settingsSections.map((s) => s.icon).toSet(),
@@ -23,15 +23,16 @@ void main() {
     expect(settingsSections.map((s) => s.id).toSet(), {
       'servers',
       'reading',
+      'reader',
       'gestures',
       'quality',
       'appearance',
+      'library-display',
       'language',
       'accessibility',
       'downloads',
       'transfer',
       'diagnostics',
-      'about',
     });
     // Sections are listed in group order.
     final order = settingsSections.map((s) => s.group.index).toList();
@@ -46,12 +47,38 @@ void main() {
     );
     expect(searchSettings(strings, 'gest').map((s) => s.id), ['gestures']);
     // A group name finds its sections.
-    expect(searchSettings(strings, 'data').map((s) => s.id), [
+    expect(searchSettings(strings, 'storage and').map((s) => s.id), [
+      'downloads',
       'transfer',
       'diagnostics',
-      'about',
     ]);
     expect(searchSettings(strings, ''), hasLength(settingsSections.length));
+    // Keywords find a page by a word that is only inside it.
+    for (final (query, id) in [
+      ('wi-fi', 'downloads'),
+      ('deepen blacks', 'quality'),
+      ('reduce motion', 'accessibility'),
+      ('genres', 'library-display'),
+      ('penciller', 'library-display'),
+      ('sepia', 'appearance'),
+      ('theme', 'appearance'),
+      ('font', 'accessibility'),
+      ('orientation', 'reader'),
+      ('quota', 'downloads'),
+      ('cache', 'downloads'),
+      ('sort', 'downloads'),
+    ]) {
+      expect(
+        searchSettings(strings, query).map((s) => s.id),
+        contains(id),
+        reason: query,
+      );
+    }
+    // English keywords stay searchable in another language.
+    expect(
+      searchSettings(AppStrings('fr'), 'wi-fi').map((s) => s.id),
+      contains('downloads'),
+    );
   });
 
   for (final scale in [1.0, 2.0]) {
@@ -142,14 +169,25 @@ void main() {
     final sidebar = find.byKey(const Key('settings-sidebar'));
     expect(sidebar, findsOneWidget);
     for (final group in SettingsGroup.values) {
-      expect(
-        find.descendant(
-          of: sidebar,
-          matching: find.byKey(ValueKey('settings-group-${group.name}')),
-        ),
-        findsOneWidget,
+      final heading = find.descendant(
+        of: sidebar,
+        matching: find.byKey(ValueKey('settings-group-${group.name}')),
       );
+      // The sidebar is a lazy list: later groups are built once scrolled to.
+      await tester.scrollUntilVisible(
+        heading,
+        120,
+        scrollable: find
+            .descendant(of: sidebar, matching: find.byType(Scrollable))
+            .first,
+      );
+      expect(heading, findsOneWidget);
     }
+    final sidebarScroll = tester.state<ScrollableState>(
+      find.descendant(of: sidebar, matching: find.byType(Scrollable)).first,
+    );
+    sidebarScroll.position.jumpTo(0);
+    await tester.pumpAndSettle();
     // The downloads page shows no second "Download settings" title.
     expect(find.text('Download settings'), findsNothing);
     await tester.tap(find.byKey(const Key('settings-sidebar-search-toggle')));

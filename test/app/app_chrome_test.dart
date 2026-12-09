@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/ink_dropdown.dart';
+import 'package:inkora/app/widgets/ink_segmented.dart';
 import 'package:inkora/app/widgets/ink_surface.dart';
 import 'package:inkora/features/library/presentation/catalogue_grid.dart';
 import 'package:inkora/features/library/presentation/catalogue_screen.dart';
@@ -8,6 +8,7 @@ import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/home_navigation.dart';
 import '../support/ui_harness.dart';
 
 void main() {
@@ -18,21 +19,15 @@ void main() {
     addTearDown(() => harness.close(tester));
     await harness.mount(tester);
     final search = find.byType(CatalogueScreen);
-    expect(
-      find.descendant(
-        of: search,
-        matching: find.byKey(const Key('catalogue-floating-actions')),
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(
-      find.descendant(
-        of: search,
-        matching: find.byKey(const Key('catalogue-floating-library')),
-      ),
-    );
-    await tester.pumpAndSettle();
+    // Search and filters live in the shell's bottom bar; the Filters sheet
+    // holds the library choice.
+    expect(find.byKey(const Key('catalogue-floating-actions')), findsOneWidget);
+    expect(find.byKey(const Key('catalogue-floating-library')), findsNothing);
+    await openLibraryChoice(tester);
     await tester.tap(find.text('Graphic novels').last);
+    await tester.pumpAndSettle();
+    // The Filters sheet comes back, scoped to the new library.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     final field = find.byKey(const Key('expanded-search'));
     if (find
@@ -121,16 +116,12 @@ void main() {
       final harness = await UiHarness.create(tester);
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
-      harness.container.read(routerProvider).go('/settings/appearance');
+      harness.container.read(routerProvider).go('/settings/library-display');
       await tester.pumpAndSettle();
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       final store = UiPreferencesStore(harness.database);
-      InkDropdown<int> selector(String name) => tester.widget<InkDropdown<int>>(
-        find.descendant(
-          of: find.byKey(Key(name)),
-          matching: find.byType(InkDropdown<int>),
-        ),
-      );
+      InkSegmented<int> selector(String name) =>
+          tester.widget<InkSegmented<int>>(find.byKey(Key(name)));
       await tester.scrollUntilVisible(
         find.byKey(const Key('home-portrait-columns')),
         300,

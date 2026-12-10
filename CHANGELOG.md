@@ -10,6 +10,12 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.10] - 2026-12-10
+
+### Changed
+
+- The One UI bottom bar sits lower: its gap to the screen bottom is now the larger of the 16 dp margin and the system gesture area, instead of the two added together, so it rests just above the gesture handle. Pressing a destination no longer shows a grey halo around it; the selected pill is the only feedback.
+
 ## [2026.50.9] - 2026-12-10
 
 ### Changed

@@ -243,8 +243,9 @@ void main() {
         const PageStorageKey('settings-sidebar-scroll'),
       );
       final fade = find.byKey(const Key('settings-sidebar-bottom-fade'));
-      // The safe inset, plus the floating bar (50 dp and its two margins).
-      expect(tester.getRect(fade).bottom, 510 - 16 - (50 + 2 * 16));
+      // The bar sits at the larger of its margin and the safe inset; above it
+      // come the bar (50 dp) and its top margin.
+      expect(tester.getRect(fade).bottom, 510 - 16 - (50 + 16));
       expect(tester.getRect(sidebar).bottom, tester.getRect(fade).bottom);
       final scroll = find
           .descendant(of: sidebar, matching: find.byType(Scrollable))

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../icons/inkora_icons.dart';
@@ -278,13 +280,22 @@ abstract final class InkBottomBarMetrics {
   static double slotsWidthOf(BuildContext context) =>
       2 * heightOf(context) + gap;
 
+  /// Gap between the capsule and the screen bottom. The system inset (the
+  /// gesture area) already leaves room, so the margin is not added on top of
+  /// it: the capsule sits just above the gesture handle, not a margin higher.
+  static double bottomGapOf(BuildContext context) =>
+      math.max(margin, MediaQuery.paddingOf(context).bottom);
+
   /// Room the floating capsule takes above the system inset.
   static double floatingReserve(BuildContext context, {required bool actions}) {
     final width = MediaQuery.sizeOf(context).width;
     final stacked = actions && width < compactWidth;
+    final belowInset =
+        bottomGapOf(context) - MediaQuery.paddingOf(context).bottom;
     return heightOf(context) * (stacked ? 2 : 1) +
         (stacked ? gap : 0) +
-        2 * margin;
+        margin +
+        belowInset;
   }
 
   /// Room the attached bar's floating actions take above the content bottom.
@@ -512,6 +523,12 @@ class _Capsule extends StatelessWidget {
                       child: InkWell(
                         key: destination.key,
                         customBorder: const StadiumBorder(),
+                        // The selected pill is the feedback: no grey halo
+                        // around it while pressing.
+                        overlayColor: const WidgetStatePropertyAll(
+                          Colors.transparent,
+                        ),
+                        splashFactory: NoSplash.splashFactory,
                         onTap: () => onSelect(destination),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(

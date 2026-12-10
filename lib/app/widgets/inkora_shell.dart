@@ -207,7 +207,7 @@ class _FloatingLayer extends StatelessWidget {
       InkBottomBarMetrics.margin,
       0,
       InkBottomBarMetrics.margin,
-      InkBottomBarMetrics.margin + MediaQuery.paddingOf(context).bottom,
+      InkBottomBarMetrics.bottomGapOf(context),
     ),
     child: InkFloatingBar(
       selected: selected,

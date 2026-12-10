@@ -6,7 +6,6 @@ import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/app/widgets/ink_settings_section.dart';
-import 'package:inkora/app/widgets/ink_surface.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/presentation/library_display_settings.dart';
@@ -39,54 +38,28 @@ Future<UiHarness> _open(
 }
 
 void main() {
-  group('reading editors scroll beneath the floating header', () {
+  group('reading editors sit right below the page title', () {
     for (final path in ['/settings/quality', '/settings/reading-defaults']) {
-      testWidgets('$path starts right below the header', (tester) async {
+      testWidgets('$path starts right below the title', (tester) async {
         _phone(tester);
         final harness = await _open(tester, path);
-        final header = tester.getBottomLeft(find.byType(InkScreenHeader)).dy;
+        // Settings pages have no header: the title heads the content.
+        expect(find.byType(InkScreenHeader), findsNothing);
+        final title = tester
+            .getBottomLeft(find.byKey(const Key('settings-pane-title')))
+            .dy;
         final scope = find.byType(ReaderSettingsScopeSelector);
         final first = tester.getTopLeft(
           scope.evaluate().isNotEmpty
               ? scope.first
               : find.byType(InkSettingsHeading).first,
         );
-        // No second inset: the first heading sits a few dp under the bar,
-        // not 100 dp lower.
-        expect(first.dy - header, lessThan(32), reason: path);
-        // The form is a scroll view that reaches the top of the screen, so
-        // content scrolls under the faded header instead of being cut off.
-        final scroll = find.descendant(
-          of: find.byType(Scaffold).last,
-          matching: find.byType(SingleChildScrollView),
-        );
-        expect(tester.getTopLeft(scroll.first).dy, lessThan(header));
+        // No second inset: the first heading sits a few dp under the title.
+        expect(first.dy - title, lessThan(32), reason: path);
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       });
     }
-  });
-
-  testWidgets('the floating settings header is fully opaque', (tester) async {
-    _phone(tester);
-    final harness = await _open(tester, '/settings/language');
-    expect(
-      find.descendant(
-        of: find.byType(InkScreenHeader),
-        matching: find.byType(InkOverlaySurface),
-      ),
-      findsNothing,
-    );
-    final surface = tester.widget<InkSurface>(
-      find
-          .descendant(
-            of: find.byType(InkScreenHeader),
-            matching: find.byType(InkSurface),
-          )
-          .first,
-    );
-    expect(surface.opacity, 1);
-    await harness.close(tester);
   });
 
   testWidgets('index group titles share the content edge of pages', (
@@ -120,7 +93,13 @@ void main() {
       // The fixture signs in with an API key: the method precedes the e-mail.
       expect(find.text('API key · reader@example.test'), findsOneWidget);
       // Distinct icons: edit is not a gear, libraries is not "Add server".
-      expect(find.byIcon(InkIcons.gearSix), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ServersScreen),
+          matching: find.byIcon(InkIcons.gearSix),
+        ),
+        findsNothing,
+      );
       final add = find.descendant(
         of: find.byKey(const Key('add-server')),
         matching: find.byIcon(InkIcons.plus),

@@ -89,11 +89,11 @@ void main() {
         await tester.pumpAndSettle();
         await expectAccessibilityGuidelines(tester);
       }
-      // A settings subpage keeps its title and Back beside the wide pane.
+      // A settings subpage has its title at the head and no Back button.
       unawaited(router.push('/settings/reading-defaults'));
       await tester.pumpAndSettle();
       expect(find.text('Global defaults'), findsWidgets);
-      expect(find.byType(BackButton), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
       await expectAccessibilityGuidelines(tester);
       await harness.close(tester);
     });

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_theme.dart';
 import '../application/catalogue_providers.dart';
 import '../application/cover_providers.dart';
 import '../domain/catalogue.dart';
@@ -112,4 +113,28 @@ class CatalogueItemTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A flat match row of the search card: cover, title and description between
+/// the card's hairlines, with no card of its own.
+class CatalogueSearchRow extends StatelessWidget {
+  const CatalogueSearchRow({required this.item, super.key});
+  final CatalogueItem item;
+  @override
+  Widget build(BuildContext context) => ListTile(
+    key: ValueKey('${item.kind.name}:${item.id}'),
+    contentPadding: const EdgeInsetsDirectional.symmetric(
+      horizontal: InkSpace.lg,
+      vertical: InkSpace.xs,
+    ),
+    leading: BookCover(item: item, width: 40),
+    title: Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+    subtitle: Text(
+      catalogueDescription(item, context: context),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+    enabled: item.canOpen,
+    onTap: item.canOpen ? () => openCatalogueItem(context, item) : null,
+  );
 }

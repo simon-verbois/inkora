@@ -832,9 +832,6 @@
   "One UI: floating capsules. Material: a bar attached to the bottom, with labels.": "One UI: lebegő kapszulák. Material: az alsó szélhez rögzített sáv, feliratokkal.",
   "One UI": "One UI",
   "Material": "Material",
-  "Profile": "Profil",
-  "Connected": "Csatlakoztatva",
-  "Working offline": "Offline mód",
   "Updates": "Frissítések",
   "Installed version: {0}": "Telepített verzió: {0}",
   "Checking for updates…": "Frissítések keresése…",
@@ -853,5 +850,8 @@
   "Update available": "Frissítés érhető el",
   "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Elérhető az Inkora {0}. Ön a(z) {1} verziót használja. Később az Információ részben is megtalálja.",
   "Update": "Frissítés",
-  "Later": "Később"
+  "Later": "Később",
+  "Reset": "Visszaállítás",
+  "Sort": "Rendezés",
+  "See all ({0})": "Összes megjelenítése ({0})"
 }

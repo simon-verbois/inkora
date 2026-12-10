@@ -94,34 +94,27 @@ void main() {
     _tabletLandscape,
   ]) {
     testWidgets(
-      'header search overlays the header and survives rotation $size',
+      'the search bar floats centred at the top and survives rotation $size',
       (tester) async {
         final harness = await _mount(tester, size);
-        final settings = find.byKey(const Key('open-downloads'));
-        final header = find.byKey(const Key('home-header'));
-        final headerRect = tester.getRect(header);
-        // The header keeps the wordmark and the profile button only.
-        expect(
-          find.descendant(
-            of: header,
-            matching: find.byKey(const Key('profile-menu')),
-          ),
-          findsOneWidget,
-        );
+        final downloads = find.byKey(const Key('open-downloads'));
+        // Home has no header at all: no wordmark and no profile button.
+        expect(find.byType(InkScreenHeader), findsNothing);
+        expect(find.byType(InkoraWordmark), findsNothing);
         expect(find.byKey(const Key('reading-history-action')), findsOneWidget);
-        expect(find.descendant(of: header, matching: settings), findsNothing);
-        expect(settings.hitTestable(), findsOneWidget);
+        expect(downloads.hitTestable(), findsOneWidget);
         await tester.tap(find.byKey(const Key('open-search')));
         await tester.pumpAndSettle();
         final field = find.byType(TextField);
         final fieldState = tester.state(field);
         final bar = tester.getRect(find.byKey(const Key('search-overlay')));
-        // A clean bar sits over the header band, never moving it.
+        // A frameless field sits centred at the top, below the status bar, over
+        // a dimmed veil; only its button lives in the bottom bar.
         expect(bar.width, lessThanOrEqualTo(640));
         expect(bar.left, greaterThanOrEqualTo(0));
         expect(bar.right, lessThanOrEqualTo(size.width));
-        expect(headerRect.inflate(1).contains(bar.center), true);
-        expect(tester.getRect(header), headerRect);
+        expect(bar.center.dx, closeTo(size.width / 2, 0.5));
+        expect(bar.top, 24 + 8);
         await tester.enterText(field, 'Moon');
         await tester.pumpAndSettle();
         final focus = tester.widget<TextField>(field).focusNode!;
@@ -134,15 +127,41 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.state(field), same(fieldState));
         expect(focus.hasFocus, true);
-        await tester.tap(find.byTooltip('Clear search'));
+        await tester.tap(find.byKey(const Key('close-search')));
         await tester.pumpAndSettle();
         expect(find.byType(TextField), findsNothing);
-        expect(settings.hitTestable(), findsOneWidget);
+        expect(downloads.hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       },
     );
   }
+
+  testWidgets('results list inside the search card over the dimmed veil', (
+    tester,
+  ) async {
+    final harness = await _mount(tester, _phone);
+    await tester.tap(find.byKey(const Key('open-search')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.byKey(const Key('search-results')), findsNothing);
+    await tester.enterText(find.byKey(const Key('expanded-search')), 'Moon');
+    await tester.pumpAndSettle();
+    // Still in the overlay: the veil stays and the matches are in the card.
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('search-overlay')),
+        matching: find.byKey(const Key('search-results')),
+      ),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(10, 800));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(tester.takeException(), isNull);
+    await harness.close(tester);
+  });
 
   testWidgets('system Back closes the search overlay before leaving', (
     tester,
@@ -165,32 +184,22 @@ void main() {
     final wideSeries = size.width >= 840;
     final wideSettings = size.width >= 800;
 
-    testWidgets('every shell page has exactly one header level at $size', (
-      tester,
-    ) async {
+    testWidgets('only secondary pages have a header, at $size', (tester) async {
       final harness = await _mount(tester, size);
       final router = harness.container.read(routerProvider);
       final wordmarks = find.byType(InkoraWordmark);
       final headers = find.byType(InkScreenHeader);
       final floating = find.byType(InkFloatingHeader);
 
-      // Home: the brand appears once, in the Home header or in the rail.
-      expect(wordmarks, findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('home-header')),
-          matching: wordmarks,
-        ),
-        findsOneWidget,
-      );
-      expect(headers, findsOneWidget);
+      // Home: no header and no brand band; the bottom bar navigates.
+      expect(wordmarks, findsNothing);
+      expect(headers, findsNothing);
 
       Future<void> check(
         String location, {
-        required bool back,
         String? title,
         bool push = false,
-        bool header = true,
+        bool header = false,
       }) async {
         if (push) {
           unawaited(router.push<void>(location));
@@ -199,69 +208,57 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: location);
-        // The wordmark is Home-only; wide windows keep it in the rail.
         expect(wordmarks, findsNothing);
         expect(floating, findsNothing, reason: location);
         expect(headers, header ? findsOneWidget : findsNothing);
-        expect(
-          find.byType(BackButton),
-          header && back ? findsOneWidget : findsNothing,
-          reason: location,
-        );
-        if (title != null && header) {
+        // Settings pages carry their title in the content, never a Back.
+        if (title != null && !header) {
           expect(
-            find.descendant(of: headers, matching: find.text(title)),
+            find.descendant(
+              of: find.byKey(const Key('settings-pane-title')),
+              matching: find.text(title),
+            ),
             findsOneWidget,
             reason: location,
           );
         }
-        final top = MediaQuery.paddingOf(
-          tester.element(find.byType(Scaffold).first),
-        ).top;
         if (header) {
-          // The header consumes the status bar inset itself (a wide settings
-          // pane applies it once for its nested pages).
+          expect(find.byType(BackButton), findsOneWidget, reason: location);
+          // The header consumes the status bar inset itself.
           expect(tester.getTopLeft(headers).dy, 24, reason: location);
-          expect(
-            tester
-                .getTopLeft(
-                  find.descendant(of: headers, matching: find.byType(AppBar)),
-                )
-                .dy,
-            greaterThanOrEqualTo(24),
-            reason: location,
-          );
+          if (title != null) {
+            expect(
+              find.descendant(of: headers, matching: find.text(title)),
+              findsOneWidget,
+              reason: location,
+            );
+          }
+        } else {
+          expect(find.byType(BackButton), findsNothing, reason: location);
         }
-        expect(top, greaterThanOrEqualTo(0));
       }
 
-      await check('/history', back: true, title: 'Reading history');
+      await check('/history');
+      await check('/downloads');
       await check(
         '/catalogue/series?library=library-a',
-        back: true,
         title: 'Books',
         push: true,
+        header: true,
       );
-      await check('/downloads', back: true, title: 'Downloads');
       await check(
         '/downloads/series/series-a',
-        back: true,
         title: 'Downloaded volumes',
         push: true,
+        header: true,
       );
-      await check('/settings', back: true, header: !wideSettings);
+      await check('/settings');
       for (final (path, title) in [
         ('/settings/language', 'Language'),
         ('/settings/servers', 'Servers and account'),
         ('/settings/library-defaults/library-a', 'Manga shelf'),
       ]) {
-        await check(
-          path,
-          back: true,
-          title: title,
-          header:
-              !wideSettings || path.startsWith('/settings/library-defaults/'),
-        );
+        await check(path, title: title);
         if (wideSettings) {
           expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
         }
@@ -415,9 +412,7 @@ void main() {
     );
   }
 
-  testWidgets('Home header and bottom bar stay fixed while scrolling', (
-    tester,
-  ) async {
+  testWidgets('Home bottom bar stays fixed while scrolling', (tester) async {
     final harness = await _mount(
       tester,
       _phone,
@@ -426,24 +421,13 @@ void main() {
           entry('series-$i', kind: CatalogueKind.series, title: 'Series $i'),
       ],
     );
-    final header = find.byKey(const Key('home-header'));
     final tools = find.byKey(
       const Key('catalogue-floating-actions'),
       skipOffstage: false,
     );
     final search = find.byKey(const Key('open-search'));
     final history = find.byKey(const Key('reading-history-action'));
-    // Navigation and the library choice moved out of the header.
-    expect(find.descendant(of: header, matching: history), findsNothing);
-    expect(
-      find.descendant(
-        of: header,
-        matching: find.byKey(const Key('catalogue-floating-library')),
-      ),
-      findsNothing,
-    );
-    final headerRect = tester.getRect(header);
-    expect(headerRect.top, 24);
+    expect(find.byType(InkScreenHeader), findsNothing);
     expect(find.descendant(of: tools, matching: search), findsOneWidget);
     final searchRect = tester.getRect(search);
     final historyRect = tester.getRect(history);
@@ -455,15 +439,11 @@ void main() {
           )
           .first,
     );
-    final visible = tester.widget(header);
     for (final offset in [1.0, 20.0, 200.0, 600.0]) {
       scroll.position.jumpTo(offset);
       await tester.pump();
-      expect(tester.widget(header), same(visible));
-      expect(header.hitTestable(), findsOneWidget);
       expect(history.hitTestable(), findsOneWidget);
       expect(search.hitTestable(), findsOneWidget);
-      expect(tester.getRect(header), headerRect);
       expect(tester.getRect(search), searchRect);
       expect(tester.getRect(history), historyRect);
       expect(tools, findsOneWidget);

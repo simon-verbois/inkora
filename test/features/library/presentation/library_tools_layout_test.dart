@@ -76,8 +76,6 @@ void main() {
         expect(find.text('Series 179'), findsOneWidget);
         await tester.drag(find.byType(CustomScrollView), const Offset(0, -800));
         await tester.pumpAndSettle();
-        final header = find.byKey(const Key('home-header'));
-        expect(header.hitTestable(), findsOneWidget);
         final floating = find.byKey(const Key('catalogue-floating-actions'));
         expect(floating, findsOneWidget);
         expect(

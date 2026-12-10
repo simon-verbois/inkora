@@ -150,11 +150,8 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 250));
           await tester.pumpAndSettle();
-          final searchOverlay = find.byWidgetPredicate(
-            (widget) =>
-                widget.key == const Key('catalogue-grid') ||
-                widget.key == const Key('catalogue-list'),
-          );
+          // Matches are listed in the search card, over the dimmed page.
+          final searchOverlay = find.byKey(const Key('search-results'));
           expect(
             find.descendant(
               of: searchOverlay,
@@ -228,10 +225,8 @@ void main() {
           expect(find.byType(BookDetailScreen), findsOneWidget);
           router.pop();
           await tester.pumpAndSettle();
-          expect(
-            find.descendant(of: searchOverlay, matching: find.text('Novel c')),
-            findsOneWidget,
-          );
+          // Opening a match closed the search card.
+          expect(find.byKey(const Key('search-overlay')), findsNothing);
           expect(tester.takeException(), isNull);
           await harness.close(tester);
         },

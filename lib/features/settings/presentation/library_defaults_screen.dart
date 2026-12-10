@@ -97,32 +97,22 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
             ),
       ),
       embedded: widget.embedded,
-      detail: libraryId != null,
       child: Builder(
         builder: (pageContext) => database.when(
-          error: (_, _) => SettingsContentInset.pad(
-            pageContext,
-            const InkEmptyState(
-              icon: InkIcons.warningCircle,
-              title: "Settings unavailable",
-              message: "Unable to open saved reading settings.",
-            ),
+          error: (_, _) => const InkEmptyState(
+            icon: InkIcons.warningCircle,
+            title: "Settings unavailable",
+            message: "Unable to open saved reading settings.",
           ),
-          loading: () => SettingsContentInset.pad(
-            pageContext,
-            const Align(
-              alignment: Alignment.topCenter,
-              child: LinearProgressIndicator(),
-            ),
+          loading: () => const Align(
+            alignment: Alignment.topCenter,
+            child: LinearProgressIndicator(),
           ),
           data: (database) {
             if (account == null) {
-              return SettingsContentInset.pad(
-                pageContext,
-                const Align(
-                  alignment: Alignment.topCenter,
-                  child: LinearProgressIndicator(),
-                ),
+              return const Align(
+                alignment: Alignment.topCenter,
+                child: LinearProgressIndicator(),
               );
             }
             if (_store?.database != database || _store?.accountId != account) {
@@ -176,34 +166,28 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
                       setState(() => _defaults = _store!.libraryDefaults());
                     },
                   );
-                  return SettingsContentInset.pad(pageContext, error);
+                  return error;
                 }
                 if ((!defaults.hasData && items.isNotEmpty) ||
                     (items.isEmpty &&
                         (firstPublicationPending ||
                             libraries?.isLoading == true ||
                             libraries?.asData?.value.loading == true))) {
-                  return SettingsContentInset.pad(
-                    pageContext,
-                    const Align(
-                      alignment: Alignment.topCenter,
-                      child: LinearProgressIndicator(),
-                    ),
+                  return const Align(
+                    alignment: Alignment.topCenter,
+                    child: LinearProgressIndicator(),
                   );
                 }
                 if (items.isEmpty) {
-                  return SettingsContentInset.pad(
-                    pageContext,
-                    InkEmptyState(
-                      icon: InkIcons.books,
-                      title: "No saved libraries",
-                      message: "Refresh the catalogue to manage your library defaults.",
-                    ),
+                  return InkEmptyState(
+                    icon: InkIcons.books,
+                    title: "No saved libraries",
+                    message: "Refresh the catalogue to manage your library defaults.",
                   );
                 }
                 return ListView.builder(
                   controller: _scroll,
-                  padding: SettingsContentInset.padding(pageContext),
+                  padding: InkoraLayout.settingsPagePadding,
                   itemCount: items.length + 1,
                   itemBuilder: (context, index) {
                     if (index == 0) {

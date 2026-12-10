@@ -9,7 +9,7 @@ import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_filter_bar.dart';
-import '../../../app/widgets/ink_profile_menu.dart';
+import '../../../app/widgets/ink_filter_group.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../connection/application/session_controller.dart';
@@ -26,7 +26,6 @@ import 'catalogue_filters_sheet.dart';
 import 'catalogue_grid.dart';
 import 'catalogue_toolbar.dart';
 import 'catalogue_widgets.dart';
-import 'library_choice_button.dart';
 import 'saved_searches_sheet.dart';
 import 'volume_list.dart';
 import 'volume_list_tile.dart';
@@ -45,7 +44,6 @@ class CatalogueScreen extends ConsumerStatefulWidget {
     this.initialSort,
     this.initialFilters = const MetadataFilters(),
     this.header,
-    this.headerActions = const [],
     super.key,
   });
   final CatalogueKind kind;
@@ -58,7 +56,6 @@ class CatalogueScreen extends ConsumerStatefulWidget {
   /// filtered by that genre).
   final MetadataFilters initialFilters;
   final Widget? header;
-  final List<Widget> headerActions;
 
   @override
   ConsumerState<CatalogueScreen> createState() => _CatalogueScreenState();
@@ -68,6 +65,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   final _search = TextEditingController();
   final _searchHandle = InkSearchHandle();
   final _scroll = ScrollController();
+  final _resultsScroll = ScrollController();
   Timer? _debounce;
   late CatalogueSort _sort;
 
@@ -110,6 +108,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     super.initState();
     _reset();
     _scroll.addListener(_more);
+    _resultsScroll.addListener(_moreResults);
   }
 
   void _reset() {
@@ -180,6 +179,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     _debounce?.cancel();
     _search.dispose();
     _scroll.dispose();
+    _resultsScroll.dispose();
     super.dispose();
   }
 
@@ -229,6 +229,41 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
 
   /// Keystrokes never rebuild the screen: the field owns its clear button and
   /// the query changes once per 180-ms pause.
+  void _moreResults() {
+    if (!_resultsScroll.hasClients) return;
+    final position = _resultsScroll.position;
+    if (position.extentAfter < position.viewportDimension * 2) {
+      ref.read(catalogueFeedProvider(_query)).asData?.value?.loadMore();
+    }
+  }
+
+  /// Matches listed inside the search card of the hosted Home.
+  Widget _searchResults(
+    BuildContext context,
+    List<CatalogueItem> items, {
+    required bool loading,
+    required bool hasMore,
+  }) {
+    if (items.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(InkSpace.xl),
+        child: Center(
+          child: loading
+              ? const CircularProgressIndicator()
+              : const LText('No matching books', key: Key('search-no-results')),
+        ),
+      );
+    }
+    return InkSearchResults(
+      controller: _resultsScroll,
+      label: hasMore
+          ? null
+          : AppStrings.of(context).quantity(items.length, 'book'),
+      itemCount: items.length,
+      itemBuilder: (_, index) => CatalogueSearchRow(item: items[index]),
+    );
+  }
+
   void _searchChanged(String value) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 180), () {
@@ -336,50 +371,45 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
             _kind == CatalogueKind.book || _kind == CatalogueKind.series,
         options: options,
         count: count,
-        catalogueControls: StatefulBuilder(
-          builder: (panelContext, update) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // The library is also chosen here, not only from the header.
-              if (libraryChoice) ...[
-                LibraryChoiceButton(
-                  key: const Key('filters-library'),
-                  title: libraryTitle,
-                  onPressed: () {
-                    openLibraryChoice = true;
-                    Navigator.pop(panelContext);
-                  },
-                ),
-                const SizedBox(height: 12),
-              ],
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  InkSortButton<CatalogueSort>(
-                    key: const Key('catalogue-sort'),
-                    value: sort,
-                    options: catalogueSortOptions(
-                      sequence: _groupId != null || _seriesId != null,
-                      groupOrder: _groupId != null,
-                    ),
-                    onSelected: (value) => update(() => sort = value),
-                  ),
-                  TextButton.icon(
-                    key: const Key('catalogue-saved-searches'),
-                    onPressed: () {
-                      openSavedSearches = true;
-                      Navigator.pop(panelContext);
-                    },
-                    icon: const Icon(InkIcons.bookmarks),
-                    label: const LText('Saved searches'),
-                  ),
-                ],
+        catalogueRows: [
+          // The library is also chosen here, not only from the header.
+          if (libraryChoice)
+            Builder(
+              builder: (panelContext) => InkFilterRow(
+                key: const Key('filters-library'),
+                icon: InkIcons.books,
+                title: 'Library',
+                value: libraryTitle ?? panelContext.tr('All libraries'),
+                onTap: () {
+                  openLibraryChoice = true;
+                  Navigator.pop(panelContext);
+                },
               ),
-            ],
+            ),
+          StatefulBuilder(
+            builder: (panelContext, update) => InkSortButton<CatalogueSort>(
+              key: const Key('catalogue-sort'),
+              row: true,
+              value: sort,
+              options: catalogueSortOptions(
+                sequence: _groupId != null || _seriesId != null,
+                groupOrder: _groupId != null,
+              ),
+              onSelected: (value) => update(() => sort = value),
+            ),
           ),
-        ),
+          Builder(
+            builder: (panelContext) => InkFilterRow(
+              key: const Key('catalogue-saved-searches'),
+              icon: InkIcons.bookmarks,
+              title: 'Saved searches',
+              onTap: () {
+                openSavedSearches = true;
+                Navigator.pop(panelContext);
+              },
+            ),
+          ),
+        ],
       ),
     );
     if (!mounted) return;
@@ -477,18 +507,24 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       16,
     );
     final librarySelection = _seriesId == null && _groupId == null;
-    // Home inside the shell: the bottom bar holds navigation, search and
-    // filters (which also hold the library choice); the header keeps the
-    // wordmark.
-    final hosted =
-        widget.embedded && InkBottomBarScope.maybeOf(context) != null;
+    // Home inside the shell has no header: the bottom bar holds navigation,
+    // search and filters (which also hold the library choice).
+    final hosted = widget.embedded;
     final search = InkHeaderSearch(
       key: const Key('catalogue-search'),
       controller: _search,
       hint: 'Search saved catalogue',
-      actions: hosted ? const [InkProfileButton()] : widget.headerActions,
       handle: _searchHandle,
       showTrigger: !hosted,
+      centered: hosted,
+      resultsBuilder: hosted
+          ? (context) => _searchResults(
+              context,
+              items,
+              loading: data.isLoading || state?.loading == true,
+              hasMore: state?.hasMore == true,
+            )
+          : null,
       onChanged: _searchChanged,
       onClear: _clearSearch,
     );
@@ -529,7 +565,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
               ),
               child: RefreshIndicator(
                 edgeOffset: widget.embedded
-                    ? InkScreenHeader.extent
+                    ? 0
                     : InkScreenHeader.bodyInset(bodyContext),
                 onRefresh: () => refreshCatalogue(ref),
                 child: CustomScrollView(
@@ -547,7 +583,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                     SliverToBoxAdapter(
                       child: SizedBox(
                         height: widget.embedded
-                            ? InkScreenHeader.extent
+                            ? InkSpace.sm
                             : InkScreenHeader.bodyInset(bodyContext),
                       ),
                     ),
@@ -685,19 +721,25 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
         ),
       ),
     );
-    final screen = widget.embedded
-        ? InkHomeHeader(actions: [search], child: scaffold)
-        : scaffold;
     return hosted
         ? InkBottomBarSlot(
             actions: InkBottomBarActions(
               onSearch: _searchHandle.open,
+              searchFocus: _searchHandle.focusNode,
               searchLabel: 'Search saved catalogue',
               onFilters: _filters,
               filtersActive: !_metadataFilters.isEmpty,
             ),
-            child: screen,
+            // The search bar opens from the bottom bar; its field has no
+            // visible part of its own.
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                scaffold,
+                Positioned(left: 0, top: 0, child: search),
+              ],
+            ),
           )
-        : screen;
+        : scaffold;
   }
 }

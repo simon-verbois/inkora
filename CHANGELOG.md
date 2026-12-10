@@ -10,6 +10,17 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.7] - 2026-12-10
+
+### Changed
+
+- The diagnostic log no longer records by default; turn it on in Settings > Diagnostics when you need to report a problem. An earlier choice to switch it off is kept.
+- The top bar is gone from Home, Downloads, History and Settings, along with the fade behind it and the profile menu. Settings is back in the bottom bar, as its fourth destination, and About is the last row of Settings.
+- Settings pages have no header, Back button or navigation bar any more: their title heads the page, and only the search button remains, at the bottom right.
+- Search opens as a card at the top of the screen over a dimmed page (no blur, as in Arche), and the matches are listed inside the card with their count instead of on the page; the search button lives in the bottom bar.
+- The Filters sheet is redesigned: Reset in the header, removable chips for the filters in force, reading status as a segmented control, Library, Sort, Saved searches and Downloaded grouped in one block, flat chips, and a searchable "See all (N)" list for long genre, tag and author lists instead of the "+N" chip.
+- The One UI bar keeps the same width on every page and leaves room on the right for the search and filter buttons, even when a page has none. Its size and spacing now match the user's other projects. On History, clearing the history is a button in the bar.
+
 ## [2026.50.6] - 2026-12-09
 
 ### Added

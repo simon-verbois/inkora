@@ -58,8 +58,6 @@ void main() {
               tester.getRect(find.byWidget(element.widget)),
           ];
           expect(rectangles.length, 1);
-          final header = find.byKey(const Key('home-header'));
-          final headerBounds = tester.getRect(header);
           final effects = find.descendant(
             of: scroll,
             matching: find.byType(StretchEffect),
@@ -76,7 +74,6 @@ void main() {
           for (var frame = 0; frame < 8; frame++) {
             await drag.moveBy(const Offset(0, -30));
             await tester.pump(const Duration(milliseconds: 16));
-            expect(tester.getRect(header), headerBounds);
             expect(tester.widget(grid), same(stableGrid));
             if (!reduceMotion) {
               bottomStrengths.add(
@@ -114,7 +111,6 @@ void main() {
           for (var frame = 0; frame < 8; frame++) {
             await topDrag.moveBy(const Offset(0, 70));
             await tester.pump(const Duration(milliseconds: 16));
-            expect(tester.getRect(header), headerBounds);
             expect(tester.getRect(groups), rectangles.single);
             if (!reduceMotion) {
               topStrengths.add(

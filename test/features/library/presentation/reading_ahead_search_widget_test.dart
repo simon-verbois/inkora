@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/ink_filter_bar.dart';
 import 'package:inkora/features/library/data/saved_search_store.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_filters.dart';
@@ -9,6 +8,7 @@ import 'package:inkora/features/library/domain/saved_catalogue_search.dart';
 import 'package:inkora/offline/data/download_ahead_store.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/filter_choice.dart';
 import '../series_detail_widget_test.dart' show openSeries;
 
 Future<void> settleSavedSearches(WidgetTester tester) async {
@@ -135,10 +135,13 @@ void main() {
         // Reading status lives in the Filters panel shared with Home.
         await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
         await tester.pumpAndSettle();
-        final reading = tester.widget<InkFilterChip>(
-          find.byKey(const ValueKey('reading-filter-inProgress')),
+        expect(
+          choiceSelected(
+            tester,
+            find.byKey(const ValueKey('reading-filter-inProgress')),
+          ),
+          isTrue,
         );
-        expect(reading.selected, isTrue);
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         final search = find.byKey(const Key('catalogue-search'));

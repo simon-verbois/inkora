@@ -832,9 +832,6 @@
   "One UI: floating capsules. Material: a bar attached to the bottom, with labels.": "One UI: κάψουλες που αιωρούνται. Material: γραμμή στερεωμένη στο κάτω μέρος, με ετικέτες.",
   "One UI": "One UI",
   "Material": "Material",
-  "Profile": "Προφίλ",
-  "Connected": "Συνδεδεμένο",
-  "Working offline": "Εκτός σύνδεσης",
   "Updates": "Ενημερώσεις",
   "Installed version: {0}": "Εγκατεστημένη έκδοση: {0}",
   "Checking for updates…": "Αναζήτηση ενημερώσεων…",
@@ -853,5 +850,8 @@
   "Update available": "Διαθέσιμη ενημέρωση",
   "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Η Inkora {0} είναι διαθέσιμη. Χρησιμοποιείτε την έκδοση {1}. Μπορείτε να τη βρείτε και αργότερα στις Πληροφορίες.",
   "Update": "Ενημέρωση",
-  "Later": "Αργότερα"
+  "Later": "Αργότερα",
+  "Reset": "Επαναφορά",
+  "Sort": "Ταξινόμηση",
+  "See all ({0})": "Προβολή όλων ({0})"
 }

@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/ink_filter_bar.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
+import '../../../support/filter_choice.dart';
 import '../../../support/ui_harness.dart';
 
 void main() {
@@ -86,9 +86,9 @@ void main() {
           find.byKey(const Key('catalogue-saved-searches')),
           findsOneWidget,
         );
-        InkFilterChip chip(String key) =>
-            tester.widget<InkFilterChip>(find.byKey(ValueKey(key)));
-        expect(chip('reading-filter-any').selected, isTrue);
+        bool chip(String key) =>
+            choiceSelected(tester, find.byKey(ValueKey(key)));
+        expect(chip('reading-filter-any'), isTrue);
         for (final status in ['any', 'unread', 'inProgress', 'completed']) {
           expect(
             find.byKey(ValueKey('reading-filter-$status')),
@@ -103,8 +103,8 @@ void main() {
           findsOneWidget,
         );
         await tapVisible(find.byKey(const ValueKey('reading-filter-unread')));
-        expect(chip('reading-filter-unread').selected, isTrue);
-        expect(chip('reading-filter-any').selected, isFalse);
+        expect(chip('reading-filter-unread'), isTrue);
+        expect(chip('reading-filter-any'), isFalse);
         await tapVisible(find.byKey(const ValueKey('reading-filter-any')));
 
         final sort = find.byKey(const Key('catalogue-sort'));
@@ -127,7 +127,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           find.descendant(of: sort, matching: find.text(tr('Updated'))),
-          size.width >= 600 || scale <= 1.5 ? findsOneWidget : findsNothing,
+          findsOneWidget, // The row always shows the current choice.
         );
 
         await tapVisible(find.byKey(const ValueKey('filter-genres-Adventure')));

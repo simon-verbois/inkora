@@ -78,7 +78,7 @@ void main() {
           .hasPrimaryFocus,
       isTrue,
     );
-    await tester.tap(find.byTooltip('Clear search'));
+    await tester.tap(find.byKey(const Key('close-search')));
     await tester.pumpAndSettle();
     expect(search, findsOneWidget);
     expect(
@@ -125,16 +125,6 @@ void main() {
       expect(
         tester.widget<IconButton>(trigger).focusNode!.hasPrimaryFocus,
         isTrue,
-      );
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.pump();
-      expect(
-        FocusManager.instance.primaryFocus!.context!
-            .findAncestorWidgetOfExactType<IconButton>()
-            ?.key,
-        const Key('settings-sidebar-back'),
       );
       await harness.close(tester);
     },

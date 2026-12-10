@@ -16,6 +16,7 @@ import 'package:inkora/features/library/presentation/reading_history_screen.dart
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/accessibility.dart';
+import '../../../support/bar_host.dart';
 import '../../../support/localized_app.dart';
 import '../../../support/polling.dart';
 import '../data/reading_history_test.dart' show FakeHistoryServer, opened;
@@ -67,7 +68,11 @@ Future<void> _mount(
   await tester.runAsync(repository.refresh);
   final router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (_, _) => const ReadingHistoryScreen()),
+      GoRoute(
+        path: '/',
+        builder: (_, _) =>
+            const InkBottomBarTestHost(child: ReadingHistoryScreen()),
+      ),
       GoRoute(
         name: 'reader',
         path: '/reader/:id',
@@ -108,8 +113,9 @@ Future<void> _unmount(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 20));
 }
 
-IconButton _clear(WidgetTester tester) =>
-    tester.widget<IconButton>(find.byKey(const Key('history-clear')));
+/// Clear sits in the bottom bar and is absent while nothing can be cleared.
+bool _clearAvailable() =>
+    find.byKey(const Key('history-clear')).evaluate().isNotEmpty;
 
 void main() {
   final now = DateTime.now();
@@ -148,7 +154,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(_clear(tester).onPressed, isNotNull);
+        expect(_clearAvailable(), isTrue);
         await expectAccessibilityGuidelines(tester, contrast: false);
         final list = find.byKey(const Key('history-list'));
         await tester.scrollUntilVisible(
@@ -195,7 +201,7 @@ void main() {
       ],
     );
     expect(find.text('Series remote'), findsOneWidget);
-    expect(_clear(tester).onPressed, isNull);
+    expect(_clearAvailable(), isFalse);
     await _unmount(tester);
   });
 
@@ -206,7 +212,7 @@ void main() {
     expect(find.byKey(const Key('history-empty')), findsOneWidget);
     expect(find.textContaining('reading progress on Komga'), findsOneWidget);
     expect(find.text('Browse catalogue'), findsOneWidget);
-    expect(_clear(tester).onPressed, isNull);
+    expect(_clearAvailable(), isFalse);
     expect(tester.takeException(), isNull);
     await _unmount(tester);
   });

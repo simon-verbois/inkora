@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/ink_filter_bar.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_filters.dart';
 import 'package:inkora/features/library/presentation/reading_filter_chips.dart';
@@ -9,6 +8,7 @@ import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
+import '../../../support/filter_choice.dart';
 import '../../../support/ui_harness.dart';
 
 void main() {
@@ -80,19 +80,14 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 1;
       await tester.pumpAndSettle();
       expect(
-        tester
-            .widget<InkFilterChip>(
-              find.byKey(const Key('reading-filter-unread')),
-            )
-            .selected,
+        choiceSelected(tester, find.byKey(const Key('reading-filter-unread'))),
         isTrue,
       );
       expect(
-        tester
-            .widget<InkFilterChip>(
-              find.byKey(const Key('reading-filter-downloaded')),
-            )
-            .selected,
+        choiceSelected(
+          tester,
+          find.byKey(const Key('reading-filter-downloaded')),
+        ),
         isTrue,
       );
       await tester.tap(find.byKey(const Key('filters-apply')));
@@ -100,19 +95,14 @@ void main() {
       await tester.tap(floating);
       await tester.pumpAndSettle();
       expect(
-        tester
-            .widget<InkFilterChip>(
-              find.byKey(const Key('reading-filter-unread')),
-            )
-            .selected,
+        choiceSelected(tester, find.byKey(const Key('reading-filter-unread'))),
         isTrue,
       );
       expect(
-        tester
-            .widget<InkFilterChip>(
-              find.byKey(const Key('reading-filter-downloaded')),
-            )
-            .selected,
+        choiceSelected(
+          tester,
+          find.byKey(const Key('reading-filter-downloaded')),
+        ),
         isTrue,
       );
       await tester.binding.handlePopRoute();

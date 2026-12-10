@@ -287,7 +287,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
       expect(find.text('Book 03'), findsNWidgets(2));
-      await tester.tap(find.byTooltip('Clear search'));
+      await tester.tap(find.byKey(const Key('close-search')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
       await tester.pumpAndSettle();

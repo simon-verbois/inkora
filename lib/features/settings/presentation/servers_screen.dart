@@ -115,7 +115,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
       title: const LText('Servers and account'),
       child: Builder(
         builder: (context) => ListView(
-          padding: SettingsContentInset.padding(context),
+          padding: InkoraLayout.settingsPagePadding,
           children: [
             const InkSettingsHeading(title: 'Saved servers', first: true),
             if (saved.hasError)

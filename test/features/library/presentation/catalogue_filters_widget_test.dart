@@ -95,63 +95,62 @@ void main() {
         expect(counted, hasLength(1));
         expect(find.text('Show results (30)'), findsOneWidget);
 
-        // Long lists show 12 values and a +N chip; search narrows locally.
+        // Long lists show a few values and a "See all" button opening a
+        // searchable picker; searching never queries.
         final more = find.byKey(const ValueKey('filter-more-genres'));
-        expect(find.text('+7'), findsOneWidget);
+        expect(find.text('See all (19)'), findsOneWidget);
         expect(find.text('Fantasy'), findsNothing);
         await tester.ensureVisible(more);
         await tester.tap(more);
         await tester.pumpAndSettle();
-        expect(find.text('Fantasy'), findsOneWidget);
         final search = find.byKey(const ValueKey('filter-search-genres'));
-        await tester.ensureVisible(search);
-        if (find
-            .byKey(const Key('open-search'))
-            .hitTestable()
-            .evaluate()
-            .isNotEmpty) {
-          await tester.tap(
-            find.byKey(const Key('open-search')).hitTestable().last,
-          );
-          await tester.pumpAndSettle();
-        }
+        expect(search, findsOneWidget);
         await tester.enterText(search, 'fanta');
         await tester.pumpAndSettle();
-        expect(find.text('Genre 3'), findsNothing);
-        // Searching never queries.
+        expect(find.widgetWithText(ListTile, 'Genre 3'), findsNothing);
+        expect(find.widgetWithText(ListTile, 'Fantasy'), findsOneWidget);
         expect(counted, hasLength(1));
 
-        // Two quick selections produce one count query after the delay.
+        // Picking a value closes the picker and counts once after the delay.
         final fantasy = find.byKey(const ValueKey('filter-genres-Fantasy'));
-        await tester.ensureVisible(fantasy);
         await tester.tap(fantasy);
-        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pumpAndSettle();
+        expect(search, findsNothing);
+        expect(find.byKey(const Key('active-genres')), findsOneWidget);
+        expect(counted, hasLength(2));
+
+        // Two quick selections produce one count query after the delay.
         final epub = find.byKey(
           const ValueKey('filter-mediaType-application/epub+zip'),
         );
         await tester.ensureVisible(epub);
         await tester.tap(epub);
+        await tester.pump(const Duration(milliseconds: 50));
+        final ongoing = find.byKey(const ValueKey('filter-status-ONGOING'));
+        await tester.ensureVisible(ongoing);
+        await tester.tap(ongoing);
         await tester.pump(const Duration(milliseconds: 100));
-        expect(counted, hasLength(1));
+        expect(counted, hasLength(2));
         await tester.pump(CatalogueFiltersSheet.countDelay);
         await tester.pumpAndSettle();
-        expect(counted, hasLength(2));
-        expect(find.text('Show results (10)'), findsOneWidget);
+        expect(counted, hasLength(3));
+        expect(find.text('Show results (0)'), findsOneWidget);
         await tester.tap(find.byKey(const Key('filters-apply')));
         await tester.pumpAndSettle();
         expect(result.single.filters.values, {
           CatalogueFacet.genres: 'Fantasy',
           CatalogueFacet.mediaType: 'application/epub+zip',
+          CatalogueFacet.status: 'ONGOING',
           CatalogueFacet.publisher: 'Fixture Publisher',
         });
         expect(result.single.filters.readingStatus, ReadingStatus.unread);
         expect(result.single.filters.downloadedOnly, isTrue);
         expect(result.single.showUnavailable, isFalse);
 
-        // Deselecting the current value clears the facet without reset chrome.
+        // Deselecting the current value clears the facet.
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('filters-reset')), findsNothing);
+        expect(find.byKey(const Key('filters-reset')), findsOneWidget);
         final publisher = find.byKey(
           const Key('filter-publisher-Fixture Publisher'),
         );

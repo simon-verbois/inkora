@@ -18,7 +18,8 @@ import '../../support/ui_harness.dart';
 
 void main() {
   for (final wide in [false, true]) {
-    for (final method in ['button', 'system', 'gesture']) {
+    // Settings has no Back button: the system Back and the gesture remain.
+    for (final method in ['system', 'gesture']) {
       testWidgets('settings category Back: wide=$wide/$method', (tester) async {
         tester.view.physicalSize = wide
             ? const Size(1280, 800)
@@ -48,29 +49,7 @@ void main() {
           find.byType(SettingsScreen, skipOffstage: false),
           findsNWidgets(wide ? 1 : 2),
         );
-        if (method == 'button') {
-          if (wide) {
-            await tester.scrollUntilVisible(
-              find.byKey(const Key('settings-sidebar-back')),
-              -180,
-              scrollable: find
-                  .descendant(
-                    of: find.byKey(const Key('settings-sidebar')),
-                    matching: find.byType(Scrollable),
-                  )
-                  .first,
-            );
-            await tester.ensureVisible(
-              find.byKey(const Key('settings-sidebar-back')),
-            );
-            await tester.pumpAndSettle();
-          }
-          await tester.tap(
-            wide
-                ? find.byKey(const Key('settings-sidebar-back'))
-                : find.byType(BackButton),
-          );
-        } else if (method == 'system') {
+        if (method == 'system') {
           await tester.binding.handlePopRoute();
         } else {
           final bounds = tester.getRect(find.byType(SettingsWorkspace));
@@ -155,7 +134,7 @@ void main() {
     addTearDown(() => harness.close(tester));
     const captureKey = Key('settings-back-capture');
     await harness.mount(tester, captureKey: captureKey);
-    await openSettingsFromProfile(tester);
+    await openSettings(tester);
     await tester.pumpAndSettle();
     final tile = find.byKey(const Key('settings-category-servers'));
     final sidebar = find.byKey(const Key('settings-sidebar'));

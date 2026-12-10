@@ -832,9 +832,6 @@
   "One UI: floating capsules. Material: a bar attached to the bottom, with labels.": "One UI: plovoucí kapsle. Material: lišta připevněná ke spodnímu okraji, s popisky.",
   "One UI": "One UI",
   "Material": "Material",
-  "Profile": "Profil",
-  "Connected": "Připojeno",
-  "Working offline": "Režim offline",
   "Updates": "Aktualizace",
   "Installed version: {0}": "Nainstalovaná verze: {0}",
   "Checking for updates…": "Hledání aktualizací…",
@@ -853,5 +850,8 @@
   "Update available": "Dostupná aktualizace",
   "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Je dostupná Inkora {0}. Používáte verzi {1}. Najdete ji také později v části Informace.",
   "Update": "Aktualizovat",
-  "Later": "Později"
+  "Later": "Později",
+  "Reset": "Obnovit",
+  "Sort": "Seřadit",
+  "See all ({0})": "Zobrazit vše ({0})"
 }

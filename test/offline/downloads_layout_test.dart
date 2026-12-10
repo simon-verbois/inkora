@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/widgets/ink_feedback.dart';
-import 'package:inkora/app/widgets/ink_filter_bar.dart';
 import 'package:inkora/core/diagnostics/diagnostic_log.dart';
 import 'package:inkora/core/diagnostics/diagnostic_redactor.dart';
 import 'package:inkora/core/storage/app_database.dart' hide DownloadJob;
@@ -27,6 +26,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/accessibility.dart';
 import '../support/catalogue_fakes.dart';
+import '../support/filter_choice.dart';
 import '../support/localized_app.dart';
 import '../support/reader_fakes.dart';
 import 'download_summary_test.dart' show asset;
@@ -398,7 +398,7 @@ void main() {
       tester.view.physicalSize = const Size(1280, 800);
       await tester.pumpAndSettle();
       await open();
-      expect(tester.widget<InkFilterChip>(completed).selected, isTrue);
+      expect(choiceSelected(tester, completed), isTrue);
       expect(tester.takeException(), isNull);
     },
   );

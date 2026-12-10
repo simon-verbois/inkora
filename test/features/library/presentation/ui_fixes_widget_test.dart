@@ -229,7 +229,7 @@ void main() {
       router.go('/');
       await tester.pumpAndSettle();
       final selector = find.byKey(const Key('catalogue-floating-filters'));
-      expect(tester.getSize(selector), const Size.square(56));
+      expect(tester.getSize(selector), const Size.square(50));
       expect(find.byKey(const Key('home-menu')), findsNothing);
       await tester.tap(find.byKey(const Key('open-downloads')));
       await tester.pumpAndSettle();

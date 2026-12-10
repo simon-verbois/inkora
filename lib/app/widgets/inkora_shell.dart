@@ -14,7 +14,7 @@ import 'ink_bottom_bar.dart';
 
 /// Shared offline framing and bottom navigation around the Home-backed page
 /// stack. The bar belongs to the shell, so it stays still while pages slide;
-/// it shows on the four primary destinations only.
+/// it shows on the four primary destinations; Settings shows only its search.
 class InkoraShell extends ConsumerStatefulWidget {
   const InkoraShell({super.key, required this.child, this.currentPath = '/'});
   final Widget child;
@@ -54,9 +54,14 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
     required bool floating,
     required bool keyboard,
   }) {
-    final destination = InkNavDestination.of(widget.currentPath);
+    // Settings has no capsule: only the page's round actions (its search) sit
+    // at the bottom right, in both styles.
+    final actionsOnly = InkNavDestination.isSettings(widget.currentPath);
+    final destination = actionsOnly
+        ? null
+        : InkNavDestination.of(widget.currentPath);
     // The bar hides with the keyboard rather than riding above it.
-    final show = destination != null && !keyboard;
+    final show = (destination != null || actionsOnly) && !keyboard;
     return ListenableBuilder(
       listenable: _bar,
       child: child,
@@ -64,23 +69,31 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
         final actions = _bar.actions;
         final hasActions = actions != null && !actions.isEmpty;
         final media = MediaQuery.of(context);
+        // Pages draw their own bottom inset; these reserves are added to it
+        // (the attached bar consumes the inset itself).
         final reserve = !show
             ? 0.0
+            : actionsOnly
+            ? (hasActions
+                  ? InkBottomBarMetrics.attachedActionsReserve(context)
+                  : 0.0)
             : floating
             ? InkBottomBarMetrics.floatingReserve(context, actions: hasActions)
             : hasActions
             ? InkBottomBarMetrics.attachedActionsReserve(context)
             : 0.0;
+        final insetIncluded = floating || actionsOnly;
         Widget content = InkBottomBarScope(
           controller: _bar,
-          reserve: show && floating ? reserve : 0,
-          floating: floating,
+          reserve: show && insetIncluded ? reserve : 0,
+          floating: insetIncluded,
           child: child!,
         );
         if (show) {
-          // Pages already reserve the system inset: they also clear the bar.
-          final bottom = floating ? media.padding.bottom + reserve : reserve;
-          final viewBottom = floating
+          final bottom = insetIncluded
+              ? media.padding.bottom + reserve
+              : reserve;
+          final viewBottom = insetIncluded
               ? media.viewPadding.bottom + reserve
               : reserve;
           content = MediaQuery(
@@ -95,7 +108,15 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
         final stack = Stack(
           children: [
             Positioned.fill(child: content),
-            if (show && floating)
+            if (actionsOnly && hasActions)
+              PositionedDirectional(
+                end: InkBottomBarMetrics.margin,
+                bottom:
+                    InkBottomBarMetrics.margin +
+                    MediaQuery.paddingOf(context).bottom,
+                child: InkBottomBarActionsRow(actions: actions),
+              )
+            else if (destination != null && floating)
               Positioned(
                 left: 0,
                 right: 0,
@@ -105,8 +126,8 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
                   onSelect: _select,
                   actions: actions,
                 ),
-              ),
-            if (show && !floating && hasActions)
+              )
+            else if (destination != null && hasActions)
               Positioned(
                 right: InkSpace.lg,
                 bottom: InkSpace.lg,
@@ -114,7 +135,7 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
               ),
           ],
         );
-        return floating
+        return floating || destination == null
             ? stack
             : Column(
                 children: [
@@ -188,8 +209,8 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
   }
 }
 
-/// The floating capsule with a soft fade confined behind it: content scrolls
-/// beneath, and the layer never intercepts touches outside the controls.
+/// The floating capsule and its action slots: content scrolls beneath, and the
+/// layer never intercepts touches outside the controls.
 class _FloatingLayer extends StatelessWidget {
   const _FloatingLayer({
     required this.selected,
@@ -201,38 +222,17 @@ class _FloatingLayer extends StatelessWidget {
   final InkBottomBarActions? actions;
 
   @override
-  Widget build(BuildContext context) {
-    final canvas = Theme.of(context).scaffoldBackgroundColor;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0, .6],
-                  colors: [canvas.withValues(alpha: 0), canvas],
-                ),
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            InkBottomBarMetrics.margin,
-            InkSpace.xl,
-            InkBottomBarMetrics.margin,
-            InkBottomBarMetrics.margin + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: InkFloatingBar(
-            selected: selected,
-            onSelect: onSelect,
-            actions: actions,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      InkBottomBarMetrics.margin,
+      0,
+      InkBottomBarMetrics.margin,
+      InkBottomBarMetrics.margin + MediaQuery.paddingOf(context).bottom,
+    ),
+    child: InkFloatingBar(
+      selected: selected,
+      onSelect: onSelect,
+      actions: actions,
+    ),
+  );
 }

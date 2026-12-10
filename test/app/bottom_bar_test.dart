@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/app/widgets/ink_bottom_bar.dart';
@@ -45,13 +47,14 @@ const _destinationKeys = [
   Key('open-libraries'),
   ValueKey('open-downloads'),
   Key('reading-history-action'),
+  Key('open-settings'),
 ];
 
 void main() {
   for (final floating in [true, false]) {
     final style = floating ? 'floating' : 'attached';
     group('$style bottom bar', () {
-      testWidgets('shows the three destinations, search and filters on Home', (
+      testWidgets('shows the four destinations, search and filters on Home', (
         tester,
       ) async {
         final harness = await mount(tester, floating: floating);
@@ -63,7 +66,7 @@ void main() {
           find.byKey(const Key('catalogue-floating-filters')),
           findsOneWidget,
         );
-        // The header keeps only the wordmark: the library choice is in Filters.
+        // Home has no header: the library choice is in Filters.
         expect(find.byKey(const Key('home-menu')), findsNothing);
         expect(
           find.byKey(const Key('catalogue-floating-library')),
@@ -144,30 +147,46 @@ void main() {
         await harness.close(tester);
       });
 
-      testWidgets('the profile menu opens Settings and About', (tester) async {
+      testWidgets('Settings has no bar, only its search at the bottom right', (
+        tester,
+      ) async {
         final harness = await mount(tester, floating: floating);
-        await tester.tap(find.byKey(const Key('profile-menu')));
-        await tester.pumpAndSettle();
-        // Account, server and connection state head the menu.
-        expect(find.byKey(const Key('profile-info')), findsOneWidget);
-        expect(find.text('Connected'), findsOneWidget);
-        expect(find.byKey(const Key('profile-settings')), findsOneWidget);
-        expect(find.byKey(const Key('profile-about')), findsOneWidget);
-        await tester.tap(find.byKey(const Key('profile-settings')));
+        await tester.tap(find.byKey(const Key('open-settings')));
         await tester.pumpAndSettle();
         expect(
           routerOf(tester).routeInformationProvider.value.uri.path,
           '/settings',
         );
-        // Settings is not a bar destination: the bar is hidden there.
+        // No navigation, no filters, no header, no Back: the search alone.
         expect(find.byKey(const ValueKey('open-downloads')), findsNothing);
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-        await openAboutFromProfile(tester);
+        expect(find.byKey(const Key('open-settings')), findsNothing);
         expect(
-          routerOf(tester).routeInformationProvider.value.uri.path,
-          '/about',
+          find.byKey(const Key('catalogue-floating-filters')),
+          findsNothing,
         );
+        expect(find.byType(BackButton), findsNothing);
+        final search = tester.getRect(
+          find.byKey(const Key('settings-search-toggle')),
+        );
+        final size = tester.view.physicalSize;
+        expect(search.right, size.width - 16);
+        expect(search.bottom, lessThanOrEqualTo(size.height - 16));
+        expect(search.bottom, greaterThan(size.height - 16 - 4));
+        // A section has no search; the system Back returns to Home.
+        unawaited(routerOf(tester).push<void>('/settings/appearance'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('settings-search-toggle')), findsNothing);
+        expect(find.byKey(const ValueKey('open-downloads')), findsNothing);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(
+          routerOf(tester).routerDelegate.currentConfiguration.uri.path,
+          '/',
+        );
+        expect(find.byKey(const ValueKey('open-downloads')), findsOneWidget);
+        await openAbout(tester);
         expect(find.byKey(const Key('about-licenses')), findsOneWidget);
         await harness.close(tester);
       });

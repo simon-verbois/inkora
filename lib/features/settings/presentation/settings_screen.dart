@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/ink_screen_header.dart';
+import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_search_field.dart';
 import '../../../app/widgets/ink_segmented.dart';
 import '../../../app/widgets/ink_settings_section.dart';
@@ -52,6 +52,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _saving = false;
   String _query = '';
   final _search = TextEditingController();
+  final _searchHandle = InkSearchHandle();
 
   @override
   void dispose() {
@@ -88,49 +89,92 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final section = widget.section ?? (wide ? 'servers' : null);
     if (section == 'servers') return const ServersScreen();
     if (section == null) {
-      return Scaffold(
-        extendBodyBehindAppBar: true,
-        appBar: InkScreenHeader(
-          title: const LText('Settings'),
-          fadeBehind: true,
-          opaque: true,
-          actions: [
-            InkHeaderSearch(
-              controller: _search,
-              hint: 'Search settings',
-              triggerKey: const Key('settings-search-toggle'),
-              fieldKey: const Key('settings-search'),
-              onChanged: _searchChanged,
-              onClear: _searchCleared,
-            ),
-          ],
+      return InkBottomBarSlot(
+        actions: InkBottomBarActions(
+          onSearch: _searchHandle.open,
+          searchFocus: _searchHandle.focusNode,
+          searchLabel: 'Search settings',
+          searchKey: const Key('settings-search-toggle'),
         ),
-        body: InkContent(
-          maxWidth: InkoraLayout.maxSettingsWidth,
-          child: CustomScrollView(
-            key: const Key('settings-index-scroll'),
-            slivers: [
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  InkoraLayout.settingsPageInset,
-                  InkScreenHeader.extent + InkSpace.xs,
-                  InkoraLayout.settingsPageInset,
-                  InkoraLayout.settingsPagePadding.bottom +
-                      MediaQuery.paddingOf(context).bottom,
-                ),
-                sliver: SliverList.list(
-                  children: settingsMenu(
-                    context,
-                    query: _query,
-                    groupInset: 0,
-                    entry: (entry, path) => InkSettingsRow(
-                      key: ValueKey('settings-entry-${entry.id}'),
-                      icon: entry.icon,
-                      title: context.tr(entry.title),
-                      subtitle: path ?? entry.description,
-                      onTap: () => context.push('/settings/${entry.id}'),
+        child: Scaffold(
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              InkContent(
+                maxWidth: InkoraLayout.maxSettingsWidth,
+                child: CustomScrollView(
+                  key: const Key('settings-index-scroll'),
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        InkoraLayout.settingsPageInset,
+                        InkSpace.xs,
+                        InkoraLayout.settingsPageInset,
+                        InkoraLayout.settingsPagePadding.bottom +
+                            MediaQuery.paddingOf(context).bottom,
+                      ),
+                      sliver: SliverList.list(
+                        children: [
+                          ...settingsMenu(
+                            context,
+                            query: _query,
+                            groupInset: 0,
+                            entry: (entry, path) => InkSettingsRow(
+                              key: ValueKey('settings-entry-${entry.id}'),
+                              icon: entry.icon,
+                              title: context.tr(entry.title),
+                              subtitle: path ?? entry.description,
+                              onTap: () =>
+                                  context.push('/settings/${entry.id}'),
+                            ),
+                          ),
+                          if (_query.isEmpty) ...[
+                            const SizedBox(height: InkSpace.lg),
+                            InkSettingsRow(
+                              key: const Key('settings-entry-about'),
+                              icon: InkIcons.info,
+                              title: context.tr('About Inkora'),
+                              onTap: () => context.push('/about'),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
+                ),
+              ),
+              // The search bar opens from the bottom bar; its field has no
+              // visible part of its own.
+              Positioned(
+                left: 0,
+                top: 0,
+                child: InkHeaderSearch(
+                  controller: _search,
+                  hint: 'Search settings',
+                  fieldKey: const Key('settings-search'),
+                  handle: _searchHandle,
+                  showTrigger: false,
+                  centered: true,
+                  resultsBuilder: (context) {
+                    final results = settingsMenu(
+                      context,
+                      query: _query,
+                      groupInset: 0,
+                      entry: (entry, path) => InkSettingsRow(
+                        key: ValueKey('settings-result-${entry.id}'),
+                        icon: entry.icon,
+                        title: context.tr(entry.title),
+                        subtitle: path ?? entry.description,
+                        onTap: () => context.push('/settings/${entry.id}'),
+                      ),
+                    );
+                    return InkSearchResults(
+                      itemCount: results.length,
+                      itemBuilder: (_, index) => results[index],
+                    );
+                  },
+                  onChanged: _searchChanged,
+                  onClear: _searchCleared,
                 ),
               ),
             ],
@@ -155,32 +199,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               : 'Global defaults',
         ),
         embedded: widget.embedded,
-        detail: section == 'reading-defaults',
         child: Builder(
           builder: (pageContext) => database.when(
-            error: (_, _) => SettingsContentInset.pad(
-              pageContext,
-              const Center(
-                child: InkEmptyState(
-                  icon: InkIcons.warningCircle,
-                  title: 'Unable to open reading preferences.',
-                ),
+            error: (_, _) => const Center(
+              child: InkEmptyState(
+                icon: InkIcons.warningCircle,
+                title: 'Unable to open reading preferences.',
               ),
             ),
-            loading: () => SettingsContentInset.pad(
-              pageContext,
-              const Align(
-                alignment: Alignment.topCenter,
-                child: LinearProgressIndicator(),
-              ),
+            loading: () => const Align(
+              alignment: Alignment.topCenter,
+              child: LinearProgressIndicator(),
             ),
             data: (database) => account == null
-                ? SettingsContentInset.pad(
-                    pageContext,
-                    const Align(
-                      alignment: Alignment.topCenter,
-                      child: LinearProgressIndicator(),
-                    ),
+                ? const Align(
+                    alignment: Alignment.topCenter,
+                    child: LinearProgressIndicator(),
                   )
                 // The editor scrolls beneath the faded header with its own
                 // inset; wrapping it in a second inset leaves an empty band.
@@ -202,7 +236,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       embedded: widget.embedded,
       child: Builder(
         builder: (context) => ListView(
-          padding: SettingsContentInset.padding(context),
+          padding: InkoraLayout.settingsPagePadding,
           children: [
             if (data.hasError)
               const Padding(

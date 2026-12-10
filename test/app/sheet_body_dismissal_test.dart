@@ -53,7 +53,7 @@ void main() {
             await tester.pumpAndSettle();
           }
           expect(sheet, findsNothing);
-          expect(find.byKey(const Key('home-header')), findsOneWidget);
+          expect(find.byKey(const Key('catalogue-search')), findsOneWidget);
           expect(tester.takeException(), isNull);
           await harness.close(tester);
         });

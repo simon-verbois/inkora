@@ -131,21 +131,69 @@ void main() {
       await capture('filters');
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
-      harness.container.read(routerProvider).go('/settings');
+      final router = harness.container.read(routerProvider);
+      router.go('/settings');
       await tester.pumpAndSettle();
       await capture('settings');
-      harness.container.read(routerProvider).go('/');
+      await tester.tap(find.byKey(const Key('settings-search-toggle')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('profile-menu')));
+      await capture('settings-search');
+      await tester.enterText(find.byKey(const Key('settings-search')), 'lec');
       await tester.pumpAndSettle();
-      await capture('profile');
-      await tester.binding.handlePopRoute();
+      await capture('settings-search-results');
+      await tester.tap(find.byKey(const Key('close-search')));
+      await tester.pumpAndSettle();
+      router.go('/settings/appearance');
+      await tester.pumpAndSettle();
+      await capture('settings-section');
+      router.go('/history');
+      await tester.pumpAndSettle();
+      await capture('history');
+      router.go('/downloads');
+      await tester.pumpAndSettle();
+      await capture('downloads');
+      router.go('/');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open-search')));
+      await tester.pumpAndSettle();
+      await capture('search');
+      await tester.tap(find.byKey(const Key('close-search')));
+      await tester.pumpAndSettle();
+      router.go('/settings/appearance');
+      await tester.pumpAndSettle();
+      await capture('settings-section');
+      router.go('/history');
+      await tester.pumpAndSettle();
+      await capture('history');
+      router.go('/downloads');
+      await tester.pumpAndSettle();
+      await capture('downloads');
+      router.go('/');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open-search')));
+      await tester.pumpAndSettle();
+      await capture('search');
+      await tester.enterText(find.byKey(const Key('expanded-search')), 'a');
+      await tester.pumpAndSettle();
+      await capture('search-results');
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.enterText(find.byKey(const Key('expanded-search')), 'a');
+      await tester.pumpAndSettle();
+      await capture('search-results');
+      await tester.tap(find.byKey(const Key('close-search')));
       await tester.pumpAndSettle();
       // Close inside the body: a teardown close leaves the 2-minute timers
       // pending and the run waiting.
       await harness.close(tester);
+      await settleReaderImages(tester);
       await tester.runAsync(() async {
-        await covers.flush();
+        // Writes started under fake time may never resume: bound the wait.
+        await covers.flush().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
         covers.close();
         client.close();
         await temporary.delete(recursive: true);

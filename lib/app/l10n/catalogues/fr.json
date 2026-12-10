@@ -832,9 +832,6 @@
   "One UI: floating capsules. Material: a bar attached to the bottom, with labels.": "One UI : capsules flottantes. Material : barre fixée en bas, avec libellés.",
   "One UI": "One UI",
   "Material": "Material",
-  "Profile": "Profil",
-  "Connected": "Connecté",
-  "Working offline": "Mode hors ligne",
   "Updates": "Mises à jour",
   "Installed version: {0}": "Version installée : {0}",
   "Checking for updates…": "Recherche de mises à jour…",
@@ -853,5 +850,8 @@
   "Update available": "Mise à jour disponible",
   "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Inkora {0} est disponible. Vous utilisez la version {1}. Vous la retrouverez aussi plus tard dans À propos.",
   "Update": "Mettre à jour",
-  "Later": "Plus tard"
+  "Later": "Plus tard",
+  "Reset": "Réinitialiser",
+  "Sort": "Trier",
+  "See all ({0})": "Tout afficher ({0})"
 }

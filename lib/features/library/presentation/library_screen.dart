@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/widgets/ink_divider.dart';
-import '../../../app/widgets/ink_filter_bar.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../connection/application/session_controller.dart';
 import '../../settings/application/ui_preferences_provider.dart';
@@ -99,29 +98,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     // Home is mounted after session restoration. Share the local read with
     // Settings so opening its wide Servers pane can reuse the result.
     ref.listen(savedSessionsProvider, (_, _) {});
-    final size = MediaQuery.sizeOf(context);
-    final overflow =
-        size.width < 360 ||
-        size.width / MediaQuery.textScalerOf(context).scale(1) < 300;
-    return CatalogueScreen(
+    return const CatalogueScreen(
       kind: CatalogueKind.series,
       embedded: true,
-      header: const _ResumeSection(),
-      headerActions: overflow
-          ? const [_HomeMenu()]
-          : const [
-              _HomeAction(
-                destination: 'settings',
-                label: 'Settings',
-                icon: InkIcons.gearSix,
-              ),
-              _HomeAction(
-                destination: 'downloads',
-                label: 'Downloads',
-                icon: InkIcons.downloadSimple,
-              ),
-              _HistoryAction(),
-            ],
+      header: _ResumeSection(),
     );
   }
 }
@@ -221,64 +201,4 @@ class _ResumeSection extends ConsumerWidget {
       },
     );
   }
-}
-
-void _openHistory(BuildContext context) => context.go('/history');
-
-/// Always-available icon action, independent of the resume shelf state.
-class _HistoryAction extends StatelessWidget {
-  const _HistoryAction();
-  @override
-  Widget build(BuildContext context) => IconButton(
-    key: const Key('reading-history-action'),
-    tooltip: context.tr('Reading history'),
-    onPressed: () => _openHistory(context),
-    icon: const Icon(InkIcons.clockCounterClockwise),
-  );
-}
-
-/// Primary destinations open above Home so Back restores its retained catalogue.
-class _HomeAction extends StatelessWidget {
-  const _HomeAction({
-    required this.destination,
-    required this.label,
-    required this.icon,
-  });
-  final String destination, label;
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => IconButton(
-    key: ValueKey('open-$destination'),
-    tooltip: context.tr(label),
-    onPressed: () => context.go('/$destination'),
-    icon: Icon(icon),
-  );
-}
-
-/// Keep every destination available when the header has too little space.
-class _HomeMenu extends StatelessWidget {
-  const _HomeMenu();
-  @override
-  Widget build(BuildContext context) => InkToolsMenu(
-    menuStyle: const MenuStyle(alignment: AlignmentDirectional.bottomEnd),
-    buttonBuilder: (context, controller) => IconButton(
-      key: const Key('home-menu'),
-      tooltip: context.tr('More'),
-      icon: const Icon(InkIcons.list),
-      onPressed: () =>
-          controller.isOpen ? controller.close() : controller.open(),
-    ),
-    children: [
-      for (final entry in const [
-        ('/settings', 'Settings'),
-        ('/downloads', 'Downloads'),
-        ('/history', 'Reading history'),
-      ])
-        MenuItemButton(
-          key: ValueKey('home-menu-${entry.$1.substring(1)}'),
-          onPressed: () => context.go(entry.$1),
-          child: LText(entry.$2),
-        ),
-    ],
-  );
 }

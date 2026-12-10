@@ -50,7 +50,7 @@ void main({bool checkOpeningFrames = true}) {
       addTearDown(() => harness.close(tester));
       const capture = Key('wide-settings-transition');
       await harness.mount(tester, captureKey: capture);
-      await openSettingsFromProfile(tester, settle: false);
+      await openSettings(tester, settle: false);
       await tester.pump();
       await tester.pump();
 
@@ -130,7 +130,7 @@ void main({bool checkOpeningFrames = true}) {
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
       expect(store.reads, 1);
-      await openSettingsFromProfile(tester, settle: false);
+      await openSettings(tester, settle: false);
       await tester.pump();
       await tester.pump();
       final active = find.byKey(ValueKey(savedSession.accountId));
@@ -155,9 +155,9 @@ void main({bool checkOpeningFrames = true}) {
       expect(tester.getRect(active), activeBounds);
       expect(find.byKey(ValueKey(other.accountId)), findsOneWidget);
       expect(store.reads, 1);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      await openSettingsFromProfile(tester, settle: false);
+      await openSettings(tester, settle: false);
       await tester.pump();
       await tester.pump();
       expect(active, findsOneWidget);
@@ -184,7 +184,7 @@ void main({bool checkOpeningFrames = true}) {
 
       // The bar replaces the header overflow menu at every width.
       expect(find.byKey(const Key('home-menu')), findsNothing);
-      await openSettingsFromProfile(tester, settle: false);
+      await openSettings(tester, settle: false);
       await tester.pump();
       await tester.pump();
       await tester.pump();
@@ -195,7 +195,7 @@ void main({bool checkOpeningFrames = true}) {
       );
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/settings');
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/');
       await harness.close(tester);
@@ -210,7 +210,7 @@ void main({bool checkOpeningFrames = true}) {
       final harness = await UiHarness.create(tester, resumeEntries: const []);
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
-      await openSettingsFromProfile(tester);
+      await openSettings(tester);
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(SettingsWorkspace));
       final route = ModalRoute.of(context)! as TransitionRoute<void>;

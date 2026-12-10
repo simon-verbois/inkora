@@ -35,7 +35,7 @@ void main() {
   }
 
   testWidgets(
-    'tablet settings keep one header level and the bottom navigation while editors survive resize',
+    'tablet settings have no header and keep the bottom navigation while editors survive resize',
     (tester) async {
       size(tester, const Size(1200, 800));
       resetView(tester);
@@ -51,26 +51,17 @@ void main() {
       expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
       expect(find.byType(ServersScreen), findsOneWidget);
       expect(find.byType(AppearancePicker), findsNothing);
-      // The wide form uses an inline title; compact pages use a screen header.
+      // Settings pages have no header or Back: the title heads the content.
       void checkShellHeader() {
         final size = tester.view.physicalSize;
         final wide = size.width >= 800;
-        final rail = find.byKey(const Key('navigation-rail'));
-        expect(rail, findsNothing);
+        expect(find.byKey(const Key('navigation-rail')), findsNothing);
         expect(find.byType(InkoraWordmark), findsNothing);
-        final header = find.byType(InkScreenHeader);
-        if (wide) {
-          expect(header, findsNothing);
+        expect(find.byType(InkScreenHeader), findsNothing);
+        expect(find.byType(BackButton), findsNothing);
+        if (wide ||
+            router.routeInformationProvider.value.uri.path != '/settings') {
           expect(find.byKey(const Key('settings-pane-title')), findsOneWidget);
-          expect(find.byType(BackButton), findsNothing);
-        } else if (router.routeInformationProvider.value.uri.path !=
-            '/settings') {
-          expect(header, findsOneWidget);
-          expect(find.byKey(const Key('settings-pane-title')), findsNothing);
-          expect(
-            find.descendant(of: header, matching: find.byType(BackButton)),
-            findsOneWidget,
-          );
         }
       }
 
@@ -186,7 +177,7 @@ void main() {
         final detail =
             path.startsWith('library-defaults/') || path == 'reading-defaults';
         final title = find.byKey(const Key('settings-pane-title'));
-        expect(title, detail ? findsNothing : findsOneWidget, reason: path);
+        expect(title, findsOneWidget, reason: path);
         if (!detail) {
           final label = find.descendant(
             of: title,
@@ -211,8 +202,7 @@ void main() {
         }
         expect(
           rect.top,
-          // Detail pages scroll behind the faded header, so the column starts
-          // at the same place as the pane-title pages.
+          // Every page starts its column at the same place.
           InkSpace.md,
           reason: path,
         );
@@ -227,7 +217,7 @@ void main() {
       await tester.tap(find.text('Manga shelf'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
@@ -253,7 +243,8 @@ void main() {
         const PageStorageKey('settings-sidebar-scroll'),
       );
       final fade = find.byKey(const Key('settings-sidebar-bottom-fade'));
-      expect(tester.getRect(fade).bottom, 494);
+      // The safe inset, plus the floating bar (50 dp and its two margins).
+      expect(tester.getRect(fade).bottom, 510 - 16 - (50 + 2 * 16));
       expect(tester.getRect(sidebar).bottom, tester.getRect(fade).bottom);
       final scroll = find
           .descendant(of: sidebar, matching: find.byType(Scrollable))

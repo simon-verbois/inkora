@@ -6,9 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_divider.dart';
-import '../../../app/widgets/ink_profile_menu.dart';
-import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../application/catalogue_providers.dart';
 import '../application/reading_history_providers.dart';
@@ -69,64 +68,42 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
   Widget build(BuildContext context) {
     final history = ref.watch(readingHistoryProvider);
     final deviceCount = history.asData?.value.deviceCount ?? 0;
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: InkScreenHeader(
-        fadeBehind: true,
-        title: const LText('Reading history'),
-        actions: [
-          IconButton(
-            key: const Key('history-clear'),
-            tooltip: context.tr('Clear history'),
-            icon: const Icon(InkIcons.trash),
-            onPressed: deviceCount > 0 ? _clear : null,
-          ),
-          const InkProfileButton(),
-        ],
+    return InkBottomBarSlot(
+      actions: InkBottomBarActions(
+        onClear: deviceCount > 0 ? _clear : null,
+        clearKey: const Key('history-clear'),
       ),
-      body: Builder(
-        // Read the inset below the Scaffold, which reports the header height.
-        builder: (bodyContext) => SafeArea(
-          top: false,
-          bottom: false,
-          child: InkContent(
-            child: history.when(
-              loading: () => SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  top: InkScreenHeader.bodyInset(bodyContext),
-                ),
-                child: const InkSkeletonList(),
-              ),
-              error: (_, _) => Center(
-                child: SingleChildScrollView(
-                  child: const InkEmptyState(
-                    icon: InkIcons.cloudSlash,
-                    title: 'Reading history unavailable',
-                  ),
+      child: Scaffold(
+        body: InkContent(
+          child: history.when(
+            loading: () =>
+                const SingleChildScrollView(child: InkSkeletonList()),
+            error: (_, _) => Center(
+              child: SingleChildScrollView(
+                child: const InkEmptyState(
+                  icon: InkIcons.cloudSlash,
+                  title: 'Reading history unavailable',
                 ),
               ),
-              data: (view) => view.entries.isEmpty
-                  ? Center(
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.only(
-                          top: InkScreenHeader.bodyInset(bodyContext),
-                        ),
-                        child: InkEmptyState(
-                          key: const Key('history-empty'),
-                          icon: InkIcons.clockCounterClockwise,
-                          title: 'No reading history yet.',
-                          message: 'Books you open on this device and books with reading progress on Komga appear here.',
-                          label: 'Browse catalogue',
-                          action: () => context.go('/'),
-                        ),
-                      ),
-                    )
-                  : _HistoryList(
-                      view: view,
-                      loadingMore: _loadingMore,
-                      onLoadMore: _loadMore,
-                    ),
             ),
+            data: (view) => view.entries.isEmpty
+                ? Center(
+                    child: SingleChildScrollView(
+                      child: InkEmptyState(
+                        key: const Key('history-empty'),
+                        icon: InkIcons.clockCounterClockwise,
+                        title: 'No reading history yet.',
+                        message: 'Books you open on this device and books with reading progress on Komga appear here.',
+                        label: 'Browse catalogue',
+                        action: () => context.go('/'),
+                      ),
+                    ),
+                  )
+                : _HistoryList(
+                    view: view,
+                    loadingMore: _loadingMore,
+                    onLoadMore: _loadMore,
+                  ),
           ),
         ),
       ),
@@ -160,7 +137,7 @@ class _HistoryList extends StatelessWidget {
     return ListView.builder(
       key: const Key('history-list'),
       padding: EdgeInsets.only(
-        top: InkScreenHeader.bodyInset(context),
+        top: InkSpace.sm,
         left: InkSpace.lg,
         right: InkSpace.lg,
         bottom: MediaQuery.paddingOf(context).bottom + InkSpace.lg,

@@ -31,8 +31,10 @@ void startDiagnostics({DiagnosticLog? log}) {
   unawaited(
     getApplicationSupportDirectory()
         .then(
-          (directory) =>
-              target.attach(Directory('${directory.path}/diagnostics')),
+          (directory) => target.attach(
+            Directory('${directory.path}/diagnostics'),
+            recordByDefault: false,
+          ),
         )
         .catchError((Object _) {}),
   );

@@ -174,6 +174,34 @@ void main() {
     expect(again.enabled, isTrue);
   });
 
+  test('recording can be off until the user turns it on', () async {
+    final fresh = await Directory.systemTemp.createTemp('inkora-diagnostics-');
+    addTearDown(() => fresh.delete(recursive: true));
+    final off = DiagnosticLog(redactor: redactor);
+    off.info('app', 'early');
+    await off.attach(fresh, recordByDefault: false);
+    expect(off.enabled, isFalse);
+    off.info('app', 'ignored');
+    expect(await off.entries(), isEmpty);
+    await off.setEnabled(true);
+    final restarted = DiagnosticLog(redactor: redactor);
+    await restarted.attach(fresh, recordByDefault: false);
+    expect(restarted.enabled, isTrue);
+    await restarted.setEnabled(false);
+    final again = DiagnosticLog(redactor: redactor);
+    await again.attach(fresh);
+    expect(again.enabled, isFalse);
+  });
+
+  test('a marker left by an earlier version still reads as off', () async {
+    final legacy = await Directory.systemTemp.createTemp('inkora-diagnostics-');
+    addTearDown(() => legacy.delete(recursive: true));
+    await File('${legacy.path}/disabled').writeAsString('');
+    final old = DiagnosticLog(redactor: redactor);
+    await old.attach(legacy);
+    expect(old.enabled, isFalse);
+  });
+
   test('entries recorded before attach are written once attached', () async {
     final early = DiagnosticLog(redactor: redactor);
     early.info('app', 'early');

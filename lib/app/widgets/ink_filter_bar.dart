@@ -5,6 +5,7 @@ import '../l10n/app_strings.dart';
 import '../theme/inkora_motion.dart';
 import '../theme/inkora_theme.dart';
 import 'ink_divider.dart';
+import 'ink_filter_group.dart';
 
 export 'ink_search_field.dart';
 
@@ -206,7 +207,12 @@ class InkSortButton<T> extends StatelessWidget {
     required this.options,
     required this.onSelected,
     this.tooltip = 'Sort catalogue',
+    this.row = false,
   });
+
+  /// Shows the button as a full-width row of an [InkFilterGroup] (title and
+  /// current choice) instead of an icon with its short label.
+  final bool row;
   final T value;
   final List<InkSortOption<T>> options;
   final ValueChanged<T> onSelected;
@@ -242,33 +248,39 @@ class InkSortButton<T> extends StatelessWidget {
             child: LText(option.label),
           ),
       ],
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: InkoraLayout.touchTargetOf(context),
-          minWidth: InkoraLayout.touchTargetOf(context),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: InkSpace.sm),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(InkIcons.sortAscending, size: 18),
-              if (current != null && showLabel) ...[
-                const SizedBox(width: InkSpace.xs),
-                Flexible(
-                  child: LText(
-                    current.short,
-                    key: const Key('sort-label'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
+      child: row
+          ? InkFilterRowFace(
+              icon: InkIcons.sortAscending,
+              title: 'Sort',
+              value: current == null ? null : context.tr(current.short),
+            )
+          : ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: InkoraLayout.touchTargetOf(context),
+                minWidth: InkoraLayout.touchTargetOf(context),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: InkSpace.sm),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(InkIcons.sortAscending, size: 18),
+                    if (current != null && showLabel) ...[
+                      const SizedBox(width: InkSpace.xs),
+                      Flexible(
+                        child: LText(
+                          current.short,
+                          key: const Key('sort-label'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelLarge,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
-            ],
-          ),
-        ),
-      ),
+              ),
+            ),
     );
   }
 }

@@ -832,9 +832,6 @@
   "One UI: floating capsules. Material: a bar attached to the bottom, with labels.": "One UI: capsule plutitoare. Material: o bară fixată jos, cu etichete.",
   "One UI": "One UI",
   "Material": "Material",
-  "Profile": "Profil",
-  "Connected": "Conectat",
-  "Working offline": "Lucru offline",
   "Updates": "Actualizări",
   "Installed version: {0}": "Versiunea instalată: {0}",
   "Checking for updates…": "Se caută actualizări…",
@@ -853,5 +850,8 @@
   "Update available": "Actualizare disponibilă",
   "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Inkora {0} este disponibilă. Utilizați versiunea {1}. O puteți găsi și mai târziu la Despre.",
   "Update": "Actualizare",
-  "Later": "Mai târziu"
+  "Later": "Mai târziu",
+  "Reset": "Resetează",
+  "Sort": "Sortează",
+  "See all ({0})": "Vezi tot ({0})"
 }

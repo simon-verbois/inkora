@@ -34,7 +34,8 @@ final class DiagnosticLog {
   static const _memoryEntries = 500;
   static const _maximumFieldLength = 400;
   static const _maximumPerSecond = 200;
-  static const _disabledMarker = 'disabled';
+  static const _choiceFile = 'recording';
+  static const _legacyDisabledMarker = 'disabled';
 
   final DiagnosticRedactor redactor;
   final int maximumFileBytes;
@@ -57,10 +58,22 @@ final class DiagnosticLog {
   File _file(int index) => File('${_directory!.path}/log.$index.jsonl');
 
   /// Start persisting to [directory]; earlier entries are written first.
-  Future<void> attach(Directory directory) async {
+  ///
+  /// The user's last choice (kept in [_choiceFile]) decides whether recording
+  /// is on; without one, [recordByDefault] does. Production keeps the log off
+  /// until the user turns it on in Settings > Diagnostics.
+  Future<void> attach(
+    Directory directory, {
+    bool recordByDefault = true,
+  }) async {
     try {
       await directory.create(recursive: true);
-      _enabled = !await File('${directory.path}/$_disabledMarker').exists();
+      _enabled = await _storedChoice(directory) ?? recordByDefault;
+      if (!_enabled) {
+        // Startup events buffered before the choice was known stay unrecorded.
+        _memory.clear();
+        _pending.clear();
+      }
       _directory = directory;
       final current = _file(0);
       _bytes = await current.exists() ? await current.length() : 0;
@@ -74,6 +87,15 @@ final class DiagnosticLog {
       return;
     }
     _scheduleWrite();
+  }
+
+  static Future<bool?> _storedChoice(Directory directory) async {
+    final choice = File('${directory.path}/$_choiceFile');
+    if (await choice.exists()) return (await choice.readAsString()) == 'on';
+    if (await File('${directory.path}/$_legacyDisabledMarker').exists()) {
+      return false;
+    }
+    return null;
   }
 
   static Future<bool> _endsWithNewline(File file) async {
@@ -348,13 +370,11 @@ final class DiagnosticLog {
     final directory = _directory;
     if (directory == null) return;
     await flush();
-    final marker = File('${directory.path}/$_disabledMarker');
     try {
-      if (value) {
-        if (await marker.exists()) await marker.delete();
-      } else {
-        await marker.writeAsString('');
-      }
+      await File('${directory.path}/$_choiceFile')
+          .writeAsString(value ? 'on' : 'off');
+      final legacy = File('${directory.path}/$_legacyDisabledMarker');
+      if (await legacy.exists()) await legacy.delete();
     } on FileSystemException {
       // The in-memory choice still applies for this run.
     }

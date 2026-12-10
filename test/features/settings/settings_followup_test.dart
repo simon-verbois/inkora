@@ -26,7 +26,7 @@ void main() {
     (const Size(320, 640), 2.0, true),
   ]) {
     testWidgets(
-      'settings header search stays reachable while scrolling at $size/$scale',
+      'settings bottom-bar search stays reachable while scrolling at $size/$scale',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -42,27 +42,17 @@ void main() {
         final router = harness.container.read(routerProvider);
         router.go('/settings');
         await tester.pumpAndSettle();
-        final screen = find.byType(SettingsScreen);
-        final scaffold = tester.widget<Scaffold>(
-          find.descendant(of: screen, matching: find.byType(Scaffold)).first,
-        );
-        expect(scaffold.extendBodyBehindAppBar, isTrue);
         final toggle = find.byKey(const Key('settings-search-toggle'));
         final search = find.byKey(const Key('settings-search'));
         final scroll = find.byKey(const Key('settings-index-scroll'));
         final row = find.byKey(const ValueKey('settings-entry-servers'));
         final stableRow = tester.widget(row);
-        final header = find.byType(InkScreenHeader);
-        final headerBounds = tester.getRect(header);
-        expect(tester.widget<InkScreenHeader>(header).fadeBehind, isTrue);
-        // No dedicated search bar: the first row starts right below the header
-        // and search is an icon at the header's trailing edge.
+        // No header and no dedicated search bar: the first row starts at the
+        // top and search is a bottom-bar button.
+        expect(find.byType(InkScreenHeader), findsNothing);
         expect(search, findsNothing);
-        expect(find.descendant(of: header, matching: toggle), findsOneWidget);
-        expect(
-          tester.getRect(toggle).right,
-          lessThanOrEqualTo(headerBounds.right),
-        );
+        expect(toggle, findsOneWidget);
+        expect(tester.getRect(toggle).bottom, lessThanOrEqualTo(size.height));
         final rowWidget = tester.widget<InkSettingsRow>(row);
         expect(rowWidget.trailing, isNull);
         final scrollable = find
@@ -75,7 +65,6 @@ void main() {
         for (var i = 0; i < 12; i++) {
           await drag.moveBy(const Offset(0, -30));
           await tester.pump(const Duration(milliseconds: 16));
-          expect(tester.getRect(header), headerBounds);
           expect(toggle.hitTestable(), findsOneWidget);
           if (row.evaluate().isNotEmpty) {
             expect(tester.widget(row), same(stableRow));
@@ -86,11 +75,9 @@ void main() {
         position.jumpTo(position.maxScrollExtent);
         await tester.pumpAndSettle();
         expect(toggle.hitTestable(), findsOneWidget);
-        expect(tester.getRect(header), headerBounds);
         await tester.tap(toggle);
         await tester.pumpAndSettle();
         expect(search, findsOneWidget);
-        expect(tester.getRect(header), headerBounds);
         await captureOnboarding(
           tester,
           find.byKey(capture),
@@ -98,15 +85,21 @@ void main() {
         );
         await tester.enterText(search, AppStrings('fr').text('Language'));
         await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey('settings-entry-language')),
-          findsOneWidget,
+        final result = find.byKey(const ValueKey('settings-result-language'));
+        await tester.scrollUntilVisible(
+          result,
+          60,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const Key('search-results')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
         );
-        await tester.ensureVisible(
-          find.byKey(const ValueKey('settings-entry-language')),
-        );
+        expect(result, findsOneWidget);
+        await tester.ensureVisible(result);
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('settings-entry-language')));
+        await tester.tap(result);
         await tester.pumpAndSettle();
         expect(
           tester

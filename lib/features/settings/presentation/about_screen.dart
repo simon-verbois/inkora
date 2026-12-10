@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_theme.dart';
 import 'about_content.dart';
 import 'settings_adaptive_layout.dart';
 
@@ -14,7 +15,7 @@ class AboutScreen extends StatelessWidget {
     title: const LText('About Inkora'),
     child: Builder(
       builder: (context) => ListView(
-        padding: SettingsContentInset.padding(context),
+        padding: InkoraLayout.settingsPagePadding,
         children: const [AboutContent()],
       ),
     ),

@@ -6,8 +6,7 @@ import '../theme/inkora_theme.dart';
 import 'ink_feedback.dart';
 import 'ink_surface.dart';
 
-/// The three primary destinations of the bottom bar (Settings and About live in
-/// the profile menu). Each opens above Home, so
+/// The four primary destinations of the bottom bar. Each opens above Home, so
 /// Back (and the Libraries destination) restores the retained catalogue.
 enum InkNavDestination {
   libraries('/', InkIcons.books, 'Libraries', Key('open-libraries')),
@@ -22,7 +21,8 @@ enum InkNavDestination {
     InkIcons.clockCounterClockwise,
     'History',
     Key('reading-history-action'),
-  );
+  ),
+  settings('/settings', InkIcons.gearSix, 'Settings', Key('open-settings'));
 
   const InkNavDestination(this.path, this.icon, this.label, this.key);
   final String path;
@@ -32,35 +32,57 @@ enum InkNavDestination {
   final String label;
   final Key key;
 
-  /// The destination a location belongs to; null hides the bar (details,
-  /// settings sections, readers), which keep their own Back.
+  /// The destination a location is (exactly); null hides the capsule (details,
+  /// readers), which keep their own Back. Settings is a destination to reach,
+  /// but its own pages show no capsule (see [isSettings]).
   static InkNavDestination? of(String path) =>
       values.where((value) => value.path == path).firstOrNull;
+
+  /// Settings and its pages (About included): no capsule, only the page's
+  /// round actions at the bottom right.
+  static bool isSettings(String path) =>
+      path == settings.path ||
+      path.startsWith('${settings.path}/') ||
+      path == '/about';
 }
 
-/// What the visible page adds beside the destinations: its search and filters.
-/// A null callback hides that action.
+/// What the visible page adds beside the destinations: its search, then one
+/// trailing action (filters, or clearing the history). A null callback hides
+/// that action and leaves its slot empty.
 @immutable
 class InkBottomBarActions {
   const InkBottomBarActions({
     this.onSearch,
     this.searchLabel = 'Search',
     this.searchKey = const Key('open-search'),
+    this.searchFocus,
     this.onFilters,
     this.filtersActive = false,
     this.filtersKey = const Key('catalogue-floating-filters'),
+    this.onClear,
+    this.clearLabel = 'Clear history',
+    this.clearKey = const Key('history-clear'),
   });
   final VoidCallback? onSearch;
 
   /// Source message naming the search action.
   final String searchLabel;
-  final Key searchKey, filtersKey;
+  final Key searchKey, filtersKey, clearKey;
+
+  /// Focus node of the search button, so closing the bar can restore it.
+  final FocusNode? searchFocus;
   final VoidCallback? onFilters;
+
+  /// A destructive page action that takes the filters slot (History).
+  final VoidCallback? onClear;
+
+  /// Source message naming the clear action.
+  final String clearLabel;
 
   /// Shows the badge: a filter is applied to the page.
   final bool filtersActive;
 
-  bool get isEmpty => onSearch == null && onFilters == null;
+  bool get isEmpty => onSearch == null && onFilters == null && onClear == null;
 
   @override
   bool operator ==(Object other) =>
@@ -68,18 +90,26 @@ class InkBottomBarActions {
       other.onSearch == onSearch &&
       other.searchLabel == searchLabel &&
       other.searchKey == searchKey &&
+      other.searchFocus == searchFocus &&
       other.onFilters == onFilters &&
       other.filtersActive == filtersActive &&
-      other.filtersKey == filtersKey;
+      other.filtersKey == filtersKey &&
+      other.onClear == onClear &&
+      other.clearLabel == clearLabel &&
+      other.clearKey == clearKey;
 
   @override
   int get hashCode => Object.hash(
     onSearch,
     searchLabel,
     searchKey,
+    searchFocus,
     onFilters,
     filtersActive,
     filtersKey,
+    onClear,
+    clearLabel,
+    clearKey,
   );
 }
 
@@ -151,9 +181,14 @@ class InkBottomBarSlot extends StatefulWidget {
     super.key,
     required this.actions,
     required this.child,
+    this.enabled = true,
   });
   final InkBottomBarActions actions;
   final Widget child;
+
+  /// False registers nothing, for a page that only owns actions in some
+  /// layouts while keeping its subtree mounted.
+  final bool enabled;
 
   @override
   State<InkBottomBarSlot> createState() => _InkBottomBarSlotState();
@@ -169,7 +204,7 @@ class _InkBottomBarSlotState extends State<InkBottomBarSlot> {
     // Never notify while the tree is building or being unmounted.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (_visible) {
+      if (_visible && widget.enabled) {
         controller.attach(this, widget.actions);
       } else {
         controller.detach(this);
@@ -188,7 +223,10 @@ class _InkBottomBarSlotState extends State<InkBottomBarSlot> {
   @override
   void didUpdateWidget(InkBottomBarSlot oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.actions != widget.actions) _sync();
+    if (oldWidget.actions != widget.actions ||
+        oldWidget.enabled != widget.enabled) {
+      _sync();
+    }
   }
 
   @override
@@ -218,21 +256,27 @@ class _InkBottomBarSlotState extends State<InkBottomBarSlot> {
 /// Geometry shared by the shell and the bar.
 abstract final class InkBottomBarMetrics {
   /// Floating capsule: gap to the screen edges and above the system inset.
-  static const double margin = InkSpace.md;
+  static const double margin = InkSpace.lg;
 
   /// Widest the floating bar and the attached bar's items grow.
   static const double maxWidth = 560;
 
   /// Gap between the capsule and its round actions.
-  static const double gap = InkSpace.sm;
+  static const double gap = 14;
 
   /// Below this window width the actions float above the capsule instead of
   /// beside it, so every destination keeps its 48 dp target.
   static const double compactWidth = 360;
 
-  /// Painted height of the capsule and of the round actions.
+  /// Painted height of the capsule and of the round actions: the touch target
+  /// plus the outline, so the destinations keep their full target.
   static double heightOf(BuildContext context) =>
-      InkoraLayout.touchTargetOf(context) + 2 * InkSpace.xs;
+      InkoraLayout.touchTargetOf(context) + 2;
+
+  /// Width the two action slots keep free beside the capsule, used or not, so
+  /// the capsule never changes size between pages.
+  static double slotsWidthOf(BuildContext context) =>
+      2 * heightOf(context) + gap;
 
   /// Room the floating capsule takes above the system inset.
   static double floatingReserve(BuildContext context, {required bool actions}) {
@@ -249,13 +293,14 @@ abstract final class InkBottomBarMetrics {
 }
 
 /// Width from the screen edge to the inner edge of the floating actions, for
-/// [InkNotificationClearance]: margin, two round actions and the gaps.
+/// [InkNotificationClearance]: margin, the actions and the gaps.
 double inkBottomBarActionsEnd(
   BuildContext context,
   InkBottomBarActions actions,
 ) {
   final count =
-      (actions.onSearch != null ? 1 : 0) + (actions.onFilters != null ? 1 : 0);
+      (actions.onSearch != null ? 1 : 0) +
+      (actions.onFilters != null || actions.onClear != null ? 1 : 0);
   final size = InkBottomBarMetrics.heightOf(context);
   return InkSpace.lg +
       count * size +
@@ -263,24 +308,33 @@ double inkBottomBarActionsEnd(
       InkSpace.md;
 }
 
-/// Round search and filters actions of the page.
+/// Round search and trailing actions of the page.
+///
+/// With [slots] each action keeps its own place (search first, the trailing
+/// action second) and a missing one leaves its slot empty, so the capsule
+/// beside the row never changes size. Without, only the actions present show
+/// (above the capsule in narrow windows, over the page in the attached style).
 class InkBottomBarActionsRow extends StatelessWidget {
-  const InkBottomBarActionsRow({super.key, required this.actions});
-  final InkBottomBarActions actions;
+  const InkBottomBarActionsRow({
+    super.key,
+    required this.actions,
+    this.slots = false,
+  });
+  final InkBottomBarActions? actions;
+  final bool slots;
 
   @override
   Widget build(BuildContext context) {
     final size = InkBottomBarMetrics.heightOf(context);
     final scheme = Theme.of(context).colorScheme;
-    return Row(
-      key: const Key('catalogue-floating-actions'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (actions.onSearch != null)
-          InkOverlaySurface(
+    final actions = this.actions;
+    final search = actions?.onSearch == null
+        ? null
+        : InkOverlaySurface(
             circular: true,
             child: IconButton(
-              key: actions.searchKey,
+              key: actions!.searchKey,
+              focusNode: actions.searchFocus,
               tooltip: context.tr(actions.searchLabel),
               onPressed: actions.onSearch,
               style: IconButton.styleFrom(
@@ -291,17 +345,16 @@ class InkBottomBarActionsRow extends StatelessWidget {
               ),
               icon: const Icon(InkIcons.magnifyingGlass, size: 24),
             ),
-          ),
-        if (actions.onSearch != null && actions.onFilters != null)
-          const SizedBox(width: InkBottomBarMetrics.gap),
-        if (actions.onFilters != null)
-          Badge(
-            isLabelVisible: actions.filtersActive,
+          );
+    const shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(20)),
+    );
+    final Widget? trailing = actions?.onFilters != null
+        ? Badge(
+            isLabelVisible: actions!.filtersActive,
             child: Material(
               color: scheme.primary,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(20)),
-              ),
+              shape: shape,
               clipBehavior: Clip.antiAlias,
               child: IconButton(
                 key: actions.filtersKey,
@@ -311,21 +364,49 @@ class InkBottomBarActionsRow extends StatelessWidget {
                   fixedSize: Size.square(size),
                   backgroundColor: Colors.transparent,
                   foregroundColor: scheme.onPrimary,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(20)),
-                  ),
+                  shape: shape,
                 ),
                 icon: const Icon(InkIcons.slidersHorizontal, size: 24),
               ),
             ),
-          ),
+          )
+        : actions?.onClear != null
+        ? Material(
+            color: scheme.primary,
+            shape: shape,
+            clipBehavior: Clip.antiAlias,
+            child: IconButton(
+              key: actions!.clearKey,
+              tooltip: context.tr(actions.clearLabel),
+              onPressed: actions.onClear,
+              style: IconButton.styleFrom(
+                fixedSize: Size.square(size),
+                backgroundColor: Colors.transparent,
+                foregroundColor: scheme.onPrimary,
+                shape: shape,
+              ),
+              icon: const Icon(InkIcons.trash, size: 24),
+            ),
+          )
+        : null;
+    Widget slot(Widget? child) =>
+        SizedBox.square(dimension: size, child: child);
+    return Row(
+      key: const Key('catalogue-floating-actions'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (slots || search != null) slot(search),
+        if (slots || (search != null && trailing != null))
+          const SizedBox(width: InkBottomBarMetrics.gap),
+        if (slots || trailing != null) slot(trailing),
       ],
     );
   }
 }
 
-/// One UI style: a floating capsule of icon destinations, with the page's
-/// round actions beside it (above it in narrow windows).
+/// One UI style: a floating capsule of icon destinations at a fixed width,
+/// with two slots for the page's round actions beside it (above it in narrow
+/// windows). A page without actions leaves the slots empty.
 class InkFloatingBar extends StatelessWidget {
   const InkFloatingBar({
     super.key,
@@ -340,14 +421,20 @@ class InkFloatingBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final extras = actions == null || actions!.isEmpty ? null : actions;
-    final stacked =
-        extras != null &&
+    final compact =
         MediaQuery.sizeOf(context).width < InkBottomBarMetrics.compactWidth;
     final capsule = _Capsule(selected: selected, onSelect: onSelect);
-    final row = extras == null
+    final Widget row = !compact
+        ? Row(
+            children: [
+              Expanded(child: capsule),
+              const SizedBox(width: InkBottomBarMetrics.gap),
+              InkBottomBarActionsRow(actions: extras, slots: true),
+            ],
+          )
+        : extras == null
         ? capsule
-        : stacked
-        ? Column(
+        : Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -355,22 +442,13 @@ class InkFloatingBar extends StatelessWidget {
               const SizedBox(height: InkBottomBarMetrics.gap),
               capsule,
             ],
-          )
-        : Row(
-            children: [
-              Expanded(child: capsule),
-              const SizedBox(width: InkBottomBarMetrics.gap),
-              InkBottomBarActionsRow(actions: extras),
-            ],
           );
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           maxWidth: InkBottomBarMetrics.maxWidth,
         ),
-        child: stacked
-            ? Align(alignment: AlignmentDirectional.centerEnd, child: row)
-            : row,
+        child: row,
       ),
     );
   }
@@ -385,50 +463,59 @@ class _Capsule extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final brand = InkoraTheme.brandColorOf(context);
-    final target = InkoraLayout.touchTargetOf(context);
+    final height = InkBottomBarMetrics.heightOf(context);
     return InkOverlaySurface(
       stadium: true,
-      child: Padding(
-        padding: const EdgeInsets.all(InkSpace.xs),
-        child: Row(
-          children: [
-            for (final destination in InkNavDestination.values)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: destination == selected,
-                  label: context.tr(destination.label),
-                  excludeSemantics: true,
-                  onTap: () => onSelect(destination),
-                  child: Tooltip(
-                    message: context.tr(destination.label),
-                    child: InkWell(
-                      key: destination.key,
-                      customBorder: const StadiumBorder(),
-                      onTap: () => onSelect(destination),
-                      child: Ink(
-                        height: target,
-                        decoration: ShapeDecoration(
-                          shape: const StadiumBorder(),
-                          color: destination == selected
-                              ? brand.withValues(alpha: .17)
-                              : null,
-                        ),
-                        child: Center(
-                          child: Icon(
-                            destination.icon,
-                            size: 24,
-                            color: destination == selected
-                                ? brand
-                                : scheme.onSurfaceVariant,
+      child: SizedBox(
+        height: height,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: InkSpace.xs),
+          child: Row(
+            children: [
+              for (final destination in InkNavDestination.values)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: destination == selected,
+                    label: context.tr(destination.label),
+                    excludeSemantics: true,
+                    onTap: () => onSelect(destination),
+                    child: Tooltip(
+                      message: context.tr(destination.label),
+                      // The whole capsule height is the target; the selected
+                      // pill is painted a little inside it.
+                      child: InkWell(
+                        key: destination.key,
+                        customBorder: const StadiumBorder(),
+                        onTap: () => onSelect(destination),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: InkSpace.xs,
+                          ),
+                          child: Ink(
+                            decoration: ShapeDecoration(
+                              shape: const StadiumBorder(),
+                              color: destination == selected
+                                  ? brand.withValues(alpha: .17)
+                                  : null,
+                            ),
+                            child: Center(
+                              child: Icon(
+                                destination.icon,
+                                size: 24,
+                                color: destination == selected
+                                    ? brand
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

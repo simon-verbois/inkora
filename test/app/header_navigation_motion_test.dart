@@ -158,18 +158,19 @@ void main() {
     tester,
   ) async {
     final harness = await mount(tester, const Size(1280, 800));
-    await openSettingsFromProfile(tester);
+    await openSettings(tester);
     await tester.pumpAndSettle();
     final workspace = tester.state(find.byType(SettingsWorkspace));
-    await tester.tap(find.byKey(const Key('settings-sidebar-search-toggle')));
+    await tester.tap(find.byKey(const Key('settings-search-toggle')));
     await tester.pumpAndSettle();
     final search = find.byKey(const Key('settings-sidebar-search'));
     await tester.enterText(search, 'language');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('settings-category-language')));
+    await tester.tap(find.byKey(const ValueKey('settings-result-language')));
     await tester.pumpAndSettle();
+    // Choosing a result opens its page and closes the search card.
     expect(tester.state(find.byType(SettingsWorkspace)), same(workspace));
-    expect(tester.widget<TextField>(search).controller!.text, 'language');
+    expect(search, findsNothing);
     expect(tester.takeException(), isNull);
     await harness.close(tester);
   });

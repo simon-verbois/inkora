@@ -10,7 +10,6 @@ import '../../app/scroll_cache.dart';
 import '../../app/theme/inkora_theme.dart';
 import '../../app/widgets/ink_bottom_bar.dart';
 import '../../app/widgets/ink_filter_bar.dart';
-import '../../app/widgets/ink_profile_menu.dart';
 import '../../app/widgets/ink_screen_header.dart';
 import '../../app/widgets/inkora_widgets.dart';
 import '../../features/library/domain/catalogue.dart';
@@ -56,10 +55,16 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
   bool get _root => widget.seriesId == null;
 
-  /// The Downloads destination inside the shell: its search and filters live
-  /// in the bottom bar.
+  /// The Downloads destination inside the shell: no header, its search and
+  /// filters live in the bottom bar. A series' volumes, or a page hosted
+  /// without the bar, keep their titled header and floating tools.
   bool _hosted(BuildContext context) =>
       _root && InkBottomBarScope.maybeOf(context) != null;
+
+  /// Space above the first row: below the header, or a small gap without one.
+  double _topInset(BuildContext bodyContext) => _hosted(bodyContext)
+      ? InkSpace.sm
+      : InkScreenHeader.bodyInset(bodyContext);
 
   Future<void> _mark(SeriesVolume volume, {required bool read}) async {
     try {
@@ -138,17 +143,17 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         filters: _metadataFilters,
         showReadingFilters: true,
         offlineReading: true,
-        catalogueControls: StatefulBuilder(
-          builder: (_, update) => Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: InkSortButton<CatalogueSort>(
+        catalogueRows: [
+          StatefulBuilder(
+            builder: (_, update) => InkSortButton<CatalogueSort>(
               key: const Key('downloads-sort'),
+              row: true,
               value: sort,
               options: catalogueSortOptions(recent: false, sequence: !_root),
               onSelected: (value) => update(() => sort = value),
             ),
           ),
-        ),
+        ],
         // The loaded offline shelf is small and already in memory.
         count: (filters, _) async =>
             transfers +
@@ -204,7 +209,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
     final hosted = _hosted(context);
     final page = Scaffold(
-      extendBodyBehindAppBar: true,
+      extendBodyBehindAppBar: !hosted,
       floatingActionButton: hosted
           ? null
           : BrowseFloatingTools(
@@ -212,22 +217,21 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               onFilters: _filters,
               filtersActive: !_metadataFilters.isEmpty,
             ),
-      appBar: InkScreenHeader(
-        fadeBehind: true,
-        title: LText(_root ? 'Downloads' : 'Downloaded volumes'),
-        actions: [
-          InkHeaderSearch(
-            key: const Key('downloads-search'),
-            controller: _search,
-            hint: _root ? 'Search' : 'Search downloaded volumes',
-            handle: _searchHandle,
-            showTrigger: !hosted,
-            onChanged: _searchChanged,
-            onClear: _clearSearch,
-          ),
-          if (hosted) const InkProfileButton(),
-        ],
-      ),
+      appBar: hosted
+          ? null
+          : InkScreenHeader(
+              fadeBehind: true,
+              title: LText(_root ? 'Downloads' : 'Downloaded volumes'),
+              actions: [
+                InkHeaderSearch(
+                  key: const Key('downloads-search'),
+                  controller: _search,
+                  hint: _root ? 'Search' : 'Search downloaded volumes',
+                  onChanged: _searchChanged,
+                  onClear: _clearSearch,
+                ),
+              ],
+            ),
       body: Builder(
         // Read the inset below the Scaffold, which reports the header height.
         builder: (bodyContext) => SafeArea(
@@ -236,15 +240,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           child: InkContent(
             child: series.when(
               loading: () => SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  top: InkScreenHeader.bodyInset(bodyContext),
-                ),
+                padding: EdgeInsets.only(top: _topInset(bodyContext)),
                 child: const InkSkeletonList(key: Key('downloads-skeleton')),
               ),
               error: (_, _) => Padding(
-                padding: EdgeInsets.only(
-                  top: InkScreenHeader.bodyInset(bodyContext),
-                ),
+                padding: EdgeInsets.only(top: _topInset(bodyContext)),
                 child: InkEmptyState(
                   icon: InkIcons.warningCircle,
                   title: 'Offline shelf unavailable',
@@ -267,21 +267,47 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         ? InkBottomBarSlot(
             actions: InkBottomBarActions(
               onSearch: _searchHandle.open,
+              searchFocus: _searchHandle.focusNode,
               searchKey: const Key('open-search'),
               onFilters: _filters,
               filtersKey: const Key('downloads-filters'),
               filtersActive: !_metadataFilters.isEmpty,
             ),
-            child: page,
+            // The search bar opens from the bottom bar; its field has no
+            // visible part of its own.
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                page,
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  child: InkHeaderSearch(
+                    key: const Key('downloads-search'),
+                    controller: _search,
+                    hint: 'Search',
+                    handle: _searchHandle,
+                    showTrigger: false,
+                    centered: true,
+                    resultsBuilder: (context) => series.maybeWhen(
+                      data: (all) => _searchResults(context, all, queue.books),
+                      orElse: () => const SizedBox.shrink(),
+                    ),
+                    onChanged: _searchChanged,
+                    onClear: _clearSearch,
+                  ),
+                ),
+              ],
+            ),
           )
         : page;
   }
 
-  Widget _content(
-    BuildContext context,
+  /// The rows matching the search, filters and sort: running transfers, then
+  /// finished volumes. Shared by the page and the search card.
+  ({List<TransferBook> transfers, List<DownloadedBook> volumes}) _filtered(
     List<DownloadedSeries> all,
     List<TransferBook> queue,
-    bool queueError,
   ) {
     final root = _root;
     final parent = root ? null : _seriesIn(all);
@@ -306,8 +332,53 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       transfers.sort((a, b) => compare(a.title, b.title));
       volumes.sort((a, b) => compare(a.item.title, b.item.title));
     }
+    return (transfers: transfers, volumes: volumes);
+  }
+
+  /// Matches listed inside the search card of the hosted Downloads.
+  Widget _searchResults(
+    BuildContext context,
+    List<DownloadedSeries> all,
+    List<TransferBook> queue,
+  ) {
+    final (:transfers, :volumes) = _filtered(all, queue);
     final count = transfers.length + volumes.length;
-    final empty = queue.isEmpty && (root ? all.isEmpty : scoped.isEmpty);
+    if (count == 0) {
+      return const Padding(
+        padding: EdgeInsets.all(InkSpace.xl),
+        child: Center(
+          child: LText('No matching books', key: Key('search-no-results')),
+        ),
+      );
+    }
+    return InkSearchResults(
+      label: AppStrings.of(context).quantity(count, 'book'),
+      itemCount: count,
+      itemBuilder: (_, index) {
+        if (index < transfers.length) {
+          final transfer = transfers[index];
+          return DownloadTransferRow(
+            key: ValueKey('search-transfer-${transfer.id}'),
+            id: transfer.id,
+          );
+        }
+        return _completedRow(context, volumes[index - transfers.length]);
+      },
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    List<DownloadedSeries> all,
+    List<TransferBook> queue,
+    bool queueError,
+  ) {
+    final root = _root;
+    final parent = root ? null : _seriesIn(all);
+    final (:transfers, :volumes) = _filtered(all, queue);
+    final count = transfers.length + volumes.length;
+    final empty =
+        queue.isEmpty && (root ? all.isEmpty : (parent?.books.isEmpty ?? true));
     final keys = <Key, int>{
       for (final (index, book) in transfers.indexed)
         ValueKey('download-transfer-${book.id}'): index,
@@ -320,9 +391,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       controller: _scroll,
       scrollCacheExtent: cacheOneViewport,
       slivers: [
-        SliverToBoxAdapter(
-          child: SizedBox(height: InkScreenHeader.bodyInset(context)),
-        ),
+        SliverToBoxAdapter(child: SizedBox(height: _topInset(context))),
         if (count > 0)
           SliverToBoxAdapter(
             child: Padding(

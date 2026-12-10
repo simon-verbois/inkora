@@ -57,7 +57,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
     expect(
-      find.descendant(of: search, matching: find.text('Atlas Nine')),
+      find.descendant(
+        of: find.byKey(const Key('search-results')),
+        matching: find.text('Atlas Nine'),
+      ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

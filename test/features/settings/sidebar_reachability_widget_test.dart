@@ -22,13 +22,10 @@ void main() {
     final router = harness.container.read(routerProvider);
     router.go('/settings');
     await tester.pumpAndSettle();
-    // Settings no longer lists About: guided setup is offered from the About
-    // page, opened from the profile menu.
+    // The index does not list guided setup: it is offered from the About page,
+    // the last row of the index.
     expect(find.text('Guided setup'), findsNothing);
-    expect(find.text('About Inkora'), findsNothing);
-    router.go('/');
-    await tester.pumpAndSettle();
-    await openAboutFromProfile(tester);
+    await openAbout(tester);
     final setup = find.byKey(const Key('about-guided-setup'));
     await tester.ensureVisible(setup);
     await tester.pumpAndSettle();
@@ -58,7 +55,7 @@ void main() {
       await harness.mount(tester, textScale: 1.3);
       harness.container.read(routerProvider).go('/settings/quality');
       await tester.pumpAndSettle();
-      final toggle = find.byKey(const Key('settings-sidebar-search-toggle'));
+      final toggle = find.byKey(const Key('settings-search-toggle'));
       final field = find.byKey(const Key('settings-sidebar-search'));
       final heading = find.byKey(const Key('settings-sidebar-heading'));
       final strings = AppStrings(locale.languageCode);
@@ -71,22 +68,35 @@ void main() {
       );
       expect(field, findsNothing);
       expect(find.byTooltip(strings.text('Search settings')), findsOneWidget);
+      // The search button belongs to the bottom bar, below the sidebar.
       expect(
-        tester.getCenter(toggle).dx,
-        greaterThan(tester.getCenter(heading).dx),
-      );
-      expect(
-        (tester.getCenter(toggle).dy - tester.getCenter(heading).dy).abs(),
-        lessThan(1),
+        tester.getCenter(toggle).dy,
+        greaterThan(tester.getRect(heading).bottom),
       );
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(field, findsOneWidget);
       expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
       expect(tester.testTextInput.isVisible, isTrue);
-      expect(tester.getRect(field).overlaps(tester.getRect(heading)), isTrue);
+      // The bar floats centred at the top; only its button is at the bottom.
+      expect(
+        tester.getRect(find.byKey(const Key('search-overlay'))).top,
+        lessThan(40),
+      );
       await tester.enterText(field, strings.text('Language'));
       await tester.pumpAndSettle();
+      // Results start below the top bar; long localized rows may be built
+      // lazily below the first viewport.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('settings-category-language')),
+        100,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('settings-sidebar')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(
         find.byKey(const ValueKey('settings-category-language')),
         findsOneWidget,
@@ -135,7 +145,7 @@ void main() {
   }
   for (final reducedMotion in [false, true]) {
     testWidgets(
-      'search overlay covers the heading with reduced motion $reducedMotion',
+      'search overlay floats at the top with reduced motion $reducedMotion',
       (tester) async {
         tester.view.physicalSize = const Size(1205, 753);
         tester.view.devicePixelRatio = 1;
@@ -150,7 +160,7 @@ void main() {
         await harness.mount(tester);
         harness.container.read(routerProvider).go('/settings/quality');
         await tester.pumpAndSettle();
-        final toggle = find.byKey(const Key('settings-sidebar-search-toggle'));
+        final toggle = find.byKey(const Key('settings-search-toggle'));
         final heading = find.byKey(const Key('settings-sidebar-heading'));
         final field = find.byKey(const Key('settings-sidebar-search'));
         final closedRect = tester.getRect(heading);
@@ -160,7 +170,7 @@ void main() {
         await tester.tap(toggle);
         await tester.pumpAndSettle();
         expect(tester.testTextInput.isVisible, isTrue);
-        // The overlay floats over the heading: nothing beneath moves.
+        // The card floats above the page: nothing beneath moves.
         expect(tester.getRect(heading), closedRect);
         expect(
           tester.getTopLeft(
@@ -168,10 +178,9 @@ void main() {
           ),
           categoryTop,
         );
-        expect(tester.getRect(field).overlaps(closedRect), isTrue);
         expect(
-          tester.getRect(find.byKey(const Key('search-overlay'))).left,
-          lessThan(closedRect.right),
+          tester.getRect(find.byKey(const Key('search-overlay'))).top,
+          lessThan(40),
         );
         final editable = find.descendant(
           of: field,
@@ -241,19 +250,13 @@ void main() {
         await tester.scrollUntilVisible(last, 120, scrollable: scrollable);
         await tester.pumpAndSettle();
         expect(last.hitTestable(), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('settings-category-about')),
-          findsNothing,
-        );
         await tester.tap(last);
         await tester.pumpAndSettle();
         expect(
           router.routeInformationProvider.value.uri.path,
           '/settings/diagnostics',
         );
-        router.go('/');
-        await tester.pumpAndSettle();
-        await openAboutFromProfile(tester);
+        await openAbout(tester);
         final setup = find.byKey(const Key('about-guided-setup'));
         await tester.ensureVisible(setup);
         await tester.pumpAndSettle();

@@ -832,9 +832,6 @@
   "One UI: floating capsules. Material: a bar attached to the bottom, with labels.": "One UI: zwevende capsules. Material: een balk vast aan de onderkant, met labels.",
   "One UI": "One UI",
   "Material": "Material",
-  "Profile": "Profiel",
-  "Connected": "Verbonden",
-  "Working offline": "Offline werken",
   "Updates": "Updates",
   "Installed version: {0}": "Geïnstalleerde versie: {0}",
   "Checking for updates…": "Zoeken naar updates…",
@@ -853,5 +850,8 @@
   "Update available": "Update beschikbaar",
   "Inkora {0} is available. You are using {1}. You can also find it later in About.": "Inkora {0} is beschikbaar. U gebruikt versie {1}. U vindt de update later ook onder Info.",
   "Update": "Bijwerken",
-  "Later": "Later"
+  "Later": "Later",
+  "Reset": "Herstellen",
+  "Sort": "Sorteren",
+  "See all ({0})": "Alles tonen ({0})"
 }

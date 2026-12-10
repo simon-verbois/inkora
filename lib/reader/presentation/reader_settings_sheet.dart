@@ -10,7 +10,6 @@ import '../../app/theme/inkora_theme.dart';
 import '../../app/widgets/ink_dropdown.dart';
 import '../../app/widgets/ink_settings_section.dart';
 import '../../app/widgets/inkora_widgets.dart';
-import '../../features/settings/presentation/settings_adaptive_layout.dart';
 import '../data/reader_store.dart';
 import '../domain/reader_manifest.dart';
 import '../domain/reading_settings.dart';
@@ -640,9 +639,6 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
 
   bool get _showsScope => widget.showScope && !widget.qualityOnly;
 
-  /// True inside a settings page whose header floats above the form.
-  bool get _underHeader => SettingsContentInset.topOf(context) != 0;
-
   Widget _scopeSelector() => ReaderSettingsScopeSelector(
     scope: _scope,
     choices: widget.manifest != null && widget.libraryId == null
@@ -655,9 +651,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    // Under a faded settings header the page's inset already clears the status
-    // bar; a second safe-area inset would leave an empty band below the header.
-    top: !widget.modal && !_underHeader,
+    top: !widget.modal,
     child: Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -674,7 +668,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
                     ? 'Image quality'
                     : 'Reading preferences',
               ),
-            if (_showsScope && !_underHeader)
+            if (_showsScope)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                 child: _scopeSelector(),
@@ -684,16 +678,10 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
                 children: [
                   SingleChildScrollView(
                     key: PageStorageKey(('reader-settings', _scope)),
-                    padding: SettingsContentInset.padding(context),
+                    padding: InkoraLayout.settingsPagePadding,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Beneath a faded header the selector scrolls with the
-                        // form instead of sitting behind the bar.
-                        if (_showsScope && _underHeader) ...[
-                          _scopeSelector(),
-                          const SizedBox(height: 8),
-                        ],
                         AbsorbPointer(
                           absorbing: _loading,
                           child: _sectionedContent(),

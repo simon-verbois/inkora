@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/features/settings/presentation/settings_sections.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -116,7 +115,7 @@ void main() {
             findsOneWidget,
           );
         }
-        // Search is one header icon, always reachable; its overlay is the
+        // Search is one bottom-bar button, always reachable; its overlay is the
         // only search field, with the shared hint.
         expect(find.byType(TextField), findsNothing);
         await tester.tap(find.byKey(const Key('settings-search-toggle')));
@@ -125,7 +124,14 @@ void main() {
         expect(find.text('Search settings'), findsOneWidget);
         await tester.enterText(find.byType(TextField), 'gestures');
         await tester.pumpAndSettle();
-        expect(find.text('Reading › Gestures'), findsOneWidget);
+        // Matches are listed in the search card, with their section path.
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('search-results')),
+            matching: find.text('Reading › Gestures'),
+          ),
+          findsOneWidget,
+        );
         // Current values belong inside their editor.
         expect(find.text('Balanced'), findsNothing);
         expect(
@@ -134,15 +140,26 @@ void main() {
         );
         await tester.enterText(find.byType(TextField), 'zzzz');
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('settings-no-results')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('search-overlay')),
+            matching: find.byKey(const Key('settings-no-results')),
+          ),
+          findsOneWidget,
+        );
         await tester.enterText(find.byType(TextField), 'gestures');
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Reading › Gestures'));
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('search-results')),
+            matching: find.text('Reading › Gestures'),
+          ),
+        );
         await tester.pumpAndSettle();
         // The page title equals the menu label and is not repeated in-page.
         expect(
           find.descendant(
-            of: find.byType(InkScreenHeader),
+            of: find.byKey(const Key('settings-pane-title')),
             matching: find.text('Gestures'),
           ),
           findsOneWidget,
@@ -190,7 +207,7 @@ void main() {
     await tester.pumpAndSettle();
     // The downloads page shows no second "Download settings" title.
     expect(find.text('Download settings'), findsNothing);
-    await tester.tap(find.byKey(const Key('settings-sidebar-search-toggle')));
+    await tester.tap(find.byKey(const Key('settings-search-toggle')));
     await tester.pumpAndSettle();
     final field = find.byKey(const Key('settings-sidebar-search'));
     expect(
@@ -199,7 +216,13 @@ void main() {
     );
     await tester.enterText(field, 'image');
     await tester.pumpAndSettle();
-    expect(find.text('Reading › Image quality'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('search-results')),
+        matching: find.text('Reading › Image quality'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await harness.close(tester);
   });

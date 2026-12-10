@@ -80,6 +80,7 @@ void main() {
             'open-libraries',
             'open-downloads',
             'reading-history-action',
+            'open-settings',
           ];
           double last = -1;
           for (final key in keys) {
@@ -91,7 +92,6 @@ void main() {
             expect(rect.right, lessThanOrEqualTo(size.width));
             last = rect.left;
           }
-          expect(find.byKey(const Key('profile-menu')), findsOneWidget);
           // Search sits beside the bar, or under it on very narrow screens.
           final search = tester.getRect(find.byKey(const Key('open-search')));
           expect(search.width, greaterThanOrEqualTo(48));
@@ -117,7 +117,7 @@ void main() {
               find.byKey(const Key('floating-navigation-panel')),
               findsNothing,
             );
-            await tester.pageBack();
+            await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
             expect(router.routeInformationProvider.value.uri.path, '/');
             expect(tester.state(find.byType(CatalogueScreen)), same(home));
@@ -128,19 +128,13 @@ void main() {
             find.byKey(const Key('expanded-search')),
             'Series',
           );
-          // A route opened externally must still retain the query when Home
-          // is revealed again.
+          // A route opened externally closes the search card and clears its
+          // query; Home is revealed again with the full catalogue.
           unawaited(router.push<void>('/downloads'));
           await tester.pumpAndSettle();
-          await tester.pageBack();
+          await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
-          expect(
-            tester
-                .widget<TextField>(find.byKey(const Key('expanded-search')))
-                .controller!
-                .text,
-            'Series',
-          );
+          expect(find.byKey(const Key('expanded-search')), findsNothing);
           expect(tester.takeException(), isNull);
           await harness.close(tester);
         },

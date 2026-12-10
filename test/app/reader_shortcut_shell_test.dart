@@ -155,7 +155,7 @@ void main() {
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
           expect(find.byType(ReaderScreen), findsNothing);
-          expect(find.byKey(const Key('home-header')), findsOneWidget);
+          expect(find.byKey(const Key('catalogue-search')), findsOneWidget);
           expect(tester.takeException(), isNull);
           await harness.close(tester);
         },

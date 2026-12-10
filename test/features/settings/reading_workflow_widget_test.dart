@@ -108,13 +108,8 @@ void main() {
       );
       expect(find.text('No reading history yet.'), findsOneWidget);
       expect(find.text('Browse catalogue'), findsOneWidget);
-      // Nothing left on this device: Clear is disabled.
-      expect(
-        tester
-            .widget<IconButton>(find.byKey(const Key('history-clear')))
-            .onPressed,
-        isNull,
-      );
+      // Nothing left on this device: Clear leaves the bottom bar.
+      expect(find.byKey(const Key('history-clear')), findsNothing);
       await harness.close(tester);
     },
   );

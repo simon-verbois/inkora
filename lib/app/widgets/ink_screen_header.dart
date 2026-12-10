@@ -5,14 +5,14 @@ import '../icons/inkora_icons.dart';
 import '../l10n/app_strings.dart';
 import '../theme/inkora_theme.dart';
 import 'ink_surface.dart';
-import 'inkora_widgets.dart';
 
 /// The single header of a screen: an inset outlined bar with the native route
 /// Back (when the route can pop), a title and optional actions.
 ///
 /// Use it as `Scaffold.appBar`. It consumes the top safe area, so the body
 /// below never needs its own status-bar padding. Detail pages with a cover
-/// hero use [InkFloatingHeader] instead; Home uses [InkHomeHeader].
+/// hero use [InkFloatingHeader] instead. The primary destinations and Settings
+/// have no header: their bottom bar navigates.
 class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   const InkScreenHeader({
     super.key,
@@ -22,7 +22,6 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
     this.automaticallyImplyLeading = true,
     this.outlined = true,
     this.fadeBehind = false,
-    this.opaque = false,
   });
 
   /// Use `LText` for application copy and `Text` for server-owned names.
@@ -32,9 +31,6 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   /// Mask scrolled content above the bar, fading only behind its fill.
   final bool fadeBehind;
 
-  /// A fully opaque bar fill instead of the 96 % overlay fill, for headers
-  /// that forms scroll beneath (Settings): tiles never show through the pill.
-  final bool opaque;
   final List<Widget>? actions;
   final Widget? leading;
 
@@ -48,7 +44,7 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
 
   /// Top inset of a body drawn behind a [fadeBehind] header: use it as the
   /// first sliver/padding of the scroll view so content starts below the bar
-  /// and scrolls beneath its fade, as in Settings. Valid only inside a
+  /// and scrolls beneath its fade. Valid only inside a
   /// `Scaffold(extendBodyBehindAppBar: true)`, which reports the whole header
   /// (safe area included) as the body's top padding.
   static double bodyInset(BuildContext context) =>
@@ -57,10 +53,6 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(extent);
 
-  Widget _barSurface({required Widget child}) => opaque
-      ? InkSurface(outlined: outlined, child: child)
-      : InkOverlaySurface(outlined: outlined, child: child);
-
   @override
   Widget build(BuildContext context) {
     final bar = Padding(
@@ -68,7 +60,8 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
         horizontal: InkSpace.md,
         vertical: InkSpace.sm,
       ),
-      child: _barSurface(
+      child: InkOverlaySurface(
+        outlined: outlined,
         child: AppBar(
           primary: false,
           // Text caps sit ~1 dp above the centre of the line box, so a text
@@ -199,45 +192,6 @@ class _ScrollThresholdState<T> extends State<_ScrollThreshold<T>> {
         onNotification: (n) => _update(n.metrics, n.depth),
         child: widget.child,
       ),
-    ),
-  );
-}
-
-/// Fixed Home brand band. Catalogue artwork scrolls beneath its fade.
-class InkHomeHeader extends StatelessWidget {
-  const InkHomeHeader({super.key, required this.child, this.actions});
-  final Widget child;
-  final List<Widget>? actions;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    bottom: false,
-    left: false,
-    right: false,
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        child,
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: SizedBox(
-            key: const Key('home-header'),
-            height: InkScreenHeader.extent,
-            child: InkScreenHeader(
-              fadeBehind: true,
-              automaticallyImplyLeading: false,
-              title: const FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: InkoraWordmark(),
-              ),
-              actions: actions,
-            ),
-          ),
-        ),
-      ],
     ),
   );
 }

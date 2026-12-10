@@ -5,14 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/ink_divider.dart';
+import '../../../app/widgets/ink_dialogs.dart';
 import '../../../app/widgets/ink_filter_bar.dart';
+import '../../../app/widgets/ink_filter_group.dart';
 import '../../../app/widgets/ink_snap_sheet.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../domain/catalogue_filters.dart';
 import 'catalogue_detail_widgets.dart'
     show humanizeMetadata, catalogueFormatLabel;
-import 'reading_filter_chips.dart';
+import 'progress_format.dart';
 
 typedef CatalogueFilterResult = ({
   bool showUnavailable,
@@ -68,7 +69,7 @@ class CatalogueFiltersSheet extends StatefulWidget {
     this.showReadingFilters = false,
     this.offlineReading = false,
     this.count,
-    this.catalogueControls,
+    this.catalogueRows = const [],
   });
   final Future<CatalogueFacets> options;
   final MetadataFilters filters;
@@ -76,7 +77,10 @@ class CatalogueFiltersSheet extends StatefulWidget {
 
   /// Downloads: every entry is already offline, so Downloaded is omitted.
   final bool offlineReading;
-  final Widget? catalogueControls;
+
+  /// Rows of the settings block above the filters (library, sort, saved
+  /// searches), as [InkFilterRow]s.
+  final List<Widget> catalogueRows;
 
   /// Null hides the unavailable-items switch (Downloads).
   final bool? showUnavailable;
@@ -155,14 +159,112 @@ class _CatalogueFiltersSheetState extends State<CatalogueFiltersSheet> {
     }
   });
 
+  void _reset() => _update(() {
+    _readingStatus = ReadingStatus.any;
+    _downloadedOnly = false;
+    _selected.clear();
+  });
+
+  /// Chips of the filters in force, each removable on its own.
+  Widget _activeFilters(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final chips = <Widget>[
+      if (widget.showReadingFilters && _readingStatus != ReadingStatus.any)
+        _activeChip(
+          context,
+          const ValueKey('active-reading'),
+          context.tr(readingStatusLabel(_readingStatus)),
+          () => _update(() => _readingStatus = ReadingStatus.any),
+        ),
+      if (widget.showReadingFilters && _downloadedOnly)
+        _activeChip(
+          context,
+          const ValueKey('active-downloaded'),
+          context.tr('Downloaded'),
+          () => _update(() => _downloadedOnly = false),
+        ),
+      for (final entry in _selected.entries)
+        _activeChip(
+          context,
+          ValueKey('active-${entry.key.name}'),
+          facetValueLabel(context, entry.key, entry.value),
+          () => _select(entry.key, null),
+        ),
+    ];
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: InkSpace.md),
+      child: Wrap(
+        key: const Key('filters-active'),
+        spacing: InkSpace.xs + 2,
+        runSpacing: InkSpace.xs,
+        children: [
+          for (final chip in chips)
+            Theme(
+              data: Theme.of(context).copyWith(
+                chipTheme: ChipTheme.of(context).copyWith(
+                  backgroundColor: scheme.primary,
+                  labelStyle: TextStyle(color: scheme.onPrimary),
+                  deleteIconColor: scheme.onPrimary,
+                ),
+              ),
+              child: chip,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _activeChip(
+    BuildContext context,
+    Key key,
+    String label,
+    VoidCallback onRemove,
+  ) => InputChip(
+    key: key,
+    label: Text(label),
+    onDeleted: onRemove,
+    deleteButtonTooltipMessage: context.tr('Clear'),
+  );
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final downloadedRow = widget.showReadingFilters && !widget.offlineReading;
+    final rows = [
+      ...widget.catalogueRows,
+      if (downloadedRow)
+        InkFilterRow(
+          key: const ValueKey('reading-filter-downloaded'),
+          icon: InkIcons.downloadSimple,
+          title: 'Downloaded',
+          onTap: () => _update(() => _downloadedOnly = !_downloadedOnly),
+          trailing: ExcludeSemantics(
+            child: IgnorePointer(
+              child: Switch(value: _downloadedOnly, onChanged: (_) {}),
+            ),
+          ),
+        ),
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const InkSheetHeader(title: 'Filters'),
+        InkSheetHeader(
+          title: 'Filters',
+          action: _draft.isEmpty
+              ? null
+              : Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    key: const Key('filters-reset'),
+                    onPressed: _reset,
+                    child: const LText('Reset'),
+                  ),
+                ),
+        ),
         Expanded(
           child: SingleChildScrollView(
             controller: InkSheetViewport.scrollControllerOf(context),
@@ -170,61 +272,65 @@ class _CatalogueFiltersSheetState extends State<CatalogueFiltersSheet> {
                 ? const AlwaysScrollableScrollPhysics()
                 : null,
             padding: const EdgeInsets.symmetric(horizontal: InkSpace.lg),
-            child: FutureBuilder<CatalogueFacets>(
-              future: widget.options,
-              builder: (context, snapshot) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (widget.catalogueControls != null) ...[
-                    widget.catalogueControls!,
-                    const InkDivider(height: 24),
+            // Flat chips: a tonal fill and no outline, accent when chosen.
+            child: Theme(
+              data: theme.copyWith(
+                chipTheme: theme.chipTheme.copyWith(
+                  side: BorderSide.none,
+                  backgroundColor: scheme.surfaceContainerHigh,
+                  selectedColor: scheme.primaryContainer,
+                ),
+              ),
+              child: FutureBuilder<CatalogueFacets>(
+                future: widget.options,
+                builder: (context, snapshot) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _activeFilters(context),
+                    if (widget.showReadingFilters)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: InkSpace.md),
+                        child: _StatusSegments(
+                          key: const Key('reading-filter-choices'),
+                          value: _readingStatus,
+                          onChanged: (value) =>
+                              _update(() => _readingStatus = value),
+                        ),
+                      ),
+                    if (rows.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: InkSpace.sm),
+                        child: InkFilterGroup(children: rows),
+                      ),
+                    if (snapshot.hasError)
+                      const LText('Saved catalogue unavailable.')
+                    else if (!snapshot.hasData)
+                      const LinearProgressIndicator()
+                    else
+                      for (final facet in _facetOrder)
+                        if (snapshot.data![facet]?.isNotEmpty == true ||
+                            _selected.containsKey(facet))
+                          _FacetSection(
+                            key: ValueKey('filter-section-${facet.name}'),
+                            facet: facet,
+                            values: snapshot.data![facet] ?? const [],
+                            selected: _selected[facet],
+                            onSelected: (value) => _select(facet, value),
+                          ),
+                    if (widget.showUnavailable != null)
+                      SwitchListTile(
+                        key: const Key('filters-unavailable'),
+                        contentPadding: EdgeInsets.zero,
+                        title: const LText('Show unavailable items'),
+                        subtitle: const LText(
+                          'Keep removed titles and historical list entries visible.',
+                        ),
+                        value: _unavailable,
+                        onChanged: (value) =>
+                            _update(() => _unavailable = value),
+                      ),
                   ],
-                  if (widget.showReadingFilters)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Wrap(
-                        key: const Key('reading-filter-choices'),
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: readingFilterChips(
-                          filters: _draft,
-                          offline: widget.offlineReading,
-                          separated: false,
-                          showLabels: true,
-                          onChanged: (value) => _update(() {
-                            _readingStatus = value.readingStatus;
-                            _downloadedOnly = value.downloadedOnly;
-                          }),
-                        ),
-                      ),
-                    ),
-                  if (snapshot.hasError)
-                    const LText('Saved catalogue unavailable.')
-                  else if (!snapshot.hasData)
-                    const LinearProgressIndicator()
-                  else
-                    for (final facet in _facetOrder)
-                      if (snapshot.data![facet]?.isNotEmpty == true ||
-                          _selected.containsKey(facet))
-                        _FacetSection(
-                          key: ValueKey('filter-section-${facet.name}'),
-                          facet: facet,
-                          values: snapshot.data![facet] ?? const [],
-                          selected: _selected[facet],
-                          onSelected: (value) => _select(facet, value),
-                        ),
-                  if (widget.showUnavailable != null)
-                    SwitchListTile(
-                      key: const Key('filters-unavailable'),
-                      contentPadding: EdgeInsets.zero,
-                      title: const LText('Show unavailable items'),
-                      subtitle: const LText(
-                        'Keep removed titles and historical list entries visible.',
-                      ),
-                      value: _unavailable,
-                      onChanged: (value) => _update(() => _unavailable = value),
-                    ),
-                ],
+                ),
               ),
             ),
           ),
@@ -256,11 +362,92 @@ class _CatalogueFiltersSheetState extends State<CatalogueFiltersSheet> {
   }
 }
 
-/// One dimension's chips. Long lists show the first [collapsed] values, a
-/// "+N" chip revealing [page] more at a time, and a local search over the
-/// already loaded values (no query per keystroke). Only this section
-/// rebuilds while searching.
-class _FacetSection extends StatefulWidget {
+/// Reading status as one row of equal segments (All, Unread, In progress,
+/// Completed). A long localized label wraps inside its segment.
+class _StatusSegments extends StatelessWidget {
+  const _StatusSegments({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+  final ReadingStatus value;
+  final ValueChanged<ReadingStatus> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: scheme.surfaceContainerHigh,
+        shape: const RoundedRectangleBorder(borderRadius: InkRadius.large),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final status in ReadingStatus.values)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: value == status,
+                    label: context.tr(readingStatusLabel(status)),
+                    onTap: () => onChanged(status),
+                    excludeSemantics: true,
+                    child: Material(
+                      key: ValueKey('reading-filter-${status.name}'),
+                      color: value == status
+                          ? scheme.primary
+                          : Colors.transparent,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: InkRadius.medium,
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => onChanged(status),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: InkoraLayout.touchTargetOf(context),
+                          ),
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: InkSpace.xs,
+                                vertical: InkSpace.sm,
+                              ),
+                              child: LText(
+                                readingStatusLabel(status),
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: value == status
+                                      ? scheme.onPrimary
+                                      : scheme.onSurfaceVariant,
+                                  fontWeight: value == status
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One dimension's chips. A short list shows every value; a long one shows
+/// the first few (the chosen value always among them) and a "See all" button
+/// opening a searchable list.
+class _FacetSection extends StatelessWidget {
   const _FacetSection({
     super.key,
     required this.facet,
@@ -273,48 +460,27 @@ class _FacetSection extends StatefulWidget {
   final String? selected;
   final ValueChanged<String?> onSelected;
 
-  static const collapsed = 12, page = 60;
+  /// Lists up to [inline] + 2 values stay fully inline.
+  static const inline = 6;
 
-  @override
-  State<_FacetSection> createState() => _FacetSectionState();
-}
-
-class _FacetSectionState extends State<_FacetSection> {
-  TextEditingController? _search;
-  String _query = '';
-  int _limit = _FacetSection.collapsed;
-
-  @override
-  void dispose() {
-    _search?.dispose();
-    super.dispose();
+  Future<void> _openAll(BuildContext context, List<String> all) async {
+    final picked = await showInkPopup<_Pick>(
+      context: context,
+      heightFactor: .85,
+      child: _FacetPicker(facet: facet, values: all, selected: selected),
+    );
+    if (picked != null) onSelected(picked.value);
   }
 
   @override
   Widget build(BuildContext context) {
-    final values = {
-      ...widget.values,
-      if (widget.selected != null) widget.selected!,
-    }.toList(growable: false);
-    final searchable = values.length > _FacetSection.collapsed;
-    final query = _query.toLowerCase();
-    final matches = query.isEmpty
-        ? values
-        : [
-            for (final value in values)
-              if (facetValueLabel(
-                context,
-                widget.facet,
-                value,
-              ).toLowerCase().contains(query))
-                value,
-          ];
-    final shown = matches.take(_limit).toList();
-    final selected = widget.selected;
+    final all = {...values, ?selected}.toList();
+    final collapsed = all.length > inline + 2;
+    final shown = collapsed ? all.take(inline).toList() : all;
     if (selected != null && !shown.contains(selected)) {
-      shown.insert(0, selected);
+      shown.insert(0, selected!);
     }
-    final remaining = matches.length - matches.take(_limit).length;
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: InkSpace.md),
       child: Column(
@@ -323,62 +489,147 @@ class _FacetSectionState extends State<_FacetSection> {
           Semantics(
             header: true,
             child: LText(
-              _sectionLabel(widget.facet),
-              style: Theme.of(context).textTheme.titleSmall,
+              _sectionLabel(facet),
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-          if (searchable) ...[
-            const SizedBox(height: InkSpace.sm),
-            TextField(
-              key: ValueKey('filter-search-${widget.facet.name}'),
-              controller: _search ??= TextEditingController(),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: context.tr('Search'),
-                prefixIcon: const Icon(InkIcons.magnifyingGlass, size: 18),
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: 40,
-                  minHeight: 40,
-                ),
-              ),
-              onChanged: (value) => setState(() => _query = value.trim()),
-            ),
-          ],
           const SizedBox(height: InkSpace.sm),
           Wrap(
             spacing: InkSpace.xs + 2,
             runSpacing: InkSpace.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final value in shown)
                 InkFilterChip(
-                  key: ValueKey('filter-${widget.facet.name}-$value'),
-                  label: facetValueLabel(context, widget.facet, value),
+                  key: ValueKey('filter-${facet.name}-$value'),
+                  label: facetValueLabel(context, facet, value),
                   translate: false,
                   selected: value == selected,
                   onSelected: () =>
-                      widget.onSelected(value == selected ? null : value),
+                      onSelected(value == selected ? null : value),
                 ),
-              if (remaining > 0)
-                Tooltip(
-                  message: context.tr('Show more'),
-                  child: ActionChip(
-                    key: ValueKey('filter-more-${widget.facet.name}'),
-                    label: Text('+$remaining'),
-                    onPressed: () =>
-                        setState(() => _limit += _FacetSection.page),
-                  ),
-                )
-              else if (_limit > _FacetSection.collapsed)
-                ActionChip(
-                  key: ValueKey('filter-less-${widget.facet.name}'),
-                  label: const LText('Show less'),
-                  onPressed: () =>
-                      setState(() => _limit = _FacetSection.collapsed),
+              if (collapsed)
+                TextButton(
+                  key: ValueKey('filter-more-${facet.name}'),
+                  onPressed: () => _openAll(context, all),
+                  child: Text(context.tr('See all ({0})', [all.length])),
                 ),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The value picked in [_FacetPicker]; null [value] clears the dimension.
+class _Pick {
+  const _Pick(this.value);
+  final String? value;
+}
+
+/// Every value of a long dimension in a searchable list. One value per
+/// dimension: choosing the current one clears it.
+class _FacetPicker extends StatefulWidget {
+  const _FacetPicker({
+    required this.facet,
+    required this.values,
+    required this.selected,
+  });
+  final CatalogueFacet facet;
+  final List<String> values;
+  final String? selected;
+
+  @override
+  State<_FacetPicker> createState() => _FacetPickerState();
+}
+
+class _FacetPickerState extends State<_FacetPicker> {
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _query.toLowerCase();
+    final matches = [
+      for (final value in widget.values)
+        if (query.isEmpty ||
+            facetValueLabel(
+              context,
+              widget.facet,
+              value,
+            ).toLowerCase().contains(query))
+          value,
+    ];
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkSheetHeader(
+          title: _sectionLabel(widget.facet),
+          action: widget.selected == null
+              ? null
+              : Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    key: const Key('filter-picker-clear'),
+                    onPressed: () => Navigator.pop(context, const _Pick(null)),
+                    child: const LText('Clear'),
+                  ),
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            InkSpace.lg,
+            0,
+            InkSpace.lg,
+            InkSpace.sm,
+          ),
+          child: TextField(
+            key: ValueKey('filter-search-${widget.facet.name}'),
+            controller: _search,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: context.tr('Search'),
+              prefixIcon: const Icon(InkIcons.magnifyingGlass, size: 18),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 40,
+                minHeight: 40,
+              ),
+            ),
+            onChanged: (value) => setState(() => _query = value.trim()),
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            controller: InkSheetViewport.scrollControllerOf(context),
+            padding: const EdgeInsets.only(bottom: InkSpace.lg),
+            itemCount: matches.length,
+            itemBuilder: (context, index) {
+              final value = matches[index];
+              final chosen = value == widget.selected;
+              return ListTile(
+                key: ValueKey('filter-${widget.facet.name}-$value'),
+                selected: chosen,
+                selectedColor: scheme.primary,
+                title: Text(facetValueLabel(context, widget.facet, value)),
+                trailing: chosen ? const Icon(InkIcons.check, size: 20) : null,
+                onTap: () =>
+                    Navigator.pop(context, _Pick(chosen ? null : value)),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

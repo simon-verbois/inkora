@@ -82,7 +82,7 @@ void main() {
           // The bottom bar replaces the header menu at every width.
           expect(find.byKey(const Key('home-menu')), findsNothing);
           expect(find.byKey(const Key('open-downloads')), findsOneWidget);
-          expect(find.byKey(const Key('profile-menu')), findsOneWidget);
+          expect(find.byKey(const Key('open-settings')), findsOneWidget);
           expect(
             find.byKey(const Key('reading-history-action')),
             findsOneWidget,
@@ -435,27 +435,17 @@ void registerCatalogueRetentionTest() {
     );
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
-    // A secondary route must retain the query even when expanded search
-    // covers the header actions.
+    // Leaving for another page closes the search card and clears its query;
+    // the chosen library stays.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     unawaited(harness.container.read(routerProvider).push<void>('/downloads'));
     await tester.pumpAndSettle();
     await openHomeDestination(tester, 'libraries');
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<TextField>(
-            find.descendant(
-              of: find.byKey(const Key('catalogue-search')),
-              matching: find.byType(TextField),
-            ),
-          )
-          .controller!
-          .text,
-      'Moonlit',
-    );
-    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byKey(const Key('expanded-search')), findsNothing);
+    expect(find.text('Moonlit District'), findsOneWidget);
+    expect(find.text('Atlas Nine'), findsNothing);
     await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('catalogue-view')), findsNothing);

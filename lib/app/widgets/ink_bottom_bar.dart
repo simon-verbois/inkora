@@ -32,14 +32,14 @@ enum InkNavDestination {
   final String label;
   final Key key;
 
-  /// The destination a location is (exactly); null hides the capsule (details,
-  /// readers), which keep their own Back. Settings is a destination to reach,
-  /// but its own pages show no capsule (see [isSettings]).
-  static InkNavDestination? of(String path) =>
-      values.where((value) => value.path == path).firstOrNull;
+  /// The destination a location belongs to; null hides the capsule (details,
+  /// readers), which keep their own Back. Settings and its pages (About
+  /// included) all highlight Settings, so the bar stays on every one of them.
+  static InkNavDestination? of(String path) => isSettings(path)
+      ? settings
+      : values.where((value) => value.path == path).firstOrNull;
 
-  /// Settings and its pages (About included): no capsule, only the page's
-  /// round actions at the bottom right.
+  /// Settings, its category pages and About.
   static bool isSettings(String path) =>
       path == settings.path ||
       path.startsWith('${settings.path}/') ||

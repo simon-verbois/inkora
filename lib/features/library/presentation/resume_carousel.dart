@@ -44,8 +44,13 @@ class ResumeCarousel extends StatelessWidget {
     this.onViewAll,
     this.columns,
     this.onMarkReading,
+    this.bleedEnd = 0,
   });
   final List<ResumeEntry> entries;
+
+  /// Page margin the carousel runs under on its end side (see
+  /// [CatalogueShelf.bleedEnd]); the caller leaves that margin unpadded.
+  final double bleedEnd;
   final int? columns;
   final void Function(ResumeEntry entry, bool read)? onMarkReading;
 
@@ -60,6 +65,7 @@ class ResumeCarousel extends StatelessWidget {
       key: const PageStorageKey('resume-carousel'),
       onViewAll: onViewAll,
       columns: columns,
+      bleedEnd: bleedEnd,
       viewAllLabel: 'Reading history',
       items: [for (final entry in reading.values) resumeShelfItem(entry)!],
       resumeEntries: reading,

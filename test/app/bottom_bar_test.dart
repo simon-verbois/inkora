@@ -147,7 +147,7 @@ void main() {
         await harness.close(tester);
       });
 
-      testWidgets('Settings has no bar, only its search at the bottom right', (
+      testWidgets('Settings keeps the bar, with its search beside it', (
         tester,
       ) async {
         final harness = await mount(tester, floating: floating);
@@ -157,9 +157,10 @@ void main() {
           routerOf(tester).routeInformationProvider.value.uri.path,
           '/settings',
         );
-        // No navigation, no filters, no header, no Back: the search alone.
-        expect(find.byKey(const ValueKey('open-downloads')), findsNothing);
-        expect(find.byKey(const Key('open-settings')), findsNothing);
+        // The four destinations stay; filters belong to other pages; no Back.
+        for (final key in _destinationKeys) {
+          expect(find.byKey(key), findsOneWidget);
+        }
         expect(
           find.byKey(const Key('catalogue-floating-filters')),
           findsNothing,
@@ -169,14 +170,12 @@ void main() {
           find.byKey(const Key('settings-search-toggle')),
         );
         final size = tester.view.physicalSize;
-        expect(search.right, size.width - 16);
         expect(search.bottom, lessThanOrEqualTo(size.height - 16));
-        expect(search.bottom, greaterThan(size.height - 16 - 4));
-        // A section has no search; the system Back returns to Home.
+        // A section has no search but keeps the bar; Back returns to Home.
         unawaited(routerOf(tester).push<void>('/settings/appearance'));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('settings-search-toggle')), findsNothing);
-        expect(find.byKey(const ValueKey('open-downloads')), findsNothing);
+        expect(find.byKey(const ValueKey('open-downloads')), findsOneWidget);
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         await tester.binding.handlePopRoute();
@@ -188,6 +187,7 @@ void main() {
         expect(find.byKey(const ValueKey('open-downloads')), findsOneWidget);
         await openAbout(tester);
         expect(find.byKey(const Key('about-licenses')), findsOneWidget);
+        expect(find.byKey(const ValueKey('open-downloads')), findsOneWidget);
         await harness.close(tester);
       });
 

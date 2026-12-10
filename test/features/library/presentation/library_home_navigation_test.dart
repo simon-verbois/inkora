@@ -76,8 +76,8 @@ void main() {
           find.byKey(const Key('floating-navigation-panel')),
           findsNothing,
         );
-        // Settings shows no navigation bar, only its search.
-        expect(find.byKey(const Key('open-downloads')), findsNothing);
+        // Settings keeps the navigation bar.
+        expect(find.byKey(const Key('open-downloads')), findsOneWidget);
         await harness.close(tester);
       },
     );

@@ -177,13 +177,16 @@ class _ResumeSection extends ConsumerWidget {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              // No end margin: the carousel runs to the screen edge so the next
+              // card can peek out there and show that the row scrolls.
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 0, 12),
               child: InkPanel(
                 framed: false,
                 title: 'Continue reading',
                 child: ResumeCarousel(
                   entries: reading,
                   columns: columns,
+                  bleedEnd: 16,
                   onMarkReading: accountId == null
                       ? null
                       : (entry, read) =>

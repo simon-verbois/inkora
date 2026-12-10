@@ -10,6 +10,13 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.8] - 2026-12-10
+
+### Changed
+
+- Continue reading on Home shows a soft glow on the right edge of the screen while more cards wait beyond it, so it is clear the row scrolls. The covers keep the grid's size, and the glow fades out at the end of the row.
+- The navigation bar now stays on every Settings page (and About) instead of hiding there; Settings is highlighted in it.
+
 ## [2026.50.7] - 2026-12-10
 
 ### Changed

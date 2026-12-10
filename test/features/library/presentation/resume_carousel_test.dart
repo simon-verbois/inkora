@@ -97,6 +97,63 @@ void main() {
     );
   });
 
+  for (final total in [3, 5]) {
+    testWidgets('an edge glow shows only when $total > 3 cards scroll', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final entries = [
+        for (var i = 0; i < total; i++)
+          ResumeEntry(
+            item: entry('book-$i', seriesId: 'series-$i'),
+            seriesTitle: 'Series $i',
+            pageIndex: 1,
+            pageCount: 10,
+            fraction: 0,
+          ),
+      ];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            coverRepositoryProvider.overrideWith((ref) async => null),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 16),
+                child: ResumeCarousel(
+                  entries: entries,
+                  columns: 3,
+                  bleedEnd: 16,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tiles = find.byType(InkCoverTile);
+      final glowing = total > 3;
+      final glow = find.byKey(const Key('shelf-edge-glow'));
+      expect(glow, glowing ? findsOneWidget : findsNothing);
+      // Covers keep the grid's size: three columns across the 358 dp column.
+      expect(
+        tester.getSize(find.byType(BookCover).first).width,
+        closeTo((358 - 20) / 3, .5),
+      );
+      if (glowing) {
+        // At the end the glow is gone and the last card rests on the margin.
+        await tester.drag(find.byType(ListView), const Offset(-2000, 0));
+        await tester.pumpAndSettle();
+        expect(glow, findsNothing);
+      }
+      expect(tester.getRect(tiles.last).right, closeTo(390 - 16, .5));
+    });
+  }
+
   for (final size in [
     const Size(320, 640),
     const Size(390, 844),

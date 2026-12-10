@@ -14,7 +14,7 @@ import 'ink_bottom_bar.dart';
 
 /// Shared offline framing and bottom navigation around the Home-backed page
 /// stack. The bar belongs to the shell, so it stays still while pages slide;
-/// it shows on the four primary destinations; Settings shows only its search.
+/// it shows on the four primary destinations and on every Settings page.
 class InkoraShell extends ConsumerStatefulWidget {
   const InkoraShell({super.key, required this.child, this.currentPath = '/'});
   final Widget child;
@@ -54,14 +54,9 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
     required bool floating,
     required bool keyboard,
   }) {
-    // Settings has no capsule: only the page's round actions (its search) sit
-    // at the bottom right, in both styles.
-    final actionsOnly = InkNavDestination.isSettings(widget.currentPath);
-    final destination = actionsOnly
-        ? null
-        : InkNavDestination.of(widget.currentPath);
+    final destination = InkNavDestination.of(widget.currentPath);
     // The bar hides with the keyboard rather than riding above it.
-    final show = (destination != null || actionsOnly) && !keyboard;
+    final show = destination != null && !keyboard;
     return ListenableBuilder(
       listenable: _bar,
       child: child,
@@ -73,27 +68,20 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
         // (the attached bar consumes the inset itself).
         final reserve = !show
             ? 0.0
-            : actionsOnly
-            ? (hasActions
-                  ? InkBottomBarMetrics.attachedActionsReserve(context)
-                  : 0.0)
             : floating
             ? InkBottomBarMetrics.floatingReserve(context, actions: hasActions)
             : hasActions
             ? InkBottomBarMetrics.attachedActionsReserve(context)
             : 0.0;
-        final insetIncluded = floating || actionsOnly;
         Widget content = InkBottomBarScope(
           controller: _bar,
-          reserve: show && insetIncluded ? reserve : 0,
-          floating: insetIncluded,
+          reserve: show && floating ? reserve : 0,
+          floating: floating,
           child: child!,
         );
         if (show) {
-          final bottom = insetIncluded
-              ? media.padding.bottom + reserve
-              : reserve;
-          final viewBottom = insetIncluded
+          final bottom = floating ? media.padding.bottom + reserve : reserve;
+          final viewBottom = floating
               ? media.viewPadding.bottom + reserve
               : reserve;
           content = MediaQuery(
@@ -108,15 +96,7 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
         final stack = Stack(
           children: [
             Positioned.fill(child: content),
-            if (actionsOnly && hasActions)
-              PositionedDirectional(
-                end: InkBottomBarMetrics.margin,
-                bottom:
-                    InkBottomBarMetrics.margin +
-                    MediaQuery.paddingOf(context).bottom,
-                child: InkBottomBarActionsRow(actions: actions),
-              )
-            else if (destination != null && floating)
+            if (floating)
               Positioned(
                 left: 0,
                 right: 0,
@@ -127,7 +107,7 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
                   actions: actions,
                 ),
               )
-            else if (destination != null && hasActions)
+            else if (hasActions)
               Positioned(
                 right: InkSpace.lg,
                 bottom: InkSpace.lg,
@@ -135,7 +115,7 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
               ),
           ],
         );
-        return floating || destination == null
+        return floating
             ? stack
             : Column(
                 children: [

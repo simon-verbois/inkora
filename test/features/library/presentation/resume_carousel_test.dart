@@ -97,62 +97,56 @@ void main() {
     );
   });
 
-  for (final total in [3, 5]) {
-    testWidgets('an edge glow shows only when $total > 3 cards scroll', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      final entries = [
-        for (var i = 0; i < total; i++)
-          ResumeEntry(
-            item: entry('book-$i', seriesId: 'series-$i'),
-            seriesTitle: 'Series $i',
-            pageIndex: 1,
-            pageCount: 10,
-            fraction: 0,
-          ),
-      ];
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            coverRepositoryProvider.overrideWith((ref) async => null),
-          ],
-          child: MaterialApp(
-            home: Scaffold(
-              body: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 16),
-                child: ResumeCarousel(
-                  entries: entries,
-                  columns: 3,
-                  bleedEnd: 16,
-                ),
-              ),
-            ),
+  testWidgets('cards peek through both page margins while the row scrolls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final entries = [
+      for (var i = 0; i < 6; i++)
+        ResumeEntry(
+          item: entry('book-$i', seriesId: 'series-$i'),
+          seriesTitle: 'Series $i',
+          pageIndex: 1,
+          pageCount: 10,
+          fraction: 0,
+        ),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [coverRepositoryProvider.overrideWith((ref) async => null)],
+        child: MaterialApp(
+          home: Scaffold(
+            body: ResumeCarousel(entries: entries, columns: 3, bleed: 16),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      final tiles = find.byType(InkCoverTile);
-      final glowing = total > 3;
-      final glow = find.byKey(const Key('shelf-edge-glow'));
-      expect(glow, glowing ? findsOneWidget : findsNothing);
-      // Covers keep the grid's size: three columns across the 358 dp column.
-      expect(
-        tester.getSize(find.byType(BookCover).first).width,
-        closeTo((358 - 20) / 3, .5),
-      );
-      if (glowing) {
-        // At the end the glow is gone and the last card rests on the margin.
-        await tester.drag(find.byType(ListView), const Offset(-2000, 0));
-        await tester.pumpAndSettle();
-        expect(glow, findsNothing);
-      }
-      expect(tester.getRect(tiles.last).right, closeTo(390 - 16, .5));
-    });
-  }
+      ),
+    );
+    await tester.pumpAndSettle();
+    final tiles = find.byType(InkCoverTile);
+    final column = (358 - 20) / 3;
+    // Covers keep the grid's size and the first one rests on the margin.
+    expect(
+      tester.getSize(find.byType(BookCover).first).width,
+      closeTo(column, .5),
+    );
+    expect(tester.getRect(tiles.first).left, closeTo(16, .5));
+    // The fourth card starts past the margin and shows at the right edge.
+    final fourth = tester.getRect(tiles.at(3));
+    expect(fourth.left, lessThan(390));
+    // Scrolled a little, the previous card shows in the left margin.
+    await tester.drag(find.byType(ListView), Offset(-(column + 10) / 2, 0));
+    await tester.pumpAndSettle();
+    final first = tester.getRect(tiles.first);
+    expect(first.left, lessThan(16));
+    expect(first.right, greaterThan(0));
+    // At the end the last card rests on the right margin.
+    await tester.drag(find.byType(ListView), const Offset(-2000, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(tiles.last).right, closeTo(390 - 16, .5));
+  });
 
   for (final size in [
     const Size(320, 640),

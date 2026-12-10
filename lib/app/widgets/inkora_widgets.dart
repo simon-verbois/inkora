@@ -49,6 +49,7 @@ class InkPanel extends StatelessWidget {
     required this.child,
     this.framed = true,
     this.padding,
+    this.titleInset = 0,
   });
   final String? title;
   final IconData? icon;
@@ -56,6 +57,9 @@ class InkPanel extends StatelessWidget {
   final Widget child;
   final bool framed;
   final EdgeInsetsGeometry? padding;
+
+  /// Side inset of the title when the content beneath runs edge to edge.
+  final double titleInset;
   @override
   Widget build(BuildContext context) {
     final colors = InkoraColors.of(context);
@@ -67,7 +71,7 @@ class InkPanel extends StatelessWidget {
       children: [
         if (title != null)
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: framed ? 12 : 0),
+            padding: EdgeInsets.symmetric(horizontal: framed ? 12 : titleInset),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: Padding(

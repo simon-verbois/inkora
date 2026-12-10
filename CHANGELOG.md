@@ -10,6 +10,13 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.9] - 2026-12-10
+
+### Changed
+
+- Continue reading on Home now runs edge to edge: the cards keep the grid's size and line up with the page margins, but the neighbouring cards show through the margin on both the left and the right, so it is clear the row scrolls. The edge glow is removed.
+- The page's main action always sits at the bottom right as a rounded square, with the secondary action round beside it. On Settings, where search is the only action, it now takes that place.
+
 ## [2026.50.8] - 2026-12-10
 
 ### Changed

@@ -10,6 +10,7 @@ import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../test/support/catalogue_artwork.dart';
 import '../test/support/catalogue_fakes.dart';
@@ -17,8 +18,8 @@ import '../test/support/connection_fakes.dart';
 import '../test/support/reader_widget_support.dart';
 import '../test/support/ui_harness.dart';
 
-/// Continue reading with a fourth card peeking at the screen edge, and the
-/// navigation bar on Settings. Fictional fixture only.
+/// Continue reading running to both screen edges (at rest, then scrolled), and
+/// the Settings page with its search as the main action. Fictional fixture only.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized()
     ..framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive
@@ -108,6 +109,11 @@ void main() {
     }
 
     await capture('peek-01-home');
+    await tester.drag(
+      find.byKey(const PageStorageKey('resume-carousel')),
+      const Offset(-150, 0),
+    );
+    await capture('peek-03-home-scrolled');
     router.go('/settings');
     await capture('peek-02-settings');
   });

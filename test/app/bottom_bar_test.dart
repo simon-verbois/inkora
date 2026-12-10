@@ -171,6 +171,18 @@ void main() {
         );
         final size = tester.view.physicalSize;
         expect(search.bottom, lessThanOrEqualTo(size.height - 16));
+        // Alone, search is the page's main action: the rounded square at the
+        // end, not the round secondary button.
+        expect(search.right, closeTo(size.width - 16, .5));
+        final material = tester.widget<Material>(
+          find
+              .ancestor(
+                of: find.byKey(const Key('settings-search-toggle')),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(material.shape, isA<RoundedRectangleBorder>());
         // A section has no search but keeps the bar; Back returns to Home.
         unawaited(routerOf(tester).push<void>('/settings/appearance'));
         await tester.pumpAndSettle();

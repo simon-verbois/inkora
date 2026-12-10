@@ -308,7 +308,8 @@ double inkBottomBarActionsEnd(
       InkSpace.md;
 }
 
-/// Round search and trailing actions of the page.
+/// Search and trailing actions of the page: the main action is a rounded
+/// square at the end, the secondary one a round button before it.
 ///
 /// With [slots] each action keeps its own place (search first, the trailing
 /// action second) and a missing one leaves its slot empty, so the capsule
@@ -328,24 +329,6 @@ class InkBottomBarActionsRow extends StatelessWidget {
     final size = InkBottomBarMetrics.heightOf(context);
     final scheme = Theme.of(context).colorScheme;
     final actions = this.actions;
-    final search = actions?.onSearch == null
-        ? null
-        : InkOverlaySurface(
-            circular: true,
-            child: IconButton(
-              key: actions!.searchKey,
-              focusNode: actions.searchFocus,
-              tooltip: context.tr(actions.searchLabel),
-              onPressed: actions.onSearch,
-              style: IconButton.styleFrom(
-                fixedSize: Size.square(size),
-                backgroundColor: Colors.transparent,
-                foregroundColor: InkoraTheme.brandColorOf(context),
-                shape: const CircleBorder(),
-              ),
-              icon: const Icon(InkIcons.magnifyingGlass, size: 24),
-            ),
-          );
     const shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(20)),
     );
@@ -389,16 +372,58 @@ class InkBottomBarActionsRow extends StatelessWidget {
             ),
           )
         : null;
+    // The page's main action always sits last, as a rounded square. Search is
+    // the secondary round action beside it, and the main one when it is alone.
+    final searchAlone = actions?.onSearch != null && trailing == null;
+    final Widget? search = actions?.onSearch == null
+        ? null
+        : searchAlone
+        ? Material(
+            color: scheme.primary,
+            shape: shape,
+            clipBehavior: Clip.antiAlias,
+            child: IconButton(
+              key: actions!.searchKey,
+              focusNode: actions.searchFocus,
+              tooltip: context.tr(actions.searchLabel),
+              onPressed: actions.onSearch,
+              style: IconButton.styleFrom(
+                fixedSize: Size.square(size),
+                backgroundColor: Colors.transparent,
+                foregroundColor: scheme.onPrimary,
+                shape: shape,
+              ),
+              icon: const Icon(InkIcons.magnifyingGlass, size: 24),
+            ),
+          )
+        : InkOverlaySurface(
+            circular: true,
+            child: IconButton(
+              key: actions!.searchKey,
+              focusNode: actions.searchFocus,
+              tooltip: context.tr(actions.searchLabel),
+              onPressed: actions.onSearch,
+              style: IconButton.styleFrom(
+                fixedSize: Size.square(size),
+                backgroundColor: Colors.transparent,
+                foregroundColor: InkoraTheme.brandColorOf(context),
+                shape: const CircleBorder(),
+              ),
+              icon: const Icon(InkIcons.magnifyingGlass, size: 24),
+            ),
+          );
     Widget slot(Widget? child) =>
         SizedBox.square(dimension: size, child: child);
     return Row(
       key: const Key('catalogue-floating-actions'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (slots || search != null) slot(search),
+        if (slots || (search != null && !searchAlone))
+          slot(searchAlone ? null : search),
         if (slots || (search != null && trailing != null))
           const SizedBox(width: InkBottomBarMetrics.gap),
-        if (slots || trailing != null) slot(trailing),
+        if (slots || searchAlone || trailing != null)
+          slot(searchAlone ? search : trailing),
       ],
     );
   }

@@ -105,7 +105,9 @@ class UpdatePanel extends ConsumerWidget {
             else if (updates.hasUpdate)
               FilledButton(
                 key: const Key('update-install'),
-                onPressed: () => unawaited(controller.install()),
+                onPressed: () => unawaited(
+                  controller.install(strings: AppStrings.of(context)),
+                ),
                 child: LText(
                   waiting
                       ? 'Try installing again'

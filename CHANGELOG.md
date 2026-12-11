@@ -10,6 +10,12 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.12] - 2026-12-11
+
+### Added
+
+- The update download now runs in a foreground service with a progress notification (Cancel included), so it keeps going when you leave or swipe away the app. A notification says when the update is ready to install or could not be downloaded, and an interrupted download resumes where it stopped. Only the build published on GitHub declares the service and the notification permission; the permission is asked when the download starts and refusing it only hides the notifications.
+
 ## [2026.50.11] - 2026-12-11
 
 ### Fixed

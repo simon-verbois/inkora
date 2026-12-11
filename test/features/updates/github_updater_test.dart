@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/features/updates/data/apk_downloader.dart';
 import 'package:inkora/features/updates/data/github_updater.dart';
 
 Map<String, dynamic> _release({
@@ -192,4 +194,93 @@ void main() {
       ]);
     });
   });
+
+  group('download through the native service', () {
+    late Directory temp;
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      temp = Directory.systemTemp.createTempSync('inkora-update-native-');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (_) async => temp.path,
+          );
+    });
+    tearDown(() => temp.deleteSync(recursive: true));
+
+    final release = AppRelease(
+      version: '2026.50.6',
+      notes: '',
+      apkName: 'dev.inkora.inkora_2026500006.apk',
+      apkUrl: Uri.parse('https://github.com/x/y/releases/download/a/b.apk'),
+      size: 10,
+      sha256: 'ab',
+    );
+
+    test(
+      'lets the service fetch and check the file, keeping its part',
+      () async {
+        final folder = Directory('${temp.path}/updates')..createSync();
+        File('${folder.path}/${release.apkName}.part')
+            .writeAsStringSync('half');
+        File('${folder.path}/dev.inkora.inkora_1.apk.part')
+            .writeAsStringSync('x');
+        final downloader = _FakeDownloader();
+        final file = await GithubUpdater(downloader: downloader)
+            .download(release);
+        expect(downloader.sha256, 'ab');
+        expect(downloader.target?.path, file.path);
+        expect(file.path, '${folder.path}/${release.apkName}');
+        expect(folder.listSync().map((e) => e.path.split('/').last), [
+          '${release.apkName}.part',
+        ]);
+      },
+    );
+
+    test('turns the service failures into update failures', () async {
+      for (final (reason, expected) in [
+        ('verify', 'verify'),
+        ('cancelled', 'cancelled'),
+        ('network', 'network'),
+        ('anything else', 'network'),
+      ]) {
+        await expectLater(
+          GithubUpdater(downloader: _FakeDownloader(fail: reason))
+              .download(release),
+          throwsA(
+            isA<UpdateException>().having(
+              (e) => e.message,
+              'message',
+              expected,
+            ),
+          ),
+        );
+      }
+    });
+  });
+}
+
+class _FakeDownloader implements ApkDownloader {
+  _FakeDownloader({this.fail});
+  final String? fail;
+  String? sha256;
+  File? target;
+  @override
+  Future<void> download({
+    required Uri url,
+    required File target,
+    required String sha256,
+    required String version,
+    required int size,
+    required UpdateNotificationText text,
+    void Function(int received, int total)? onProgress,
+    CancelToken? cancel,
+  }) async {
+    this.sha256 = sha256;
+    this.target = target;
+    if (fail != null) throw ApkDownloadException(fail!);
+  }
+
+  @override
+  Future<String?> activeVersion() async => null;
 }

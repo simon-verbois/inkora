@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/settings/presentation/about_content.dart';
 import 'package:inkora/features/updates/application/update_controller.dart';
+import 'package:inkora/features/updates/data/apk_downloader.dart';
 import 'package:inkora/features/updates/data/apk_installer.dart';
 import 'package:inkora/features/updates/data/github_updater.dart';
 import 'package:inkora/features/updates/data/update_preferences_store.dart';
@@ -44,11 +46,30 @@ class _Updater extends GithubUpdater {
     AppRelease release, {
     void Function(int received, int total)? onProgress,
     cancel,
+    text,
   }) async {
     downloads++;
     onProgress?.call(1, 2);
     return File('/tmp/${release.apkName}');
   }
+}
+
+class _Downloader implements ApkDownloader {
+  _Downloader(this.active);
+  final String? active;
+  @override
+  Future<String?> activeVersion() async => active;
+  @override
+  Future<void> download({
+    required Uri url,
+    required File target,
+    required String sha256,
+    required String version,
+    required int size,
+    required UpdateNotificationText text,
+    void Function(int received, int total)? onProgress,
+    CancelToken? cancel,
+  }) async {}
 }
 
 class _Installer extends ApkInstaller {
@@ -69,12 +90,14 @@ ProviderContainer _container({
   _Installer? installer,
   String current = '2026.50.5',
   AppDatabase? database,
+  ApkDownloader? downloader,
 }) {
   final container = ProviderContainer(
     overrides: [
       githubUpdatesProvider.overrideWithValue(enabled),
       githubUpdaterProvider.overrideWithValue(updater),
       apkInstallerProvider.overrideWithValue(installer ?? _Installer()),
+      apkDownloaderProvider.overrideWithValue(downloader),
       installedVersionProvider.overrideWith((ref) async => current),
       databaseProvider.overrideWithValue(
         Future.value(database ?? AppDatabase(NativeDatabase.memory())),
@@ -169,6 +192,35 @@ void main() {
       expect(state.stage, UpdateStage.failed);
       expect(state.problem, UpdateProblem.install);
       expect(state.hasUpdate, isTrue);
+    });
+  });
+
+  group('a download the service kept running', () {
+    test('is picked up again when the app comes back', () async {
+      final updater = _Updater(_release('2026.50.6'));
+      final installer = _Installer();
+      final container = _container(
+        updater: updater,
+        installer: installer,
+        downloader: _Downloader('2026.50.6'),
+      );
+      container.listen(updateControllerProvider, (_, _) {});
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(updater.downloads, 1);
+      expect(installer.installs, 1);
+    });
+
+    test('is left alone when it is another version, or none', () async {
+      for (final active in ['2026.50.7', null]) {
+        final updater = _Updater(_release('2026.50.6'));
+        final container = _container(
+          updater: updater,
+          downloader: _Downloader(active),
+        );
+        container.listen(updateControllerProvider, (_, _) {});
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(updater.downloads, 0, reason: '$active');
+      }
     });
   });
 

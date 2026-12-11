@@ -25,6 +25,7 @@ class _Updater extends GithubUpdater {
     AppRelease release, {
     void Function(int received, int total)? onProgress,
     CancelToken? cancel,
+    text,
   }) async {
     onProgress?.call(42, 100);
     await finish.future;

@@ -980,6 +980,15 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "Could not reach GitHub. Check your connection.",
     "Downloading…": "Downloading…",
+    "Update download": "Update download",
+    "Update ready": "Update ready",
+    "Downloading Inkora {0}": "Downloading Inkora {0}",
+    "Verifying the download…": "Verifying the download…",
+    "Inkora {0} is ready to install": "Inkora {0} is ready to install",
+    "Tap to install.": "Tap to install.",
+    "The Inkora update could not be downloaded":
+        "The Inkora update could not be downloaded",
+    "Open Inkora to try again.": "Open Inkora to try again.",
     "Version {0} is available, you are using {1}.":
         "Version {0} is available, you are using {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Allow Inkora to install apps in the screen that opened, then come back here and try again.",
@@ -1981,6 +1990,15 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "Impossible de joindre GitHub. Vérifiez votre connexion.",
     "Downloading…": "Téléchargement…",
+    "Update download": "Téléchargement de la mise à jour",
+    "Update ready": "Mise à jour prête",
+    "Downloading Inkora {0}": "Téléchargement d’Inkora {0}",
+    "Verifying the download…": "Vérification du téléchargement…",
+    "Inkora {0} is ready to install": "Inkora {0} est prête à être installée",
+    "Tap to install.": "Touchez pour installer.",
+    "The Inkora update could not be downloaded":
+        "La mise à jour d’Inkora n’a pas pu être téléchargée",
+    "Open Inkora to try again.": "Ouvrez Inkora pour réessayer.",
     "Version {0} is available, you are using {1}.":
         "La version {0} est disponible, vous utilisez la version {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Autorisez Inkora à installer des applications dans l’écran qui s’est ouvert, puis revenez ici et réessayez.",
@@ -2967,6 +2985,16 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "GitHub ist nicht erreichbar. Prüfen Sie Ihre Verbindung.",
     "Downloading…": "Wird heruntergeladen…",
+    "Update download": "Update-Download",
+    "Update ready": "Update bereit",
+    "Downloading Inkora {0}": "Inkora {0} wird heruntergeladen",
+    "Verifying the download…": "Download wird überprüft…",
+    "Inkora {0} is ready to install": "Inkora {0} kann installiert werden",
+    "Tap to install.": "Zum Installieren tippen.",
+    "The Inkora update could not be downloaded":
+        "Das Inkora-Update konnte nicht heruntergeladen werden",
+    "Open Inkora to try again.":
+        "Öffnen Sie Inkora, um es erneut zu versuchen.",
     "Version {0} is available, you are using {1}.":
         "Version {0} ist verfügbar, Sie verwenden Version {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Erlauben Sie Inkora im geöffneten Bildschirm, Apps zu installieren, kehren Sie dann hierher zurück und versuchen Sie es erneut.",
@@ -3965,6 +3993,15 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "No se pudo conectar con GitHub. Compruebe su conexión.",
     "Downloading…": "Descargando…",
+    "Update download": "Descarga de la actualización",
+    "Update ready": "Actualización lista",
+    "Downloading Inkora {0}": "Descargando Inkora {0}",
+    "Verifying the download…": "Verificando la descarga…",
+    "Inkora {0} is ready to install": "Inkora {0} está lista para instalarse",
+    "Tap to install.": "Toque para instalar.",
+    "The Inkora update could not be downloaded":
+        "No se pudo descargar la actualización de Inkora",
+    "Open Inkora to try again.": "Abra Inkora para volver a intentarlo.",
     "Version {0} is available, you are using {1}.":
         "Está disponible la versión {0}; utiliza la versión {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Permita que Inkora instale aplicaciones en la pantalla que se ha abierto; después vuelva aquí e inténtelo de nuevo.",
@@ -4963,6 +5000,15 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "Impossibile raggiungere GitHub. Controlli la connessione.",
     "Downloading…": "Download in corso…",
+    "Update download": "Download dell’aggiornamento",
+    "Update ready": "Aggiornamento pronto",
+    "Downloading Inkora {0}": "Download di Inkora {0} in corso",
+    "Verifying the download…": "Verifica del download in corso…",
+    "Inkora {0} is ready to install": "Inkora {0} è pronta per l’installazione",
+    "Tap to install.": "Tocchi per installare.",
+    "The Inkora update could not be downloaded":
+        "Impossibile scaricare l’aggiornamento di Inkora",
+    "Open Inkora to try again.": "Apra Inkora per riprovare.",
     "Version {0} is available, you are using {1}.":
         "È disponibile la versione {0}; sta usando la versione {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Consenta a Inkora di installare app nella schermata che si è aperta, quindi torni qui e riprovi.",
@@ -5954,6 +6000,17 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "Nie można połączyć się z GitHubem. Sprawdź połączenie.",
     "Downloading…": "Pobieranie…",
+    "Update download": "Pobieranie aktualizacji",
+    "Update ready": "Aktualizacja gotowa",
+    "Downloading Inkora {0}": "Pobieranie aplikacji Inkora {0}",
+    "Verifying the download…": "Weryfikowanie pobranego pliku…",
+    "Inkora {0} is ready to install":
+        "Inkora {0} jest gotowa do zainstalowania",
+    "Tap to install.": "Dotknij, aby zainstalować.",
+    "The Inkora update could not be downloaded":
+        "Nie udało się pobrać aktualizacji aplikacji Inkora",
+    "Open Inkora to try again.":
+        "Otwórz aplikację Inkora, aby spróbować ponownie.",
     "Version {0} is available, you are using {1}.":
         "Dostępna jest wersja {0}, korzystasz z wersji {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Zezwól Inkora na instalowanie aplikacji na otwartym ekranie, a potem wróć tutaj i spróbuj ponownie.",
@@ -6958,6 +7015,15 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "GitHub is niet bereikbaar. Controleer uw verbinding.",
     "Downloading…": "Downloaden…",
+    "Update download": "Updatedownload",
+    "Update ready": "Update klaar",
+    "Downloading Inkora {0}": "Inkora {0} downloaden",
+    "Verifying the download…": "Download controleren…",
+    "Inkora {0} is ready to install": "Inkora {0} is klaar om te installeren",
+    "Tap to install.": "Tik om te installeren.",
+    "The Inkora update could not be downloaded":
+        "De Inkora-update kon niet worden gedownload",
+    "Open Inkora to try again.": "Open Inkora om het opnieuw te proberen.",
     "Version {0} is available, you are using {1}.":
         "Versie {0} is beschikbaar, u gebruikt versie {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Sta Inkora toe om apps te installeren in het scherm dat is geopend, kom daarna hier terug en probeer het opnieuw.",
@@ -7956,6 +8022,15 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "Não foi possível contactar o GitHub. Verifique a sua ligação.",
     "Downloading…": "A descarregar…",
+    "Update download": "Descarregamento da atualização",
+    "Update ready": "Atualização pronta",
+    "Downloading Inkora {0}": "A descarregar a Inkora {0}",
+    "Verifying the download…": "A verificar o descarregamento…",
+    "Inkora {0} is ready to install": "A Inkora {0} está pronta a instalar",
+    "Tap to install.": "Toque para instalar.",
+    "The Inkora update could not be downloaded":
+        "Não foi possível descarregar a atualização da Inkora",
+    "Open Inkora to try again.": "Abra a Inkora para tentar novamente.",
     "Version {0} is available, you are using {1}.":
         "Está disponível a versão {0}; está a utilizar a versão {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Permita que a Inkora instale aplicações no ecrã que foi aberto e, depois, volte aqui e tente novamente.",
@@ -8951,6 +9026,15 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "Nu s-a putut contacta GitHub. Verificați conexiunea.",
     "Downloading…": "Se descarcă…",
+    "Update download": "Descărcarea actualizării",
+    "Update ready": "Actualizare pregătită",
+    "Downloading Inkora {0}": "Se descarcă Inkora {0}",
+    "Verifying the download…": "Se verifică descărcarea…",
+    "Inkora {0} is ready to install": "Inkora {0} este gata de instalare",
+    "Tap to install.": "Atingeți pentru a instala.",
+    "The Inkora update could not be downloaded":
+        "Actualizarea Inkora nu a putut fi descărcată",
+    "Open Inkora to try again.": "Deschideți Inkora pentru a încerca din nou.",
     "Version {0} is available, you are using {1}.":
         "Versiunea {0} este disponibilă, utilizați versiunea {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Permiteți Inkora să instaleze aplicații în ecranul care s-a deschis, apoi reveniți aici și încercați din nou.",
@@ -9963,6 +10047,16 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "Δεν ήταν δυνατή η επικοινωνία με το GitHub. Ελέγξτε τη σύνδεσή σας.",
     "Downloading…": "Λήψη…",
+    "Update download": "Λήψη ενημέρωσης",
+    "Update ready": "Η ενημέρωση είναι έτοιμη",
+    "Downloading Inkora {0}": "Λήψη της Inkora {0}",
+    "Verifying the download…": "Επαλήθευση της λήψης…",
+    "Inkora {0} is ready to install":
+        "Η Inkora {0} είναι έτοιμη για εγκατάσταση",
+    "Tap to install.": "Πατήστε για εγκατάσταση.",
+    "The Inkora update could not be downloaded":
+        "Δεν ήταν δυνατή η λήψη της ενημέρωσης της Inkora",
+    "Open Inkora to try again.": "Ανοίξτε την Inkora για να δοκιμάσετε ξανά.",
     "Version {0} is available, you are using {1}.":
         "Η έκδοση {0} είναι διαθέσιμη, χρησιμοποιείτε την έκδοση {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Επιτρέψτε στην Inkora να εγκαθιστά εφαρμογές στην οθόνη που άνοιξε και, στη συνέχεια, επιστρέψτε εδώ και δοκιμάστε ξανά.",
@@ -10952,6 +11046,16 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "A GitHub nem érhető el. Ellenőrizze a kapcsolatot.",
     "Downloading…": "Letöltés…",
+    "Update download": "Frissítés letöltése",
+    "Update ready": "A frissítés készen áll",
+    "Downloading Inkora {0}": "Az Inkora {0} letöltése",
+    "Verifying the download…": "Letöltés ellenőrzése…",
+    "Inkora {0} is ready to install": "Az Inkora {0} készen áll a telepítésre",
+    "Tap to install.": "Koppintson a telepítéshez.",
+    "The Inkora update could not be downloaded":
+        "Az Inkora frissítését nem sikerült letölteni",
+    "Open Inkora to try again.":
+        "Nyissa meg az Inkora alkalmazást az újrapróbáláshoz.",
     "Version {0} is available, you are using {1}.":
         "Elérhető a(z) {0} verzió, Ön a(z) {1} verziót használja.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Engedélyezze, hogy az Inkora alkalmazásokat telepíthessen a megnyílt képernyőn, majd térjen vissza ide, és próbálja újra.",
@@ -11936,6 +12040,15 @@ const Map<String, Map<String, String>> messages = {
     "Could not reach GitHub. Check your connection.":
         "GitHub se nepodařilo kontaktovat. Zkontrolujte připojení.",
     "Downloading…": "Stahování…",
+    "Update download": "Stahování aktualizace",
+    "Update ready": "Aktualizace je připravena",
+    "Downloading Inkora {0}": "Stahování aplikace Inkora {0}",
+    "Verifying the download…": "Ověřování stažení…",
+    "Inkora {0} is ready to install": "Inkora {0} je připravena k instalaci",
+    "Tap to install.": "Klepnutím nainstalujete.",
+    "The Inkora update could not be downloaded":
+        "Aktualizaci aplikace Inkora se nepodařilo stáhnout",
+    "Open Inkora to try again.": "Otevřete aplikaci Inkora a zkuste to znovu.",
     "Version {0} is available, you are using {1}.":
         "Je dostupná verze {0}, používáte verzi {1}.",
     "Allow Inkora to install apps in the screen that opened, then come back here and try again.": "Povolte aplikaci Inkora instalovat aplikace na obrazovce, která se otevřela, poté se sem vraťte a zkuste to znovu.",

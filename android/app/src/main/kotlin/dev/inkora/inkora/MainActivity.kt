@@ -1,5 +1,6 @@
 package dev.inkora.inkora
 
+import android.content.pm.PackageManager
 import android.os.Build
 import android.view.ActionMode
 import android.view.WindowInsets
@@ -16,6 +17,19 @@ class MainActivity : FlutterFragmentActivity() {
     private var immersiveReading = false
     private var ebookPresentation: EbookPresentation? = null
     private var selectionActionMode: ActionMode? = null
+
+    /**
+     * Asks once for the notification permission the update download shows its
+     * progress with. The download does not wait for the answer, and refusing it
+     * only means no notification.
+     */
+    private fun askForNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4101)
+        }
+    }
 
     override fun onActionModeStarted(mode: ActionMode) {
         super.onActionModeStarted(mode)
@@ -49,19 +63,48 @@ class MainActivity : FlutterFragmentActivity() {
                     ))
                 }
             }
-        // Self-update of the GitHub build (see AppUpdateInstaller); Dart only calls it there.
+        // Self-update of the GitHub build (see AppUpdateInstaller and UpdateDownloadService); Dart only calls it there.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "inkora/app_update")
             .setMethodCallHandler { call, result ->
-                if (call.method != "installApk") {
-                    result.notImplemented()
-                } else {
-                    try {
-                        result.success(AppUpdateInstaller.install(this, call.argument<String>("path")!!))
-                    } catch (error: Exception) {
-                        result.error("install_failed", error.message, null)
+                try {
+                    when (call.method) {
+                        "installApk" -> result.success(AppUpdateInstaller.install(this, call.argument<String>("path")!!))
+                        "startDownload" -> {
+                            askForNotifications()
+                            UpdateDownloadService.start(
+                                this,
+                                url = call.argument<String>("url")!!,
+                                path = call.argument<String>("path")!!,
+                                sha256 = call.argument<String>("sha256")!!,
+                                version = call.argument<String>("version")!!,
+                                size = call.argument<Number>("size")?.toLong() ?: -1,
+                                texts = call.argument<Map<String, String>>("texts")!!,
+                            )
+                            result.success(null)
+                        }
+                        "downloadStatus" -> result.success(UpdateDownload.last)
+                        "cancelDownload" -> {
+                            UpdateDownloadService.cancel(this)
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
                     }
+                } catch (error: Exception) {
+                    result.error("install_failed", error.message, null)
                 }
             }
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "inkora/app_update/events")
+            .setStreamHandler(
+                object : EventChannel.StreamHandler {
+                    override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                        UpdateDownload.listener = { state -> runOnUiThread { events.success(state) } }
+                    }
+
+                    override fun onCancel(arguments: Any?) {
+                        UpdateDownload.listener = null
+                    }
+                },
+            )
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "inkora/download_background")
             .setMethodCallHandler { call, result ->
                 try {
@@ -82,7 +125,6 @@ class MainActivity : FlutterFragmentActivity() {
                         }
                         "enqueue" -> {
                             val arguments = call.arguments as Map<*, *>
-                            @Suppress("UNCHECKED_CAST")
                             DownloadBackground.enqueue(arguments["tasks"] as List<Map<String, Any?>>, arguments["headers"] as Map<String, String>, arguments["wifiOnly"] as Boolean)
                             result.success(null)
                         }

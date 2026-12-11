@@ -4,6 +4,9 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../app/l10n/app_strings.dart';
+import 'apk_downloader.dart';
+
 /// Turns a calendar version (`YYYY.W.ID`) into the number Android compares, the
 /// same one `android/app/build.gradle.kts` puts in `versionCode`. Null for
 /// anything else.
@@ -54,21 +57,29 @@ final class AppRelease {
 /// it. Nothing about the user or their server is sent: it is the same request
 /// anyone's browser makes. Only used by the build published on GitHub.
 class GithubUpdater {
-  GithubUpdater({Dio? dio, this.repository = 'simon-verbois/inkora'})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(seconds: 30),
-              headers: {
-                'Accept': 'application/vnd.github+json',
-                'User-Agent': 'Inkora',
-              },
-            ),
-          );
+  GithubUpdater({
+    Dio? dio,
+    this.repository = 'simon-verbois/inkora',
+    this._downloader,
+  }) : _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 10),
+               receiveTimeout: const Duration(seconds: 30),
+               headers: {
+                 'Accept': 'application/vnd.github+json',
+                 'User-Agent': 'Inkora',
+               },
+             ),
+           );
   final Dio _dio;
   final String repository;
+
+  /// Carries the APK transfer when it must outlive the app's screens (Android).
+  /// Without one the file is fetched here, which is what the tests and any
+  /// other platform use.
+  final ApkDownloader? _downloader;
 
   static final _apk = RegExp(r'^dev\.inkora\.inkora_[0-9]+\.apk$');
 
@@ -156,11 +167,14 @@ class GithubUpdater {
     AppRelease release, {
     void Function(int received, int total)? onProgress,
     CancelToken? cancel,
+    UpdateNotificationText? text,
   }) async {
     final directory = await folder();
-    // Older downloads are of no use any more.
+    // Older downloads are of no use any more; this one's unfinished part is.
     for (final entry in directory.listSync()) {
-      if (entry is File && !entry.path.endsWith('/${release.apkName}')) {
+      if (entry is File &&
+          !entry.path.endsWith('/${release.apkName}') &&
+          !entry.path.endsWith('/${release.apkName}.part')) {
         entry.deleteSync();
       }
     }
@@ -168,6 +182,29 @@ class GithubUpdater {
       final expected = await _expectedHash(release);
       final target = File('${directory.path}/${release.apkName}');
       if (target.existsSync() && await _hash(target) == expected) return target;
+      final downloader = _downloader;
+      if (downloader != null) {
+        try {
+          await downloader.download(
+            url: release.apkUrl,
+            target: target,
+            sha256: expected,
+            version: release.version,
+            size: release.size,
+            text:
+                text ??
+                UpdateNotificationText.of(AppStrings('en'), release.version),
+            onProgress: onProgress,
+            cancel: cancel,
+          );
+        } on ApkDownloadException catch (error) {
+          throw UpdateException(switch (error.reason) {
+            'cancelled' || 'verify' => error.reason,
+            _ => 'network',
+          });
+        }
+        return target;
+      }
       final partial = File('${target.path}.part');
       await _dio.download(
         release.apkUrl.toString(),

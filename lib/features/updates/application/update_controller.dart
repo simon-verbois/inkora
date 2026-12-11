@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/l10n/app_strings.dart';
 import '../../../app/release_information.dart';
 import '../../connection/application/session_controller.dart';
+import '../data/apk_downloader.dart';
 import '../data/apk_installer.dart';
 import '../data/github_updater.dart';
 import '../data/update_preferences_store.dart';
@@ -20,7 +23,15 @@ final githubUpdatesProvider = Provider<bool>(
   (ref) => _githubBuild && Platform.isAndroid,
 );
 
-final githubUpdaterProvider = Provider<GithubUpdater>((ref) => GithubUpdater());
+/// The native download service: it keeps the APK coming, with a notification,
+/// after the app is left.
+final apkDownloaderProvider = Provider<ApkDownloader?>(
+  (ref) => Platform.isAndroid ? const NativeApkDownloader() : null,
+);
+
+final githubUpdaterProvider = Provider<GithubUpdater>(
+  (ref) => GithubUpdater(downloader: ref.watch(apkDownloaderProvider)),
+);
 final apkInstallerProvider = Provider<ApkInstaller>(
   (ref) => const ApkInstaller(),
 );
@@ -86,7 +97,23 @@ class UpdateController extends Notifier<UpdateState> {
   @override
   UpdateState build() {
     ref.onDispose(() => _cancel?.cancel());
+    // The app may have been left (even swiped away) while the service went on.
+    final downloader = ref.read(apkDownloaderProvider);
+    if (downloader != null && ref.read(githubUpdatesProvider)) {
+      unawaited(Future(() => _rejoin(downloader)));
+    }
     return const UpdateState();
+  }
+
+  /// Picks up a download the native service is still running from an earlier
+  /// visit, so the screen shows its progress again. A finished one needs
+  /// nothing: its file is reused when the user installs.
+  Future<void> _rejoin(ApkDownloader downloader) async {
+    if (!ref.mounted || state.stage != UpdateStage.idle) return;
+    final version = await downloader.activeVersion();
+    if (version == null || !ref.mounted) return;
+    final release = await check(quiet: true);
+    if (release?.version == version && ref.mounted) await install();
   }
 
   /// Looks for a newer release. A quiet check (at launch) leaves no trace when
@@ -120,7 +147,7 @@ class UpdateController extends Notifier<UpdateState> {
   }
 
   /// Downloads the release, then opens the system installer.
-  Future<void> install() async {
+  Future<void> install({AppStrings? strings}) async {
     final target = state.release;
     if (target == null || state.stage == UpdateStage.downloading) return;
     final cancel = _cancel = CancelToken();
@@ -138,6 +165,10 @@ class UpdateController extends Notifier<UpdateState> {
           .download(
             target,
             cancel: cancel,
+            text: UpdateNotificationText.of(
+              strings ?? AppStrings('en'),
+              target.version,
+            ),
             onProgress: (received, total) =>
                 state = downloading(total > 0 ? received / total : null),
           );

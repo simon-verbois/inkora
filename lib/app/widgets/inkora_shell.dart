@@ -11,6 +11,7 @@ import '../../features/updates/presentation/update_prompt.dart';
 import '../icons/inkora_icons.dart';
 import '../theme/inkora_theme.dart';
 import 'ink_bottom_bar.dart';
+import 'ink_nested_back_scope.dart';
 
 /// Shared offline framing and bottom navigation around the Home-backed page
 /// stack. The bar belongs to the shell, so it stays still while pages slide;
@@ -143,6 +144,18 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
             widget.currentPath.startsWith('/catalogue/book/'));
     // The Scaffold below consumes the view insets, so read them out here.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return InkNestedBackScope(
+      child: _scaffold(context, offline, floating, fullBleedDetails, keyboard),
+    );
+  }
+
+  Widget _scaffold(
+    BuildContext context,
+    bool offline,
+    bool floating,
+    bool fullBleedDetails,
+    bool keyboard,
+  ) {
     return Scaffold(
       body: Builder(
         builder: (context) => SafeArea(

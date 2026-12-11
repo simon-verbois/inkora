@@ -10,6 +10,12 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.50.11] - 2026-12-11
+
+### Fixed
+
+- Back now closes the search overlay instead of leaving the app (Home) or Settings (Settings), for the button as well as the swipe gesture. Opening the keyboard hides the bottom bar, whose Back handler's removal made the app tell Android it no longer handled Back; and Settings' own route did not know its overlay wanted Back, so the gesture closed the page. Both now report what their pages handle.
+
 ## [2026.50.10] - 2026-12-10
 
 ### Changed

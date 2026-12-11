@@ -6,6 +6,7 @@ import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_divider.dart';
+import '../../../app/widgets/ink_nested_back_scope.dart';
 import '../../../app/widgets/ink_search_field.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import 'settings_adaptive_layout.dart';
@@ -175,49 +176,51 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, bounds) {
-      final wide = useSettingsSidebar(context, bounds.maxWidth);
-      final layout = ScrollConfiguration(
-        behavior: wide
-            ? ScrollConfiguration.of(context).copyWith(scrollbars: false)
-            : ScrollConfiguration.of(context),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (wide) _sidebar(context),
-            if (wide)
-              InkVerticalDivider(
-                key: const Key('settings-sidebar-divider'),
-                width: 16,
-                thickness: 1,
-                indent: 16,
-                endIndent: 16,
-                color: Theme.of(context).colorScheme.outlineVariant,
+  Widget build(BuildContext context) => InkNestedBackScope(
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        final wide = useSettingsSidebar(context, bounds.maxWidth);
+        final layout = ScrollConfiguration(
+          behavior: wide
+              ? ScrollConfiguration.of(context).copyWith(scrollbars: false)
+              : ScrollConfiguration.of(context),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wide) _sidebar(context),
+              if (wide)
+                InkVerticalDivider(
+                  key: const Key('settings-sidebar-divider'),
+                  width: 16,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              Expanded(
+                key: const ValueKey('settings-category-pane'),
+                child: SettingsPaneScope(wide: wide, child: widget.child),
               ),
-            Expanded(
-              key: const ValueKey('settings-category-pane'),
-              child: SettingsPaneScope(wide: wide, child: widget.child),
-            ),
-          ],
-        ),
-      );
-      // Paint both panes on one surface so Back reveals Home around Settings.
-      return InkBottomBarSlot(
-        // The sidebar's search belongs to the bottom bar in the wide layout;
-        // the compact index registers its own.
-        enabled: wide,
-        actions: InkBottomBarActions(
-          onSearch: _searchHandle.open,
-          searchFocus: _searchHandle.focusNode,
-          searchLabel: 'Search settings',
-          searchKey: const Key('settings-search-toggle'),
-        ),
-        child: ColoredBox(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          child: layout,
-        ),
-      );
-    },
+            ],
+          ),
+        );
+        // Paint both panes on one surface so Back reveals Home around Settings.
+        return InkBottomBarSlot(
+          // The sidebar's search belongs to the bottom bar in the wide layout;
+          // the compact index registers its own.
+          enabled: wide,
+          actions: InkBottomBarActions(
+            onSearch: _searchHandle.open,
+            searchFocus: _searchHandle.focusNode,
+            searchLabel: 'Search settings',
+            searchKey: const Key('settings-search-toggle'),
+          ),
+          child: ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: layout,
+          ),
+        );
+      },
+    ),
   );
 }

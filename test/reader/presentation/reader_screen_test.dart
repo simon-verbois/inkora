@@ -96,19 +96,19 @@ void main() {
           final button = find.byKey(const Key('reader-spread-offset'));
           final viewport = tester.state(find.byType(ReaderViewport));
           expect(tester.widget<IconButton>(button).isSelected, true);
-          expect(find.text('p. 1'), findsOneWidget);
+          expect(find.textContaining('Page 1/'), findsOneWidget);
           // Both presses reach the old rendered callback before the database
           // stream has had an event-loop turn to publish the first write.
           await tester.tap(button);
           await tester.tap(button);
           await settle();
           expect(tester.widget<IconButton>(button).isSelected, true);
-          expect(find.text('p. 1'), findsOneWidget);
+          expect(find.textContaining('Page 1/'), findsOneWidget);
           expect(tester.state(find.byType(ReaderViewport)), same(viewport));
           await tester.tap(button);
           await settle();
           expect(tester.widget<IconButton>(button).isSelected, false);
-          expect(find.text('p. 1–2'), findsOneWidget);
+          expect(find.textContaining('Page 1–2/'), findsOneWidget);
           expect(
             (await tester.runAsync(
               () => store.overrides(SettingsScope.book, manifest.bookId),
@@ -207,7 +207,7 @@ void main() {
         Offset(20, tester.getCenter(find.byType(ReaderScreen)).dy),
       );
       await settleReaderImages(tester);
-      expect(find.text('p. 1'), findsOneWidget);
+      expect(find.textContaining('Page 1/'), findsOneWidget);
       expect(
         find.text('This book has no supported raster pages.'),
         findsNothing,

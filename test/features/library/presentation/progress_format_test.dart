@@ -51,16 +51,11 @@ void main() {
     expect(volumeDisplayName(en, 'A supplied title', 12), 'A supplied title');
     expect(volumeDisplayName(fr, '   ', 12), 'T12');
     expect(volumeDisplayName(en, '', 0), isNull);
-    expect(
-      readerPositionLabel(
-        fr,
-        index: 4,
-        count: 20,
-        volume: 1,
-        lead: 'Le passage',
-      ),
-      'Le passage · p. 5/20',
-    );
+    expect(readerVolumeLabel(fr, volume: 1, lead: 'Le passage'), 'Le passage');
+    expect(readerVolumeLabel(fr, volume: 3), 'T03');
+    expect(readerVolumeLabel(en), isNull);
+    expect(pageShortLabel(fr, 4, 20), 'Page 5/20');
+    expect(pageShortLabel(en, 11, 184, 12), 'Page 12–13/184');
   });
 
   test('ebook position is a percent without a volume prefix', () {

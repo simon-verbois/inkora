@@ -94,7 +94,7 @@ abstract final class InkIcons {
   static const warningCircle = IconData(0xe4e2, fontFamily: 'PhosphorRegular');
   static const x = IconData(0xe4f6, fontFamily: 'PhosphorRegular');
 
-  /// Settings: import/export (distinct from the reader spread-offset arrows).
+  /// Settings: import/export (not the arrows of the reading-direction fact).
   static const arrowsDownUp = IconData(0xe098, fontFamily: 'PhosphorRegular');
 
   /// Hands a file to the system share sheet.

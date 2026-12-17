@@ -727,7 +727,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
     super.dispose();
   }
 
-  String _positionSubtitle(AppStrings strings, int index) =>
+  String? _positionSubtitle(AppStrings strings, int index) =>
       ebookPositionSubtitle(
         strings,
         _manifest,

@@ -152,25 +152,24 @@ ProgressInfo formatHistoryProgress(AppStrings strings, HistoryEntry entry) {
   };
 }
 
-/// "p. 169" or, for a two-page spread, "p. 12–13" (zero-based indexes).
-String pageShortLabel(AppStrings strings, int first, [int? last]) =>
-    last == null || last == first
-    ? strings.text('p. {0}', [first + 1])
-    : strings.text('p. {0}–{1}', [first + 1, last + 1]);
+/// "Page 169/184" or, for a two-page spread, "Page 12–13/184" (zero-based
+/// indexes). The reader's single page-position format; the top bar carries no
+/// page number.
+String pageShortLabel(AppStrings strings, int first, int count, [int? last]) {
+  final start = strings.text('{0}', [first + 1]);
+  final range = last == null || last == first
+      ? start
+      : '$start–${strings.text('{0}', [last + 1])}';
+  return strings.text('Page {0}/{1}', [range, count]);
+}
 
-/// Reader top-bar position: "Volume title · p. 169/184", "p. 169/184" without a
-/// known volume number, or "[lead] · p. 169/184" when [lead] is given.
-String readerPositionLabel(
+/// Reader top-bar subtitle: the volume title or number ("Volume 2", "Vol. 02"),
+/// null without either. The page position lives in the bottom panel only.
+String? readerVolumeLabel(
   AppStrings strings, {
-  required int index,
-  required int count,
   double volume = 0,
   String? lead,
-}) {
-  final page = strings.text('p. {0}/{1}', [index + 1, count]);
-  final prefix = volumeDisplayName(strings, lead ?? '', volume);
-  return prefix == null ? page : strings.text('{0} · {1}', [prefix, page]);
-}
+}) => volumeDisplayName(strings, lead ?? '', volume);
 
 /// Progress after the last visible page: "92 % · 15 pages left", or only the
 /// percent on the final page.

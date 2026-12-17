@@ -1126,7 +1126,7 @@ void main() {
         Offset(20, tester.getCenter(find.byType(ReaderScreen)).dy),
       );
       await pumpAsync(tester, turns: 6, settle: true);
-      expect(find.text('p. 3–4'), findsOneWidget);
+      expect(find.textContaining('Page 3–4/'), findsOneWidget);
       await tester.tap(find.byKey(const Key('reader-more')));
       await pumpAsync(tester, turns: 6, settle: true);
       await tester.tap(find.text('Reading progress').last);
@@ -1134,7 +1134,7 @@ void main() {
       await tap(tester, find.text('Mark unread and restart'));
       await pumpAsync(tester, turns: 6, settle: true);
       await settleReaderImages(tester);
-      expect(find.text('p. 1–2'), findsOneWidget);
+      expect(find.textContaining('Page 1–2/'), findsOneWidget);
       expect(
         (await tester.runAsync(() => repository.store.locator(manifest)))!
             .pageIndex,

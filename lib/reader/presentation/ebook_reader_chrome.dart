@@ -10,21 +10,16 @@ import '../domain/reader_manifest.dart';
 import 'reader_chrome.dart';
 import 'reader_details.dart';
 
-/// EPUB: "Chapter · 42 %" (or the percent alone); PDF: "p. 3/120".
-String ebookPositionSubtitle(
+/// EPUB: "Chapter · 42 %" (or the percent alone); PDF: none, the page position
+/// is in the bottom panel.
+String? ebookPositionSubtitle(
   AppStrings strings,
   ReaderManifest manifest, {
   required bool epub,
   required int index,
   String? chapter,
 }) {
-  if (!epub) {
-    return readerPositionLabel(
-      strings,
-      index: index,
-      count: manifest.pages.length,
-    );
-  }
+  if (!epub) return null;
   final positions = manifest.positions;
   if (positions.isEmpty) return strings.text('Reading progress');
   final percent = percentLabel(
@@ -47,7 +42,7 @@ class EbookTopBar extends StatelessWidget {
   });
   final ReaderManifest manifest;
   final ValueListenable<(int, double)>? position;
-  final String Function(AppStrings strings, int index) subtitle;
+  final String? Function(AppStrings strings, int index) subtitle;
   final VoidCallback? onSeries;
 
   @override
@@ -58,10 +53,12 @@ class EbookTopBar extends StatelessWidget {
         ? null
         : ValueListenableBuilder<(int, double)>(
             valueListenable: position!,
-            builder: (context, value, _) => Text(
-              subtitle(AppStrings.of(context), value.$1),
-              key: const Key('reader-subtitle'),
-            ),
+            builder: (context, value, _) {
+              final label = subtitle(AppStrings.of(context), value.$1);
+              return label == null
+                  ? const SizedBox.shrink()
+                  : Text(label, key: const Key('reader-subtitle'));
+            },
           ),
     actions: [
       ReaderSeriesButton(manifest: manifest, onPressed: onSeries),
@@ -117,7 +114,7 @@ class EbookControlsPanel extends StatelessWidget {
                   ? context.tr('Reading progress')
                   : epub
                   ? progressLabel(position.$1)
-                  : pageShortLabel(strings, position.$1),
+                  : pageShortLabel(strings, position.$1, count),
               detail: epub
                   ? chapter() ?? ''
                   : readerRemainingLabel(

@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
 import '../../features/library/presentation/progress_format.dart';
 import '../application/reader_network_policy.dart';
@@ -19,6 +18,7 @@ import 'reader_page_image.dart';
 import 'reader_progress_writer.dart';
 import 'reader_tap_detector.dart';
 import 'reading_colors.dart';
+import 'spread_pairing_icon.dart';
 import 'viewport/paged_viewport.dart';
 import 'viewport/webtoon_viewport.dart';
 
@@ -404,6 +404,7 @@ class _ReaderViewportState extends State<ReaderViewport>
                                       position: pageShortLabel(
                                         AppStrings.of(context),
                                         pages.first,
+                                        count,
                                         pages.last,
                                       ),
                                       detail: readerRemainingLabel(
@@ -456,8 +457,8 @@ class _ReaderViewportState extends State<ReaderViewport>
                                               isSelected: settings.spreadOffset,
                                               onPressed:
                                                   widget.onToggleSpreadOffset,
-                                              icon: const Icon(
-                                                InkIcons.arrowsLeftRight,
+                                              icon: SpreadPairingIcon(
+                                                shifted: settings.spreadOffset,
                                               ),
                                             )
                                           : null,

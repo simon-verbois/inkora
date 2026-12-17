@@ -489,7 +489,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                           : RasterTopBar(
                               manifest: opened.manifest,
                               heading: _headingFor(opened, repository),
-                              page: _page,
                               onBack: () => context.pop(),
                               onDetails: () => _details(opened),
                               onSeries: () => _parent(opened),

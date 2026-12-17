@@ -169,7 +169,7 @@ void main() {
         await mount(await store.settings(restored).first);
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('webtoon-reader')), findsOneWidget);
-        expect(find.text('p. 2'), findsOneWidget);
+        expect(find.textContaining('Page 2/'), findsOneWidget);
         await tester.drag(
           find.byKey(const Key('webtoon-reader')),
           const Offset(0, -240),

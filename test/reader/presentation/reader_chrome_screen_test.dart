@@ -89,7 +89,7 @@ void main() {
   ]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets(
-        'raster reader chrome at $size/$scale: title, position subtitle, one action row and More menu',
+        'raster reader chrome at $size/$scale: title, volume subtitle, one action row and More menu',
         (tester) async {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
@@ -189,9 +189,9 @@ void main() {
             await tester.tapAt(Offset(20, size.height / 2));
             await _frames(tester);
 
-            // Top bar: series title, "Another T01 · p. 5/20", details action.
+            // Top bar: series title, volume title (no page number), details action.
             expect(find.text('Another'), findsOneWidget);
-            expect(find.text('Another T01 · p. 5/20'), findsOneWidget);
+            expect(find.text('Another T01'), findsOneWidget);
             expect(find.byTooltip('Book details'), findsOneWidget);
             expect(
               find.byKey(const Key('reader-series')).hitTestable(),
@@ -207,7 +207,7 @@ void main() {
             );
             await _predictiveBack(tester, find.byType(ReaderBookDetails));
             expect(find.byType(ReaderBookDetails), findsNothing);
-            expect(find.text('Another T01 · p. 5/20'), findsOneWidget);
+            expect(find.text('Another T01'), findsOneWidget);
             await tester.tap(find.byKey(const Key('reader-series')));
             await _frames(tester);
             expect(find.text('Parent facts'), findsOneWidget);
@@ -216,7 +216,7 @@ void main() {
               tester.state(find.byType(ReaderScreen)),
               same(retainedReader),
             );
-            expect(find.text('Another T01 · p. 5/20'), findsOneWidget);
+            expect(find.text('Another T01'), findsOneWidget);
             expect(
               find.descendant(
                 of: find.byType(ReaderPanel),
@@ -234,7 +234,7 @@ void main() {
               expect(surface.opacity, InkOverlaySurface.opacity);
             }
             // Progress line and the single action row.
-            expect(find.text('p. 5'), findsOneWidget);
+            expect(find.textContaining('Page 5/'), findsOneWidget);
             expect(find.text('25 % · 15 pages left'), findsOneWidget);
             final labels = ['Pages', 'Bookmarks', 'Settings', 'More'];
             final tops = {
@@ -284,12 +284,12 @@ void main() {
             await expectAccessibilityGuidelines(tester, contrast: false);
             await _predictiveBack(tester, find.byType(ReaderSettingsSheet));
             expect(find.byType(ReaderSettingsSheet), findsNothing);
-            expect(find.text('p. 5'), findsOneWidget);
+            expect(find.textContaining('Page 5/'), findsOneWidget);
 
-            // Next page updates the subtitle and progress line together.
+            // Next page updates the progress line; the top bar has no page number.
             await tester.tap(find.byTooltip('Next page'));
             await _frames(tester);
-            expect(find.text('Another T01 · p. 6/20'), findsOneWidget);
+            expect(find.text('Page 6/20'), findsOneWidget);
             expect(find.text('30 % · 14 pages left'), findsOneWidget);
 
             // System Back leaves only while the overlay is shown; hidden, it

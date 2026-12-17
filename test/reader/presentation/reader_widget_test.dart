@@ -383,7 +383,7 @@ void main() {
       tester.view.physicalSize = const Size(1024, 768);
       await settleReaderImages(tester);
       expect(controller.value.getMaxScaleOnAxis(), 1);
-      expect(find.text('p. 1'), findsOneWidget);
+      expect(find.textContaining('Page 1/'), findsOneWidget);
       expect(find.byKey(const ValueKey('page-image-0')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -409,11 +409,11 @@ void main() {
           saved,
         );
         await settleReaderImages(tester);
-        expect(find.text('p. 2'), findsOneWidget);
+        expect(find.textContaining('Page 2/'), findsOneWidget);
         expect(find.byKey(const ValueKey('page-image-1')), findsOneWidget);
         await tester.tap(find.byTooltip('Next page'));
         await settleReaderImages(tester);
-        expect(find.text('p. 3'), findsOneWidget);
+        expect(find.textContaining('Page 3/'), findsOneWidget);
         expect(
           tester
               .widget<IconButton>(
@@ -424,7 +424,7 @@ void main() {
         );
         await tester.sendKeyEvent(LogicalKeyboardKey.home);
         await settleReaderImages(tester);
-        expect(find.text('p. 1'), findsOneWidget);
+        expect(find.textContaining('Page 1/'), findsOneWidget);
         expect(
           tester
               .widget<IconButton>(
@@ -463,7 +463,7 @@ void main() {
       Offset(bounds.width * .75, 0),
     );
     await settleReaderImages(tester);
-    expect(find.text('p. 2'), findsOneWidget);
+    expect(find.textContaining('Page 2/'), findsOneWidget);
     final viewer = tester.widget<InteractiveViewer>(
       find.byType(InteractiveViewer).first,
     );
@@ -498,10 +498,10 @@ void main() {
       // window returns to single pages at the same position.
       tester.view.physicalSize = const Size(768, 1024);
       await settleReaderImages(tester);
-      expect(find.text('p. 3–4'), findsOneWidget);
+      expect(find.textContaining('Page 3–4/'), findsOneWidget);
       tester.view.physicalSize = const Size(390, 844);
       await settleReaderImages(tester);
-      expect(find.text('p. 3'), findsOneWidget);
+      expect(find.textContaining('Page 3/'), findsOneWidget);
       expect(find.byKey(const ValueKey('page-image-2')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -525,7 +525,7 @@ void main() {
         saved,
       );
       await settleReaderImages(tester);
-      expect(find.text('p. 41'), findsOneWidget);
+      expect(find.textContaining('Page 41/'), findsOneWidget);
       expect(source.requests.length, lessThanOrEqualTo(12));
       expect(
         source.requests.every((k) => k.pageIndex >= 36 && k.pageIndex <= 46),
@@ -552,9 +552,9 @@ void main() {
           (widget) =>
               widget is Text &&
               widget.key == const Key('reader-position') &&
-              RegExp('p\\. (\\d+)(–(\\d+))?').hasMatch(widget.data ?? '') &&
+              RegExp('Page (\\d+)(–(\\d+))?').hasMatch(widget.data ?? '') &&
               () {
-                final match = RegExp('p\\. (\\d+)(–(\\d+))?')
+                final match = RegExp('Page (\\d+)(–(\\d+))?')
                     .firstMatch(widget.data!)!;
                 final first = int.parse(match[1]!);
                 final last = int.parse(match[3] ?? match[1]!);

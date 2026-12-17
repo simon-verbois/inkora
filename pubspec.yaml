@@ -67,6 +67,8 @@ flutter:
     - assets/reader/paper.png
     - assets/branding/buy-me-a-coffee.png
     - assets/branding/inkora-wordmark.svg
+    - assets/icons/spread_pairing_paired.svg
+    - assets/icons/spread_pairing_shifted.svg
     - assets/websites/
     - VERSION
     - CHANGELOG.md

@@ -80,14 +80,14 @@ void main() {
             ..sort());
       await show(false);
       final viewport = tester.state(find.byType(ReaderViewport));
-      expect(find.text('p. 12–13'), findsOneWidget);
+      expect(find.textContaining('Page 12–13/'), findsOneWidget);
       expect(visible(), [11, 12]);
       await show(true);
-      expect(find.text('p. 11–12'), findsOneWidget);
+      expect(find.textContaining('Page 11–12/'), findsOneWidget);
       expect(visible(), [10, 11]);
       expect(tester.state(find.byType(ReaderViewport)), same(viewport));
       await show(false);
-      expect(find.text('p. 12–13'), findsOneWidget);
+      expect(find.textContaining('Page 12–13/'), findsOneWidget);
       expect(visible(), [11, 12]);
       expect(saved, isEmpty);
       expect(tester.takeException(), isNull);
@@ -272,7 +272,7 @@ void main() {
           left.width + right.width,
           closeTo((size.height * (7 / 6)).clamp(0, size.width), .001),
         );
-        expect(find.text('p. 1–2'), findsOneWidget);
+        expect(find.textContaining('Page 1–2/'), findsOneWidget);
         // Inspect real pixels on both sides of the seam, not just widget bounds.
         await tester.runAsync(() async {
           final boundary = tester.renderObject<RenderRepaintBoundary>(
@@ -305,17 +305,17 @@ void main() {
           closeTo(1, .01),
           reason: 'RTL swipe must advance the whole spread',
         );
-        expect(find.text('p. 3'), findsOneWidget);
+        expect(find.textContaining('Page 3/'), findsOneWidget);
         expect(
           tester.getRect(find.byKey(const ValueKey('page-image-2'))).width,
           closeTo(size.width, .001),
         );
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
         await settleReaderImages(tester);
-        expect(find.text('p. 4–5'), findsOneWidget);
+        expect(find.textContaining('Page 4–5/'), findsOneWidget);
         await tester.tap(find.byTooltip('Next page'));
         await settleReaderImages(tester);
-        expect(find.text('p. 6'), findsOneWidget);
+        expect(find.textContaining('Page 6/'), findsOneWidget);
         expect(
           saved.map((locator) => locator.pageIndex),
           containsAll([2, 4, 5]),
@@ -354,10 +354,10 @@ void main() {
         saved,
       );
       await settleReaderImages(tester);
-      expect(find.text('p. 3'), findsOneWidget);
+      expect(find.textContaining('Page 3/'), findsOneWidget);
       tester.view.physicalSize = const Size(1024, 768);
       await settleReaderImages(tester);
-      expect(find.text('p. 3–4'), findsOneWidget);
+      expect(find.textContaining('Page 3–4/'), findsOneWidget);
       expect(
         tester.getRect(find.byKey(const ValueKey('page-image-2'))).right,
         closeTo(
@@ -379,11 +379,11 @@ void main() {
         closeTo(2, .01),
         reason: 'LTR swipe must advance the whole spread',
       );
-      expect(find.text('p. 5–6'), findsOneWidget);
+      expect(find.textContaining('Page 5–6/'), findsOneWidget);
       expect(saved.last.pageIndex, 5);
       tester.view.physicalSize = const Size(390, 844);
       await settleReaderImages(tester);
-      expect(find.text('p. 6'), findsOneWidget);
+      expect(find.textContaining('Page 6/'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
@@ -408,7 +408,7 @@ void main() {
         await mount(tester, reader, ReadingSettings(mode: mode), []);
         await settleReaderImages(tester);
         // Phone portrait: every profile shows a single page by default.
-        expect(find.text('p. 3'), findsOneWidget);
+        expect(find.textContaining('Page 3/'), findsOneWidget);
         expect(find.byKey(const ValueKey('page-image-2')), findsOneWidget);
       }
       await tester.pumpWidget(const SizedBox.shrink());
@@ -491,14 +491,18 @@ void main() {
       await show(
         const ReadingSettings(mode: ReadingMode.manga, spreadOffset: false),
       );
-      expect(find.text('p. 1–2'), findsOneWidget);
+      expect(find.textContaining('Page 1–2/'), findsOneWidget);
       await tester.tap(find.byKey(const Key('reader-spread-offset')));
       expect(toggles, 1);
 
       await show(
         const ReadingSettings(mode: ReadingMode.manga, spreadOffset: true),
       );
-      expect(find.text('p. 1'), findsOneWidget, reason: 'first page alone');
+      expect(
+        find.textContaining('Page 1/'),
+        findsOneWidget,
+        reason: 'first page alone',
+      );
 
       await show(
         const ReadingSettings(
@@ -577,12 +581,12 @@ void main() {
       }
 
       await show(false);
-      expect(find.text('p. 1–2'), findsOneWidget);
+      expect(find.textContaining('Page 1–2/'), findsOneWidget);
       // The group changes (0 -> 1): the PageView jumps during build and its
       // page callback would report a different page to the parent.
       await show(true);
       expect(tester.takeException(), isNull);
-      expect(find.text('p. 2–3'), findsOneWidget);
+      expect(find.textContaining('Page 2–3/'), findsOneWidget);
       expect(
         tester
             .widget<PageView>(find.byKey(const Key('paged-reader')))

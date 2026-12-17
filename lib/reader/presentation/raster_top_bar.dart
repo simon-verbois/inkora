@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/app_strings.dart';
@@ -48,14 +47,12 @@ class RasterTopBar extends StatelessWidget {
     super.key,
     required this.manifest,
     required this.heading,
-    required this.page,
     required this.onBack,
     required this.onDetails,
     required this.onSeries,
   });
   final ReaderManifest manifest;
   final Future<ReaderHeading>? heading;
-  final ValueListenable<int> page;
   final VoidCallback onBack, onDetails, onSeries;
 
   @override
@@ -64,25 +61,19 @@ class RasterTopBar extends StatelessWidget {
     builder: (context, snapshot) {
       final seriesTitle = snapshot.data?.series;
       final volume = seriesTitle == null ? 0.0 : snapshot.data!.number;
-      final count = manifest.pages.length;
+      final label = readerVolumeLabel(
+        AppStrings.of(context),
+        volume: volume,
+        lead: seriesTitle == null
+            ? null
+            : snapshot.data?.title ?? manifest.title,
+      );
       return ReaderTopBar(
         title: seriesTitle ?? manifest.title,
         onBack: onBack,
-        subtitle: ValueListenableBuilder<int>(
-          valueListenable: page,
-          builder: (context, index, _) => Text(
-            readerPositionLabel(
-              AppStrings.of(context),
-              index: index,
-              count: count,
-              volume: volume,
-              lead: seriesTitle == null
-                  ? null
-                  : snapshot.data?.title ?? manifest.title,
-            ),
-            key: const Key('reader-subtitle'),
-          ),
-        ),
+        subtitle: label == null
+            ? null
+            : Text(label, key: const Key('reader-subtitle')),
         actions: [
           ReaderSeriesButton(manifest: manifest, onPressed: onSeries),
           ReaderDetailsButton(manifest: manifest, onPressed: onDetails),

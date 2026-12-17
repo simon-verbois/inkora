@@ -89,7 +89,7 @@ class ReaderTopBar extends StatelessWidget {
   }
 }
 
-/// Position above the slider: "p. 169" and "92 % · 15 pages left".
+/// Position above the slider: "Page 169/184" and "92 % · 15 pages left".
 class ReaderProgressLine extends StatelessWidget {
   const ReaderProgressLine({
     super.key,

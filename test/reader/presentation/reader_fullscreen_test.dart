@@ -204,7 +204,10 @@ void main() {
                 mode: mode,
                 spreadOffset: false,
               ).useDoublePages(size.width, size.height);
-          expect(find.text(doublePages ? 'p. 1–2' : 'p. 2'), findsOneWidget);
+          expect(
+            find.textContaining(doublePages ? 'Page 1–2/' : 'Page 2/'),
+            findsOneWidget,
+          );
           expect(tester.getRect(viewport), rect);
           expect(tester.state(viewport), same(originalState));
           expect(position(), closeTo(initial, .01));
@@ -212,7 +215,10 @@ void main() {
           // Controls have their own tap handlers and do not toggle the overlay.
           await tester.tap(find.byTooltip('Next page'));
           await settleReaderImages(tester);
-          expect(find.text(doublePages ? 'p. 3–4' : 'p. 3'), findsOneWidget);
+          expect(
+            find.textContaining(doublePages ? 'Page 3–4/' : 'Page 3/'),
+            findsOneWidget,
+          );
           expect(calls, [true]);
           final advanced = position();
           TransformationController? transform;

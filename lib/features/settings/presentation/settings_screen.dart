@@ -6,6 +6,7 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_bottom_bar.dart';
+import '../../../app/widgets/ink_divider.dart';
 import '../../../app/widgets/ink_search_field.dart';
 import '../../../app/widgets/ink_segmented.dart';
 import '../../../app/widgets/ink_settings_section.dart';
@@ -87,7 +88,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final wide = SettingsPaneScope.wideOf(context);
     final section = widget.section ?? (wide ? 'servers' : null);
-    if (section == 'servers') return const ServersScreen();
+    if (section == 'servers') {
+      return ServersScreen(showBack: widget.section != null);
+    }
     if (section == null) {
       return InkBottomBarSlot(
         actions: InkBottomBarActions(
@@ -110,8 +113,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         InkoraLayout.settingsPageInset,
                         InkSpace.xs,
                         InkoraLayout.settingsPageInset,
-                        InkoraLayout.settingsPagePadding.bottom +
-                            MediaQuery.paddingOf(context).bottom,
+                        MediaQuery.paddingOf(context).bottom,
                       ),
                       sliver: SliverList.list(
                         children: [
@@ -129,7 +131,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ),
                           ),
                           if (_query.isEmpty) ...[
-                            const SizedBox(height: InkSpace.lg),
+                            const InkDivider(height: InkSpace.sm),
                             InkSettingsRow(
                               key: const Key('settings-entry-about'),
                               icon: InkIcons.info,
@@ -199,6 +201,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               : 'Global defaults',
         ),
         embedded: widget.embedded,
+        backLocation: section == 'reading-defaults'
+            ? '/settings/reading'
+            : '/settings',
         child: Builder(
           builder: (pageContext) => database.when(
             error: (_, _) => const Center(

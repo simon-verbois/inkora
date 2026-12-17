@@ -10,6 +10,15 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.51.2] - 2026-12-17
+
+### Changed
+
+- Settings subpages have a Back button, and the settings list uses less space
+  between rows and above the bottom navigation.
+- About pairs the app icon with the installed version and opens updates and
+  release history in separate panels.
+
 ## [2026.51.1] - 2026-12-17
 
 ### Changed

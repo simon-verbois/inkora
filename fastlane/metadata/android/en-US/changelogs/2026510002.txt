@@ -1,0 +1,1 @@
+Settings subpages have a Back button, and the settings list uses less space between rows and above the bottom navigation. About pairs the app icon with the installed version and opens updates and release history in separate panels.

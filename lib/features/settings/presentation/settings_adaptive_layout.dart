@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/inkora_theme.dart';
@@ -22,23 +23,36 @@ bool useSettingsSidebar(BuildContext context, double width) {
 }
 
 /// Shared chrome for routed settings and the controls embedded in guided setup.
-/// A routed page has no header or Back: its title heads the content, and the
-/// bottom bar (or the system Back) leaves it.
+/// Routed subpages keep their title and Back action above the scrollable form.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
     super.key,
     required this.title,
     required this.child,
     this.embedded = false,
+    this.showBack = true,
+    this.backLocation = '/settings',
+    this.maxWidth = InkoraLayout.maxSettingsWidth,
   });
 
   final Widget title;
   final Widget child;
   final bool embedded;
+  final bool showBack;
+  final String backLocation;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
     final wide = SettingsPaneScope.wideOf(context);
+    final titleHeading = Semantics(
+      key: const Key('settings-pane-title'),
+      header: true,
+      child: DefaultTextStyle.merge(
+        style: InkSettingsHeading.titleStyleOf(context),
+        child: title,
+      ),
+    );
     return Scaffold(
       body: SafeArea(
         top: false,
@@ -46,26 +60,36 @@ class SettingsPage extends StatelessWidget {
           padding: EdgeInsets.only(top: wide && !embedded ? InkSpace.md : 0),
           child: InkContent(
             key: const Key('settings-page-content'),
-            maxWidth: InkoraLayout.maxSettingsWidth,
+            maxWidth: maxWidth,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (!embedded)
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      InkoraLayout.settingsPageInset,
-                      InkoraLayout.settingsPageInset,
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      showBack ? InkSpace.md : InkoraLayout.settingsPageInset,
+                      showBack ? InkSpace.sm : InkoraLayout.settingsPageInset,
                       InkoraLayout.settingsPageInset,
                       0,
                     ),
-                    child: Semantics(
-                      key: const Key('settings-pane-title'),
-                      header: true,
-                      child: DefaultTextStyle.merge(
-                        style: InkSettingsHeading.titleStyleOf(context),
-                        child: title,
-                      ),
-                    ),
+                    child: showBack
+                        ? Row(
+                            children: [
+                              BackButton(
+                                key: const Key('settings-page-back'),
+                                onPressed: () {
+                                  if (Navigator.of(context).canPop()) {
+                                    context.pop();
+                                  } else {
+                                    context.go(backLocation);
+                                  }
+                                },
+                              ),
+                              const SizedBox(width: InkSpace.xs),
+                              Expanded(child: titleHeading),
+                            ],
+                          )
+                        : titleHeading,
                   ),
                 Expanded(child: child),
               ],

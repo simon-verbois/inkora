@@ -10,7 +10,6 @@ import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/updates/application/update_controller.dart';
 import 'package:inkora/features/updates/data/apk_installer.dart';
 import 'package:inkora/features/updates/data/github_updater.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/ui_harness.dart';
 
@@ -124,7 +123,7 @@ void main() {
         await capture('1-launch-prompt');
         await tester.tap(find.text('Update'));
         await tester.pumpAndSettle();
-        await tester.drag(find.byType(ListView).last, const Offset(0, -260));
+        await tester.ensureVisible(find.byKey(const Key('update-install')));
         await capture('2-about-available');
         await tester.tap(find.byKey(const Key('update-install')));
         await tester.pump();

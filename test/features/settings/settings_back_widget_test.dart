@@ -18,8 +18,7 @@ import '../../support/ui_harness.dart';
 
 void main() {
   for (final wide in [false, true]) {
-    // Settings has no Back button: the system Back and the gesture remain.
-    for (final method in ['system', 'gesture']) {
+    for (final method in ['button', 'system', 'gesture']) {
       testWidgets('settings category Back: wide=$wide/$method', (tester) async {
         tester.view.physicalSize = wide
             ? const Size(1280, 800)
@@ -33,6 +32,8 @@ void main() {
         final router = harness.container.read(routerProvider);
         router.go('/settings');
         await tester.pumpAndSettle();
+        final back = find.byKey(const Key('settings-page-back'));
+        expect(back, findsNothing);
         if (wide) {
           // The bottom bar takes room below the category list.
           await tester.ensureVisible(
@@ -49,7 +50,10 @@ void main() {
           find.byType(SettingsScreen, skipOffstage: false),
           findsNWidgets(wide ? 1 : 2),
         );
-        if (method == 'system') {
+        if (method == 'button') {
+          expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
+          await tester.tap(back);
+        } else if (method == 'system') {
           await tester.binding.handlePopRoute();
         } else {
           final bounds = tester.getRect(find.byType(SettingsWorkspace));
@@ -72,12 +76,57 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           router.routeInformationProvider.value.uri.path,
-          wide ? '/' : '/settings',
+          wide && method != 'button' ? '/' : '/settings',
         );
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       });
     }
+
+    testWidgets('About Back returns to the Settings menu (wide=$wide)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = wide
+          ? const Size(1280, 800)
+          : const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final harness = await UiHarness.create(tester, resumeEntries: const []);
+      addTearDown(() => harness.close(tester));
+      await harness.mount(tester);
+      final router = harness.container.read(routerProvider);
+      if (wide) {
+        router.go('/settings');
+        await tester.pumpAndSettle();
+        final sidebar = find.descendant(
+          of: find.byKey(const Key('settings-sidebar')),
+          matching: find.byType(Scrollable),
+        );
+        final entry = find.byKey(const Key('settings-category-about'));
+        await tester.scrollUntilVisible(entry, 300, scrollable: sidebar);
+        await tester.drag(sidebar, const Offset(0, -2000));
+        await tester.pumpAndSettle();
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+      } else {
+        await openAbout(tester);
+      }
+      final back = find.byKey(const Key('settings-page-back'));
+      expect(back, findsOneWidget);
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/settings');
+      if (!wide) {
+        final row = find.byKey(const Key('settings-entry-about'));
+        final navigation = find.byKey(const Key('open-settings'));
+        expect(row.hitTestable(), findsOneWidget);
+        final gap =
+            tester.getTopLeft(navigation).dy - tester.getBottomLeft(row).dy;
+        expect(gap, inInclusiveRange(12, 20));
+      }
+      await harness.close(tester);
+    });
   }
 
   for (final reduceMotion in [false, true]) {

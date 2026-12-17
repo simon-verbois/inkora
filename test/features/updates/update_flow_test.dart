@@ -317,7 +317,10 @@ void main() {
       tester,
     ) async {
       await mount(tester, enabled: true, release: _release('2026.50.6'));
-      expect(find.byKey(const Key('about-updates')), findsOneWidget);
+      final updates = find.byKey(const Key('about-updates'));
+      expect(find.byKey(const Key('update-check-at-launch')), findsNothing);
+      await tester.tap(updates);
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('update-check-at-launch')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('update-check')));
       await tester.tap(find.byKey(const Key('update-check')));
@@ -332,13 +335,17 @@ void main() {
 
     testWidgets('says when Inkora is up to date', (tester) async {
       await mount(tester, enabled: true, release: _release('2026.50.5'));
+      expect(find.textContaining('2026.50.5'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('about-updates')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('update-check')));
       await tester.tap(find.byKey(const Key('update-check')));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Inkora is up to date (version 2026.50.5).'),
-        findsOneWidget,
-      );
+      expect(find.text('Up to date').hitTestable(), findsOneWidget);
+      expect(find.textContaining('2026.50.5'), findsOneWidget);
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Up to date'), findsOneWidget);
     });
   });
 }

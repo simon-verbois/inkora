@@ -97,6 +97,7 @@ class _LibraryDefaultsScreenState extends ConsumerState<LibraryDefaultsScreen> {
             ),
       ),
       embedded: widget.embedded,
+      backLocation: libraryId == null ? '/settings' : '/settings/reading',
       child: Builder(
         builder: (pageContext) => database.when(
           error: (_, _) => const InkEmptyState(

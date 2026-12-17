@@ -84,16 +84,18 @@ void main() {
         '/settings',
         '/settings/appearance',
         '/settings/reading',
+        '/about',
       ]) {
         router.go(path);
         await tester.pumpAndSettle();
         await expectAccessibilityGuidelines(tester);
       }
-      // A settings subpage has its title at the head and no Back button.
+      router.go('/settings/reading');
+      await tester.pumpAndSettle();
       unawaited(router.push('/settings/reading-defaults'));
       await tester.pumpAndSettle();
       expect(find.text('Global defaults'), findsWidgets);
-      expect(find.byType(BackButton), findsNothing);
+      expect(find.byType(BackButton), findsOneWidget);
       await expectAccessibilityGuidelines(tester);
       await harness.close(tester);
     });

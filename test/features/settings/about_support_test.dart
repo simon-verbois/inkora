@@ -86,13 +86,13 @@ void main() {
           (resized.imageProvider as AssetImage).assetName,
           'assets/branding/buy-me-a-coffee.png',
         );
-        expect(resized.width, 178);
+        expect(resized.width, 148);
         final rect = tester.getRect(button);
         final licenses = tester.getRect(
           find.byKey(const Key('about-licenses')),
         );
         expect(rect.top, greaterThan(licenses.bottom));
-        expect(rect.center.dx, closeTo(licenses.center.dx, 1));
+        expect(rect.left, closeTo(licenses.left, 1));
         expect(rect.height, greaterThanOrEqualTo(48));
         expect(rect.right, lessThanOrEqualTo(320));
         expect(button.hitTestable(), findsOneWidget);

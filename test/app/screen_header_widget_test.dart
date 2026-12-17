@@ -211,7 +211,6 @@ void main() {
         expect(wordmarks, findsNothing);
         expect(floating, findsNothing, reason: location);
         expect(headers, header ? findsOneWidget : findsNothing);
-        // Settings pages carry their title in the content, never a Back.
         if (title != null && !header) {
           expect(
             find.descendant(
@@ -234,7 +233,11 @@ void main() {
             );
           }
         } else {
-          expect(find.byType(BackButton), findsNothing, reason: location);
+          expect(
+            find.byType(BackButton),
+            title != null ? findsOneWidget : findsNothing,
+            reason: location,
+          );
         }
       }
 

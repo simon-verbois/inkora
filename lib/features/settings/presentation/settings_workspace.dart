@@ -136,14 +136,16 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                       },
                     ),
                   ),
-                  if (_query.isEmpty)
+                  if (_query.isEmpty) ...[
+                    const InkDivider(height: InkSpace.sm),
                     SettingsNavTile(
                       key: const Key('settings-category-about'),
                       selected: false,
                       leading: const Icon(InkIcons.info, size: 22),
                       title: const LText('About Inkora'),
-                      onTap: () => context.go('/about'),
+                      onTap: () => context.push('/about'),
                     ),
+                  ],
                 ],
               ),
               PositionedDirectional(

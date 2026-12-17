@@ -74,18 +74,13 @@ class InkSettingsRow extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: InkSpace.sm),
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: InkSpace.md,
-        vertical: InkSpace.xs,
-      ),
-      leading: Icon(icon),
-      title: Text(title, style: Theme.of(context).textTheme.sectionTitle),
-      subtitle: subtitle == null ? null : LText(subtitle!),
-      onTap: onTap,
-      trailing: trailing ?? const Icon(InkIcons.caretRight),
-    ),
+  Widget build(BuildContext context) => ListTile(
+    minTileHeight: InkoraLayout.touchTargetOf(context),
+    contentPadding: const EdgeInsets.symmetric(horizontal: InkSpace.md),
+    leading: Icon(icon),
+    title: Text(title, style: Theme.of(context).textTheme.sectionTitle),
+    subtitle: subtitle == null ? null : LText(subtitle!),
+    onTap: onTap,
+    trailing: trailing ?? const Icon(InkIcons.caretRight),
   );
 }

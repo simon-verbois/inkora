@@ -15,7 +15,8 @@ import 'library_visibility_panel.dart';
 import 'settings_adaptive_layout.dart';
 
 class ServersScreen extends ConsumerStatefulWidget {
-  const ServersScreen({super.key});
+  const ServersScreen({super.key, this.showBack = true});
+  final bool showBack;
   @override
   ConsumerState<ServersScreen> createState() => _ServersScreenState();
 }
@@ -113,6 +114,7 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
     ];
     return SettingsPage(
       title: const LText('Servers and account'),
+      showBack: widget.showBack,
       child: Builder(
         builder: (context) => ListView(
           padding: InkoraLayout.settingsPagePadding,

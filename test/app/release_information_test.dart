@@ -99,14 +99,16 @@ void main() {
         final toggle = find.byKey(const Key('about-changelog'));
         await tester.ensureVisible(toggle);
         await tester.pumpAndSettle();
-        await tester.tap(
-          find.descendant(of: toggle, matching: find.byType(ListTile)).first,
-        );
+        await tester.tap(toggle);
         await tester.pumpAndSettle();
         expect(find.text('2026.42.7 - 2026-10-15'), findsOneWidget);
         expect(find.text('Added'), findsOneWidget);
         expect(find.text('•  '), findsOneWidget);
         expect(find.byType(SelectionArea), findsOneWidget);
+        await tester.tap(find.byType(CloseButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(SelectionArea), findsNothing);
+        expect(toggle.hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

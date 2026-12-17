@@ -197,7 +197,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: 'about',
-                pageBuilder: (_, state) => page(state, const AboutScreen()),
+                pageBuilder: (_, state) => page(
+                  state,
+                  AboutScreen(
+                    openUpdates: state.uri.queryParameters['updates'] == 'true',
+                  ),
+                ),
               ),
               GoRoute(
                 name: 'catalogue',

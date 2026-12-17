@@ -21,5 +21,5 @@ Future<void> offerUpdateAtLaunch(BuildContext context) async {
     confirmLabel: 'Update',
     cancelLabel: 'Later',
   );
-  if (open && context.mounted) context.go('/about');
+  if (open && context.mounted) context.go('/about?updates=true');
 }

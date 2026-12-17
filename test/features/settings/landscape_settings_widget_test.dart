@@ -35,7 +35,7 @@ void main() {
   }
 
   testWidgets(
-    'tablet settings have no header and keep the bottom navigation while editors survive resize',
+    'tablet settings keep Back and bottom navigation while editors survive resize',
     (tester) async {
       size(tester, const Size(1200, 800));
       resetView(tester);
@@ -51,16 +51,16 @@ void main() {
       expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
       expect(find.byType(ServersScreen), findsOneWidget);
       expect(find.byType(AppearancePicker), findsNothing);
-      // Settings pages have no header or Back: the title heads the content.
       void checkShellHeader() {
         final size = tester.view.physicalSize;
         final wide = size.width >= 800;
+        final index =
+            router.routeInformationProvider.value.uri.path == '/settings';
         expect(find.byKey(const Key('navigation-rail')), findsNothing);
         expect(find.byType(InkoraWordmark), findsNothing);
         expect(find.byType(InkScreenHeader), findsNothing);
-        expect(find.byType(BackButton), findsNothing);
-        if (wide ||
-            router.routeInformationProvider.value.uri.path != '/settings') {
+        expect(find.byType(BackButton), index ? findsNothing : findsOneWidget);
+        if (wide || !index) {
           expect(find.byKey(const Key('settings-pane-title')), findsOneWidget);
         }
       }
@@ -191,14 +191,13 @@ void main() {
             DefaultTextStyle.of(tester.element(label)).style.color,
             InkSettingsHeading.titleStyleOf(tester.element(label))?.color,
           );
-          expect(
-            tester.getTopLeft(title).dx,
-            rect.left + InkoraLayout.settingsPageInset,
+          final back = tester.getRect(
+            find.byKey(const Key('settings-page-back')),
           );
-          expect(
-            tester.getTopLeft(title).dy,
-            rect.top + InkoraLayout.settingsPageInset,
-          );
+          expect(back.left, rect.left + InkSpace.md);
+          expect(back.top, rect.top + InkSpace.sm);
+          expect(tester.getTopLeft(title).dx, back.right + InkSpace.xs);
+          expect(tester.getCenter(title).dy, back.center.dy);
         }
         expect(
           rect.top,

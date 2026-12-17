@@ -43,10 +43,10 @@ void main() {
       testWidgets('$path starts right below the title', (tester) async {
         _phone(tester);
         final harness = await _open(tester, path);
-        // Settings pages have no header: the title heads the content.
+        // The title and Back use the compact Settings header.
         expect(find.byType(InkScreenHeader), findsNothing);
-        final title = tester
-            .getBottomLeft(find.byKey(const Key('settings-pane-title')))
+        final headerBottom = tester
+            .getBottomLeft(find.byKey(const Key('settings-page-back')))
             .dy;
         final scope = find.byType(ReaderSettingsScopeSelector);
         final first = tester.getTopLeft(
@@ -55,7 +55,7 @@ void main() {
               : find.byType(InkSettingsHeading).first,
         );
         // No second inset: the first heading sits a few dp under the title.
-        expect(first.dy - title, lessThan(32), reason: path);
+        expect(first.dy - headerBottom, lessThan(32), reason: path);
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       });

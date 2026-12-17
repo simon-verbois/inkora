@@ -8,19 +8,63 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/release_information.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_snap_sheet.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../settings/presentation/changelog_blocks.dart';
 import '../application/update_controller.dart';
 
-/// Updates section of About: check on demand, read the notes, download, verify
-/// and install a newer release, and choose whether to check at launch. Only
-/// the build published on GitHub shows it.
-class UpdatePanel extends ConsumerWidget {
-  const UpdatePanel({super.key});
+Future<void> showAboutUpdates(BuildContext context) {
+  final updates = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(updateControllerProvider);
+  return showInkSheet<void>(
+    context: context,
+    title: 'Updates',
+    action: const CloseButton(),
+    heightFactor: updates.hasUpdate ? .6 : .39,
+    child: Builder(
+      builder: (context) => ListView(
+        controller: InkSheetViewport.scrollControllerOf(context),
+        padding: const EdgeInsets.all(InkSpace.lg),
+        children: const [InkContent(maxWidth: 560, child: _UpdatePanel())],
+      ),
+    ),
+  );
+}
+
+class AboutUpdateEntry extends ConsumerWidget {
+  const AboutUpdateEntry({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(githubUpdatesProvider)) return const SizedBox.shrink();
+    final stage = ref.watch(
+      updateControllerProvider.select((state) => state.stage),
+    );
+    final status = switch (stage) {
+      UpdateStage.idle || UpdateStage.failed => null,
+      UpdateStage.checking => 'Checking for updates…',
+      UpdateStage.upToDate => 'Up to date',
+      UpdateStage.downloading => 'Downloading…',
+      UpdateStage.available ||
+      UpdateStage.needsPermission => 'Update available',
+    };
+    return ListTile(
+      leading: const Icon(InkIcons.arrowsClockwise),
+      title: const LText('Updates'),
+      subtitle: status == null ? null : LText(status),
+      trailing: const Icon(InkIcons.caretRight, size: 18),
+      onTap: () => showAboutUpdates(context),
+    );
+  }
+}
+
+/// Checks, release notes, installation and the check-at-launch preference.
+class _UpdatePanel extends ConsumerWidget {
+  const _UpdatePanel();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final updates = ref.watch(updateControllerProvider);
     final controller = ref.read(updateControllerProvider.notifier);
     final installed = ref.watch(installedVersionProvider).asData?.value ?? '';
@@ -28,29 +72,23 @@ class UpdatePanel extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final release = updates.release;
 
-    Widget message(IconData icon, LText text, {Color? color}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: InkSpace.sm),
-      child: Row(
-        children: [
-          Icon(icon, size: 22, color: color ?? scheme.primary),
-          const SizedBox(width: InkSpace.md),
-          Expanded(child: text),
-        ],
-      ),
+    Widget message(IconData icon, LText text, {Color? color}) => Row(
+      children: [
+        Icon(icon, size: 20, color: color ?? scheme.primary),
+        const SizedBox(width: InkSpace.sm),
+        Expanded(child: text),
+      ],
     );
 
     final status = switch (updates.stage) {
-      UpdateStage.idle => LText(
-        'Installed version: {0}',
-        arguments: [installed],
-      ),
+      UpdateStage.idle => null,
       UpdateStage.checking => message(
         InkIcons.arrowsClockwise,
         const LText('Checking for updates…'),
       ),
       UpdateStage.upToDate => message(
         InkIcons.checkCircle,
-        LText('Inkora is up to date (version {0}).', arguments: [installed]),
+        const LText('Up to date'),
       ),
       UpdateStage.failed => message(
         InkIcons.warningCircle,
@@ -70,66 +108,59 @@ class UpdatePanel extends ConsumerWidget {
     };
 
     final waiting = updates.stage == UpdateStage.needsPermission;
-    final busy =
-        updates.stage == UpdateStage.checking ||
-        updates.stage == UpdateStage.downloading;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: InkSpace.md),
-      child: InkPanel(
-        key: const Key('about-updates'),
-        framed: false,
-        title: 'Updates',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            status,
-            if (updates.hasUpdate && release!.notes.isNotEmpty) ...[
-              const SizedBox(height: InkSpace.md),
-              _ReleaseNotes(release.notes),
-            ],
-            if (waiting) ...[
-              const SizedBox(height: InkSpace.md),
-              LText(
-                'Allow Inkora to install apps in the screen that opened, then come back here and try again.',
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (status != null) ...[
+          Semantics(liveRegion: true, child: status),
+          const SizedBox(height: InkSpace.sm),
+        ],
+        if (waiting) ...[
+          LText(
+            'Allow Inkora to install apps in the screen that opened, then come back here and try again.',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: InkSpace.sm),
+        ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: switch (updates.stage) {
+            UpdateStage.downloading => OutlinedButton(
+              key: const Key('update-cancel'),
+              onPressed: controller.cancel,
+              child: const LText('Cancel'),
+            ),
+            _ when updates.hasUpdate => FilledButton(
+              key: const Key('update-install'),
+              onPressed: () => unawaited(
+                controller.install(strings: AppStrings.of(context)),
               ),
-            ],
-            const SizedBox(height: InkSpace.md),
-            if (updates.stage == UpdateStage.downloading)
-              OutlinedButton(
-                key: const Key('update-cancel'),
-                onPressed: controller.cancel,
-                child: const LText('Cancel'),
-              )
-            else if (updates.hasUpdate)
-              FilledButton(
-                key: const Key('update-install'),
-                onPressed: () => unawaited(
-                  controller.install(strings: AppStrings.of(context)),
-                ),
-                child: LText(
-                  waiting
-                      ? 'Try installing again'
-                      : updates.stage == UpdateStage.failed
-                      ? 'Retry'
-                      : 'Download and install',
-                ),
-              )
-            else
-              OutlinedButton(
-                key: const Key('update-check'),
-                onPressed: busy ? null : () => unawaited(controller.check()),
-                child: LText(
-                  updates.stage == UpdateStage.failed
-                      ? 'Retry'
-                      : 'Check for updates',
-                ),
+              child: LText(
+                waiting
+                    ? 'Try installing again'
+                    : updates.stage == UpdateStage.failed
+                    ? 'Retry'
+                    : 'Download and install',
               ),
-            const _CheckAtLaunch(),
-          ],
+            ),
+            _ => OutlinedButton(
+              key: const Key('update-check'),
+              onPressed: updates.stage == UpdateStage.checking
+                  ? null
+                  : () => unawaited(controller.check()),
+              child: LText(
+                updates.stage == UpdateStage.failed
+                    ? 'Retry'
+                    : 'Check for updates',
+              ),
+            ),
+          },
         ),
-      ),
+        const _CheckAtLaunch(),
+        if (updates.hasUpdate && release!.notes.isNotEmpty)
+          _ReleaseNotes(release.notes),
+      ],
     );
   }
 }
@@ -170,16 +201,13 @@ class _ReleaseNotes extends StatelessWidget {
     final colors = InkoraColors.of(context);
     return Container(
       key: const Key('update-notes'),
-      constraints: const BoxConstraints(maxHeight: 260),
+      padding: const EdgeInsets.all(InkSpace.md),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: colors.border),
       ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(InkSpace.md),
-        child: SelectionArea(
-          child: ChangelogBlockList(ReleaseInformation.parseNotes(notes)),
-        ),
+      child: SelectionArea(
+        child: ChangelogBlockList(ReleaseInformation.parseNotes(notes)),
       ),
     );
   }
@@ -197,9 +225,6 @@ class _CheckAtLaunch extends ConsumerWidget {
       key: const Key('update-check-at-launch'),
       contentPadding: EdgeInsets.zero,
       title: const LText('Check at launch'),
-      subtitle: const LText(
-        'Asks GitHub once per launch and offers each version only once.',
-      ),
       value: value,
       onChanged: (next) async {
         final store = await ref.read(updatePreferencesStoreProvider);

@@ -208,7 +208,6 @@ abstract final class InkoraTheme {
   static ThemeData light() => forAppearance(AppAppearance.light);
   static ThemeData dark({bool amoled = false}) =>
       forAppearance(amoled ? AppAppearance.amoled : AppAppearance.dark);
-  static ThemeData sepia() => forAppearance(AppAppearance.sepia);
   static ThemeData ocean() => forAppearance(AppAppearance.ocean);
   static ThemeData forest() => forAppearance(AppAppearance.forest);
 

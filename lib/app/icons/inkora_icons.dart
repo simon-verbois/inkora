@@ -70,11 +70,6 @@ abstract final class InkIcons {
     fontFamily: 'PhosphorRegular',
   );
 
-  /// Queued/pending download (distinct from the history clock).
-  static const hourglassMedium = IconData(
-    0xe2b8,
-    fontFamily: 'PhosphorRegular',
-  );
   static const pause = IconData(0xe39e, fontFamily: 'PhosphorRegular');
   static const play = IconData(0xe3d0, fontFamily: 'PhosphorRegular');
   static const prohibit = IconData(0xe3de, fontFamily: 'PhosphorRegular');

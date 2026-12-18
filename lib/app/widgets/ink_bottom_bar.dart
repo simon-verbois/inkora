@@ -275,11 +275,6 @@ abstract final class InkBottomBarMetrics {
   static double heightOf(BuildContext context) =>
       InkoraLayout.touchTargetOf(context) + 2;
 
-  /// Width the two action slots keep free beside the capsule, used or not, so
-  /// the capsule never changes size between pages.
-  static double slotsWidthOf(BuildContext context) =>
-      2 * heightOf(context) + gap;
-
   /// Gap between the capsule and the screen bottom. The system inset (the
   /// gesture area) already leaves room, so the margin is not added on top of
   /// it: the capsule sits just above the gesture handle, not a margin higher.

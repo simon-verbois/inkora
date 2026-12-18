@@ -137,6 +137,99 @@ void main() {
     );
   });
 
+  for (final alreadyConverted in [false, true]) {
+    test(
+      'v12 resumes safely with an already converted snapshot: $alreadyConverted',
+      () async {
+        const baseline = '{"revision":"r","page":1,"completed":false}';
+        final file = await _legacy(
+          11,
+          documentLocators: true,
+          rows: (database) async {
+            await database.customStatement(
+              'INSERT INTO progress_heads (account_id, book_id, sequence, baseline) VALUES (?, ?, 1, ?)',
+              ['account', 'book', baseline],
+            );
+            await database.customStatement(
+              'INSERT INTO resume_snapshots (account_id, payload, updated_at) VALUES (?, ?, ?)',
+              [
+                'account',
+                jsonEncode({
+                  'books': [
+                    {'id': 'book'},
+                  ],
+                  if (alreadyConverted)
+                    'revision': 0
+                  else
+                    'baselines': {'book': baseline},
+                }),
+                DateTime.utc(2026).toIso8601String(),
+              ],
+            );
+            if (!alreadyConverted) {
+              await database.customStatement('''
+              CREATE TRIGGER interrupt_migration BEFORE UPDATE ON resume_snapshots
+              BEGIN SELECT RAISE(ABORT, 'interrupted migration'); END
+            ''');
+            }
+          },
+        );
+        if (!alreadyConverted) {
+          final interrupted = AppDatabase(NativeDatabase(file));
+          try {
+            await expectLater(
+              interrupted.customSelect('SELECT 1').get(),
+              throwsA(isA<Exception>()),
+            );
+          } finally {
+            await interrupted.close();
+          }
+        }
+
+        final reopened = AppDatabase(
+          NativeDatabase(
+            file,
+            setup: (database) {
+              if (alreadyConverted) return;
+              // The failure came after the new column was added. Both DDL and data
+              // changes must roll back, leaving the old schema ready for retry.
+              expect(
+                database.select('PRAGMA user_version').single['user_version'],
+                11,
+              );
+              expect(
+                database
+                    .select('PRAGMA table_info(progress_heads)')
+                    .map((row) => row['name']),
+                isNot(contains('change_stamp')),
+              );
+              database.execute('DROP TRIGGER interrupt_migration');
+            },
+          ),
+        );
+        addTearDown(reopened.close);
+        expect(
+          (await reopened.select(reopened.progressHeads).getSingle())
+              .changeStamp,
+          0,
+        );
+        expect(
+          (await reopened.select(reopened.resumeShelfBooks).getSingle()).bookId,
+          'book',
+        );
+        final snapshot = await reopened
+            .select(reopened.resumeSnapshots)
+            .getSingle();
+        expect(jsonDecode(snapshot.payload), {
+          'books': [
+            {'id': 'book'},
+          ],
+          'revision': 0,
+        });
+      },
+    );
+  }
+
   test('v11 upgrade converts captured baselines to head change stamps and '
       'derives the shelf books', () async {
     String observed(int page) => jsonEncode({

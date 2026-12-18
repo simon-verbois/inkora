@@ -32,8 +32,6 @@ final class CatalogueStore {
   static String readingUnitsPredicate(String alias) =>
       sql.readingUnitsPredicate(alias);
 
-  static String ebookPredicate(String alias) => sql.ebookPredicate(alias);
-
   /// One upgrade refresh fills additive metadata fields in older snapshots
   /// (media type, reading status and the in-progress server page).
   Future<bool> needsMediaRefresh() async {

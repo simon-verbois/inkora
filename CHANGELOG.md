@@ -10,6 +10,19 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.51.3] - 2026-12-18
+
+### Fixed
+
+- Resume an interrupted database upgrade without marking unchanged reading
+  progress as newer than the Continue reading snapshot.
+- Allow the GitHub updater to retry after local errors and keep download
+  results and cancellation tied to the active transfer.
+
+### Changed
+
+- Run the host quality checks on Forgejo pull requests and pushes to main.
+
 ## [2026.51.2] - 2026-12-17
 
 ### Changed

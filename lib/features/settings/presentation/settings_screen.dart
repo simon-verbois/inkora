@@ -30,6 +30,7 @@ import 'reader_device_settings.dart';
 import 'servers_screen.dart';
 import 'settings_adaptive_layout.dart';
 import 'settings_navigation.dart';
+import 'settings_preference_saving.dart';
 import 'settings_sections.dart';
 import 'settings_transfer_panel.dart';
 
@@ -49,8 +50,8 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  bool _saving = false;
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
+    with SettingsPreferenceSaving<SettingsScreen> {
   String _query = '';
   final _search = TextEditingController();
   final _searchHandle = InkSearchHandle();
@@ -69,19 +70,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _searchCleared() {
     _search.clear();
     if (_query.isNotEmpty) setState(() => _query = '');
-  }
-
-  Future<void> _save(UiPreferences Function(UiPreferences) change) async {
-    setState(() => _saving = true);
-    try {
-      await (await ref.read(uiPreferencesStoreProvider)).update(change);
-    } catch (_) {
-      if (mounted) {
-        notifyInk(context, 'Unable to save appearance settings. Try again.');
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
   }
 
   @override
@@ -157,24 +145,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   handle: _searchHandle,
                   showTrigger: false,
                   centered: true,
-                  resultsBuilder: (context) {
-                    final results = settingsMenu(
-                      context,
-                      query: _query,
-                      groupInset: 0,
-                      entry: (entry, path) => InkSettingsRow(
-                        key: ValueKey('settings-result-${entry.id}'),
-                        icon: entry.icon,
-                        title: context.tr(entry.title),
-                        subtitle: path ?? entry.description,
-                        onTap: () => context.push('/settings/${entry.id}'),
-                      ),
-                    );
-                    return InkSearchResults(
-                      itemCount: results.length,
-                      itemBuilder: (_, index) => results[index],
-                    );
-                  },
+                  resultsBuilder: (context) => settingsSearchResults(
+                    context,
+                    query: _query,
+                    onSelected: (entry) =>
+                        context.push('/settings/${entry.id}'),
+                  ),
                   onChanged: _searchChanged,
                   onClear: _searchCleared,
                 ),
@@ -259,20 +235,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   children: [
                     AppearancePicker(
                       preferences: preferences,
-                      onSelect: _saving || !data.hasValue
+                      onSelect: savingPreferences || !data.hasValue
                           ? null
-                          : (value) => _save(
+                          : (value) => savePreferences(
                               (current) => current.copyWith(appearance: value),
                             ),
-                      onSystemLightSelect: _saving || !data.hasValue
+                      onSystemLightSelect: savingPreferences || !data.hasValue
                           ? null
-                          : (value) => _save(
+                          : (value) => savePreferences(
                               (current) =>
                                   current.copyWith(systemLightTheme: value),
                             ),
-                      onSystemDarkSelect: _saving || !data.hasValue
+                      onSystemDarkSelect: savingPreferences || !data.hasValue
                           ? null
-                          : (value) => _save(
+                          : (value) => savePreferences(
                               (current) =>
                                   current.copyWith(systemDarkTheme: value),
                             ),
@@ -297,9 +273,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         InkSegmentedOption(value: true, label: 'One UI'),
                         InkSegmentedOption(value: false, label: 'Material'),
                       ],
-                      onChanged: _saving || !data.hasValue
+                      onChanged: savingPreferences || !data.hasValue
                           ? null
-                          : (value) => _save(
+                          : (value) => savePreferences(
                               (current) =>
                                   current.copyWith(floatingNavigation: value),
                             ),
@@ -334,10 +310,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       min: UiPreferences.minTextScale,
                       max: UiPreferences.maxTextScale,
                       divisions: 9,
-                      enabled: !_saving,
+                      enabled: !savingPreferences,
                       formatValue: (value) =>
                           context.tr('{0} %', [(value * 100).round()]),
-                      onCommitted: (value) => _save(
+                      onCommitted: (value) => savePreferences(
                         (current) => current.copyWith(textScale: value),
                       ),
                     ),
@@ -352,9 +328,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         'Disable theme, navigation and page turn animations.',
                       ),
                       value: preferences.reduceMotion,
-                      onChanged: _saving
+                      onChanged: savingPreferences
                           ? null
-                          : (value) => _save(
+                          : (value) => savePreferences(
                               (current) =>
                                   current.copyWith(reduceMotion: value),
                             ),

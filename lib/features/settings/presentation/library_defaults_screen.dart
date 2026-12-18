@@ -12,8 +12,8 @@ import '../../../reader/presentation/reader_settings_sheet.dart';
 import '../../connection/application/session_controller.dart';
 import '../../library/application/catalogue_providers.dart';
 import '../../library/domain/catalogue.dart';
+import '../application/library_visibility_provider.dart';
 import '../application/ui_preferences_provider.dart';
-import 'library_visibility_panel.dart';
 import 'settings_adaptive_layout.dart';
 
 class LibraryDefaultsScreen extends ConsumerStatefulWidget {

@@ -79,38 +79,68 @@ class NativeApkDownloader implements ApkDownloader {
     void Function(int received, int total)? onProgress,
     CancelToken? cancel,
   }) async {
-    final finished = Completer<void>();
-    // Listening first means no state change between the call and the first event is missed.
-    final events = _events.receiveBroadcastStream().listen((event) {
-      if (event is! Map || finished.isCompleted) return;
-      switch (event['state']) {
-        case 'downloading':
-          onProgress?.call(
-            (event['received'] as num).toInt(),
-            (event['total'] as num).toInt(),
-          );
-        case 'done':
-          finished.complete();
-        case 'cancelled':
-          finished.completeError(const ApkDownloadException('cancelled'));
-        case 'failed':
-          finished.completeError(
-            ApkDownloadException('${event['error'] ?? 'network'}'),
-          );
-      }
+    if (cancel?.isCancelled ?? false) {
+      throw const ApkDownloadException('cancelled');
+    }
+    final transferId = await _method.invokeMethod<String>('startDownload', {
+      'url': url.toString(),
+      'path': target.path,
+      'sha256': sha256,
+      'version': version,
+      'size': size,
+      'texts': text.map,
     });
+    if (transferId == null) throw const ApkDownloadException('network');
+
+    final finished = Completer<void>();
+    void fail(Object error, [StackTrace? stack]) {
+      if (!finished.isCompleted) finished.completeError(error, stack);
+    }
+
+    // The native stream replays the last state when attached. Fast transfers
+    // and a resumed app can therefore see a terminal event published earlier.
+    final events = _events
+        .receiveBroadcastStream(transferId)
+        .listen(
+          (event) {
+            if (event is! Map ||
+                finished.isCompleted ||
+                event['transferId'] != transferId ||
+                event['version'] != version) {
+              return;
+            }
+            switch (event['state']) {
+              case 'downloading':
+              case 'verifying':
+                final received = event['received'];
+                final total = event['total'];
+                if (received is num && total is num) {
+                  onProgress?.call(received.toInt(), total.toInt());
+                }
+              case 'done':
+                finished.complete();
+              case 'cancelled':
+                fail(const ApkDownloadException('cancelled'));
+              case 'failed':
+                fail(ApkDownloadException('${event['error'] ?? 'network'}'));
+            }
+          },
+          onError: fail,
+          onDone: () => fail(const ApkDownloadException('network')),
+        );
     unawaited(
-      cancel?.whenCancel.then((_) => _method.invokeMethod('cancelDownload')),
+      cancel?.whenCancel.then((_) async {
+        if (finished.isCompleted) return;
+        try {
+          await _method.invokeMethod<void>('cancelDownload', transferId);
+        } on PlatformException catch (error, stack) {
+          fail(error, stack);
+        } on MissingPluginException catch (error, stack) {
+          fail(error, stack);
+        }
+      }),
     );
     try {
-      await _method.invokeMethod<void>('startDownload', {
-        'url': url.toString(),
-        'path': target.path,
-        'sha256': sha256,
-        'version': version,
-        'size': size,
-        'texts': text.map,
-      });
       await finished.future;
     } finally {
       await events.cancel();

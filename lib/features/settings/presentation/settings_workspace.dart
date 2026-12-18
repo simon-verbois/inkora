@@ -8,7 +8,6 @@ import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_divider.dart';
 import '../../../app/widgets/ink_nested_back_scope.dart';
 import '../../../app/widgets/ink_search_field.dart';
-import '../../../app/widgets/ink_settings_section.dart';
 import 'settings_adaptive_layout.dart';
 import 'settings_navigation.dart';
 
@@ -69,24 +68,11 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
               handle: _searchHandle,
               showTrigger: false,
               centered: true,
-              resultsBuilder: (context) {
-                final results = settingsMenu(
-                  context,
-                  query: _query,
-                  groupInset: 0,
-                  entry: (entry, path) => InkSettingsRow(
-                    key: ValueKey('settings-result-${entry.id}'),
-                    icon: entry.icon,
-                    title: context.tr(entry.title),
-                    subtitle: path ?? entry.description,
-                    onTap: () => context.go('/settings/${entry.id}'),
-                  ),
-                );
-                return InkSearchResults(
-                  itemCount: results.length,
-                  itemBuilder: (_, index) => results[index],
-                );
-              },
+              resultsBuilder: (context) => settingsSearchResults(
+                context,
+                query: _query,
+                onSelected: (entry) => context.go('/settings/${entry.id}'),
+              ),
               onChanged: (value) {
                 final query = value.toLowerCase().trim();
                 if (query != _query) setState(() => _query = query);

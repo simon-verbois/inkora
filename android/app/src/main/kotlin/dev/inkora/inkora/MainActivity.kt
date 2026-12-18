@@ -41,6 +41,8 @@ class MainActivity : FlutterFragmentActivity() {
         super.onActionModeFinished(mode)
     }
 
+    private var stopObservingUpdate: (() -> Unit)? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         ebookPresentation = EbookPresentation(this, flutterEngine.dartExecutor.binaryMessenger) {
@@ -71,7 +73,7 @@ class MainActivity : FlutterFragmentActivity() {
                         "installApk" -> result.success(AppUpdateInstaller.install(this, call.argument<String>("path")!!))
                         "startDownload" -> {
                             askForNotifications()
-                            UpdateDownloadService.start(
+                            result.success(UpdateDownloadService.start(
                                 this,
                                 url = call.argument<String>("url")!!,
                                 path = call.argument<String>("path")!!,
@@ -79,29 +81,40 @@ class MainActivity : FlutterFragmentActivity() {
                                 version = call.argument<String>("version")!!,
                                 size = call.argument<Number>("size")?.toLong() ?: -1,
                                 texts = call.argument<Map<String, String>>("texts")!!,
-                            )
-                            result.success(null)
+                            ))
                         }
                         "downloadStatus" -> result.success(UpdateDownload.last)
                         "cancelDownload" -> {
-                            UpdateDownloadService.cancel(this)
+                            UpdateDownloadService.cancel(call.arguments as String)
                             result.success(null)
                         }
                         else -> result.notImplemented()
                     }
                 } catch (error: Exception) {
-                    result.error("install_failed", error.message, null)
+                    val code = if (call.method == "installApk") "install_failed" else "update_download_failed"
+                    result.error(code, error.message, null)
                 }
             }
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "inkora/app_update/events")
             .setStreamHandler(
                 object : EventChannel.StreamHandler {
                     override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
-                        UpdateDownload.listener = { state -> runOnUiThread { events.success(state) } }
+                        onCancel(null)
+                        val transferId = arguments as? String
+                        val current = transferId?.let(UpdateDownload::stateFor)
+                        if (current == null) {
+                            events.error("update_download_failed", "The update transfer is no longer available.", null)
+                            return
+                        }
+                        stopObservingUpdate = UpdateDownload.listen { state ->
+                            if (state["transferId"] == transferId) events.success(state)
+                        }
+                        events.success(current)
                     }
 
                     override fun onCancel(arguments: Any?) {
-                        UpdateDownload.listener = null
+                        stopObservingUpdate?.invoke()
+                        stopObservingUpdate = null
                     }
                 },
             )
@@ -223,6 +236,8 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        stopObservingUpdate?.invoke()
+        stopObservingUpdate = null
         ebookPresentation?.close()
         ebookPresentation = null
         super.onDestroy()

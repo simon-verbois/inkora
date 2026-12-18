@@ -93,6 +93,8 @@ class _UpdatePanel extends ConsumerWidget {
       UpdateStage.failed => message(
         InkIcons.warningCircle,
         LText(switch (updates.problem) {
+          UpdateProblem.version => 'Release information unavailable.',
+          UpdateProblem.download => 'The Inkora update could not be downloaded',
           UpdateProblem.verify =>
             'The downloaded file could not be verified and was deleted.',
           UpdateProblem.install => 'The installation could not be started.',

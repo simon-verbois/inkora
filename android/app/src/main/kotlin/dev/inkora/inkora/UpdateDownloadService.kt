@@ -10,7 +10,10 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -21,23 +24,30 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.text.NumberFormat
+import java.util.UUID
 
-/**
- * What the app and the download service share. The service lives on after the
- * app's screens are gone, so the state sits in the process rather than in a
- * widget. The listener is whatever screen is currently watching.
- */
+/** Main-thread state shared by the foreground service and the Flutter channels. */
 object UpdateDownload {
-    @Volatile
     var last: Map<String, Any?> = mapOf("state" to "idle")
         private set
+    private var lastFinished: Map<String, Any?>? = null
+    private val listeners = mutableSetOf<(Map<String, Any?>) -> Unit>()
 
-    @Volatile
-    var listener: ((Map<String, Any?>) -> Unit)? = null
+    fun stateFor(transferId: String): Map<String, Any?>? = when (transferId) {
+        last["transferId"] -> last
+        lastFinished?.get("transferId") -> lastFinished
+        else -> null
+    }
 
-    fun publish(state: Map<String, Any?>) {
+    fun listen(listener: (Map<String, Any?>) -> Unit): () -> Unit {
+        listeners.add(listener)
+        return { listeners.remove(listener) }
+    }
+
+    fun publish(state: Map<String, Any?>, finished: Boolean = false) {
         last = state
-        listener?.invoke(state)
+        if (finished) lastFinished = state
+        listeners.toList().forEach { it(state) }
     }
 }
 
@@ -59,60 +69,95 @@ class UpdateDownloadService : Service() {
         val version: String,
         val size: Long,
         val texts: Map<String, String>,
-    )
+    ) {
+        val id: String = UUID.randomUUID().toString()
+
+        @Volatile
+        private var stopped: String? = null
+        private var connection: HttpURLConnection? = null
+        private var committed = false
+
+        fun checkRunning() {
+            stopped?.let { throw Failure(it) }
+        }
+
+        @Synchronized
+        fun attach(http: HttpURLConnection) {
+            checkRunning()
+            connection = http
+        }
+
+        @Synchronized
+        fun detach() {
+            connection = null
+        }
+
+        fun stop(reason: String) {
+            val http = synchronized(this) {
+                if (committed || stopped != null) return
+                stopped = reason
+                connection
+            }
+            http?.disconnect()
+        }
+
+        @Synchronized
+        fun commit(part: File) {
+            checkRunning()
+            if (!part.renameTo(target)) throw Failure("network")
+            committed = true
+        }
+
+        fun state(name: String, vararg extra: Pair<String, Any?>) =
+            mapOf("transferId" to id, "version" to version, "state" to name) + extra
+    }
 
     private class Failure(val reason: String) : IOException(reason)
 
-    @Volatile
-    private var worker: Thread? = null
-
-    @Volatile
-    private var cancelled = false
-
-    @Volatile
-    private var connection: HttpURLConnection? = null
+    private val main = Handler(Looper.getMainLooper())
+    private var running: Spec? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val transferId = intent?.getStringExtra(TRANSFER_ID)
+        val spec = active?.takeIf { it.id == transferId }
         when (intent?.action) {
-            ACTION_START -> {
-                val spec = try {
-                    specFrom(intent)
-                } catch (error: Exception) {
-                    // startForegroundService() promises a notification either way.
-                    startInForeground(NotificationCompat.Builder(this, CHANNEL_PROGRESS).setSmallIcon(R.drawable.ic_stat_update).build())
-                    stopSelf(startId)
-                    return START_NOT_STICKY
+            ACTION_START -> if (spec != null) {
+                if (running == null) {
+                    running = spec
+                    try {
+                        createChannels(spec.texts)
+                        startInForeground(progressNotification(spec, 0, spec.size, false))
+                        Thread({ run(spec) }, "inkora-update-download").start()
+                    } catch (_: Exception) {
+                        finish(spec.state("failed", "error" to "network"))
+                    }
                 }
-                createChannels(spec.texts)
-                startInForeground(progressNotification(spec, 0, spec.size, false))
-                // A second start while a download runs just joins it.
-                if (worker?.isAlive != true) {
-                    cancelled = false
-                    worker = Thread({ run(spec) }, "inkora-update-download").also { it.start() }
-                }
+            } else if (active == null) {
+                // A service start may be delivered after its process lost the request.
+                createChannels(emptyMap())
+                startInForeground(NotificationCompat.Builder(this, CHANNEL_PROGRESS).setSmallIcon(R.drawable.ic_stat_update).build())
+                stopSelf(startId)
             }
             ACTION_CANCEL -> {
-                cancelled = true
-                connection?.disconnect()
-                // Nothing to cancel when the service was started only for this.
-                if (worker?.isAlive != true) stopSelf(startId)
+                spec?.stop("cancelled")
+                if (active == null) stopSelf(startId)
             }
-            else -> stopSelf(startId)
+            else -> if (active == null) stopSelf(startId)
         }
         return START_NOT_STICKY
     }
 
-    /** Android 15 caps data-sync services; the download stops cleanly and can be resumed. */
+    /** Android 15 caps data-sync services. Leave the partial file for a retry. */
     override fun onTimeout(startId: Int, fgsType: Int) {
-        cancelled = false
-        connection?.disconnect()
+        running?.stop("network")
+        stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(startId)
     }
 
     override fun onDestroy() {
-        connection?.disconnect()
+        running?.stop("network")
         super.onDestroy()
     }
 
@@ -124,52 +169,60 @@ class UpdateDownloadService : Service() {
         }
     }
 
-    private fun specFrom(intent: Intent): Spec {
-        val url = intent.getStringExtra("url")!!
-        // Only the project's own GitHub release files are ever fetched.
-        require(url.startsWith("https://github.com/")) { "Not a GitHub release URL." }
-        val folder = File(cacheDir, "updates").canonicalFile
-        val target = File(intent.getStringExtra("path")!!).canonicalFile
-        require(target.parentFile == folder && target.name.endsWith(".apk")) { "Not an update file." }
-        val bundle = intent.getBundleExtra("texts")!!
-        return Spec(
-            url = url,
-            target = target,
-            sha256 = intent.getStringExtra("sha256")!!.lowercase(),
-            version = intent.getStringExtra("version")!!,
-            size = intent.getLongExtra("size", -1),
-            texts = bundle.keySet().associateWith { bundle.getString(it).orEmpty() },
-        )
-    }
-
     private fun run(spec: Spec) {
         val part = File(spec.target.path + ".part")
-        notificationManager().cancel(RESULT_ID)
-        try {
+        val state = try {
+            notificationManager().cancel(RESULT_ID)
+            spec.checkRunning()
+            // Only the active service can remove partial files for older releases.
+            spec.target.parentFile?.listFiles()?.forEach { file ->
+                if (file != spec.target && file != part && file.isFile) file.delete()
+            }
             transfer(spec, part)
+            spec.checkRunning()
             publish(spec, "verifying", "received" to part.length(), "total" to part.length())
             notify(PROGRESS_ID, progressNotification(spec, part.length(), part.length(), true))
-            if (digest(part) != spec.sha256) {
+            val digest = digest(spec, part)
+            spec.checkRunning()
+            if (digest != spec.sha256) {
                 part.delete()
                 throw Failure("verify")
             }
-            if (!part.renameTo(spec.target)) throw Failure("network")
-            publish(spec, "done", "path" to spec.target.path)
-            notify(RESULT_ID, readyNotification(spec))
+            spec.commit(part)
+            spec.state("done", "path" to spec.target.path)
         } catch (error: Exception) {
-            if (cancelled) {
-                part.delete()
-                publish(spec, "cancelled")
-            } else {
-                val reason = (error as? Failure)?.reason ?: "network"
-                publish(spec, "failed", "error" to reason)
-                notify(RESULT_ID, failedNotification(spec))
+            val reason = try {
+                spec.checkRunning()
+                (error as? Failure)?.reason ?: "network"
+            } catch (stopped: Failure) {
+                stopped.reason
             }
-        } finally {
-            connection = null
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            if (reason == "cancelled") {
+                part.delete()
+                spec.state("cancelled")
+            } else {
+                spec.state("failed", "error" to reason)
+            }
         }
+        main.post {
+            finish(state)
+            try {
+                when (state["state"]) {
+                    "done" -> notify(RESULT_ID, readyNotification(spec))
+                    "failed" -> notify(RESULT_ID, failedNotification(spec))
+                }
+            } catch (error: RuntimeException) {
+                Log.w("InkoraUpdate", "Could not post the update result", error)
+            }
+        }
+    }
+
+    private fun finish(state: Map<String, Any?>) {
+        running = null
+        active = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        UpdateDownload.publish(state, finished = true)
     }
 
     /** Fetches the file into [part], continuing from what an earlier attempt left. */
@@ -183,9 +236,8 @@ class UpdateDownloadService : Service() {
                 setRequestProperty("Accept-Encoding", "identity")
                 if (offset > 0) setRequestProperty("Range", "bytes=$offset-")
             }
-            connection = http
-            if (cancelled) throw Failure("cancelled")
             try {
+                spec.attach(http)
                 val code = http.responseCode
                 if (code == 416 && attempt == 0) {
                     // The leftover is not a prefix of this file: start again.
@@ -203,6 +255,7 @@ class UpdateDownloadService : Service() {
                     FileOutputStream(part, offset > 0).use { output ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
+                            spec.checkRunning()
                             val count = input.read(buffer)
                             if (count < 0) break
                             output.write(buffer, 0, count)
@@ -219,25 +272,30 @@ class UpdateDownloadService : Service() {
                 report(spec, received, total)
                 return
             } finally {
+                spec.detach()
                 http.disconnect()
             }
         }
         throw Failure("network")
     }
 
-    private fun publish(spec: Spec, state: String, vararg extra: Pair<String, Any?>) =
-        UpdateDownload.publish(mapOf("state" to state, "version" to spec.version) + extra)
+    private fun publish(spec: Spec, state: String, vararg extra: Pair<String, Any?>) {
+        main.post {
+            if (active === spec) UpdateDownload.publish(spec.state(state, *extra))
+        }
+    }
 
     private fun report(spec: Spec, received: Long, total: Long) {
         publish(spec, "downloading", "received" to received, "total" to total)
         notify(PROGRESS_ID, progressNotification(spec, received, total, false))
     }
 
-    private fun digest(file: File): String {
+    private fun digest(spec: Spec, file: File): String {
         val hash = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buffer = ByteArray(64 * 1024)
             while (true) {
+                spec.checkRunning()
                 val count = input.read(buffer)
                 if (count < 0) break
                 hash.update(buffer, 0, count)
@@ -261,11 +319,11 @@ class UpdateDownloadService : Service() {
         notificationManager().apply {
             // Re-creating a channel only renames it, which keeps the language current.
             createNotificationChannel(
-                NotificationChannel(CHANNEL_PROGRESS, texts["channelProgress"], NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(CHANNEL_PROGRESS, texts["channelProgress"] ?: applicationInfo.loadLabel(packageManager), NotificationManager.IMPORTANCE_LOW)
                     .apply { setShowBadge(false) },
             )
             createNotificationChannel(
-                NotificationChannel(CHANNEL_RESULT, texts["channelResult"], NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_RESULT, texts["channelResult"] ?: applicationInfo.loadLabel(packageManager), NotificationManager.IMPORTANCE_DEFAULT),
             )
         }
     }
@@ -304,8 +362,11 @@ class UpdateDownloadService : Service() {
                         PendingIntent.getService(
                             this@UpdateDownloadService,
                             1,
-                            Intent(this@UpdateDownloadService, UpdateDownloadService::class.java).setAction(ACTION_CANCEL),
-                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                            Intent(this@UpdateDownloadService, UpdateDownloadService::class.java)
+                                .setAction(ACTION_CANCEL)
+                                .setData(Uri.fromParts("inkora-update", spec.id, null))
+                                .putExtra(TRANSFER_ID, spec.id),
+                            PendingIntent.FLAG_IMMUTABLE,
                         ),
                     )
                 }
@@ -353,13 +414,17 @@ class UpdateDownloadService : Service() {
     companion object {
         private const val ACTION_START = "dev.inkora.inkora.UPDATE_START"
         private const val ACTION_CANCEL = "dev.inkora.inkora.UPDATE_CANCEL"
+        private const val TRANSFER_ID = "transferId"
         private const val CHANNEL_PROGRESS = "update_download"
         private const val CHANNEL_RESULT = "update_result"
         private const val PROGRESS_ID = 4101
         private const val RESULT_ID = 4102
         private const val REPORT_NANOS = 500_000_000L
 
-        /** Starts (or joins) the download. Called while the app is on screen. */
+        // Accessed on the main thread by the activity and the service lifecycle.
+        private var active: Spec? = null
+
+        /** Reserve the request before starting the service and return its identity. */
         fun start(
             context: Context,
             url: String,
@@ -368,22 +433,32 @@ class UpdateDownloadService : Service() {
             version: String,
             size: Long,
             texts: Map<String, String>,
-        ) {
+        ): String {
+            require(url.startsWith("https://github.com/")) { "Not a GitHub release URL." }
+            val folder = File(context.cacheDir, "updates").canonicalFile
+            val target = File(path).canonicalFile
+            require(target.parentFile == folder && target.name.endsWith(".apk")) { "Not an update file." }
+            val expected = sha256.lowercase()
+            active?.let { running ->
+                check(running.version == version && running.target == target && running.sha256 == expected) {
+                    "A different update download is active."
+                }
+                return running.id
+            }
+            val spec = Spec(url, target, expected, version, size, texts)
             ContextCompat.startForegroundService(
                 context,
                 Intent(context, UpdateDownloadService::class.java)
                     .setAction(ACTION_START)
-                    .putExtra("url", url)
-                    .putExtra("path", path)
-                    .putExtra("sha256", sha256)
-                    .putExtra("version", version)
-                    .putExtra("size", size)
-                    .putExtra("texts", android.os.Bundle().apply { texts.forEach { (key, value) -> putString(key, value) } }),
+                    .putExtra(TRANSFER_ID, spec.id),
             )
+            active = spec
+            UpdateDownload.publish(spec.state("downloading", "received" to 0L, "total" to size))
+            return spec.id
         }
 
-        fun cancel(context: Context) {
-            context.startService(Intent(context, UpdateDownloadService::class.java).setAction(ACTION_CANCEL))
+        fun cancel(transferId: String) {
+            active?.takeIf { it.id == transferId }?.stop("cancelled")
         }
     }
 }

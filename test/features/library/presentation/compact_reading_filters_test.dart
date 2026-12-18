@@ -1,14 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/app/widgets/ink_dialogs.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_filters.dart';
-import 'package:inkora/features/library/presentation/reading_filter_chips.dart';
+import 'package:inkora/features/library/presentation/catalogue_filters_sheet.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
 import '../../../support/filter_choice.dart';
+import '../../../support/localized_app.dart';
 import '../../../support/ui_harness.dart';
 
 void main() {
@@ -124,41 +126,58 @@ void main() {
   testWidgets(
     'compact choices retain metadata and independent download state',
     (tester) async {
-      var filters = MetadataFilters.from({
-        CatalogueFacet.genres: 'Adventure',
-      }, downloadedOnly: true);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      CatalogueFilterResult? result;
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, setState) => SizedBox(
-                width: 260,
-                child: Wrap(
-                  children: readingFilterChips(
-                    filters: filters,
-                    separated: false,
-                    onChanged: (next) => setState(() => filters = next),
-                  ),
-                ),
+        localizedApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  result = await showInkPopup<CatalogueFilterResult>(
+                    context: context,
+                    child: CatalogueFiltersSheet(
+                      options: Future.value({
+                        CatalogueFacet.genres: ['Adventure'],
+                      }),
+                      filters: MetadataFilters.from({
+                        CatalogueFacet.genres: 'Adventure',
+                      }, downloadedOnly: true),
+                      showReadingFilters: true,
+                    ),
+                  );
+                },
+                child: const Text('Open filters'),
               ),
             ),
           ),
         ),
       );
-      await tester.tap(find.byKey(const Key('reading-filter-inProgress')));
+      await tester.tap(find.text('Open filters'));
       await tester.pumpAndSettle();
-      expect(filters.values, {CatalogueFacet.genres: 'Adventure'});
-      expect(filters.readingStatus, ReadingStatus.inProgress);
-      expect(filters.downloadedOnly, isTrue);
-      await tester.ensureVisible(
-        find.byKey(const Key('reading-filter-downloaded')),
-      );
+      final reading = find.byKey(const Key('reading-filter-inProgress'));
+      final downloaded = find.byKey(const Key('reading-filter-downloaded'));
+      final metadata = find.byKey(const Key('active-genres'));
+      await tester.ensureVisible(reading);
+      await tester.tap(reading);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('reading-filter-downloaded')));
+      expect(choiceSelected(tester, reading), isTrue);
+      expect(choiceSelected(tester, downloaded), isTrue);
+      expect(metadata, findsOneWidget);
+
+      await tester.ensureVisible(downloaded);
+      await tester.tap(downloaded);
       await tester.pumpAndSettle();
-      expect(filters.values, {CatalogueFacet.genres: 'Adventure'});
-      expect(filters.readingStatus, ReadingStatus.inProgress);
-      expect(filters.downloadedOnly, isFalse);
+      expect(choiceSelected(tester, downloaded), isFalse);
+      expect(choiceSelected(tester, reading), isTrue);
+      await tester.tap(find.byKey(const Key('filters-apply')));
+      await tester.pumpAndSettle();
+      expect(result?.filters.values, {CatalogueFacet.genres: 'Adventure'});
+      expect(result?.filters.readingStatus, ReadingStatus.inProgress);
+      expect(result?.filters.downloadedOnly, isFalse);
     },
   );
 }

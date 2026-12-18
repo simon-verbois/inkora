@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
 import '../../app/theme/inkora_theme.dart';
 import '../../features/library/presentation/progress_format.dart';
@@ -41,15 +40,6 @@ double transferRatio(DownloadJob job, double? live) {
     1.0,
   );
 }
-
-/// Center icon of the progress ring: pending (hourglass, distinct from the
-/// reading-history clock), paused or failed. Running transfers show none.
-IconData? downloadStateIcon(DownloadState state) => switch (state) {
-  DownloadState.queued => InkIcons.hourglassMedium,
-  DownloadState.paused => InkIcons.pause,
-  DownloadState.failed => InkIcons.warningCircle,
-  _ => null,
-};
 
 /// Binary sizes with the existing MiB/GiB messages: "412 MiB", "1.4 MiB"
 /// (one decimal under 10 MiB) and "1.2 GiB" (one decimal from 1 GiB).

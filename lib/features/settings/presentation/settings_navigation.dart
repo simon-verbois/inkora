@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_search_field.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import 'settings_sections.dart';
 
@@ -58,6 +59,29 @@ List<Widget> settingsMenu(
         if (section.group == group) entry(section, null),
     ],
   ];
+}
+
+Widget settingsSearchResults(
+  BuildContext context, {
+  required String query,
+  required ValueChanged<SettingsSection> onSelected,
+}) {
+  final results = settingsMenu(
+    context,
+    query: query,
+    groupInset: 0,
+    entry: (entry, path) => InkSettingsRow(
+      key: ValueKey('settings-result-${entry.id}'),
+      icon: entry.icon,
+      title: context.tr(entry.title),
+      subtitle: path ?? entry.description,
+      onTap: () => onSelected(entry),
+    ),
+  );
+  return InkSearchResults(
+    itemCount: results.length,
+    itemBuilder: (_, index) => results[index],
+  );
 }
 
 /// One entry of the settings sidebar, also used by the setup step list so

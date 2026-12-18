@@ -5,12 +5,12 @@ import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_segmented.dart';
 import '../../../app/widgets/ink_settings_section.dart';
-import '../../../app/widgets/inkora_widgets.dart';
 import '../../library/domain/catalogue.dart';
 import '../application/ui_preferences_provider.dart';
 import '../domain/ui_preferences.dart';
 import 'info_card_settings.dart';
 import 'library_sort_setting.dart';
+import 'settings_preference_saving.dart';
 
 /// "Library display": how libraries are listed, how many covers Home shows per
 /// row and what the information card of series and book pages contains.
@@ -21,28 +21,13 @@ class LibraryDisplaySettings extends ConsumerStatefulWidget {
       _LibraryDisplaySettingsState();
 }
 
-class _LibraryDisplaySettingsState
-    extends ConsumerState<LibraryDisplaySettings> {
-  bool _saving = false;
-
-  Future<void> _save(UiPreferences Function(UiPreferences) change) async {
-    setState(() => _saving = true);
-    try {
-      await (await ref.read(uiPreferencesStoreProvider)).update(change);
-    } catch (_) {
-      if (mounted) {
-        notifyInk(context, 'Unable to save appearance settings. Try again.');
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
+class _LibraryDisplaySettingsState extends ConsumerState<LibraryDisplaySettings>
+    with SettingsPreferenceSaving<LibraryDisplaySettings> {
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(uiPreferencesProvider);
     final preferences = data.asData?.value ?? const UiPreferences();
-    final locked = _saving || !data.hasValue;
+    final locked = savingPreferences || !data.hasValue;
     final grid = !preferences.catalogueListView;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -63,8 +48,9 @@ class _LibraryDisplaySettingsState
                 ],
                 onChanged: locked
                     ? null
-                    : (value) =>
-                          _save((p) => p.copyWith(catalogueListView: value)),
+                    : (value) => savePreferences(
+                        (p) => p.copyWith(catalogueListView: value),
+                      ),
               ),
               const SizedBox(height: InkSpace.lg),
               const LibrarySortSetting(),
@@ -91,8 +77,9 @@ class _LibraryDisplaySettingsState
                 ],
                 onChanged: locked || !grid
                     ? null
-                    : (value) =>
-                          _save((p) => p.copyWith(homePortraitColumns: value)),
+                    : (value) => savePreferences(
+                        (p) => p.copyWith(homePortraitColumns: value),
+                      ),
               ),
               const SizedBox(height: InkSpace.lg),
               InkSegmented<int>(
@@ -106,8 +93,9 @@ class _LibraryDisplaySettingsState
                 ],
                 onChanged: locked || !grid
                     ? null
-                    : (value) =>
-                          _save((p) => p.copyWith(homeLandscapeColumns: value)),
+                    : (value) => savePreferences(
+                        (p) => p.copyWith(homeLandscapeColumns: value),
+                      ),
               ),
             ],
           ),
@@ -119,7 +107,8 @@ class _LibraryDisplaySettingsState
             config: preferences.seriesInfoCard,
             onChanged: locked
                 ? null
-                : (value) => _save((p) => p.copyWith(seriesInfoCard: value)),
+                : (value) =>
+                      savePreferences((p) => p.copyWith(seriesInfoCard: value)),
           ),
         ),
         InkSettingsSection(
@@ -129,7 +118,8 @@ class _LibraryDisplaySettingsState
             config: preferences.bookInfoCard,
             onChanged: locked
                 ? null
-                : (value) => _save((p) => p.copyWith(bookInfoCard: value)),
+                : (value) =>
+                      savePreferences((p) => p.copyWith(bookInfoCard: value)),
           ),
         ),
       ],

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/release_information.dart';
+import '../../../core/diagnostics/diagnostic_log.dart';
 import '../../connection/application/session_controller.dart';
 import '../data/apk_downloader.dart';
 import '../data/apk_installer.dart';
@@ -38,9 +39,8 @@ final apkInstallerProvider = Provider<ApkInstaller>(
 
 /// The installed version, from the bundled VERSION file.
 final installedVersionProvider = FutureProvider<String>(
-  (ref) async => (await ref.watch(
-    releaseInformationProvider.selectAsync((info) => info.version),
-  )),
+  (ref) => ReleaseInformation.loadVersion(rootBundle),
+  retry: (_, _) => null,
 );
 
 final updatePreferencesStoreProvider = Provider<Future<UpdatePreferencesStore>>(
@@ -63,7 +63,7 @@ enum UpdateStage {
   failed,
 }
 
-enum UpdateProblem { network, verify, install }
+enum UpdateProblem { network, version, download, verify, install }
 
 final class UpdateState {
   const UpdateState({
@@ -85,7 +85,7 @@ final class UpdateState {
       (stage == UpdateStage.available ||
           stage == UpdateStage.needsPermission ||
           stage == UpdateStage.downloading ||
-          (stage == UpdateStage.failed && problem != UpdateProblem.network));
+          stage == UpdateStage.failed);
 }
 
 /// What the user sees about updates: checks GitHub for a newer release, and
@@ -96,7 +96,6 @@ class UpdateController extends Notifier<UpdateState> {
 
   @override
   UpdateState build() {
-    ref.onDispose(() => _cancel?.cancel());
     // The app may have been left (even swiped away) while the service went on.
     final downloader = ref.read(apkDownloaderProvider);
     if (downloader != null && ref.read(githubUpdatesProvider)) {
@@ -110,7 +109,19 @@ class UpdateController extends Notifier<UpdateState> {
   /// nothing: its file is reused when the user installs.
   Future<void> _rejoin(ApkDownloader downloader) async {
     if (!ref.mounted || state.stage != UpdateStage.idle) return;
-    final version = await downloader.activeVersion();
+    final String? version;
+    try {
+      version = await downloader.activeVersion();
+    } on PlatformException catch (error) {
+      DiagnosticLog.shared.warning(
+        'update',
+        'resume_unavailable',
+        error: error,
+      );
+      return;
+    } on MissingPluginException {
+      return;
+    }
     if (version == null || !ref.mounted) return;
     final release = await check(quiet: true);
     if (release?.version == version && ref.mounted) await install();
@@ -124,24 +135,40 @@ class UpdateController extends Notifier<UpdateState> {
         state.stage == UpdateStage.downloading) {
       return null;
     }
+    if (ref.read(installedVersionProvider).hasError) {
+      ref.invalidate(installedVersionProvider);
+    }
     state = const UpdateState(stage: UpdateStage.checking);
+    UpdateState failure(UpdateProblem problem) => quiet
+        ? const UpdateState()
+        : UpdateState(stage: UpdateStage.failed, problem: problem);
+    final int? current;
+    try {
+      current = versionCode(await ref.read(installedVersionProvider.future));
+    } on Object catch (error) {
+      DiagnosticLog.shared.warning(
+        'update',
+        'version_unavailable',
+        error: error,
+      );
+      if (ref.mounted) state = failure(UpdateProblem.version);
+      return null;
+    }
+    if (!ref.mounted) return null;
+    if (current == null) {
+      state = failure(UpdateProblem.version);
+      return null;
+    }
     try {
       final latest = await ref.read(githubUpdaterProvider).latest();
-      final current = versionCode(
-        await ref.read(installedVersionProvider.future),
-      );
-      if (latest != null && current != null && latest.code > current) {
+      if (!ref.mounted) return null;
+      if (latest != null && latest.code > current) {
         state = UpdateState(stage: UpdateStage.available, release: latest);
         return latest;
       }
       state = const UpdateState(stage: UpdateStage.upToDate);
     } on UpdateException {
-      state = quiet
-          ? const UpdateState()
-          : const UpdateState(
-              stage: UpdateStage.failed,
-              problem: UpdateProblem.network,
-            );
+      if (ref.mounted) state = failure(UpdateProblem.network);
     }
     return null;
   }
@@ -149,7 +176,7 @@ class UpdateController extends Notifier<UpdateState> {
   /// Downloads the release, then opens the system installer.
   Future<void> install({AppStrings? strings}) async {
     final target = state.release;
-    if (target == null || state.stage == UpdateStage.downloading) return;
+    if (!state.hasUpdate || target == null || _cancel != null) return;
     final cancel = _cancel = CancelToken();
     UpdateState downloading(double? progress) => UpdateState(
       stage: UpdateStage.downloading,
@@ -159,6 +186,7 @@ class UpdateController extends Notifier<UpdateState> {
     UpdateState stopped(UpdateStage stage, [UpdateProblem? problem]) =>
         UpdateState(stage: stage, problem: problem, release: target);
     state = downloading(0);
+    var problem = UpdateProblem.download;
     try {
       final file = await ref
           .read(githubUpdaterProvider)
@@ -169,21 +197,42 @@ class UpdateController extends Notifier<UpdateState> {
               strings ?? AppStrings('en'),
               target.version,
             ),
-            onProgress: (received, total) =>
-                state = downloading(total > 0 ? received / total : null),
+            onProgress: (received, total) {
+              if (ref.mounted) {
+                state = downloading(total > 0 ? received / total : null);
+              }
+            },
           );
+      if (!ref.mounted) return;
+      if (cancel.isCancelled) {
+        state = stopped(UpdateStage.available);
+        return;
+      }
+      problem = UpdateProblem.install;
       final started = await ref.read(apkInstallerProvider).install(file);
+      if (!ref.mounted) return;
       state = stopped(
         started ? UpdateStage.available : UpdateStage.needsPermission,
       );
     } on UpdateException catch (error) {
+      if (!ref.mounted) return;
       state = switch (error.message) {
         'cancelled' => stopped(UpdateStage.available),
         'verify' => stopped(UpdateStage.failed, UpdateProblem.verify),
         _ => stopped(UpdateStage.failed, UpdateProblem.network),
       };
-    } on PlatformException {
-      state = stopped(UpdateStage.failed, UpdateProblem.install);
+    } on FileSystemException catch (error) {
+      DiagnosticLog.shared.warning('update', 'file_unavailable', error: error);
+      if (ref.mounted) state = stopped(UpdateStage.failed, problem);
+    } on PlatformException catch (error) {
+      DiagnosticLog.shared.warning(
+        'update',
+        'platform_unavailable',
+        error: error,
+      );
+      if (ref.mounted) state = stopped(UpdateStage.failed, problem);
+    } on MissingPluginException {
+      if (ref.mounted) state = stopped(UpdateStage.failed, problem);
     } finally {
       _cancel = null;
     }

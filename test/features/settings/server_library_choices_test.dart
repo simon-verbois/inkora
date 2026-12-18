@@ -6,7 +6,7 @@ import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/connection/domain/session.dart';
 import 'package:inkora/features/library/data/library_visibility_store.dart';
-import 'package:inkora/features/settings/presentation/library_visibility_panel.dart';
+import 'package:inkora/features/settings/application/library_visibility_provider.dart';
 
 import '../../support/connection_fakes.dart';
 

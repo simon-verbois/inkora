@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
@@ -95,6 +96,8 @@ class GithubUpdater {
       // No release yet: GitHub answers 404, which is not a failure.
       if (error.response?.statusCode == 404) return null;
       throw const UpdateException('network');
+    } on FormatException {
+      throw const UpdateException('network');
     }
   }
 
@@ -121,12 +124,14 @@ class GithubUpdater {
     }
     if (apk == null) return null;
     final digest = apk['digest'];
+    final notes = json['body'];
+    final size = apk['size'];
     return AppRelease(
       version: tag,
-      notes: (json['body'] as String?)?.trim() ?? '',
+      notes: notes is String ? notes.trim() : '',
       apkName: apk['name'] as String,
       apkUrl: Uri.parse(apk['browser_download_url'] as String),
-      size: (apk['size'] as num?)?.toInt() ?? 0,
+      size: size is int ? size : 0,
       sha256: digest is String && digest.startsWith('sha256:')
           ? digest.substring(7).toLowerCase()
           : null,
@@ -153,8 +158,12 @@ class GithubUpdater {
     throw const UpdateException('verify');
   }
 
-  Future<String> _hash(File file) async =>
-      (await sha256.bind(file.openRead()).first).toString();
+  Future<String> _hash(File file) {
+    final path = file.path;
+    return Isolate.run(
+      () async => (await sha256.bind(File(path).openRead()).first).toString(),
+    );
+  }
 
   /// The folder shared with the system installer (see `update_file_paths.xml`).
   Future<Directory> folder() async =>
@@ -169,20 +178,27 @@ class GithubUpdater {
     CancelToken? cancel,
     UpdateNotificationText? text,
   }) async {
-    final directory = await folder();
-    // Older downloads are of no use any more; this one's unfinished part is.
-    for (final entry in directory.listSync()) {
-      if (entry is File &&
-          !entry.path.endsWith('/${release.apkName}') &&
-          !entry.path.endsWith('/${release.apkName}.part')) {
-        entry.deleteSync();
-      }
-    }
     try {
+      if (cancel?.isCancelled ?? false) {
+        throw const UpdateException('cancelled');
+      }
+      final directory = await folder();
       final expected = await _expectedHash(release);
       final target = File('${directory.path}/${release.apkName}');
-      if (target.existsSync() && await _hash(target) == expected) return target;
       final downloader = _downloader;
+      final partial = File('${target.path}.part');
+      if (downloader == null) {
+        await for (final entry in directory.list(followLinks: false)) {
+          if (entry is File &&
+              entry.path != target.path &&
+              entry.path != partial.path) {
+            await entry.delete();
+          }
+        }
+      }
+      if (await target.exists() && await _hash(target) == expected) {
+        return target;
+      }
       if (downloader != null) {
         try {
           await downloader.download(
@@ -205,7 +221,6 @@ class GithubUpdater {
         }
         return target;
       }
-      final partial = File('${target.path}.part');
       await _dio.download(
         release.apkUrl.toString(),
         partial.path,
@@ -214,7 +229,7 @@ class GithubUpdater {
         options: Options(receiveTimeout: const Duration(minutes: 2)),
       );
       if (await _hash(partial) != expected) {
-        partial.deleteSync();
+        await partial.delete();
         throw const UpdateException('verify');
       }
       return await partial.rename(target.path);

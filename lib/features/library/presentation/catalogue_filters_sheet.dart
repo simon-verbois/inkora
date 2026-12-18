@@ -6,7 +6,6 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_dialogs.dart';
-import '../../../app/widgets/ink_filter_bar.dart';
 import '../../../app/widgets/ink_filter_group.dart';
 import '../../../app/widgets/ink_snap_sheet.dart';
 import '../../../app/widgets/inkora_widgets.dart';
@@ -502,12 +501,12 @@ class _FacetSection extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final value in shown)
-                InkFilterChip(
+                ChoiceChip(
                   key: ValueKey('filter-${facet.name}-$value'),
-                  label: facetValueLabel(context, facet, value),
-                  translate: false,
+                  label: Text(facetValueLabel(context, facet, value)),
                   selected: value == selected,
-                  onSelected: () =>
+                  showCheckmark: false,
+                  onSelected: (_) =>
                       onSelected(value == selected ? null : value),
                 ),
               if (collapsed)

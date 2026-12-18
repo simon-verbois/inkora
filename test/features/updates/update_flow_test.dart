@@ -33,6 +33,7 @@ class _Updater extends GithubUpdater {
   _Updater(this.result, {this.fail = false});
   final AppRelease? result;
   final bool fail;
+  Exception? downloadError;
   var checks = 0, downloads = 0;
   @override
   Future<AppRelease?> latest() async {
@@ -49,6 +50,7 @@ class _Updater extends GithubUpdater {
     text,
   }) async {
     downloads++;
+    if (downloadError case final error?) throw error;
     onProgress?.call(1, 2);
     return File('/tmp/${release.apkName}');
   }
@@ -89,6 +91,7 @@ ProviderContainer _container({
   required _Updater updater,
   _Installer? installer,
   String current = '2026.50.5',
+  Future<String> Function()? readVersion,
   AppDatabase? database,
   ApkDownloader? downloader,
 }) {
@@ -98,7 +101,9 @@ ProviderContainer _container({
       githubUpdaterProvider.overrideWithValue(updater),
       apkInstallerProvider.overrideWithValue(installer ?? _Installer()),
       apkDownloaderProvider.overrideWithValue(downloader),
-      installedVersionProvider.overrideWith((ref) async => current),
+      installedVersionProvider.overrideWith(
+        (ref) async => readVersion == null ? current : await readVersion(),
+      ),
       databaseProvider.overrideWithValue(
         Future.value(database ?? AppDatabase(NativeDatabase.memory())),
       ),
@@ -140,6 +145,31 @@ void main() {
       final quiet = _container(updater: _Updater(null, fail: true));
       await quiet.read(updateControllerProvider.notifier).check(quiet: true);
       expect(quiet.read(updateControllerProvider).stage, UpdateStage.idle);
+    });
+
+    test('a local version error allows a new check', () async {
+      final updater = _Updater(_release('2026.50.6'));
+      var attempts = 0;
+      final container = _container(
+        updater: updater,
+        readVersion: () async {
+          if (++attempts == 1) {
+            throw const FormatException('unreadable version');
+          }
+          return '2026.50.5';
+        },
+      );
+      final controller = container.read(updateControllerProvider.notifier);
+      expect(await controller.check(), isNull);
+      final failed = container.read(updateControllerProvider);
+      expect(failed.stage, UpdateStage.failed);
+      expect(failed.problem, UpdateProblem.version);
+      expect(updater.checks, 0);
+      expect((await controller.check())?.version, '2026.50.6');
+      expect(
+        container.read(updateControllerProvider).stage,
+        UpdateStage.available,
+      );
     });
 
     test('does nothing in a build that is not the GitHub one', () async {
@@ -193,6 +223,31 @@ void main() {
       expect(state.problem, UpdateProblem.install);
       expect(state.hasUpdate, isTrue);
     });
+
+    test(
+      'a cache failure leaves the selected release ready for retry',
+      () async {
+        final updater = _Updater(_release('2026.50.6'))
+          ..downloadError = const FileSystemException('unwritable cache');
+        final installer = _Installer();
+        final container = _container(updater: updater, installer: installer);
+        final controller = container.read(updateControllerProvider.notifier);
+        await controller.check();
+        await controller.install();
+        final failed = container.read(updateControllerProvider);
+        expect(failed.stage, UpdateStage.failed);
+        expect(failed.problem, UpdateProblem.download);
+        expect(failed.hasUpdate, isTrue);
+        expect(installer.installs, 0);
+        updater.downloadError = null;
+        await controller.install();
+        expect(installer.installs, 1);
+        expect(
+          container.read(updateControllerProvider).stage,
+          UpdateStage.available,
+        );
+      },
+    );
   });
 
   group('a download the service kept running', () {

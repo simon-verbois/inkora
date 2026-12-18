@@ -27,15 +27,21 @@ final class ReleaseInformation {
   final String version;
   final List<ChangelogSection> sections;
 
+  static Future<String> loadVersion(AssetBundle bundle) async =>
+      _version(await bundle.loadString('VERSION', cache: false));
+
   static Future<ReleaseInformation> load(AssetBundle bundle) async {
     final (version, changelog) = await (
       bundle.loadString('VERSION'),
       bundle.loadString('CHANGELOG.md'),
     ).wait;
-    if (version.trim().isEmpty) {
-      throw const FormatException('Empty bundled VERSION');
-    }
-    return ReleaseInformation(version.trim(), parse(changelog));
+    return ReleaseInformation(_version(version), parse(changelog));
+  }
+
+  static String _version(String source) {
+    final version = source.trim();
+    if (version.isEmpty) throw const FormatException('Empty bundled VERSION');
+    return version;
   }
 
   /// The notes of one GitHub release: the body of a changelog section, without

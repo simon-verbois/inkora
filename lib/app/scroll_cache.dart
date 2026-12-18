@@ -6,9 +6,6 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 /// Keeps one viewport of rows built ahead of the visible area.
 const ScrollCacheExtent cacheOneViewport = ScrollCacheExtent.viewport(1);
 
-/// Builds nothing beyond the viewport.
-const ScrollCacheExtent cacheNone = ScrollCacheExtent.pixels(0);
-
 /// Builds [pixels] logical pixels beyond the viewport.
 ScrollCacheExtent cachePixels(double pixels) =>
     ScrollCacheExtent.pixels(pixels);

@@ -1,0 +1,1 @@
+Resume an interrupted database upgrade without marking unchanged reading progress as newer than the Continue reading snapshot. Allow the GitHub updater to retry after local errors and keep download results and cancellation tied to the active transfer. Run the host quality checks on Forgejo pull requests and pushes to main.

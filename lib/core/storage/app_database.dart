@@ -275,7 +275,7 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onUpgrade: (migrator, from, to) async {
+    onUpgrade: (migrator, from, to) => transaction(() async {
       if (from < 11) {
         await migrator.createTable(readingHistory);
         await migrator.createTable(bookReadingStates);
@@ -365,7 +365,7 @@ class AppDatabase extends _$AppDatabase {
           "DELETE FROM app_preferences WHERE substr(key, 1, 15) = 'favorites-sync:'",
         );
       }
-    },
+    }),
     beforeOpen: (_) async {
       for (final trigger in _derivationTriggers) {
         await customStatement(trigger);
@@ -424,13 +424,19 @@ class AppDatabase extends _$AppDatabase {
     if (!columns.any((row) => row.read<String>('name') == 'change_stamp')) {
       await migrator.addColumn(progressHeads, progressHeads.changeStamp);
     }
-    await customStatement('''UPDATE progress_heads SET change_stamp = 1
+    // Drift records user_version after the transaction. An interruption in
+    // between can leave a converted snapshot without its legacy baseline map.
+    await customStatement(
+      '''UPDATE progress_heads SET change_stamp = 1
       WHERE baseline IS NOT NULL AND EXISTS (SELECT 1 FROM resume_snapshots r
-        WHERE r.account_id = progress_heads.account_id AND json_valid(r.payload))
+        WHERE r.account_id = progress_heads.account_id AND CASE
+          WHEN json_valid(r.payload) THEN json_type(r.payload, '\$.baselines') IS NOT NULL
+            OR json_type(r.payload, '\$.revision') IS NULL
+          ELSE 0 END)
       AND baseline IS NOT (SELECT b.value FROM resume_snapshots r,
-        json_each(r.payload, '\$.baselines') b
-        WHERE r.account_id = progress_heads.account_id AND json_valid(r.payload)
-          AND b.key = progress_heads.book_id)''');
+        json_each(CASE WHEN json_valid(r.payload) THEN r.payload ELSE '{}' END, '\$.baselines') b
+        WHERE r.account_id = progress_heads.account_id AND b.key = progress_heads.book_id)''',
+    );
     await customStatement(
       'INSERT OR IGNORE INTO progress_head_counters (account_id, counter) SELECT DISTINCT account_id, 1 FROM progress_heads',
     );

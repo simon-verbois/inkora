@@ -218,7 +218,7 @@ void main() {
     );
 
     test(
-      'lets the service fetch and check the file, keeping its part',
+      'leaves partial files alone until the native service accepts ownership',
       () async {
         final folder = Directory('${temp.path}/updates')..createSync();
         File('${folder.path}/${release.apkName}.part')
@@ -231,9 +231,13 @@ void main() {
         expect(downloader.sha256, 'ab');
         expect(downloader.target?.path, file.path);
         expect(file.path, '${folder.path}/${release.apkName}');
-        expect(folder.listSync().map((e) => e.path.split('/').last), [
-          '${release.apkName}.part',
-        ]);
+        expect(
+          folder.listSync().map((e) => e.path.split('/').last),
+          unorderedEquals([
+            '${release.apkName}.part',
+            'dev.inkora.inkora_1.apk.part',
+          ]),
+        );
       },
     );
 

@@ -152,13 +152,12 @@ void main() {
     // The volume tools float over the list instead of pinning a toolbar.
     expect(find.byType(VolumeFloatingTools), findsOneWidget);
     final pane = find.byKey(const Key('series-about-pane'));
-    final backdrop = find.byType(SeriesBackdrop);
-    final bounds = tester.getRect(backdrop);
+    final toolbar = find.byKey(const Key('catalogue-detail-toolbar'));
+    final bounds = tester.getRect(toolbar);
     final calls = adapter.requests.length;
     await tester.drag(pane, const Offset(0, -180));
     await capture('series-after-scroll');
-    expect(tester.getRect(backdrop), bounds);
-    expect(bounds, tester.getRect(pane));
+    expect(tester.getRect(toolbar), bounds);
     expect(adapter.requests.length, calls);
 
     final volumes = find.byKey(const Key('series-volumes-pane'));

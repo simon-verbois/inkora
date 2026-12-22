@@ -233,7 +233,10 @@ void main() {
       resetView(tester);
       tester.view.padding = const FakeViewPadding(bottom: 16);
       addTearDown(tester.view.resetPadding);
-      final harness = await UiHarness.create(tester);
+      final harness = await UiHarness.create(
+        tester,
+        preferences: const UiPreferences(floatingNavigation: true),
+      );
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
       harness.container.read(routerProvider).go('/settings/quality');

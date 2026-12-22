@@ -72,33 +72,17 @@ void main() {
             )
             .position;
         const threshold = 100.0;
-        final overlay = find.byKey(const Key('catalogue-floating-actions'));
+        final overlay = find.byKey(const Key('home-header'));
         expect(find.byKey(const Key('catalogue-tools')), findsNothing);
         expect(overlay, findsOneWidget);
         scroll.jumpTo(threshold + 1);
         await tester.pumpAndSettle();
-        // The Home header has no library button: the Filters sheet offers it.
-        final library = find.byKey(const Key('filters-library'));
+        final library = find.byKey(const Key('home-header-libraries'));
         final filters = find.byKey(const Key('catalogue-floating-filters'));
-        // The filters action is a round-cornered FAB filled with the accent.
-        expect(
-          find.byKey(const Key('catalogue-floating-library')),
-          findsNothing,
-        );
         expect(filters.hitTestable(), findsOneWidget);
-        final fab = tester.getSize(filters);
-        expect(fab.width, fab.height, reason: 'square FAB');
-        expect(fab.shortestSide, inInclusiveRange(48, 56));
+        expect(tester.getSize(filters).shortestSide, greaterThanOrEqualTo(48));
+        expect(library.hitTestable(), findsOneWidget);
         expect(find.byKey(const Key('open-libraries')), findsOneWidget);
-        expect(
-          tester.getRect(filters).bottom,
-          lessThanOrEqualTo(size.height - 24),
-        );
-        // Wide screens keep the actions beside the centred, capped bar.
-        expect(
-          tester.getRect(filters).right,
-          greaterThan(size.width <= 700 ? size.width - 80 : size.width / 2),
-        );
         final grid = find.byType(CatalogueGrid);
         final gridWidget = grid.evaluate().isNotEmpty
             ? tester.widget(grid)
@@ -162,8 +146,6 @@ void main() {
           '/',
         );
         expect(scroll.pixels, closeTo(threshold + 20, 1));
-        await tester.tap(filters);
-        await tester.pumpAndSettle();
         expect(library.hitTestable(), findsOneWidget);
         await tester.tap(library);
         await tester.pumpAndSettle();
@@ -180,7 +162,8 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('library-choice-library-b')));
         await tester.pumpAndSettle();
-        expect(scroll.pixels, 0);
+        final router = harness.container.read(routerProvider);
+        expect(router.state.uri.path, '/library/library-b');
         expect(overlay, findsOneWidget);
         expect(find.text('Series 001'), findsOneWidget);
         expect(find.text('Series 000'), findsNothing);
@@ -189,8 +172,7 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = 1;
         await tester.pumpAndSettle();
         expect(overlay, findsOneWidget);
-        scroll.jumpTo(0);
-        await tester.pumpAndSettle();
+
         expect(overlay, findsOneWidget);
         expect(tester.takeException(), isNull);
         await harness.close(tester);

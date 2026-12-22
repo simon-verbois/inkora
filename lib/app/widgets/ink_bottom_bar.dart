@@ -4,19 +4,27 @@ import 'package:material_ui/material_ui.dart';
 
 import '../icons/inkora_icons.dart';
 import '../l10n/app_strings.dart';
+import '../theme/inkora_motion.dart';
 import '../theme/inkora_theme.dart';
 import 'ink_feedback.dart';
 import 'ink_surface.dart';
 
-/// The four primary destinations of the bottom bar. Each opens above Home, so
-/// Back (and the Libraries destination) restores the retained catalogue.
+/// Shell destinations. [tabs] determines which destinations appear in the
+/// bottom bar. Library selection opens a drawer from the current page.
 enum InkNavDestination {
-  libraries('/', InkIcons.books, 'Libraries', Key('open-libraries')),
+  home('/', InkIcons.house, 'Home', Key('open-home')),
+  libraries('/library', InkIcons.books, 'Libraries', Key('open-libraries')),
   downloads(
     '/downloads',
     InkIcons.downloadSimple,
-    'Downloads',
+    'Offline',
     ValueKey('open-downloads'),
+  ),
+  favorites(
+    '/favorites',
+    Icons.star_border_rounded,
+    'Favorites',
+    Key('open-favorites'),
   ),
   history(
     '/history',
@@ -34,11 +42,16 @@ enum InkNavDestination {
   final String label;
   final Key key;
 
-  /// The destination a location belongs to; null hides the capsule (details,
-  /// readers), which keep their own Back. Settings and its pages (About
-  /// included) all highlight Settings, so the bar stays on every one of them.
+  static const tabs = [home, libraries, downloads, favorites];
+
+  /// The destination a location belongs to. Readers and standalone catalogue
+  /// pages have their own navigation.
   static InkNavDestination? of(String path) => isSettings(path)
       ? settings
+      : path.startsWith('/library/') ||
+            path.startsWith('/catalogue/series/') ||
+            path.startsWith('/catalogue/book/')
+      ? libraries
       : values.where((value) => value.path == path).firstOrNull;
 
   /// Settings, its category pages and About.
@@ -503,7 +516,7 @@ class _Capsule extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: InkSpace.xs),
           child: Row(
             children: [
-              for (final destination in InkNavDestination.values)
+              for (final destination in InkNavDestination.tabs)
                 Expanded(
                   child: Semantics(
                     button: true,
@@ -529,7 +542,9 @@ class _Capsule extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                             vertical: InkSpace.xs,
                           ),
-                          child: Ink(
+                          child: AnimatedContainer(
+                            duration: _indicatorDuration(context),
+                            curve: Curves.easeOutCubic,
                             decoration: ShapeDecoration(
                               shape: const StadiumBorder(),
                               color: destination == selected
@@ -593,7 +608,7 @@ class InkAttachedBar extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final destination in InkNavDestination.values)
+                  for (final destination in InkNavDestination.tabs)
                     Expanded(
                       child: Semantics(
                         button: true,
@@ -604,62 +619,62 @@ class InkAttachedBar extends StatelessWidget {
                         child: InkWell(
                           key: destination.key,
                           onTap: () => onSelect(destination),
-                          child: Stack(
-                            alignment: Alignment.topCenter,
-                            children: [
-                              if (destination == selected)
-                                Container(
-                                  width: 26,
-                                  height: 3,
-                                  decoration: BoxDecoration(
-                                    color: brand,
-                                    borderRadius: InkRadius.round,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: InkSpace.xs,
+                              vertical: InkSpace.sm,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AnimatedContainer(
+                                  key: ValueKey(
+                                    'nav-indicator-${destination.name}',
                                   ),
-                                ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: InkSpace.xs,
-                                  vertical: InkSpace.sm,
-                                ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
+                                  duration: _indicatorDuration(context),
+                                  curve: Curves.easeOutCubic,
+                                  height: 32,
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 68,
+                                  ),
+                                  decoration: ShapeDecoration(
+                                    shape: const StadiumBorder(),
+                                    color: brand.withValues(
+                                      alpha: destination == selected ? .17 : 0,
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: Icon(
                                       destination.icon,
-                                      size: 24,
+                                      size: 23,
                                       color: destination == selected
                                           ? brand
                                           : scheme.onSurfaceVariant,
                                     ),
-                                    const SizedBox(height: InkSpace.xs),
-                                    // One line that shrinks instead of breaking
-                                    // a long word such as "Téléchargements".
-                                    FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        context.tr(destination.label),
-                                        maxLines: 1,
-                                        textAlign: TextAlign.center,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelSmall
-                                            ?.copyWith(
-                                              // Small text needs the stronger primary:
-                                              // the light brand tint is too pale.
-                                              color: destination == selected
-                                                  ? scheme.primary
-                                                  : scheme.onSurfaceVariant,
-                                              fontWeight:
-                                                  destination == selected
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: InkSpace.xs),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    context.tr(destination.label),
+                                    maxLines: 1,
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: destination == selected
+                                              ? scheme.primary
+                                              : scheme.onSurfaceVariant,
+                                          fontWeight: destination == selected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -673,3 +688,6 @@ class InkAttachedBar extends StatelessWidget {
     );
   }
 }
+
+Duration _indicatorDuration(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context) ? Duration.zero : InkoraMotion.tab;

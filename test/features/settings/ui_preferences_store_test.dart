@@ -62,9 +62,9 @@ void main() {
     },
   );
 
-  test('Home counts default to 3/6 and legacy opacity is retired', () {
+  test('Home counts default to 2/6 and legacy opacity is retired', () {
     const fresh = UiPreferences();
-    expect(fresh.homePortraitColumns, 3);
+    expect(fresh.homePortraitColumns, 2);
     expect(fresh.homeLandscapeColumns, 6);
     expect(fresh.imageEnhancement, ImageEnhancement.balanced);
     final old = UiPreferences.fromJson({
@@ -97,7 +97,7 @@ void main() {
       expect(
         UiPreferences.fromJson({'homePortraitColumns': value})
             .homePortraitColumns,
-        3,
+        2,
       );
     }
     for (final value in [null, '7', 6.5, 0, 4, 8, double.infinity]) {

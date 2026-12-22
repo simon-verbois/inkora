@@ -1,15 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/inkora_shell.dart';
+import '../../../app/widgets/inkora_widgets.dart';
+import '../application/catalogue_providers.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
+import '../domain/resume_entry.dart';
 import 'catalogue_link_button.dart';
 import 'catalogue_presentation.dart';
+import 'progress_format.dart';
 
-/// Cover beside the information of a series or book hero, aligned to the
-/// cover's bottom; stacked below it in narrow panes or at large text sizes.
+/// Cover beside the information of a series or book, stacked for large text.
 class DetailHeroLayout extends StatelessWidget {
   const DetailHeroLayout({
     super.key,
@@ -21,8 +27,9 @@ class DetailHeroLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) =>
-        constraints.maxWidth < 300 ||
-            MediaQuery.textScalerOf(context).scale(1) > 1.5
+        constraints.maxWidth < 280 ||
+            (constraints.maxWidth < 320 &&
+                MediaQuery.textScalerOf(context).scale(1) > 1.5)
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -32,7 +39,7 @@ class DetailHeroLayout extends StatelessWidget {
             ],
           )
         : Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               cover,
               const SizedBox(width: InkSpace.lg),
@@ -40,6 +47,193 @@ class DetailHeroLayout extends StatelessWidget {
             ],
           ),
   );
+}
+
+/// Fixed detail toolbar shared by series, volumes and ebooks.
+class CatalogueDetailToolbar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const CatalogueDetailToolbar({super.key, this.item, this.download});
+
+  final CatalogueItem? item;
+  final Widget? download;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    key: const Key('catalogue-detail-toolbar'),
+    scrolledUnderElevation: 0,
+    leading: BackButton(
+      key: const Key('detail-back'),
+      onPressed: () async {
+        if (!await Navigator.of(context).maybePop() && context.mounted) {
+          context.go('/');
+        }
+      },
+    ),
+    title: item == null
+        ? null
+        : Text(item!.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+    actions: [
+      if (item?.canOpen == true) _CatalogueFavoriteButton(item: item!),
+      ?download,
+      IconButton(
+        key: const Key('detail-menu'),
+        tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+        onPressed: () => InkoraShell.openNavigation(context),
+        icon: const Icon(InkIcons.list),
+      ),
+    ],
+  );
+}
+
+class _CatalogueFavoriteButton extends ConsumerWidget {
+  const _CatalogueFavoriteButton({required this.item});
+
+  final CatalogueItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final favorite = ref.watch(
+      catalogueFavoritesProvider.select(
+        (state) =>
+            state.asData?.value.any((saved) => saved.identity == item.identity),
+      ),
+    );
+    return IconButton(
+      key: const Key('detail-favorite'),
+      tooltip: context.tr(
+        favorite == true ? 'Remove from favorites' : 'Add to favorites',
+      ),
+      isSelected: favorite,
+      icon: const Icon(Icons.star_border_rounded),
+      selectedIcon: Icon(
+        Icons.star_rounded,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+      onPressed: favorite == null
+          ? null
+          : () async {
+              try {
+                final repository = await ref.read(
+                  catalogueRepositoryProvider.future,
+                );
+                if (!context.mounted) return;
+                await repository?.store.setFavorite(item, favorite: !favorite);
+              } catch (_) {
+                if (context.mounted) {
+                  notifyInk(context, 'Unable to update favorites.');
+                }
+              }
+            },
+    );
+  }
+}
+
+/// The library and, for a volume, its parent series.
+class CatalogueBreadcrumb extends ConsumerWidget {
+  const CatalogueBreadcrumb({super.key, required this.item});
+
+  final CatalogueItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final libraryId = item.libraryId;
+    final seriesId = item.seriesId;
+    final library = libraryId == null
+        ? null
+        : ref
+              .watch(catalogueItemProvider((CatalogueKind.library, libraryId)))
+              .asData
+              ?.value;
+    final series = seriesId == null
+        ? null
+        : ref
+              .watch(catalogueItemProvider((CatalogueKind.series, seriesId)))
+              .asData
+              ?.value;
+    if (library == null && series == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: InkSpace.lg),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (library != null)
+            TextButton(
+              key: const Key('detail-library-link'),
+              onPressed: () => context.goNamed(
+                'library',
+                pathParameters: {'id': library.id},
+              ),
+              child: Text(library.title),
+            ),
+          if (series != null) ...[
+            if (library != null) const Icon(InkIcons.caretRight, size: 14),
+            TextButton(
+              key: const Key('detail-series-link'),
+              onPressed: series.canOpen
+                  ? () => openCatalogueDetails(context, series)
+                  : null,
+              child: Text(series.title),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class DetailReadProgress extends StatelessWidget {
+  const DetailReadProgress({super.key, required this.entry});
+
+  final ResumeEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final info = formatResumeProgress(AppStrings.of(context), entry);
+    final ratio = info.ratio;
+    final label = ratio == null
+        ? info.label
+        : entry.isEbook
+        ? percentLabel(AppStrings.of(context), ratio)
+        : pagePositionLabel(
+            AppStrings.of(context),
+            entry.pageIndex,
+            entry.pageCount,
+          );
+    return Padding(
+      padding: const EdgeInsets.only(top: InkSpace.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: InkSpace.xs,
+            children: [
+              Text(label, style: Theme.of(context).textTheme.bodySmall),
+              if (!entry.isEbook && ratio != null && entry.pageKnown)
+                Text(
+                  percentLabel(AppStrings.of(context), ratio),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+            ],
+          ),
+          if (ratio != null) ...[
+            const SizedBox(height: InkSpace.xs),
+            LinearProgressIndicator(
+              key: const Key('detail-reading-progress'),
+              value: ratio,
+              semanticsLabel: info.label,
+              color: InkoraTheme.action,
+              minHeight: 5,
+              borderRadius: InkRadius.round,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// Lighter hero of library, collection and reading-list pages: kind icon,

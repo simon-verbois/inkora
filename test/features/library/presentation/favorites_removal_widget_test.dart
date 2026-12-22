@@ -8,50 +8,53 @@ import '../../../support/ui_harness.dart';
 
 void main() {
   for (final size in [const Size(390, 844), const Size(1024, 768)]) {
-    testWidgets(
-      'three destinations and series actions work without favorites at $size',
-      (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final harness = await UiHarness.create(tester);
-        addTearDown(() => harness.close(tester));
-        await harness.mount(tester);
-        for (final destination in [
-          'libraries',
-          'downloads',
-          'settings',
-          'libraries',
-        ]) {
-          await openHomeDestination(tester, destination);
-          await tester.pumpAndSettle();
-          expect(
-            harness.container
-                .read(routerProvider)
-                .routeInformationProvider
-                .value
-                .uri
-                .path,
-            destination == 'libraries' ? '/' : '/$destination',
-          );
-        }
-        expect(find.byKey(const Key('navigation-favorites')), findsNothing);
-        await openHomeDestination(tester, 'libraries');
+    testWidgets('navigation and series favorite actions work at $size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final harness = await UiHarness.create(tester);
+      addTearDown(() => harness.close(tester));
+      await harness.mount(tester);
+      for (final destination in [
+        'libraries',
+        'downloads',
+        'settings',
+        'libraries',
+      ]) {
+        await openHomeDestination(tester, destination);
         await tester.pumpAndSettle();
-        final series = find.byWidgetPredicate(
-          (widget) => widget is InkCoverTile && widget.item.id == 'series-a',
+        expect(
+          harness.container
+              .read(routerProvider)
+              .routeInformationProvider
+              .value
+              .uri
+              .path,
+          destination == 'libraries' ? '/' : '/$destination',
         );
-        // A series has a single action, so no context menu repeats the tap.
-        expect(find.byType(PopupMenuButton<String>), findsNothing);
-        await tester.tap(series);
-        await tester.pumpAndSettle();
-        expect(find.byKey(const Key('detail-read')), findsOneWidget);
-        expect(find.byTooltip('Add to favorites'), findsNothing);
-        expect(find.byTooltip('Remove from favorites'), findsNothing);
-        expect(tester.takeException(), isNull);
-        await harness.close(tester);
-      },
-    );
+      }
+      expect(find.byKey(const Key('open-favorites')), findsOneWidget);
+      await openHomeDestination(tester, 'libraries');
+      await tester.pumpAndSettle();
+      final series = find.byWidgetPredicate(
+        (widget) => widget is InkCoverTile && widget.item.id == 'series-a',
+      );
+      expect(find.byType(PopupMenuButton<String>), findsNothing);
+      await tester.tap(series);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('detail-read')), findsOneWidget);
+      expect(find.byTooltip('Add to favorites'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('detail-favorite')));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove from favorites'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('open-favorites')));
+      await tester.pumpAndSettle();
+      expect(find.text('Moonlit District'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await harness.close(tester);
+    });
   }
 }

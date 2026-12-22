@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/app/router.dart';
-import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/features/library/application/cover_providers.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
@@ -13,8 +12,7 @@ import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/features/library/presentation/book_detail_screen.dart';
 import 'package:inkora/features/library/presentation/catalogue_card.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
-import 'package:inkora/features/library/presentation/resume_carousel.dart';
-import 'package:inkora/features/library/presentation/series_header.dart';
+import 'package:inkora/features/library/presentation/catalogue_grid.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/offline/application/offline_coordinator.dart';
 import 'package:inkora/offline/data/download_store.dart';
@@ -80,18 +78,25 @@ void main() {
           ];
           await tester.runAsync(harness.repository.refresh);
           await harness.mount(tester, textScale: scale);
-          final resume = tester.widget<CatalogueShelf>(
+          final resume = tester.widget<CatalogueGrid>(
             find.descendant(
-              of: find.byType(ResumeCarousel),
-              matching: find.byType(CatalogueShelf),
+              of: find.byKey(const Key('home-reading-grid')),
+              matching: find.byType(CatalogueGrid),
             ),
           );
-          expect(resume.items.map((item) => item.identity), [
+          expect(resume.artwork!.map((item) => item.identity), [
             'book:a',
             'book:b',
           ]);
-          expect(find.text('25 %').hitTestable(), findsWidgets);
-          await tester.tap(find.byKey(const ValueKey('resume-a')));
+          expect(find.byKey(const Key('cover-progress')), findsWidgets);
+          final firstCover = find.byKey(const ValueKey('resume-a'));
+          await tester.scrollUntilVisible(firstCover, 150);
+          await Scrollable.ensureVisible(
+            tester.element(firstCover),
+            alignment: .5,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(firstCover);
           await tester.pumpAndSettle();
           expect(
             tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,
@@ -171,22 +176,18 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byType(BookDetailScreen), findsOneWidget);
           expect(find.byType(ReaderScreen), findsNothing);
-          expect(find.text('Novel c'), findsOneWidget);
-          // The file format is not shown on the book page.
-          expect(find.text('PDF'), findsNothing);
-          expect(find.text('EPUB'), findsNothing);
+          expect(find.byKey(const Key('book-detail-title')), findsOneWidget);
+          expect(find.text('PDF'), findsOneWidget);
           expect(
-            tester.widget<SeriesBackdrop>(find.byType(SeriesBackdrop)).item.id,
-            'c',
+            find.byKey(const Key('catalogue-detail-toolbar')),
+            findsOneWidget,
           );
-          expect(
-            tester
-                .widget<InkFloatingHeader>(find.byType(InkFloatingHeader))
-                .transparentBand,
-            isTrue,
-          );
+          expect(find.byKey(const Key('open-libraries')), findsOneWidget);
           if (size.width >= 1000 && scale == 1) {
-            final cover = find.byType(BookCover);
+            final cover = find.descendant(
+              of: find.byType(BookDetailHero),
+              matching: find.byType(BookCover),
+            );
             final heading = find.byKey(const Key('book-detail-title'));
             final action = find.byKey(const Key('book-detail-read'));
             expect(cover, findsOneWidget);
@@ -197,7 +198,7 @@ void main() {
             );
             expect(
               tester.getRect(action).left,
-              closeTo(tester.getRect(heading).left, 1),
+              closeTo(tester.getRect(cover).left, 1),
             );
             expect(
               tester.getRect(action).top,

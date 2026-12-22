@@ -38,7 +38,7 @@ void main() {
           final bounds = tester.getRect(sheet);
           final start = switch (region) {
             'list' => tester.getCenter(
-              find.byKey(const Key('library-choice-all')),
+              find.byKey(const Key('library-choice-library-a')),
             ),
             'title' => Offset(bounds.center.dx, bounds.top + 70),
             'blank' => Offset(bounds.center.dx, bounds.bottom - 50),
@@ -46,12 +46,6 @@ void main() {
           };
           await tester.flingFrom(start, const Offset(0, 450), 1500);
           await tester.pumpAndSettle();
-          if (region != 'filters') {
-            // The library popup is gone; the Filters sheet it came from returns.
-            expect(find.byKey(const Key('library-choice-all')), findsNothing);
-            await tester.binding.handlePopRoute();
-            await tester.pumpAndSettle();
-          }
           expect(sheet, findsNothing);
           expect(find.byKey(const Key('catalogue-search')), findsOneWidget);
           expect(tester.takeException(), isNull);

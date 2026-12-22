@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
-import '../../../app/widgets/ink_divider.dart';
+import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../connection/application/session_controller.dart';
 import '../../settings/application/ui_preferences_provider.dart';
@@ -15,13 +15,18 @@ import '../application/catalogue_providers.dart';
 import '../application/cover_providers.dart';
 import '../domain/catalogue.dart';
 import '../domain/resume_entry.dart';
+import 'catalogue_card.dart';
+import 'catalogue_grid.dart';
 import 'catalogue_screen.dart';
+import 'catalogue_widgets.dart';
 import 'resume_carousel.dart';
 import 'volume_actions.dart';
 
 /// The library catalogue is the home destination, with saved reading above it.
 class LibraryScreen extends ConsumerStatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.libraryId});
+
+  final String? libraryId;
 
   @override
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
@@ -49,8 +54,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       return;
     }
     _poll ??= Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted &&
-          GoRouter.of(context).routeInformationProvider.value.uri.path == '/') {
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         unawaited(_refreshResume());
       }
     });
@@ -98,10 +102,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     // Home is mounted after session restoration. Share the local read with
     // Settings so opening its wide Servers pane can reuse the result.
     ref.listen(savedSessionsProvider, (_, _) {});
-    return const CatalogueScreen(
+    return CatalogueScreen(
       kind: CatalogueKind.series,
+      libraryId: widget.libraryId,
       embedded: true,
-      header: _ResumeSection(),
+      readingSliver: (onDeck) =>
+          _ResumeSection(libraryId: widget.libraryId, onDeck: onDeck),
     );
   }
 }
@@ -110,7 +116,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 /// Continue reading shows in-progress positions from the existing account-scoped,
 /// library-visibility-filtered snapshot; On Deck is reserved for series actions.
 class _ResumeSection extends ConsumerWidget {
-  const _ResumeSection();
+  const _ResumeSection({required this.libraryId, required this.onDeck});
+  final String? libraryId;
+  final bool onDeck;
 
   Future<void> _mark(
     BuildContext context,
@@ -154,17 +162,36 @@ class _ResumeSection extends ConsumerWidget {
       sessionProvider.select((state) => state.session?.accountId),
     );
     return resume.when(
-      loading: () => const SizedBox.shrink(),
-      error: (_, _) => const InkEmptyState(
-        icon: InkIcons.cloudSlash,
-        title: 'Reading history unavailable',
+      loading: () => const SliverToBoxAdapter(),
+      error: (_, _) => const SliverToBoxAdapter(
+        child: InkEmptyState(
+          icon: InkIcons.cloudSlash,
+          title: 'Reading history unavailable',
+        ),
       ),
       data: (entries) {
-        final reading = [
-          for (final entry in entries)
-            if (!entry.onDeck) entry,
-        ];
-        if (reading.isEmpty) return const SizedBox.shrink();
+        final reading = <String, (ResumeEntry, CatalogueItem)>{};
+        for (final entry in entries) {
+          if (entry.onDeck != onDeck ||
+              (libraryId != null && entry.item.libraryId != libraryId)) {
+            continue;
+          }
+          final item = resumeShelfItem(entry);
+          if (item != null) {
+            reading.putIfAbsent(entry.readingIdentity, () => (entry, item));
+          }
+        }
+        if (reading.isEmpty) {
+          return SliverToBoxAdapter(
+            child: onDeck
+                ? const InkEmptyState(
+                    icon: InkIcons.bookOpen,
+                    title: 'Nothing here yet',
+                  )
+                : null,
+          );
+        }
+        final positions = reading.values.toList();
         final window = MediaQuery.sizeOf(context);
         final columns = ref.watch(
           uiPreferencesProvider.select(
@@ -174,31 +201,38 @@ class _ResumeSection extends ConsumerWidget {
             ),
           ),
         );
-        return Column(
-          children: [
-            Padding(
-              // No side margins: the carousel runs to both screen edges so the
-              // neighbouring cards show there and the row visibly scrolls.
-              padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
-              child: InkPanel(
-                framed: false,
-                title: 'Continue reading',
-                titleInset: 16,
-                child: ResumeCarousel(
-                  entries: reading,
-                  columns: columns,
-                  bleed: 16,
-                  onMarkReading: accountId == null
-                      ? null
-                      : (entry, read) =>
-                            _mark(context, ref, entry, accountId, read: read),
-                ),
+        return SliverMainAxisGroup(
+          key: const Key('home-reading-grid'),
+          slivers: [
+            SliverToBoxAdapter(
+              child: CatalogueSectionHeading(
+                title: onDeck ? 'Up next' : 'Continue reading',
               ),
             ),
-            Padding(
-              key: const Key('home-section-separator'),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-              child: const InkDivider(height: 1),
+            CatalogueGrid(
+              artwork: positions.map((position) => position.$1.item).toList(),
+              columns: columns,
+              coverOnly: true,
+              topPadding: InkSpace.sm,
+              itemCount: positions.length,
+              itemBuilder: (_, index) {
+                final (entry, item) = positions[index];
+                return InkCoverTile(
+                  item: item,
+                  resume: entry,
+                  coverItem: entry.item,
+                  overlay: true,
+                  onOpen: (_) => context.pushNamed(
+                    'reader',
+                    pathParameters: {'id': entry.item.id},
+                  ),
+                  onMarkReading:
+                      accountId == null || onDeck || !entry.item.canOpen
+                      ? null
+                      : (read) =>
+                            _mark(context, ref, entry, accountId, read: read),
+                );
+              },
             ),
           ],
         );

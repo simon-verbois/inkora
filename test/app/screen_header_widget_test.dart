@@ -5,9 +5,7 @@ import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
-import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
-import 'package:inkora/features/library/presentation/series_header.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/catalogue_fakes.dart';
@@ -67,11 +65,11 @@ void main() {
     tester,
   ) async {
     final harness = await _mount(tester, const Size(320, 240));
-    // Destinations, search and filters sit in the bottom bar at every size.
+    // The dock and the catalogue toolbar remain usable in a short window.
     for (final key in const [
       Key('open-downloads'),
-      Key('open-downloads'),
-      Key('reading-history-action'),
+      Key('open-home'),
+      Key('open-favorites'),
       Key('open-search'),
       Key('catalogue-floating-filters'),
     ]) {
@@ -98,10 +96,10 @@ void main() {
       (tester) async {
         final harness = await _mount(tester, size);
         final downloads = find.byKey(const Key('open-downloads'));
-        // Home has no header at all: no wordmark and no profile button.
+        // The new toolbar uses the page title and a drawer button.
         expect(find.byType(InkScreenHeader), findsNothing);
         expect(find.byType(InkoraWordmark), findsNothing);
-        expect(find.byKey(const Key('reading-history-action')), findsOneWidget);
+        expect(find.byKey(const Key('open-favorites')), findsOneWidget);
         expect(downloads.hitTestable(), findsOneWidget);
         await tester.tap(find.byKey(const Key('open-search')));
         await tester.pumpAndSettle();
@@ -109,7 +107,7 @@ void main() {
         final fieldState = tester.state(field);
         final bar = tester.getRect(find.byKey(const Key('search-overlay')));
         // A frameless field sits centred at the top, below the status bar, over
-        // a dimmed veil; only its button lives in the bottom bar.
+        // a dimmed veil.
         expect(bar.width, lessThanOrEqualTo(640));
         expect(bar.left, greaterThanOrEqualTo(0));
         expect(bar.right, lessThanOrEqualTo(size.width));
@@ -269,150 +267,80 @@ void main() {
       await harness.close(tester);
     });
 
-    testWidgets('all detail kinds use the floating Back bubble at $size', (
-      tester,
-    ) async {
-      final harness = await _mount(tester, size);
-      final router = harness.container.read(routerProvider);
-      for (final location in [
-        '/catalogue/series/series-a',
-        '/catalogue/book/book-0',
-        '/catalogue/library/library-a',
-        '/catalogue/collection/collection-a',
-        '/catalogue/readlist/readlist-a',
-      ]) {
-        unawaited(router.push<void>(location));
-        await tester.pumpAndSettle();
-        expect(find.byType(InkFloatingHeader), findsOneWidget);
-        expect(find.byType(InkScreenHeader), findsNothing, reason: location);
-        expect(find.byType(InkoraWordmark), findsNothing);
-        final back = find.byKey(const Key('floating-header-back'));
-        expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
-        // Safe area + margin above the bubble, in every orientation.
-        expect(tester.getTopLeft(back).dy, 24 + 8, reason: location);
-        await tester.tap(back);
-        await tester.pumpAndSettle();
-        expect(find.byType(CatalogueDetailScreen), findsNothing);
-        expect(router.routeInformationProvider.value.uri.path, '/');
-      }
-      await harness.close(tester);
-    });
-
     testWidgets(
-      'series content starts below the bubble at rest and while scrolling at $size',
+      'detail routes provide Back and the catalogue toolbar at $size',
       (tester) async {
         final harness = await _mount(tester, size);
-        unawaited(
-          harness.container
-              .read(routerProvider)
-              .push<void>('/catalogue/series/series-a'),
-        );
-        await tester.pumpAndSettle();
-        final back = find.byKey(const Key('floating-header-back'));
-        final bubble = tester.getRect(back);
-        final inset = 24 + InkFloatingHeader.barExtent;
-        expect(bubble.bottom + 8, inset);
-        final hero = find.byType(SeriesHero);
-        final read = find.byKey(const Key('detail-read'));
-        if (wideSeries) {
-          expect(tester.getTopLeft(hero).dy, 0);
-          final cover = find.descendant(
-            of: hero,
-            matching: find.byType(BookCover),
+        final router = harness.container.read(routerProvider);
+        for (final (location, hasDock) in [
+          ('/catalogue/series/series-a', true),
+          ('/catalogue/book/book-0', true),
+          ('/catalogue/library/library-a', false),
+          ('/catalogue/collection/collection-a', false),
+          ('/catalogue/readlist/readlist-a', false),
+        ]) {
+          unawaited(router.push<void>(location));
+          await tester.pumpAndSettle();
+          final back = find.byKey(
+            Key(hasDock ? 'detail-back' : 'floating-header-back'),
           );
-          expect(tester.getTopLeft(cover).dy, greaterThanOrEqualTo(inset));
-          expect(tester.getTopLeft(find.byType(SeriesBackdrop)).dy, 0);
+          expect(back.hitTestable(), findsOneWidget, reason: location);
           expect(
-            tester.getTopLeft(find.byKey(const Key('series-pane-divider'))).dy,
-            0,
+            find.byKey(const Key('open-libraries')),
+            hasDock ? findsOneWidget : findsNothing,
           );
-        } else {
-          expect(tester.getTopLeft(hero).dy, greaterThanOrEqualTo(inset));
-          // Artwork reaches behind the status bar and Back band; content
-          // keeps its own clipped viewport below the controls.
-          expect(tester.getTopLeft(find.byType(SeriesBackdrop)).dy, 0);
-          final band = tester.widget<DecoratedBox>(
-            find.byKey(const Key('floating-header-rest')),
+          expect(
+            find.byType(InkFloatingHeader),
+            hasDock ? findsNothing : findsOneWidget,
           );
-          expect((band.decoration as BoxDecoration).color, Colors.transparent);
-        }
-        if (wideSeries) {
-          final pane = find.byKey(const Key('series-volumes-pane'));
-          expect(tester.getTopLeft(pane).dy, 24);
-          expect(find.byKey(const Key('floating-header-rest')), findsNothing);
           await tester.tap(back);
           await tester.pumpAndSettle();
-          await harness.close(tester);
-          return;
+          expect(find.byType(CatalogueDetailScreen), findsNothing);
+          expect(router.routeInformationProvider.value.uri.path, '/');
         }
-        expect(find.byKey(const Key('floating-header-rest')), findsOneWidget);
-        // Wide windows have two panes; the About pane drives the header.
-        final viewport = find
-            .descendant(
-              of: find.byType(CatalogueDetailScreen),
-              matching: find.byType(CustomScrollView),
-            )
-            .first;
-        // The scroll viewport itself starts below the bubble band, so no
-        // content can be painted or hit under the bubble at any offset.
-        expect(tester.getTopLeft(viewport).dy, greaterThanOrEqualTo(inset));
-        final scroll = tester.state<ScrollableState>(
-          find
-              .descendant(of: viewport, matching: find.byType(Scrollable))
-              .first,
-        );
-        for (final offset in [1.0, 20.0, 47.0]) {
-          scroll.position.jumpTo(offset);
-          await tester.pump();
-          expect(
-            find.byKey(const Key('floating-header-scrolled')),
-            findsOneWidget,
-          );
-        }
-        // Between crossings the bar is not rebuilt (same widget instance).
-        final scrolledBar = tester.widget(
-          find.byKey(const Key('floating-header-scrolled')),
-        );
-        scroll.position.jumpTo(30);
-        await tester.pump();
-        expect(
-          tester.widget(find.byKey(const Key('floating-header-scrolled'))),
-          same(scrolledBar),
-        );
-        expect(find.byKey(const Key('floating-header-title')), findsNothing);
-        scroll.position.jumpTo(48);
-        await tester.pump();
-        final titled = find.byKey(const Key('floating-header-titled'));
-        expect(titled, findsOneWidget);
-        expect(
-          find.descendant(of: titled, matching: find.text('Moonlit District')),
-          findsOneWidget,
-        );
-        final titledBar = tester.widget(titled);
-        for (final offset in [120.0, 260.0]) {
-          scroll.position.jumpTo(offset);
-          await tester.pump();
-          expect(tester.widget(titled), same(titledBar));
-        }
-        // The Continue/Start button scrolled up never overlaps the bubble:
-        // the bubble stays on top for hits, and revealing it lands below.
-        expect(tester.getTopLeft(back).dy, bubble.top);
-        expect(back.hitTestable(), findsOneWidget);
-        scroll.position.jumpTo(80);
-        await tester.pump();
-        await tester.ensureVisible(read);
-        await tester.pumpAndSettle();
-        expect(tester.getTopLeft(read).dy, greaterThanOrEqualTo(inset));
-        expect(read.hitTestable(), findsOneWidget);
-        scroll.position.jumpTo(0);
-        await tester.pump();
-        expect(find.byKey(const Key('floating-header-rest')), findsOneWidget);
-        await tester.tap(back);
-        await tester.pumpAndSettle();
-        expect(find.byType(CatalogueDetailScreen), findsNothing);
         await harness.close(tester);
       },
     );
+
+    testWidgets('series toolbar and dock stay fixed while scrolling at $size', (
+      tester,
+    ) async {
+      final harness = await _mount(tester, size);
+      unawaited(
+        harness.container
+            .read(routerProvider)
+            .push<void>('/catalogue/series/series-a'),
+      );
+      await tester.pumpAndSettle();
+      final toolbar = find.byKey(const Key('catalogue-detail-toolbar'));
+      final dock = find.byKey(const Key('open-libraries'));
+      final barBounds = tester.getRect(toolbar);
+      final dockBounds = tester.getRect(dock);
+      expect(barBounds.top, 24);
+      final viewport = find.byKey(
+        wideSeries
+            ? const Key('series-volumes-pane')
+            : const ValueKey('series-series-a'),
+      );
+      expect(
+        tester.getTopLeft(viewport).dy,
+        greaterThanOrEqualTo(barBounds.bottom),
+      );
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(of: viewport, matching: find.byType(Scrollable)).first,
+      );
+      for (final offset in [20.0, 60.0, 120.0]) {
+        scroll.position.jumpTo(offset);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(toolbar), barBounds);
+        expect(tester.getRect(dock), dockBounds);
+        expect(
+          find.byKey(const Key('detail-back')).hitTestable(),
+          findsOneWidget,
+        );
+      }
+      await harness.close(tester);
+    });
   }
 
   testWidgets('Home bottom bar stays fixed while scrolling', (tester) async {
@@ -424,12 +352,9 @@ void main() {
           entry('series-$i', kind: CatalogueKind.series, title: 'Series $i'),
       ],
     );
-    final tools = find.byKey(
-      const Key('catalogue-floating-actions'),
-      skipOffstage: false,
-    );
+    final tools = find.byKey(const Key('home-header'), skipOffstage: false);
     final search = find.byKey(const Key('open-search'));
-    final history = find.byKey(const Key('reading-history-action'));
+    final history = find.byKey(const Key('open-favorites'));
     expect(find.byType(InkScreenHeader), findsNothing);
     expect(find.descendant(of: tools, matching: search), findsOneWidget);
     final searchRect = tester.getRect(search);

@@ -8,6 +8,7 @@ import '../../../app/widgets/inkora_widgets.dart';
 import '../../../offline/application/offline_coordinator.dart';
 import '../../../offline/data/download_store.dart';
 import '../../../offline/presentation/download_book_action.dart';
+import '../application/catalogue_providers.dart';
 import '../application/series_actions.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_filters.dart';
@@ -48,10 +49,12 @@ class InkCoverTile extends ConsumerWidget {
     this.onRemoveDownload,
     this.downloaded = false,
     this.onMarkReading,
+    this.overlay = false,
   });
   final CatalogueItem item;
   final CatalogueItem? coverItem;
   final ResumeEntry? resume;
+  final bool overlay;
   final int titleMaxLines;
   final ValueChanged<CatalogueItem>? onOpen;
 
@@ -94,6 +97,7 @@ class InkCoverTile extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     bool downloaded,
+    bool? favorite,
   ) {
     if (!item.canOpen) return const [];
     final book = item.kind == CatalogueKind.book;
@@ -119,6 +123,24 @@ class InkCoverTile extends ConsumerWidget {
           label: 'View details',
           icon: InkIcons.info,
           run: () => openCatalogueItem(context, item),
+        ),
+      if (favorite != null)
+        (
+          label: favorite ? 'Remove from favorites' : 'Add to favorites',
+          icon: favorite ? Icons.star_rounded : Icons.star_border_rounded,
+          run: () async {
+            try {
+              final repository = await ref.read(
+                catalogueRepositoryProvider.future,
+              );
+              if (!context.mounted) return;
+              await repository?.store.setFavorite(item, favorite: !favorite);
+            } catch (_) {
+              if (context.mounted) {
+                notifyInk(context, 'Unable to update favorites.');
+              }
+            }
+          },
         ),
       if (onMarkReading != null) ...[
         (
@@ -172,8 +194,36 @@ class InkCoverTile extends ConsumerWidget {
     final description = resume == null
         ? catalogueDescription(item, context: context)
         : progress.label;
+    final subtitle = resume != null && !resume!.isEbook
+        ? title
+        : item.isEbook && item.metadata.authors.isNotEmpty
+        ? catalogueDescription(item, context: context)
+        : null;
     final ratio = resume == null ? null : progress.ratio;
-    final actions = _actions(context, ref, downloaded);
+    final favorite =
+        overlay &&
+            (item.kind == CatalogueKind.series ||
+                item.kind == CatalogueKind.book)
+        ? ref.watch(
+            catalogueFavoritesProvider.select(
+              (state) => state.asData?.value.any(
+                (saved) => saved.identity == item.identity,
+              ),
+            ),
+          )
+        : null;
+    final actions = _actions(context, ref, downloaded, favorite);
+    final artwork = BookCover(
+      item: coverItem ?? item,
+      readingStatus: switch (progress.state) {
+        ReadingState.unread => ReadingStatus.unread,
+        ReadingState.reading => ReadingStatus.inProgress,
+        ReadingState.read => ReadingStatus.completed,
+      },
+      available: item.canOpen,
+      downloaded: downloaded,
+      showReadingStatus: resume == null,
+    );
     final semantics = [
       title,
       description,
@@ -201,54 +251,124 @@ class InkCoverTile extends ConsumerWidget {
             onTap: item.canOpen ? () => _open(context) : null,
             onTapDown: (details) => pressed = details.globalPosition,
             onLongPress: actions.isEmpty ? null : longPress,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Stack(
-                  children: [
-                    BookCover(
-                      item: coverItem ?? item,
-                      readingStatus: switch (progress.state) {
-                        ReadingState.unread => ReadingStatus.unread,
-                        ReadingState.reading => ReadingStatus.inProgress,
-                        ReadingState.read => ReadingStatus.completed,
-                      },
-                      available: item.canOpen,
-                      downloaded: downloaded,
-                      showReadingStatus: resume == null,
+            child: overlay
+                ? ClipRRect(
+                    borderRadius: InkRadius.medium,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        artwork,
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: [0, .45, 1],
+                              colors: [
+                                Colors.transparent,
+                                Colors.transparent,
+                                Color(0xf5000000),
+                              ],
+                            ),
+                          ),
+                        ),
+                        PositionedDirectional(
+                          start: 10,
+                          end: 10,
+                          bottom: ratio == null ? 10 : 14,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (subtitle != null)
+                                Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: const Color(0xffddd8e4),
+                                  ),
+                                ),
+                              Text(
+                                resume != null && !resume!.isEbook
+                                    ? volumeDisplayName(
+                                            strings,
+                                            resume!.item.title,
+                                            resume!.item.number,
+                                          ) ??
+                                          title
+                                    : title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style:
+                                    catalogueTitleStyle(
+                                      context,
+                                      constraints.maxWidth,
+                                    )?.copyWith(color: Colors.white) ??
+                                    const TextStyle(color: Colors.white),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (ratio != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: LinearProgressIndicator(
+                              key: const Key('cover-progress'),
+                              value: ratio,
+                              color: InkoraTheme.action,
+                              backgroundColor: const Color(0xff775222),
+                              minHeight: 5,
+                              borderRadius: InkRadius.round,
+                              semanticsLabel: progress.label,
+                            ),
+                          ),
+                      ],
                     ),
-                    if (ratio != null)
-                      Positioned(
-                        left: InkSpace.sm,
-                        right: InkSpace.sm,
-                        bottom: InkSpace.sm,
-                        child: LinearProgressIndicator(
-                          key: const Key('cover-progress'),
-                          value: ratio,
-                          minHeight: 5,
-                          backgroundColor: colors.scrim,
-                          borderRadius: InkRadius.small,
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Stack(
+                        children: [
+                          artwork,
+                          if (ratio != null)
+                            Positioned(
+                              left: InkSpace.sm,
+                              right: InkSpace.sm,
+                              bottom: InkSpace.sm,
+                              child: LinearProgressIndicator(
+                                key: const Key('cover-progress'),
+                                value: ratio,
+                                minHeight: 5,
+                                backgroundColor: colors.scrim,
+                                borderRadius: InkRadius.small,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: InkSpace.xs),
+                      Text(
+                        title,
+                        maxLines: titleMaxLines,
+                        overflow: TextOverflow.ellipsis,
+                        style: catalogueTitleStyle(
+                          context,
+                          constraints.maxWidth,
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: InkSpace.xs),
-                Text(
-                  title,
-                  maxLines: titleMaxLines,
-                  overflow: TextOverflow.ellipsis,
-                  style: catalogueTitleStyle(context, constraints.maxWidth),
-                ),
-                Text(
-                  description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.meta?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                      Text(
+                        description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.meta?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -257,6 +377,17 @@ class InkCoverTile extends ConsumerWidget {
 }
 
 /// Grid item builder for first loads; the first tile announces loading once.
+Widget coverOnlySkeletonBuilder(BuildContext context, int index) {
+  const skeleton = InkSkeleton();
+  return index == 0
+      ? Semantics(
+          label: context.tr('Loading'),
+          excludeSemantics: true,
+          child: skeleton,
+        )
+      : const ExcludeSemantics(child: skeleton);
+}
+
 Widget coverSkeletonBuilder(BuildContext context, int index) => index == 0
     ? Semantics(
         label: context.tr('Loading'),

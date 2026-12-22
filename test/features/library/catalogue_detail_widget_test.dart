@@ -19,7 +19,7 @@ import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/ui_harness.dart';
-import 'series_detail_widget_test.dart' show showVolumeList;
+import 'series_detail_widget_test.dart' show showAbout, showVolumeList;
 
 const metadata = CatalogueMetadata(
   status: 'ENDED',
@@ -96,7 +96,7 @@ Future<void> seed(
 
 void main() {
   testWidgets(
-    'series back bubble survives scrolling and returns to its originating route',
+    'series Back survives scrolling and returns to its originating route',
     (tester) async {
       final harness = await UiHarness.create(
         tester,
@@ -108,7 +108,7 @@ void main() {
       final router = harness.container.read(routerProvider);
       unawaited(router.push('/catalogue/series/series-a'));
       await tester.pumpAndSettle();
-      final bubble = find.byKey(const Key('floating-header-back'));
+      final bubble = find.byKey(const Key('detail-back'));
       final position = tester.getTopLeft(bubble);
       expect(tester.getSize(bubble).shortestSide, greaterThanOrEqualTo(48));
       final scroll = find.descendant(
@@ -153,6 +153,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('2 livres'), findsOneWidget);
+    await showAbout(tester);
     // Key facts: localized labels around server-owned values.
     final strings = AppStrings('fr');
     final facts = find.byKey(const Key('series-key-facts'));
@@ -259,6 +260,7 @@ void main() {
               );
             }
           }
+          await showAbout(tester);
           // The synopsis always shows in full; there is no disclosure.
           expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
           final synopsis = find.byKey(const Key('series-synopsis'));
@@ -316,6 +318,11 @@ void main() {
             await tester.pumpAndSettle();
           }
           await tester.tap(row);
+          await tester.pumpAndSettle();
+          expect(find.byType(BookDetailScreen), findsOneWidget);
+          final bookRead = find.byKey(const Key('book-detail-read'));
+          await tester.ensureVisible(bookRead);
+          await tester.tap(bookRead);
           await tester.pumpAndSettle();
           expect(
             tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,

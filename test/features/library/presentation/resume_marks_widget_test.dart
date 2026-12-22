@@ -11,7 +11,6 @@ import 'package:inkora/core/storage/app_database.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
-import 'package:inkora/features/library/presentation/resume_carousel.dart';
 import 'package:inkora/features/library/presentation/volume_actions.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/offline/data/progress_store.dart';
@@ -369,6 +368,10 @@ void main() {
         );
         addTearDown(() => harness.close(tester));
         await harness.mount(tester, textScale: 2);
+        final cover = find.byKey(const ValueKey('resume-$_book'));
+        await tester.scrollUntilVisible(cover, 120);
+        await tester.ensureVisible(cover);
+        await tester.pumpAndSettle();
         final actions =
             tester
                 .getSemantics(find.byKey(const ValueKey('resume-$_book')))
@@ -390,7 +393,11 @@ void main() {
           findsOneWidget,
         );
         // The bottom bar leaves less room: the menu scrolls at 200% text.
-        await tester.ensureVisible(find.text(strings.text('Mark unread')));
+        await tester.scrollUntilVisible(
+          find.text(strings.text('Mark unread')),
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
         await tester.pumpAndSettle();
         expect(
           find.text(strings.text('Mark unread')).hitTestable(),
@@ -399,7 +406,7 @@ void main() {
         expect(tester.takeException(), isNull);
         harness.container.read(routerProvider).pop();
         await tester.pumpAndSettle();
-        expect(find.byType(ResumeCarousel), findsOneWidget);
+        expect(find.byKey(const Key('home-reading-grid')), findsOneWidget);
         semantics.dispose();
         await harness.close(tester);
       },

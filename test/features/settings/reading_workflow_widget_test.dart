@@ -7,6 +7,7 @@ import 'package:inkora/reader/data/reading_history.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/connection_fakes.dart';
+import '../../support/home_navigation.dart';
 import '../../support/polling.dart';
 import '../../support/reader_fakes.dart';
 import '../../support/ui_harness.dart';
@@ -82,7 +83,7 @@ void main() {
             ),
       );
       await harness.mount(tester);
-      await tester.tap(find.byKey(const Key('reading-history-action')));
+      await tapHomeAction(tester, 'history');
       await tester.pumpAndSettle();
       // The device open is described from the catalogue: series title, then
       // the volume, its state and the time under Today.

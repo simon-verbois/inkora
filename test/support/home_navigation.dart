@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:inkora/app/theme/inkora_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Return to the retained Home before opening one of its header destinations.
@@ -16,49 +17,30 @@ Future<void> openHomeDestination(
   await tapHomeAction(tester, destination);
 }
 
-/// Use the overflow menu when the current header cannot fit direct actions.
 Future<void> tapHomeAction(WidgetTester tester, String destination) async {
-  if (destination == 'settings') return openSettings(tester);
-  final menu = find.byKey(const Key('home-menu'));
-  if (menu.evaluate().isNotEmpty) {
-    await tester.tap(menu);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey('home-menu-$destination')));
+  if (destination == 'settings' || destination == 'history') {
+    await tapDestinationKey(tester, destination);
   } else {
-    await tester.tap(
-      find.byKey(
-        ValueKey(
-          destination == 'history'
-              ? 'reading-history-action'
-              : 'open-$destination',
-        ),
-      ),
-    );
+    await tester.tap(find.byKey(ValueKey('open-$destination')));
   }
   await tester.pumpAndSettle();
 }
 
-/// Open the library choice from the Filters sheet, where the bottom-bar
-/// layout offers it (the Home header no longer has a library button).
+/// Open the library drawer from the bottom navigation.
 Future<void> openLibraryChoice(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('filters-library')));
+  await tester.tap(find.byKey(const Key('open-libraries')));
   await tester.pumpAndSettle();
 }
 
-/// Settings is the fourth destination of the bottom bar.
-///
-/// With [settle] false the route transition is left running, for motion tests.
 Future<void> openSettings(WidgetTester tester, {bool settle = true}) async {
-  await tester.tap(find.byKey(const Key('open-settings')));
+  await tapDestinationKey(tester, 'settings');
   if (settle) await tester.pumpAndSettle();
 }
 
 /// About is the last row of the Settings index, or of the wide sidebar.
 Future<void> openAbout(WidgetTester tester) async {
   // Settings shows no bar: from inside it, the index is already open.
-  if (find.byKey(const Key('open-settings')).evaluate().isNotEmpty) {
+  if (find.byKey(const Key('home-menu')).evaluate().isNotEmpty) {
     await openSettings(tester);
   }
   final tile = find.byKey(const Key('settings-category-about'));
@@ -82,5 +64,29 @@ Future<void> openAbout(WidgetTester tester) async {
 
 /// Tap a primary destination by its key in the bottom bar.
 Future<void> tapDestinationKey(WidgetTester tester, String key) async {
-  await tester.tap(find.byKey(ValueKey(key)));
+  final menuDestination = switch (key) {
+    'open-settings' || 'settings' => 'settings',
+    'reading-history-action' || 'history' => 'history',
+    _ => null,
+  };
+  if (menuDestination != null) {
+    await tester.tap(find.byKey(const Key('home-menu')));
+    await tester.pumpAndSettle();
+    final row = find.byKey(ValueKey('home-menu-$menuDestination'));
+    final scroll = find.descendant(
+      of: find.byKey(const Key('home-navigation-drawer')),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(row, 120, scrollable: scroll);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pump();
+    final drawer = find.byKey(const Key('home-navigation-drawer'));
+    for (var frame = 0; drawer.evaluate().isNotEmpty && frame < 5; frame++) {
+      await tester.pump(InkoraMotion.fast);
+    }
+    await tester.pump();
+  } else {
+    await tester.tap(find.byKey(ValueKey(key)));
+  }
 }

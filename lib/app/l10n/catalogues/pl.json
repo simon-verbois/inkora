@@ -856,5 +856,17 @@
   "Later": "Później",
   "Reset": "Resetuj",
   "Sort": "Sortuj",
-  "See all ({0})": "Pokaż wszystko ({0})"
+  "See all ({0})": "Pokaż wszystko ({0})",
+  "Home": "Strona główna",
+  "Offline": "Bez połączenia",
+  "Favorites": "Ulubione",
+  "Catalogue": "Katalog",
+  "Refresh": "Odśwież",
+  "No favorites yet": "Brak ulubionych",
+  "Press and hold a cover to add it to your favorites.": "Naciśnij i przytrzymaj okładkę, aby dodać ją do ulubionych.",
+  "Add to favorites": "Dodaj do ulubionych",
+  "Remove from favorites": "Usuń z ulubionych",
+  "Unable to update favorites.": "Nie udało się zaktualizować ulubionych.",
+  "Recent": "Najnowsze",
+  "View volume": "Zobacz tom"
 }

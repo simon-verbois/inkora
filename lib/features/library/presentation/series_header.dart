@@ -5,9 +5,9 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../application/catalogue_providers.dart';
-import '../application/cover_providers.dart';
 import '../application/series_resume.dart';
 import '../domain/catalogue.dart';
+import '../domain/resume_entry.dart';
 import '../domain/volume_progress.dart';
 import 'book_cover.dart';
 import 'catalogue_detail_widgets.dart';
@@ -42,113 +42,12 @@ IconData seriesStatusIcon(String status) => switch (status.toUpperCase()) {
 String volumeName(AppStrings strings, SeriesVolume volume) =>
     volumeDisplayName(strings, volume.title, volume.number) ?? '';
 
-/// Decoded width of the backdrop: small enough that upscaling alone gives the
-/// soft look of a blur, large enough to keep the cover's shapes recognisable.
-const _backdropWidth = 24;
-
-/// Magnification of the cover's top part behind the hero.
-const _backdropZoom = 1.6;
-
-/// Blurred cover behind the compact page or wide information pane. One instance
-/// stays outside the scrolling content: artwork is decoded at 24 px and
-/// magnified inside a RepaintBoundary, without sampling the screen with a
-/// BackdropFilter. A gradient fades it into the page background (fully opaque
-/// before the tabs), which is also the floating header band's color.
-class SeriesBackdrop extends ConsumerWidget {
-  const SeriesBackdrop({super.key, required this.item});
-  final CatalogueItem item;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final background = Theme.of(context).scaffoldBackgroundColor;
-    final repository = item.canOpen
-        ? ref.watch(coverRepositoryProvider).asData?.value
-        : null;
-    final key = (kind: item.kind.name, id: item.id, modified: item.modified);
-    final bytes = repository == null
-        ? null
-        : ref.watch(coverProvider(key)).asData?.value ?? repository.peek(key);
-    return ExcludeSemantics(
-      child: RepaintBoundary(
-        child: ClipRect(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (bytes != null)
-                // Decoded at 24 px and upscaled with high-quality sampling:
-                // the decoder's averaging plus the interpolation give a soft,
-                // blurred look without an offscreen filter pass over the whole
-                // header on every transition frame. The cover's top part is
-                // magnified so its subject stays recognisable behind the hero.
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: Transform.scale(
-                    scale: _backdropZoom,
-                    alignment: Alignment.topCenter,
-                    child: Image(
-                      key: const Key('series-backdrop'),
-                      image: CoverImageProvider(
-                        CoverImageKey(
-                          repository!.accountId,
-                          key,
-                          repository.version(key),
-                          _backdropWidth,
-                          (_backdropWidth / InkoraLayout.coverRatio).ceil(),
-                          generation: repository.generation,
-                        ),
-                        bytes,
-                      ),
-                      width: double.infinity,
-                      fit: BoxFit.fitWidth,
-                      alignment: Alignment.topCenter,
-                      filterQuality: FilterQuality.high,
-                      gaplessPlayback: true,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    // Artwork stays readable behind the cover and title, then
-                    // melts into the page colour before the tabs.
-                    stops: const [0, .16, .33],
-                    colors: [
-                      background.withValues(alpha: .35),
-                      background.withValues(alpha: .75),
-                      background,
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Cover, title, creators, book count, publication status and overall
 /// reading progress.
 class SeriesHero extends ConsumerWidget {
-  const SeriesHero({
-    super.key,
-    required this.item,
-    required this.volumeCount,
-    this.coverWidth = 128,
-    this.topInset = 0,
-    this.showBackdrop = true,
-  });
+  const SeriesHero({super.key, required this.item, required this.volumeCount});
   final CatalogueItem item;
   final int volumeCount;
-  final double coverWidth;
-
-  /// Space inside the backdrop for an overlaying Back button and status bar.
-  final double topInset;
-  final bool showBackdrop;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -156,6 +55,31 @@ class SeriesHero extends ConsumerWidget {
     // The byline names the writer only; other credits stay in the details.
     final authors = bylineNames(item.metadata);
     final status = item.metadata.status;
+    final resume = ref.watch(seriesResumeIdsProvider(item.id));
+    final reading =
+        ref.watch(
+          seriesProgressProvider(item.id).select((state) {
+            final data = state.asData?.value;
+            final volume = data == null ? null : currentVolume(data, resume);
+            if (volume == null) return null;
+            final progress = data!.of(volume.id);
+            if (!progress.reading) return null;
+            return ResumeEntry(
+              item: volume.item,
+              pageIndex: progress.pageIndex ?? 0,
+              pageCount: volume.pageCount,
+              fraction: 0,
+              pageKnown: progress.pageIndex != null && volume.pageCount > 0,
+              totalProgression: progress.ratio,
+            );
+          }),
+        ) ??
+        ref.watch(
+          resumeEntriesProvider.select(
+            (state) =>
+                seriesResume(state.asData?.value ?? const [], item.id).reading,
+          ),
+        );
     final information = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -184,6 +108,7 @@ class SeriesHero extends ConsumerWidget {
         ],
         const SizedBox(height: InkSpace.sm),
         Wrap(
+          key: const Key('series-hero-facts'),
           spacing: InkSpace.xs + 2,
           runSpacing: InkSpace.xs + 2,
           children: [
@@ -201,38 +126,32 @@ class SeriesHero extends ConsumerWidget {
               ),
           ],
         ),
+        if (reading != null) DetailReadProgress(entry: reading),
       ],
     );
-    return Stack(
-      children: [
-        if (showBackdrop) Positioned.fill(child: SeriesBackdrop(item: item)),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            InkSpace.lg,
-            topInset + InkSpace.sm,
-            InkSpace.lg,
-            InkSpace.lg,
-          ),
-          child: DetailHeroLayout(
-            cover: BookCover(item: item, width: coverWidth, showStatus: false),
-            information: information,
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        InkSpace.lg,
+        InkSpace.sm,
+        InkSpace.lg,
+        InkSpace.lg,
+      ),
+      child: DetailHeroLayout(
+        cover: BookCover(
+          item: item,
+          width: MediaQuery.textScalerOf(context).scale(1) > 1.5 ? 96 : 128,
+          showStatus: false,
         ),
-      ],
+        information: information,
+      ),
     );
   }
 }
 
-/// Primary reading action with the book title and the batch-download button.
+/// Primary reading action and a shortcut to the current volume details.
 class SeriesReadAction extends ConsumerWidget {
-  const SeriesReadAction({
-    super.key,
-    required this.seriesId,
-    required this.onDownload,
-    this.onMark,
-  });
+  const SeriesReadAction({super.key, required this.seriesId, this.onMark});
   final String seriesId;
-  final VoidCallback onDownload;
   final VoidCallback? onMark;
 
   @override
@@ -279,44 +198,68 @@ class SeriesReadAction extends ConsumerWidget {
           ) ??
           '';
     }
-    return Row(
-      children: [
-        Expanded(
-          child: target == null
-              ? const SizedBox.shrink()
-              : FilledButton.icon(
-                  key: const Key('detail-read'),
-                  onPressed: () => openBookReader(context, target!),
-                  icon: const Icon(InkIcons.play, size: 20),
-                  label: Text(
-                    strings.text(
-                      (target.id == reading?.item.id ||
-                              progress?.of(target.id).reading == true)
-                          ? 'Resume - {0}'
-                          : 'Start - {0}',
-                      [label!],
+    return LayoutBuilder(
+      builder: (context, bounds) => Row(
+        children: [
+          Expanded(
+            child: target == null
+                ? const SizedBox.shrink()
+                : FilledButton.icon(
+                    key: const Key('detail-read'),
+                    onPressed: () => openBookReader(context, target!),
+                    icon: const Icon(InkIcons.play, size: 20),
+                    label: Text(
+                      strings.text(
+                        (target.id == reading?.item.id ||
+                                progress?.of(target.id).reading == true)
+                            ? 'Resume - {0}'
+                            : 'Start - {0}',
+                        [label!],
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                  ),
+          ),
+          const SizedBox(width: InkSpace.sm),
+          IconButton.outlined(
+            key: const Key('detail-mark'),
+            tooltip: strings.text('Reading progress'),
+            onPressed: onMark,
+            icon: const Icon(InkIcons.check),
+          ),
+          if (target != null) ...[
+            const SizedBox(width: InkSpace.sm),
+            if (bounds.maxWidth >= 340 &&
+                MediaQuery.textScalerOf(context).scale(1) <= 1.3)
+              SizedBox(
+                width: 110,
+                child: OutlinedButton(
+                  key: const Key('detail-view-volume'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: InkSpace.xs,
+                    ),
+                  ),
+                  onPressed: () => openCatalogueDetails(context, target!),
+                  child: const LText(
+                    'View volume',
                     textAlign: TextAlign.center,
                     maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-        ),
-        const SizedBox(width: InkSpace.sm),
-        IconButton.outlined(
-          key: const Key('detail-mark'),
-          tooltip: strings.text('Reading progress'),
-          onPressed: onMark,
-          icon: const Icon(InkIcons.check),
-        ),
-        const SizedBox(width: InkSpace.sm),
-        IconButton.outlined(
-          key: const Key('detail-download'),
-          tooltip: strings.text('Download volumes'),
-          onPressed: onDownload,
-          icon: const Icon(InkIcons.downloadSimple),
-        ),
-      ],
+              )
+            else
+              IconButton.outlined(
+                key: const Key('detail-view-volume'),
+                tooltip: strings.text('View volume'),
+                onPressed: () => openCatalogueDetails(context, target!),
+                icon: const Icon(InkIcons.info),
+              ),
+          ],
+        ],
+      ),
     );
   }
 }

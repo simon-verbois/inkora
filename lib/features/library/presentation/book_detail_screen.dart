@@ -4,156 +4,127 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../offline/presentation/download_book_action.dart';
 import '../application/catalogue_providers.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_filters.dart';
+import '../domain/resume_entry.dart';
 import 'book_about.dart';
 import 'book_cover.dart';
 import 'catalogue_detail_widgets.dart';
 import 'catalogue_presentation.dart';
-import 'series_about.dart' show bylineNames;
-import 'series_header.dart';
+import 'series_about.dart' show SeriesChip, bylineNames;
 
-/// Individual book facts use the same hero, Back and metadata vocabulary as
-/// series details. Reading is an explicit action and retains this page below it.
+/// Volume, EPUB and PDF details. An explicit reading action leaves this
+/// page under the reader, and the shared toolbar exposes catalogue actions.
 class BookDetailScreen extends ConsumerWidget {
   const BookDetailScreen({super.key, required this.id});
   final String id;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(catalogueItemProvider((CatalogueKind.book, id)));
+    final provider = catalogueItemProvider((CatalogueKind.book, id));
+    final data = ref.watch(provider);
     final item = data.asData?.value;
     return Scaffold(
-      body: Stack(
-        children: [
-          if (item != null) Positioned.fill(child: SeriesBackdrop(item: item)),
-          InkFloatingHeader(
-            transparentBand: true,
-            title: item == null ? null : Text(item.title),
-            body: InkContent(
-              maxWidth: 1120,
-              child: data.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, _) => InkEmptyState(
-                  icon: InkIcons.warningCircle,
-                  title: 'Details unavailable',
-                  message: 'Unable to open saved details.',
-                  label: 'Retry',
-                  action: () => ref.invalidate(
-                    catalogueItemProvider((CatalogueKind.book, id)),
+      appBar: CatalogueDetailToolbar(
+        item: item,
+        download: item?.canOpen == true
+            ? DownloadBookAction(
+                bookId: id,
+                title: item!.title,
+                enabled: item.canDownload,
+              )
+            : null,
+      ),
+      body: InkContent(
+        maxWidth: 1120,
+        child: data.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => InkEmptyState(
+            icon: InkIcons.warningCircle,
+            title: 'Details unavailable',
+            message: 'Unable to open saved details.',
+            label: 'Retry',
+            action: () => ref.invalidate(provider),
+          ),
+          data: (item) => item == null
+              ? const InkEmptyState(
+                  icon: InkIcons.bookOpen,
+                  title: 'Item unavailable',
+                  message: 'This item is not in the saved catalogue.',
+                )
+              : SingleChildScrollView(
+                  key: ValueKey('book-detail-$id'),
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.paddingOf(context).bottom + InkSpace.lg,
                   ),
-                ),
-                data: (item) => item == null
-                    ? const InkEmptyState(
-                        icon: InkIcons.bookOpen,
-                        title: 'Item unavailable',
-                        message: 'This item is not in the saved catalogue.',
-                      )
-                    : SingleChildScrollView(
-                        key: ValueKey('book-detail-$id'),
-                        padding: EdgeInsets.only(
-                          bottom: MediaQuery.paddingOf(context).bottom,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CatalogueBreadcrumb(item: item),
+                      Padding(
+                        padding: const EdgeInsets.all(InkSpace.lg),
+                        child: BookDetailHero(item: item),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: InkSpace.lg,
                         ),
-                        child: LayoutBuilder(
-                          builder: (context, bounds) {
-                            final hero = Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                InkSpace.lg,
-                                InkSpace.sm,
-                                InkSpace.lg,
-                                InkSpace.lg,
-                              ),
-                              child: BookDetailHero(item: item),
-                            );
-                            final about = Padding(
-                              padding: const EdgeInsets.all(InkSpace.lg),
-                              child: BookAbout(item: item),
-                            );
-                            return bounds.maxWidth >= 800 &&
-                                    MediaQuery.textScalerOf(context).scale(1) <=
-                                        1.5
-                                ? Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          InkSpace.lg,
-                                          InkSpace.sm,
-                                          InkSpace.lg,
-                                          InkSpace.lg,
-                                        ),
-                                        child: BookCover(
-                                          item: item,
-                                          width: (bounds.maxWidth * .30).clamp(
-                                            240.0,
-                                            336.0,
-                                          ),
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            Padding(
-                                              padding:
-                                                  const EdgeInsets.fromLTRB(
-                                                    InkSpace.lg,
-                                                    InkSpace.sm,
-                                                    InkSpace.lg,
-                                                    InkSpace.lg,
-                                                  ),
-                                              child: BookDetailHero(
-                                                item: item,
-                                                showCover: false,
-                                              ),
-                                            ),
-                                            about,
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                : Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [hero, about],
-                                  );
-                          },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            BookAbout(item: item),
+                            if (item.seriesId case final String seriesId)
+                              _AdjacentVolumes(seriesId: seriesId, bookId: id),
+                          ],
                         ),
                       ),
-              ),
-            ),
-          ),
-        ],
+                    ],
+                  ),
+                ),
+        ),
       ),
     );
   }
 }
 
 class BookDetailHero extends ConsumerWidget {
-  const BookDetailHero({super.key, required this.item, this.showCover = true});
+  const BookDetailHero({super.key, required this.item});
   final CatalogueItem item;
-  final bool showCover;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reading = ref.watch(
       resumeEntriesProvider.select(
-        (value) =>
-            value.asData?.value.any(
-              (entry) => !entry.onDeck && entry.item.id == item.id,
-            ) ??
-            false,
+        (value) => value.asData?.value
+            .where((entry) => !entry.onDeck && entry.item.id == item.id)
+            .firstOrNull,
       ),
     );
+    final page = item.readPage;
+    final position =
+        reading ??
+        (item.readingStatus == ReadingStatus.inProgress &&
+                page != null &&
+                item.pageCount > 0
+            ? ResumeEntry(
+                item: item,
+                pageIndex: page,
+                pageCount: item.pageCount,
+                fraction: 0,
+              )
+            : null);
     final theme = Theme.of(context);
     final authors = bylineNames(item.metadata);
+    final strings = AppStrings.of(context);
+    final facts = [
+      if (item.isEbook)
+        item.metadata.mediaType == 'application/pdf' ? 'PDF' : 'EPUB',
+      if (item.pageCount > 0) strings.quantity(item.pageCount, 'page'),
+      if (item.readingStatus == ReadingStatus.completed) strings.text('Read'),
+    ];
     final information = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,47 +138,95 @@ class BookDetailHero extends ConsumerWidget {
           ),
         ),
         if (authors.isNotEmpty) ...[
-          const SizedBox(height: InkSpace.sm),
+          const SizedBox(height: InkSpace.xs),
           Text(authors.join(', '), style: theme.textTheme.bodyMedium),
         ],
-        if (item.readingStatus == ReadingStatus.completed) ...[
+        if (facts.isNotEmpty) ...[
           const SizedBox(height: InkSpace.sm),
-          const Chip(label: LText('Read')),
+          Wrap(
+            spacing: InkSpace.xs,
+            runSpacing: InkSpace.xs,
+            children: [
+              for (final fact in facts)
+                SeriesChip(icon: InkIcons.bookOpen, label: fact),
+            ],
+          ),
         ],
+        if (position != null) DetailReadProgress(entry: position),
       ],
     );
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final coverWidth = (bounds.maxWidth * .28).clamp(112.0, 240.0);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DetailHeroLayout(
+              cover: BookCover(
+                item: item,
+                width: coverWidth,
+                showStatus: false,
+              ),
+              information: information,
+            ),
+            const SizedBox(height: InkSpace.lg),
+            if (item.canOpen)
+              FilledButton.icon(
+                key: const Key('book-detail-read'),
+                onPressed: () => openBookReader(context, item),
+                icon: const Icon(InkIcons.play),
+                label: LText(
+                  position != null ||
+                          item.readingStatus == ReadingStatus.inProgress
+                      ? 'Continue reading'
+                      : 'Read book',
+                ),
+              )
+            else
+              const LText(
+                'Unavailable or removed. Saved metadata is retained.',
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _AdjacentVolumes extends ConsumerWidget {
+  const _AdjacentVolumes({required this.seriesId, required this.bookId});
+
+  final String seriesId, bookId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final volumes = ref.watch(seriesVolumesProvider(seriesId)).asData?.value;
+    if (volumes == null) return const SizedBox.shrink();
+    final index = volumes.indexWhere((volume) => volume.id == bookId);
+    if (index < 0) return const SizedBox.shrink();
+    final previous = volumes
+        .take(index)
+        .where((volume) => volume.available)
+        .lastOrNull;
+    final next = volumes
+        .skip(index + 1)
+        .where((volume) => volume.available)
+        .firstOrNull;
+    if (previous == null && next == null) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!showCover)
-          information
-        else
-          DetailHeroLayout(
-            cover: BookCover(item: item, width: 112),
-            information: information,
-          ),
         const SizedBox(height: InkSpace.lg),
-        if (item.canOpen)
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  key: const Key('book-detail-read'),
-                  onPressed: () => openBookReader(context, item),
-                  icon: const Icon(InkIcons.play),
-                  label: LText(
-                    reading || item.readingStatus == ReadingStatus.inProgress
-                        ? 'Continue reading'
-                        : 'Read book',
-                  ),
-                ),
-              ),
-              const SizedBox(width: InkSpace.sm),
-              DownloadBookAction(bookId: item.id, title: item.title),
-            ],
-          )
-        else
-          const LText('Unavailable or removed. Saved metadata is retained.'),
+        LText('Series', style: Theme.of(context).textTheme.sectionTitle),
+        for (final volume in [?previous, ?next])
+          ListTile(
+            key: ValueKey('related-volume-${volume.id}'),
+            contentPadding: EdgeInsets.zero,
+            leading: BookCover(item: volume.item, width: 32, showStatus: false),
+            title: Text(volume.title),
+            trailing: const Icon(InkIcons.caretRight),
+            onTap: () => openCatalogueDetails(context, volume.item),
+          ),
       ],
     );
   }

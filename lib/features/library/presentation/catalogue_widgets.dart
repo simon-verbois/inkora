@@ -138,3 +138,29 @@ class CatalogueSearchRow extends StatelessWidget {
     onTap: item.canOpen ? () => openCatalogueItem(context, item) : null,
   );
 }
+
+/// Shared title and hairline above the vertical cover grids.
+class CatalogueSectionHeading extends StatelessWidget {
+  const CatalogueSectionHeading({super.key, required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      InkSpace.lg,
+      InkSpace.md,
+      InkSpace.lg,
+      0,
+    ),
+    child: Row(
+      children: [
+        Flexible(
+          child: LText(title, style: Theme.of(context).textTheme.titleLarge),
+        ),
+        const SizedBox(width: InkSpace.md),
+        const Expanded(child: Divider()),
+      ],
+    ),
+  );
+}

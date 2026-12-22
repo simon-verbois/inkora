@@ -55,10 +55,7 @@ void main() {
         await tester.tap(find.byKey(const Key('filters-apply')));
         await settleAsync(tester, delay: const Duration(milliseconds: 80));
         expect(position.pixels, closeTo(before, 1));
-        expect(
-          find.byKey(const Key('catalogue-floating-actions')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const Key('home-header')), findsOneWidget);
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       },

@@ -856,5 +856,17 @@
   "Later": "Más tarde",
   "Reset": "Restablecer",
   "Sort": "Ordenar",
-  "See all ({0})": "Ver todo ({0})"
+  "See all ({0})": "Ver todo ({0})",
+  "Home": "Inicio",
+  "Offline": "Sin conexión",
+  "Favorites": "Favoritos",
+  "Catalogue": "Catálogo",
+  "Refresh": "Actualizar",
+  "No favorites yet": "Todavía no hay favoritos",
+  "Press and hold a cover to add it to your favorites.": "Mantén pulsada una portada para añadirla a tus favoritos.",
+  "Add to favorites": "Añadir a favoritos",
+  "Remove from favorites": "Quitar de favoritos",
+  "Unable to update favorites.": "No se pudieron actualizar los favoritos.",
+  "Recent": "Recientes",
+  "View volume": "Ver tomo"
 }

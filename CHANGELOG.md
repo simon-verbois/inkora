@@ -10,6 +10,25 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.1] - 2026-12-23
+
+### Changed
+
+- Home shows Continue reading and the catalogue in vertical cover grids.
+  Covers display titles and reading progress over the artwork.
+- The bottom bar links to Home, Libraries, Offline and Favorites. The library
+  drawer opens individual catalogues, and the side menu includes reading
+  history and Settings.
+- Series, volume, EPUB and PDF details use a fixed toolbar and keep the bottom
+  navigation visible. On phones, series open on the volume list. Tablet
+  layouts show the series information and volume list side by side.
+- A volume row opens its details. The series' Resume action opens the reader
+  directly, while View volume opens the selected volume's details.
+
+### Added
+
+- Save books and series to Favorites on this device for the current account.
+
 ## [2026.51.3] - 2026-12-18
 
 ### Fixed

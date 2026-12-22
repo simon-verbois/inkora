@@ -117,7 +117,7 @@ void main() {
         .position;
     position.jumpTo(position.maxScrollExtent);
     await settleReaderImages(tester);
-    final groups = find.byKey(const Key('catalogue-floating-actions'));
+    final groups = find.byKey(const Key('home-header'));
     final bounds = [
       for (final element in groups.evaluate())
         tester.getRect(find.byWidget(element.widget)),

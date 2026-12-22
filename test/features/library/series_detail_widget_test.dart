@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
@@ -164,12 +165,37 @@ Future<void> showVolumeList(WidgetTester tester) async {
   }
 }
 
-Finder mainScroll() => find
-    .descendant(
-      of: find.byKey(const ValueKey('series-series-a')),
-      matching: find.byType(Scrollable),
-    )
-    .first;
+Finder mainScroll() {
+  final wide = find.byKey(const Key('series-about-pane'));
+  return find
+      .descendant(
+        of: wide.evaluate().isNotEmpty
+            ? wide
+            : find.byKey(const ValueKey('series-series-a')),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+}
+
+Future<void> showAbout(WidgetTester tester) async {
+  if (find.byKey(const Key('series-about-pane')).evaluate().isNotEmpty) return;
+  final about = find.byKey(const Key('series-tab-about'));
+  if (about.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(about, 150, scrollable: mainScroll());
+  }
+  final header = tester.renderObject<RenderSliver>(
+    find
+        .ancestor(of: about, matching: find.byType(SliverPersistentHeader))
+        .first,
+  );
+  final position = tester.state<ScrollableState>(mainScroll()).position;
+  position.jumpTo(
+    header.constraints.precedingScrollExtent.clamp(0, position.maxScrollExtent),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(about);
+  await tester.pumpAndSettle();
+}
 
 /// Scrolls [target] into view below the pinned tab bar (phone layout).
 Future<void> reveal(WidgetTester tester, Finder target) async {
@@ -212,26 +238,20 @@ Finder row(String id) => find.byKey(ValueKey('volume-$id'));
 
 void main() {
   testWidgets(
-    'phone series header keeps its artwork band transparent while scrolling',
+    'phone detail toolbar and dock stay fixed while the hero scrolls',
     (tester) async {
       final harness = await openSeries(tester);
+      final toolbar = find.byKey(const Key('catalogue-detail-toolbar'));
+      final navigation = find.byKey(const Key('open-libraries'));
+      final topBounds = tester.getRect(toolbar);
+      final bottomBounds = tester.getRect(navigation);
       for (final offset in [0.0, 12.0, 100.0]) {
         tester.state<ScrollableState>(mainScroll()).position.jumpTo(offset);
         await tester.pumpAndSettle();
-        final band = find.byWidgetPredicate(
-          (widget) =>
-              widget is DecoratedBox &&
-              widget.key is ValueKey<String> &&
-              (widget.key! as ValueKey<String>).value.startsWith(
-                'floating-header-',
-              ),
-        );
+        expect(tester.getRect(toolbar), topBounds);
+        expect(tester.getRect(navigation), bottomBounds);
         expect(
-          (tester.widget<DecoratedBox>(band).decoration as BoxDecoration).color,
-          Colors.transparent,
-        );
-        expect(
-          find.byKey(const Key('floating-header-back')).hitTestable(),
+          find.byKey(const Key('detail-back')).hitTestable(),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
@@ -303,74 +323,68 @@ void main() {
     );
   }
 
-  testWidgets(
-    'phone: About is the first and default tab, visible without scrolling below the header',
-    (tester) async {
-      final harness = await openSeries(tester);
-      final tabs = find.byKey(const Key('series-tabs'));
-      expect(tabs, findsOneWidget);
-      final about = find.byKey(const Key('series-tab-about'));
-      final volumes = find.byKey(const Key('series-tab-volumes'));
-      expect(
-        tester.getTopLeft(about).dx,
-        lessThan(tester.getTopLeft(volumes).dx),
-      );
-      expect(find.text('Volumes (6)'), findsOneWidget);
-      expect(tester.getBottomLeft(tabs).dy, lessThanOrEqualTo(844));
-      expect(find.byKey(const Key('series-about')), findsOneWidget);
-      expect(find.byType(VolumeRow), findsNothing);
-      // Header content starts below the floating bubble band.
-      final band = tester.getBottomLeft(
-        find.byKey(const Key('floating-header-back')),
-      );
-      expect(
-        tester.getTopLeft(find.byKey(const Key('series-title'))).dy,
-        greaterThan(band.dy),
-      );
-      // Identity chips contain only the book count and publication status.
-      expect(find.text('6 books'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('series-status')),
-          matching: find.text('Ongoing'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Fixture Press'), findsWidgets);
-      // The primary action has no series progress card above it.
-      expect(
-        find.text('Moonlit District 03 · Page 11/30 · 33 %'),
-        findsNothing,
-      );
-      expect(find.byKey(const Key('series-progress')), findsNothing);
-      expect(find.byKey(const Key('series-segments')), findsNothing);
-      expect(find.text('2/6 read'), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('detail-read')),
-          matching: find.text('Resume - Moonlit District 03'),
-        ),
-        findsOneWidget,
-      );
-      // Key facts with server names; no publication details below them.
-      expect(find.text('Writer Name'), findsOneWidget);
-      expect(find.text('Artist Name'), findsOneWidget);
-      expect(find.text('Publication details'), findsNothing);
-      expect(find.text('Release date'), findsNothing);
-      expect(tester.takeException(), isNull);
-      await harness.close(tester);
-    },
-  );
+  testWidgets('phone opens on the Volumes tab and keeps About available', (
+    tester,
+  ) async {
+    final harness = await openSeries(tester);
+    final tabs = find.byKey(const Key('series-tabs'));
+    expect(tabs, findsOneWidget);
+    final about = find.byKey(const Key('series-tab-about'));
+    final volumes = find.byKey(const Key('series-tab-volumes'));
+    expect(
+      tester.getTopLeft(volumes).dx,
+      lessThan(tester.getTopLeft(about).dx),
+    );
+    expect(find.text('Volumes (6)'), findsOneWidget);
+    expect(tester.getBottomLeft(tabs).dy, lessThanOrEqualTo(844));
+    expect(find.byKey(const Key('series-about')), findsNothing);
+    expect(find.byType(VolumeRow), findsWidgets);
+    await tester.tap(about);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('series-about')), findsOneWidget);
+    // The hero starts below the fixed toolbar.
+    final band = tester.getBottomLeft(find.byKey(const Key('detail-back')));
+    expect(
+      tester.getTopLeft(find.byKey(const Key('series-title'))).dy,
+      greaterThan(band.dy),
+    );
+    // Identity chips contain only the book count and publication status.
+    expect(find.text('6 books'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('series-status')),
+        matching: find.text('Ongoing'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Fixture Press'), findsWidgets);
+    // The primary action has no series progress card above it.
+    expect(find.text('Moonlit District 03 · Page 11/30 · 33 %'), findsNothing);
+    expect(find.byKey(const Key('series-progress')), findsNothing);
+    expect(find.byKey(const Key('series-segments')), findsNothing);
+    expect(find.text('2/6 read'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('detail-read')),
+        matching: find.text('Resume - Moonlit District 03'),
+      ),
+      findsOneWidget,
+    );
+    // Key facts with server names; no publication details below them.
+    expect(find.text('Writer Name'), findsOneWidget);
+    expect(find.text('Artist Name'), findsOneWidget);
+    expect(find.text('Publication details'), findsNothing);
+    expect(find.text('Release date'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await harness.close(tester);
+  });
 
-  testWidgets('compact artwork ends at the tabs above the plain content', (
+  testWidgets('compact tabs and content share the catalogue background', (
     tester,
   ) async {
     final harness = await openSeries(tester, volumes: 30);
-    final backdrop = find.byType(SeriesBackdrop);
     final viewport = find.byKey(const ValueKey('series-series-a'));
-    expect(backdrop, findsOneWidget);
     final tabs = find.byKey(const Key('series-tabs'));
-    expect(tester.getRect(backdrop).top, 0);
     final plainContent = tester.widget<DecoratedSliver>(
       find
           .descendant(of: viewport, matching: find.byType(DecoratedSliver))
@@ -384,7 +398,6 @@ void main() {
     expect(tester.widget<Material>(tabBackground).color, background);
     await tester.drag(viewport, const Offset(0, -240));
     await tester.pumpAndSettle();
-    expect(tester.getRect(backdrop).top, 0);
     await showVolumes(tester);
     await tester.drag(viewport, const Offset(0, -600));
     await tester.pumpAndSettle();
@@ -424,7 +437,7 @@ void main() {
             findsOneWidget,
           );
           final pills = tester.widget<Wrap>(
-            find.descendant(of: hero, matching: find.byType(Wrap)),
+            find.byKey(const Key('series-hero-facts')),
           );
           expect(pills.children, hasLength(2));
           expect(find.byKey(const Key('series-status')), findsOneWidget);
@@ -750,130 +763,111 @@ void main() {
     await harness.close(tester);
   });
 
-  for (final readWithButton in [false, true]) {
-    for (final size in [const Size(1280, 800), const Size(1000, 1400)]) {
-      testWidgets(
-        'ebook list first tap focuses metadata, next action reads at $size (button $readWithButton)',
-        (tester) async {
-          final harness = await openSeries(
-            tester,
-            size: size,
-            ebooks: true,
-            read: 0,
-            current: null,
-          );
-          await showVolumeList(tester);
-          final router = harness.container.read(routerProvider);
-          final pane = find.byKey(const Key('series-volumes-pane'));
-          final scroll = tester
-              .state<ScrollableState>(
-                find
-                    .descendant(of: pane, matching: find.byType(Scrollable))
-                    .first,
-              )
-              .position;
-          final before = scroll.pixels;
-          final remote = harness.repository.remote as FakeCatalogueRemote;
-          final calls = remote.calls;
-          final row = find.byKey(const ValueKey('volume-v4'));
-          await tester.tap(
-            find.descendant(
-              of: row,
-              matching: find.text('Moonlit District 04'),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(find.byType(ReaderScreen), findsNothing);
-          expect(
-            tester.widget<BookDetailHero>(find.byType(BookDetailHero)).item.id,
-            'v4',
-          );
-          expect(
-            tester.widget<SeriesAbout>(find.byType(SeriesAbout)).item.summary,
-            'Synopsis for ebook 4.',
-          );
-          expect(tester.widget<VolumeRow>(row).focused, isTrue);
-          expect(scroll.pixels, before);
-          expect(remote.calls, calls);
-          expect(
-            await tester.runAsync(
-              () => ProgressStore(
-                harness.database,
-                harness.repository.store.accountId,
-              ).pending(),
-            ),
-            isEmpty,
-          );
-          if (readWithButton) {
-            final action = find.byKey(const Key('book-detail-read'));
-            await tester.ensureVisible(action);
-            await tester.pumpAndSettle();
-            await tester.tap(action);
-          } else {
-            await tester.tap(
-              find.descendant(
-                of: row,
-                matching: find.text('Moonlit District 04'),
-              ),
-            );
-          }
-          await tester.pumpAndSettle();
-          expect(
-            tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,
-            'v4',
-          );
-          router.pop();
-          await tester.pumpAndSettle();
-          expect(
-            tester.widget<BookDetailHero>(find.byType(BookDetailHero)).item.id,
-            'v4',
-          );
-          expect(scroll.pixels, before);
-          expect(tester.takeException(), isNull);
-          await harness.close(tester);
-        },
-      );
-    }
-  }
-
-  testWidgets(
-    'ebook grid focus replaces selection and survives portrait resize at 200% text',
-    (tester) async {
-      final harness = await openSeries(
-        tester,
-        size: const Size(1280, 800),
-        textScale: 2,
-        ebooks: true,
-        read: 0,
-        current: null,
-      );
-      await tapVolumeOption(tester, 'volume-view');
-      await tester.pumpAndSettle();
-      expect(find.byType(VolumeTile), findsWidgets);
-      for (final id in ['v2', 'v4']) {
-        final tile = find.byKey(ValueKey('volume-tile-$id'));
-        await tester.ensureVisible(tile);
+  for (final (size, ebooks) in [
+    (const Size(390, 844), false),
+    (const Size(1280, 800), true),
+  ]) {
+    testWidgets('volume details retain the series and reader at $size', (
+      tester,
+    ) async {
+      final harness = await openSeries(tester, size: size, ebooks: ebooks);
+      final scroll = size.width < 840
+          ? mainScroll()
+          : find
+                .descendant(
+                  of: find.byKey(const Key('series-volumes-pane')),
+                  matching: find.byType(Scrollable),
+                )
+                .first;
+      final position = tester.state<ScrollableState>(scroll).position;
+      final item = find.byKey(const ValueKey('volume-v3'));
+      if (size.width < 840) {
+        await reveal(tester, item);
+      } else {
+        await tester.ensureVisible(item);
         await tester.pumpAndSettle();
-        await tester.tap(tile);
-        await tester.pumpAndSettle();
-        expect(find.byType(ReaderScreen), findsNothing);
-        expect(
-          tester.widget<BookDetailHero>(find.byType(BookDetailHero)).item.id,
-          id,
-        );
-        expect(tester.widget<VolumeTile>(tile).focused, isTrue);
       }
-      tester.view.physicalSize = const Size(800, 1280);
+      final before = position.pixels;
+      await tester.tap(
+        find.descendant(of: item, matching: find.text('Moonlit District 03')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BookDetailScreen), findsOneWidget);
+      expect(find.byType(ReaderScreen), findsNothing);
+      expect(find.byKey(const Key('open-libraries')), findsOneWidget);
+      expect(find.byKey(const Key('detail-series-link')), findsOneWidget);
+      expect(find.byKey(const Key('volume-download-v3')), findsOneWidget);
+      if (ebooks) {
+        expect(find.text('EPUB'), findsOneWidget);
+      } else {
+        expect(
+          find.byKey(const Key('detail-reading-progress')),
+          findsOneWidget,
+        );
+      }
+      await tester.tap(find.byKey(const Key('detail-favorite')));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<BookDetailHero>(find.byType(BookDetailHero)).item.id,
-        'v4',
+        tester
+            .widget<IconButton>(find.byKey(const Key('detail-favorite')))
+            .isSelected,
+        isTrue,
       );
-      expect(find.byType(ReaderScreen), findsNothing);
+      final read = find.byKey(const Key('book-detail-read'));
+      await tester.ensureVisible(read);
+      await tester.tap(read);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,
+        'v3',
+      );
+      expect(find.byKey(const Key('open-libraries')), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<BookDetailScreen>(find.byType(BookDetailScreen)).id,
+        'v3',
+      );
+      await tester.tap(find.byKey(const Key('detail-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SeriesDetailScreen), findsOneWidget);
+      expect(position.pixels, closeTo(before, 1));
       expect(tester.takeException(), isNull);
       await harness.close(tester);
-    },
-  );
+    });
+  }
+
+  testWidgets('ebook grid opens a detail that survives resize at 200% text', (
+    tester,
+  ) async {
+    final harness = await openSeries(
+      tester,
+      size: const Size(1280, 800),
+      textScale: 2,
+      ebooks: true,
+      read: 0,
+      current: null,
+    );
+    await tapVolumeOption(tester, 'volume-view');
+    await tester.pumpAndSettle();
+    final tile = find.byKey(const ValueKey('volume-tile-v4'));
+    await tester.ensureVisible(tile);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<BookDetailScreen>(find.byType(BookDetailScreen)).id,
+      'v4',
+    );
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<BookDetailScreen>(find.byType(BookDetailScreen)).id,
+      'v4',
+    );
+    expect(find.byType(ReaderScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+    await harness.close(tester);
+  });
 
   testWidgets('ebook series counts books and downloads zero-page originals', (
     tester,
@@ -1004,6 +998,7 @@ void main() {
           final parent = tester.state(find.byType(SeriesDetailScreen));
           final remote = harness.repository.remote as FakeCatalogueRemote;
           final requests = remote.calls;
+          await showAbout(tester);
           await tapVisible(tester, find.byKey(const ValueKey('genre-Mystery')));
           final screen = tester.widget<CatalogueScreen>(
             find.byType(CatalogueScreen),
@@ -1055,6 +1050,7 @@ void main() {
     tester,
   ) async {
     final harness = await openSeries(tester, readingDirection: 'RIGHT_TO_LEFT');
+    await showAbout(tester);
     final genres = find.byKey(const Key('series-genres'));
     final facts = find.byKey(const Key('series-key-facts'));
     final synopsis = find.byKey(const Key('series-synopsis'));
@@ -1094,6 +1090,7 @@ void main() {
       'Comedy',
     ];
     final harness = await openSeries(tester, genres: names);
+    await showAbout(tester);
     final row = find.byKey(const Key('series-genres'));
     // One 36 dp pill plus its touch padding, however many genres there are.
     expect(tester.getSize(row).height, lessThanOrEqualTo(48));
@@ -1117,6 +1114,7 @@ void main() {
 
   testWidgets('a series never shows a Type fact', (tester) async {
     final harness = await openSeries(tester, readingDirection: 'RIGHT_TO_LEFT');
+    await showAbout(tester);
     final facts = find.byKey(const Key('series-key-facts'));
     for (final text in ['Type', 'Manga', 'Comic', 'Webtoon']) {
       expect(
@@ -1131,6 +1129,7 @@ void main() {
     tester,
   ) async {
     final harness = await openSeries(tester);
+    await showAbout(tester);
     expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
     expect(find.text('Read more'), findsNothing);
     final synopsis = tester.widget<Text>(
@@ -1174,7 +1173,7 @@ void main() {
       await tester.pumpAndSettle();
       // Hero content clears Back; the volume toolbar starts at the pane top.
       final band = tester
-          .getBottomLeft(find.byKey(const Key('floating-header-back')))
+          .getBottomLeft(find.byKey(const Key('detail-back')))
           .dy;
       expect(
         tester.getTopLeft(find.byKey(const Key('series-title'))).dy,

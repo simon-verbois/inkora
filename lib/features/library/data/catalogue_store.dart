@@ -349,8 +349,9 @@ final class CatalogueStore {
   Stream<void> _changesWithReadingState({
     required bool reading,
     bool downloads = false,
+    bool favorites = false,
   }) {
-    if (!reading && !downloads) return watchPublications();
+    if (!reading && !downloads && !favorites) return watchPublications();
     return Stream<void>.multi((controller) {
       final publication = watchPublications().listen(
         controller.add,
@@ -364,6 +365,7 @@ final class CatalogueStore {
                 database.resumeSnapshots,
               ],
               if (downloads) database.readerDownloads,
+              if (favorites) database.readingPreferences,
             ]),
           )
           .listen((_) => controller.add(null), onError: controller.addError);
@@ -676,6 +678,59 @@ final class CatalogueStore {
           return rows.isEmpty ? null : _item(rows.single);
         }),
       );
+
+  static const _favoritesScope = 'catalogueFavorite';
+
+  Stream<List<CatalogueItem>> watchFavorites() =>
+      _changesWithReadingState(reading: true, favorites: true).asyncMap(
+        (_) => database.transaction(() async {
+          final active = await snapshot();
+          if (active == null) return <CatalogueItem>[];
+          final rows = await database
+              .customSelect(
+                '''SELECT e.*, 0 AS membership_removed,
+                ${sql.readingStateProjection()} AS effective_reading_status
+                FROM catalogue_entries e JOIN reading_preferences f
+                  ON f.account_id=e.account_id AND f.scope=?
+                  AND e.kind||':'||e.remote_id=f.scope_id
+                WHERE e.account_id=? AND e.generation=?
+                  AND e.kind IN ('book','series') AND e.available=1
+                  AND ${_visible('e')}
+                ORDER BY e.title COLLATE NOCASE, e.kind, e.remote_id''',
+                variables: [
+                  const Variable(_favoritesScope),
+                  Variable(accountId),
+                  Variable(active.generation),
+                ],
+              )
+              .get();
+          return rows.map(_item).toList();
+        }),
+      );
+
+  Future<void> setFavorite(CatalogueItem item, {required bool favorite}) async {
+    final table = database.readingPreferences;
+    if (favorite) {
+      await database
+          .into(table)
+          .insertOnConflictUpdate(
+            ReadingPreferencesCompanion.insert(
+              accountId: accountId,
+              scope: _favoritesScope,
+              scopeId: item.identity,
+              payload: '',
+            ),
+          );
+    } else {
+      await (database.delete(table)..where(
+            (row) =>
+                row.accountId.equals(accountId) &
+                row.scope.equals(_favoritesScope) &
+                row.scopeId.equals(item.identity),
+          ))
+          .go();
+    }
+  }
 
   /// Value equality of two [watchSeriesLocalProgress] results.
   static bool sameProgress(

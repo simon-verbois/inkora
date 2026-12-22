@@ -19,15 +19,11 @@ void main() {
     addTearDown(() => harness.close(tester));
     await harness.mount(tester);
     final search = find.byType(CatalogueScreen);
-    // Search and filters live in the shell's bottom bar; the Filters sheet
-    // holds the library choice.
-    expect(find.byKey(const Key('catalogue-floating-actions')), findsOneWidget);
+    // Open the library from the drawer and search within its catalogue.
+    expect(find.byKey(const Key('home-header')), findsOneWidget);
     expect(find.byKey(const Key('catalogue-floating-library')), findsNothing);
     await openLibraryChoice(tester);
     await tester.tap(find.text('Graphic novels').last);
-    await tester.pumpAndSettle();
-    // The Filters sheet comes back, scoped to the new library.
-    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     final field = find.byKey(const Key('expanded-search'));
     if (find

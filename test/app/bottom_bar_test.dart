@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:inkora/app/theme/inkora_motion.dart';
 import 'package:inkora/app/widgets/ink_bottom_bar.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
@@ -17,6 +18,7 @@ Future<UiHarness> mount(
   Size size = const Size(390, 844),
   bool floating = true,
   double scale = 1,
+  bool reduceMotion = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -24,7 +26,10 @@ Future<UiHarness> mount(
   addTearDown(tester.view.resetDevicePixelRatio);
   final harness = await UiHarness.create(
     tester,
-    preferences: UiPreferences(floatingNavigation: floating),
+    preferences: UiPreferences(
+      floatingNavigation: floating,
+      reduceMotion: reduceMotion,
+    ),
     resumeEntries: const [],
     catalogue: [
       entry('library-a', kind: CatalogueKind.library, title: 'Manga shelf'),
@@ -46,8 +51,8 @@ GoRouter routerOf(WidgetTester tester) =>
 const _destinationKeys = [
   Key('open-libraries'),
   ValueKey('open-downloads'),
-  Key('reading-history-action'),
-  Key('open-settings'),
+  Key('open-home'),
+  Key('open-favorites'),
 ];
 
 void main() {
@@ -66,17 +71,13 @@ void main() {
           find.byKey(const Key('catalogue-floating-filters')),
           findsOneWidget,
         );
-        // Home has no header: the library choice is in Filters.
-        expect(find.byKey(const Key('home-menu')), findsNothing);
+        expect(find.byKey(const Key('home-menu')), findsOneWidget);
         expect(
           find.byKey(const Key('catalogue-floating-library')),
           findsNothing,
         );
         // Labels are visible in the attached style only.
-        expect(
-          find.text('Downloads'),
-          floating ? findsNothing : findsOneWidget,
-        );
+        expect(find.text('Offline'), floating ? findsNothing : findsOneWidget);
         expect(find.byType(InkAttachedBar).evaluate().isNotEmpty, !floating);
         expect(find.byType(InkFloatingBar).evaluate().isNotEmpty, floating);
         await harness.close(tester);
@@ -84,11 +85,11 @@ void main() {
 
       testWidgets('destinations navigate and stay selected', (tester) async {
         final harness = await mount(tester, floating: floating);
-        await tester.tap(find.byKey(const Key('reading-history-action')));
+        await tester.tap(find.byKey(const Key('open-favorites')));
         await tester.pumpAndSettle();
         expect(
           routerOf(tester).routeInformationProvider.value.uri.path,
-          '/history',
+          '/favorites',
         );
         // The bar remains on another primary destination, without extra actions.
         expect(find.byKey(const ValueKey('open-downloads')), findsOneWidget);
@@ -105,7 +106,7 @@ void main() {
         // Downloads owns its own search and filters in the same bar.
         expect(find.byKey(const Key('downloads-filters')), findsOneWidget);
         expect(find.byKey(const Key('open-search')), findsOneWidget);
-        await tester.tap(find.byKey(const Key('open-libraries')));
+        await tester.tap(find.byKey(const Key('open-home')));
         await tester.pumpAndSettle();
         expect(routerOf(tester).routeInformationProvider.value.uri.path, '/');
         expect(
@@ -123,14 +124,19 @@ void main() {
         await harness.close(tester);
       });
 
-      testWidgets('the filters sheet also offers the library choice', (
+      testWidgets('the library drawer opens a dedicated library page', (
         tester,
       ) async {
         final harness = await mount(tester, floating: floating);
-        await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
+        await openLibraryChoice(tester);
+        expect(find.text('All libraries'), findsNothing);
+        await tester.tap(find.byKey(const Key('library-choice-library-a')));
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('filters-library')), findsOneWidget);
-        expect(find.text('All libraries'), findsWidgets);
+        expect(routerOf(tester).state.uri.path, '/library/library-a');
+        expect(find.text('Manga shelf'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('open-home')));
+        await tester.pumpAndSettle();
+        expect(routerOf(tester).state.uri.path, '/');
         await harness.close(tester);
       });
 
@@ -151,8 +157,7 @@ void main() {
         tester,
       ) async {
         final harness = await mount(tester, floating: floating);
-        await tester.tap(find.byKey(const Key('open-settings')));
-        await tester.pumpAndSettle();
+        await openSettings(tester);
         expect(
           routerOf(tester).routeInformationProvider.value.uri.path,
           '/settings',
@@ -203,11 +208,11 @@ void main() {
         await harness.close(tester);
       });
 
-      testWidgets('hides on detail pages', (tester) async {
+      testWidgets('stays available on series details', (tester) async {
         final harness = await mount(tester, floating: floating);
         routerOf(tester).go('/catalogue/series/series-1');
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey('open-downloads')), findsNothing);
+        expect(find.byKey(const ValueKey('open-downloads')), findsOneWidget);
         routerOf(tester).go('/');
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('open-downloads')), findsOneWidget);
@@ -241,6 +246,103 @@ void main() {
         }
         await harness.close(tester);
       });
+    });
+  }
+
+  testWidgets('favorites can be saved and removed from the cover menu', (
+    tester,
+  ) async {
+    final harness = await mount(tester, floating: false);
+    await tester.longPress(find.text('Series 000'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to favorites'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-favorites')));
+    await tester.pumpAndSettle();
+    expect(find.text('Series 000'), findsOneWidget);
+    await tester.longPress(find.text('Series 000'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from favorites'));
+    await tester.pumpAndSettle();
+    expect(find.text('No favorites yet'), findsOneWidget);
+    await harness.close(tester);
+  });
+
+  for (final reduced in [false, true]) {
+    testWidgets(
+      'indicator animates without moving the bar (reduced=$reduced)',
+      (tester) async {
+        final harness = await mount(
+          tester,
+          floating: false,
+          reduceMotion: reduced,
+        );
+        final bar = find.byType(InkAttachedBar);
+        final bounds = tester.getRect(bar);
+        final element = tester.element(bar);
+        double opacity(String name) {
+          final container = find.byKey(ValueKey('nav-indicator-$name'));
+          final painted = find.descendant(
+            of: container,
+            matching: find.byType(DecoratedBox),
+          );
+          return (tester.widget<DecoratedBox>(painted.first).decoration
+                  as ShapeDecoration)
+              .color!
+              .a;
+        }
+
+        expect(opacity('home'), closeTo(.17, .01));
+        expect(opacity('favorites'), 0);
+        await tester.tap(find.byKey(const Key('open-favorites')));
+        await tester.pump();
+        await tester.pump(InkoraMotion.tab ~/ 2);
+        expect(tester.element(bar), same(element));
+        expect(tester.getRect(bar), bounds);
+        if (reduced) {
+          expect(opacity('home'), 0);
+          expect(opacity('favorites'), closeTo(.17, .01));
+        } else {
+          expect(opacity('home'), inExclusiveRange(0, .17));
+          expect(opacity('favorites'), inExclusiveRange(0, .17));
+        }
+        await tester.pumpAndSettle();
+        expect(opacity('favorites'), closeTo(.17, .01));
+        await tester.tap(find.byKey(const Key('open-home')));
+        await tester.pumpAndSettle();
+        expect(tester.getRect(bar), bounds);
+        expect(opacity('home'), closeTo(.17, .01));
+        await harness.close(tester);
+      },
+    );
+
+    testWidgets('library drawer follows reduced motion ($reduced)', (
+      tester,
+    ) async {
+      final harness = await mount(
+        tester,
+        floating: false,
+        reduceMotion: reduced,
+      );
+      await tester.tap(find.byKey(const Key('open-libraries')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final row = find.byKey(const Key('library-choice-library-a'));
+      final route = ModalRoute.of(tester.element(row))!;
+      expect(
+        route.animation!.status,
+        reduced ? AnimationStatus.completed : AnimationStatus.forward,
+      );
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      if (!reduced) {
+        expect(route.animation!.status, AnimationStatus.reverse);
+      }
+      await tester.pumpAndSettle();
+      expect(row, findsNothing);
+      expect(routerOf(tester).state.uri.path, '/');
+      await harness.close(tester);
     });
   }
 

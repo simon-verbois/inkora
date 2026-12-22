@@ -3,8 +3,8 @@ import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/catalogue_card.dart';
+import 'package:inkora/features/library/presentation/catalogue_grid.dart';
 import 'package:inkora/features/library/presentation/reading_history_screen.dart';
-import 'package:inkora/features/library/presentation/resume_carousel.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +19,7 @@ void main() {
     (const Size(320, 640), 2.0),
   ]) {
     testWidgets(
-      'single library scroll keeps bounded resume above catalogue at $size/$scale',
+      'single library scroll keeps a lazy resume grid above catalogue at $size/$scale',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -55,48 +55,39 @@ void main() {
         addTearDown(() => harness.close(tester));
         await harness.mount(tester, textScale: scale);
         expect(find.byType(CustomScrollView), findsOneWidget);
-        expect(find.byType(ResumeCarousel), findsOneWidget);
+        expect(find.byKey(const Key('home-reading-grid')), findsOneWidget);
         expect(find.text('Continue reading'), findsOneWidget);
-        final carousel = find.descendant(
-          of: find.byType(ResumeCarousel),
-          matching: find.byType(ListView),
+        final reading = find.byKey(
+          const Key('home-reading-grid'),
+          skipOffstage: false,
         );
-        final list = tester.widget<ListView>(carousel);
+        final resumeGrid = tester.widget<CatalogueGrid>(
+          find.descendant(
+            of: reading,
+            matching: find.byType(CatalogueGrid, skipOffstage: false),
+            skipOffstage: false,
+          ),
+        );
+        expect(resumeGrid.itemCount, 14);
         expect(
-          list.childrenDelegate.estimatedChildCount,
-          19,
-        ); // 10 covers + separators; no trailing View all card.
-        expect(
-          find.byKey(const ValueKey('shelf-view-all-Reading history')),
+          find.descendant(of: reading, matching: find.byType(Scrollable)),
           findsNothing,
         );
-        await tester.ensureVisible(find.byType(ResumeCarousel));
-        await tester.pumpAndSettle();
         await tapHomeAction(tester, 'history');
         await tester.pumpAndSettle();
         expect(find.byType(ReadingHistoryScreen), findsOneWidget);
         harness.container.read(routerProvider).pop();
         await tester.pumpAndSettle();
-        tester
-            .state<ScrollableState>(
-              find.descendant(
-                of: find.byType(ResumeCarousel),
-                matching: find.byType(Scrollable),
-              ),
-            )
-            .position
-            .jumpTo(0);
-        await tester.pumpAndSettle();
-        expect(
-          tester.getTopLeft(find.byType(ResumeCarousel)).dy,
-          lessThan(
-            tester
-                .getTopLeft(find.byKey(const Key('home-section-separator')))
-                .dy,
-          ),
-        );
+        expect(find.byKey(const Key('home-reading-grid')), findsOneWidget);
         final router = harness.container.read(routerProvider);
-        await tester.tap(find.byKey(const ValueKey('resume-book-0')));
+        final firstCover = find.byKey(const ValueKey('resume-book-0'));
+        await tester.scrollUntilVisible(firstCover, 150);
+        await Scrollable.ensureVisible(
+          tester.element(firstCover),
+          alignment: .5,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(firstCover);
         await tester.pumpAndSettle();
         expect(
           tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,
@@ -111,12 +102,12 @@ void main() {
               matching: find.byType(Scrollable),
             )
             .first;
-        await tester.drag(scrollable, const Offset(0, -550));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(Key(scale > 1.5 ? 'catalogue-list' : 'catalogue-grid')),
-          findsOneWidget,
+        final catalogue = find.byKey(
+          Key(scale > 1.5 ? 'catalogue-list' : 'catalogue-grid'),
         );
+        await tester.scrollUntilVisible(catalogue, 250, scrollable: scrollable);
+        await tester.pumpAndSettle();
+        expect(catalogue, findsOneWidget);
         expect(
           tester.widgetList<InkCoverTile>(find.byType(InkCoverTile)).length,
           lessThan(40),

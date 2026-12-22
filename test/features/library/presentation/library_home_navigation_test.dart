@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/catalogue_screen.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,43 @@ import '../../../support/home_navigation.dart';
 import '../../../support/ui_harness.dart';
 
 void main() {
+  testWidgets(
+    'a dedicated library scopes both reading positions and catalogue',
+    (tester) async {
+      final books = [
+        entry('a', seriesId: 'series-a', libraryId: 'library-a'),
+        entry('b', seriesId: 'series-b', libraryId: 'library-b'),
+      ];
+      final harness = await UiHarness.create(
+        tester,
+        resumeEntries: [
+          for (final book in books)
+            ResumeEntry(item: book, pageIndex: 2, pageCount: 20, fraction: 0),
+        ],
+      );
+      addTearDown(() => harness.close(tester));
+      await harness.mount(tester);
+      final first = find.byKey(const ValueKey('resume-a'));
+      final second = find.byKey(const ValueKey('resume-b'));
+      expect(first, findsOneWidget);
+      expect(second, findsOneWidget);
+
+      await openLibraryChoice(tester);
+      await tester.tap(find.byKey(const Key('library-choice-library-b')));
+      await tester.pumpAndSettle();
+      expect(first, findsNothing);
+      expect(second, findsOneWidget);
+      expect(find.text('Atlas Nine'), findsOneWidget);
+      expect(find.text('Moonlit District'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('open-home')));
+      await tester.pumpAndSettle();
+      expect(first, findsOneWidget);
+      expect(second, findsOneWidget);
+      await harness.close(tester);
+    },
+  );
+
   for (final size in [const Size(390, 844), const Size(1200, 800)]) {
     testWidgets(
       'library is one retained home through alias and rapid tabs at $size',

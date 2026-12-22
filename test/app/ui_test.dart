@@ -40,10 +40,7 @@ void main() {
           );
           addTearDown(() => harness.close(tester));
           await harness.mount(tester);
-          expect(
-            find.byKey(const Key('catalogue-floating-actions')),
-            findsOneWidget,
-          );
+          expect(find.byKey(const Key('home-header')), findsOneWidget);
           expect(find.byTooltip('Refresh catalogue'), findsNothing);
           expect(find.byTooltip('Search catalogue'), findsNothing);
           expect(find.byIcon(Icons.shield_outlined), findsNothing);
@@ -78,15 +75,12 @@ void main() {
           router.go('/');
           await tester.pumpAndSettle();
           expect(find.byTooltip('Search catalogue'), findsNothing);
-          expect(find.text('Favorites'), findsNothing);
-          // The bottom bar replaces the header menu at every width.
-          expect(find.byKey(const Key('home-menu')), findsNothing);
+          expect(find.byKey(const Key('open-favorites')), findsOneWidget);
+          // The bottom bar and drawer are available at every width.
+          expect(find.byKey(const Key('home-menu')), findsOneWidget);
           expect(find.byKey(const Key('open-downloads')), findsOneWidget);
-          expect(find.byKey(const Key('open-settings')), findsOneWidget);
-          expect(
-            find.byKey(const Key('reading-history-action')),
-            findsOneWidget,
-          );
+          expect(find.byKey(const Key('open-home')), findsOneWidget);
+          expect(find.byKey(const Key('open-libraries')), findsOneWidget);
           expect(find.byKey(const Key('navigation-home')), findsNothing);
           expect(find.byKey(const Key('navigation-rail')), findsNothing);
           expect(
@@ -121,7 +115,7 @@ void main() {
         matching: find.text('Moonlit District'),
       );
       final gap = tester.getTopLeft(title).dy - tester.getBottomLeft(cover).dy;
-      expect(gap, inInclusiveRange(0, 6));
+      expect(gap, lessThan(0));
       expect(tester.getSize(cover).width, tester.getSize(card).width);
       await tester.tap(cover);
       await tester.pumpAndSettle();
@@ -163,10 +157,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('floating-header-back')),
-      warnIfMissed: false,
-    );
+    await tester.tap(find.byKey(const Key('detail-back')), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(
       router.routeInformationProvider.value.uri.path,
@@ -416,9 +407,6 @@ void registerCatalogueRetentionTest() {
     await openLibraryChoice(tester);
     await tester.tap(find.text('Manga shelf'));
     await tester.pumpAndSettle();
-    // The Filters sheet returns after the choice; close it.
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
     expect(find.text('Moonlit District'), findsOneWidget);
     expect(find.text('Atlas Nine'), findsNothing);
     if (find
@@ -441,7 +429,7 @@ void registerCatalogueRetentionTest() {
     await tester.pumpAndSettle();
     unawaited(harness.container.read(routerProvider).push<void>('/downloads'));
     await tester.pumpAndSettle();
-    await openHomeDestination(tester, 'libraries');
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('expanded-search')), findsNothing);
     expect(find.text('Moonlit District'), findsOneWidget);

@@ -6,9 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/app_strings.dart';
 import '../../features/connection/application/session_controller.dart';
+import '../../features/connection/domain/session.dart';
+import '../../features/library/presentation/library_drawer.dart';
 import '../../features/settings/application/ui_preferences_provider.dart';
 import '../../features/updates/presentation/update_prompt.dart';
 import '../icons/inkora_icons.dart';
+import '../theme/inkora_motion.dart';
 import '../theme/inkora_theme.dart';
 import 'ink_bottom_bar.dart';
 import 'ink_nested_back_scope.dart';
@@ -21,12 +24,18 @@ class InkoraShell extends ConsumerStatefulWidget {
   final Widget child;
   final String currentPath;
 
+  static void openNavigation(BuildContext context) {
+    final shell = context.findAncestorStateOfType<_InkoraShellState>();
+    if (shell != null) unawaited(shell._openNavigation());
+  }
+
   @override
   ConsumerState<InkoraShell> createState() => _InkoraShellState();
 }
 
 class _InkoraShellState extends ConsumerState<InkoraShell> {
   final _bar = InkBottomBarController();
+  bool _drawerOpen = false;
 
   @override
   void initState() {
@@ -44,6 +53,10 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
   }
 
   void _select(InkNavDestination destination) {
+    if (destination == InkNavDestination.libraries) {
+      unawaited(openLibraryDrawer(context));
+      return;
+    }
     if (destination.path != widget.currentPath) {
       GoRouter.of(context).go(destination.path);
     }
@@ -133,19 +146,13 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
     final offline = ref.watch(sessionProvider.select((s) => s.offline));
     final floating = ref.watch(
       uiPreferencesProvider.select(
-        (value) => value.asData?.value.floatingNavigation ?? true,
+        (value) => value.asData?.value.floatingNavigation ?? false,
       ),
     );
-    // Detail artwork extends behind the status bar at every window width.
-    // Each pane/header keeps its own controls inside the relevant safe area.
-    final fullBleedDetails =
-        !offline &&
-        (widget.currentPath.startsWith('/catalogue/series/') ||
-            widget.currentPath.startsWith('/catalogue/book/'));
     // The Scaffold below consumes the view insets, so read them out here.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return InkNestedBackScope(
-      child: _scaffold(context, offline, floating, fullBleedDetails, keyboard),
+      child: _scaffold(context, offline, floating, keyboard),
     );
   }
 
@@ -153,13 +160,11 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
     BuildContext context,
     bool offline,
     bool floating,
-    bool fullBleedDetails,
     bool keyboard,
   ) {
     return Scaffold(
       body: Builder(
         builder: (context) => SafeArea(
-          top: !fullBleedDetails,
           bottom: false,
           child: Column(
             children: [
@@ -196,6 +201,88 @@ class _InkoraShellState extends ConsumerState<InkoraShell> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openNavigation() async {
+    if (_drawerOpen) return;
+    _drawerOpen = true;
+    final destination = InkNavDestination.of(widget.currentPath);
+    final session = ref.read(sessionProvider).session;
+    final motion = InkoraMotion.fastStyle(context);
+    final direction = Directionality.of(context);
+    final route = RawDialogRoute<String>(
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      transitionDuration: motion.duration ?? Duration.zero,
+      pageBuilder: (context, _, _) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: _navigationDrawer(context, destination, session),
+      ),
+      transitionBuilder: (context, animation, _, child) => SlideTransition(
+        position: animation.drive(
+          Tween(
+            begin: Offset(direction == TextDirection.ltr ? -1 : 1, 0),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: Curves.easeOutCubic)),
+        ),
+        child: child,
+      ),
+    );
+    final path = await Navigator.of(context, rootNavigator: true).push(route);
+    await route.completed;
+    _drawerOpen = false;
+    if (!mounted || path == null) return;
+    if (path == InkNavDestination.libraries.path) {
+      await openLibraryDrawer(context);
+    } else {
+      context.go(path);
+    }
+  }
+
+  Widget _navigationDrawer(
+    BuildContext context,
+    InkNavDestination? selected,
+    SavedSession? session,
+  ) {
+    final colors = Theme.of(context).colorScheme;
+    return Drawer(
+      key: const Key('home-navigation-drawer'),
+      width: (MediaQuery.sizeOf(context).width * .85).clamp(0, 330),
+      shape: const RoundedRectangleBorder(),
+      backgroundColor: colors.surface,
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(InkSpace.sm),
+          children: [
+            Card(
+              color: colors.surfaceContainerHigh,
+              child: ListTile(
+                leading: const CircleAvatar(child: Icon(InkIcons.user)),
+                title: Text(session?.user.email ?? 'Inkora'),
+                subtitle: session == null
+                    ? null
+                    : Text(session.endpoint.uri.host),
+                onTap: () => Navigator.pop(context, '/settings/servers'),
+              ),
+            ),
+            const SizedBox(height: InkSpace.sm),
+            for (final destination in [
+              ...InkNavDestination.tabs,
+              InkNavDestination.history,
+              InkNavDestination.settings,
+            ]) ...[
+              if (destination == InkNavDestination.settings) const Divider(),
+              ListTile(
+                key: ValueKey('home-menu-${destination.name}'),
+                selected: destination == selected,
+                leading: Icon(destination.icon),
+                title: LText(destination.label),
+                onTap: () => Navigator.pop(context, destination.path),
+              ),
+            ],
+          ],
         ),
       ),
     );

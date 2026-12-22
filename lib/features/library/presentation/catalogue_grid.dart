@@ -22,12 +22,14 @@ class CatalogueGrid extends ConsumerStatefulWidget {
     this.columns,
     this.artwork,
     this.topPadding = 16,
+    this.coverOnly = false,
   });
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
   final int? columns;
   final List<CatalogueItem>? artwork;
   final double topPadding;
+  final bool coverOnly;
   @override
   ConsumerState<CatalogueGrid> createState() => _CatalogueGridState();
 }
@@ -172,7 +174,8 @@ class _CatalogueGridState extends ConsumerState<CatalogueGrid> {
       )
       ..layout();
     final height =
-        width / InkoraLayout.coverRatio + 4 + titleHeight * 2 + painter.height;
+        width / InkoraLayout.coverRatio +
+        (widget.coverOnly ? 0 : 4 + titleHeight * 2 + painter.height);
     painter.dispose();
     return (
       extent: extent,

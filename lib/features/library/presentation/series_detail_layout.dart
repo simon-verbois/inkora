@@ -6,17 +6,13 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
   Widget _readingBlock(CatalogueItem item) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: InkSpace.lg),
     child: item.canOpen
-        ? SeriesReadAction(
-            seriesId: _id,
-            onDownload: _downloadSeries,
-            onMark: _markSeries,
-          )
+        ? SeriesReadAction(seriesId: _id, onMark: _markSeries)
         : const LText('Unavailable or removed. Saved metadata is retained.'),
   );
 
   /// Floating filter/options (selection exit) apply to the volume list only.
   bool _showVolumeTools(CatalogueItem? item, {required bool wide}) =>
-      item?.canOpen == true && (wide || _tabs.index == 1);
+      item?.canOpen == true && (wide || _tabs.index == 0);
 
   /// Scroll clearance below the volumes for the floating tools and the
   /// selection bar.
@@ -32,7 +28,6 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
   List<Widget> _volumeSlivers(CatalogueItem item, {required bool wide}) => [
     VolumeSection(
       seriesId: _id,
-      focusedId: _focusedVolume?.id,
       controller: _browser,
       actions: _actions,
       sliverKey: _sliverKey,
@@ -44,12 +39,7 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
     ),
   ];
 
-  Widget _single(
-    BuildContext context,
-    CatalogueItem item,
-    int count, {
-    CatalogueItem? focusedBook,
-  }) {
+  Widget _single(BuildContext context, CatalogueItem item, int count) {
     final extent = _SeriesDetailScreenState._pinnedExtent(context);
     final bottom =
         MediaQuery.paddingOf(context).bottom +
@@ -66,16 +56,9 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const CatalogueRefreshStatus(),
-                if (focusedBook != null)
-                  _focusedHero(focusedBook, wide: false)
-                else ...[
-                  SeriesHero(
-                    item: item,
-                    volumeCount: count,
-                    showBackdrop: false,
-                  ),
-                  _readingBlock(item),
-                ],
+                CatalogueBreadcrumb(item: item),
+                SeriesHero(item: item, volumeCount: count),
+                _readingBlock(item),
                 const SizedBox(height: InkSpace.lg),
               ],
             ),
@@ -95,7 +78,7 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
             ),
           ),
           for (final sliver in <Widget>[
-            if (_tabs.index == 0)
+            if (_tabs.index == 1)
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(
                   InkSpace.lg,
@@ -105,7 +88,7 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
                 ),
                 sliver: SliverToBoxAdapter(
                   key: const Key('series-about'),
-                  child: SeriesAbout(item: focusedBook ?? item),
+                  child: SeriesAbout(item: item),
                 ),
               )
             else if (item.canOpen)
@@ -126,12 +109,7 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
     );
   }
 
-  Widget _panes(
-    BuildContext context,
-    CatalogueItem item,
-    int count, {
-    CatalogueItem? focusedBook,
-  }) {
+  Widget _panes(BuildContext context, CatalogueItem item, int count) {
     final width = MediaQuery.sizeOf(context).width;
     final left = (width * .38).clamp(336.0, 480.0);
     final bottom =
@@ -143,52 +121,34 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
       children: [
         SizedBox(
           width: left,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Positioned.fill(child: SeriesBackdrop(item: focusedBook ?? item)),
-              ScrollConfiguration(
-                behavior: ScrollConfiguration.of(context)
-                    .copyWith(overscroll: false),
-                child: CustomScrollView(
-                  key: const Key('series-about-pane'),
-                  controller: _scroll,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const CatalogueRefreshStatus(),
-                          if (focusedBook != null)
-                            _focusedHero(
-                              focusedBook,
-                              wide: true,
-                              showBackdrop: false,
-                            )
-                          else ...[
-                            SeriesHero(
-                              item: item,
-                              volumeCount: count,
-                              topInset: InkFloatingHeader.contentInset(context),
-                              showBackdrop: false,
-                            ),
-                            _readingBlock(item),
-                          ],
-                        ],
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.all(InkSpace.lg),
-                      sliver: SliverToBoxAdapter(
-                        key: const Key('series-about'),
-                        child: SeriesAbout(item: focusedBook ?? item),
-                      ),
-                    ),
-                    SliverToBoxAdapter(child: SizedBox(height: bottom)),
-                  ],
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context)
+                .copyWith(overscroll: false),
+            child: CustomScrollView(
+              key: const Key('series-about-pane'),
+              controller: _scroll,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const CatalogueRefreshStatus(),
+                      CatalogueBreadcrumb(item: item),
+                      SeriesHero(item: item, volumeCount: count),
+                      _readingBlock(item),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                SliverPadding(
+                  padding: const EdgeInsets.all(InkSpace.lg),
+                  sliver: SliverToBoxAdapter(
+                    key: const Key('series-about'),
+                    child: SeriesAbout(item: item),
+                  ),
+                ),
+                SliverToBoxAdapter(child: SizedBox(height: bottom)),
+              ],
+            ),
           ),
         ),
         const InkVerticalDivider(key: Key('series-pane-divider'), width: 1),
@@ -215,26 +175,6 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
       ],
     );
   }
-
-  Widget _focusedHero(
-    CatalogueItem item, {
-    required bool wide,
-    bool showBackdrop = true,
-  }) => Stack(
-    children: [
-      if (wide && showBackdrop)
-        Positioned.fill(child: SeriesBackdrop(item: item)),
-      Padding(
-        padding: EdgeInsets.fromLTRB(
-          InkSpace.lg,
-          (wide ? InkFloatingHeader.contentInset(context) : 0) + InkSpace.sm,
-          InkSpace.lg,
-          InkSpace.lg,
-        ),
-        child: BookDetailHero(item: item),
-      ),
-    ],
-  );
 }
 
 class _ScrollIsolation extends StatelessWidget {
@@ -267,7 +207,7 @@ class _PinnedDelegate extends SliverPersistentHeaderDelegate {
       old.extent != extent || old.child != child;
 }
 
-/// About (first, default) and Volumes tabs on the page background.
+/// Volume and About tabs on the page background.
 class _TabStrip extends StatelessWidget {
   const _TabStrip({
     super.key,
@@ -293,13 +233,14 @@ class _TabStrip extends StatelessWidget {
             .withValues(alpha: .4),
         child: TabBar(
           dividerColor: Colors.transparent,
-          indicatorSize: TabBarIndicatorSize.label,
-          indicator: UnderlineTabIndicator(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
-            borderSide: BorderSide(
-              width: 3,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+          indicatorSize: TabBarIndicatorSize.tab,
+          indicatorPadding: const EdgeInsets.symmetric(
+            horizontal: InkSpace.xs,
+            vertical: InkSpace.xs,
+          ),
+          indicator: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            borderRadius: InkRadius.medium,
           ),
           labelStyle: const TextStyle(fontWeight: FontWeight.w700),
           key: const Key('series-tabs'),
@@ -308,8 +249,8 @@ class _TabStrip extends StatelessWidget {
           onTap: onTap,
           tabs: [
             for (final (key, label) in [
-              ('series-tab-about', context.tr('About')),
               ('series-tab-volumes', context.tr('Volumes ({0})', [volumes])),
+              ('series-tab-about', context.tr('About')),
             ])
               Tab(
                 key: Key(key),

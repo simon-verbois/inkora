@@ -9,6 +9,7 @@ import '../features/library/domain/catalogue.dart';
 import '../features/library/domain/catalogue_filters.dart';
 import '../features/library/presentation/catalogue_detail_screen.dart';
 import '../features/library/presentation/catalogue_screen.dart';
+import '../features/library/presentation/favorites_screen.dart';
 import '../features/library/presentation/library_screen.dart';
 import '../features/library/presentation/reading_history_screen.dart';
 import '../features/settings/application/ui_preferences_provider.dart';
@@ -190,6 +191,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             pageBuilder: (_, state) =>
                 page(state, const LibraryScreen(), primary: true),
             routes: [
+              GoRoute(
+                name: 'library',
+                path: 'library/:id',
+                pageBuilder: (_, state) => page(
+                  state,
+                  LibraryScreen(
+                    key: ValueKey(state.pathParameters['id']),
+                    libraryId: state.pathParameters['id']!,
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: 'favorites',
+                pageBuilder: (_, state) => page(state, const FavoritesScreen()),
+              ),
               GoRoute(
                 path: 'history',
                 pageBuilder: (_, state) =>

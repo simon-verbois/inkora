@@ -119,6 +119,12 @@ void main() {
       await tester.pumpAndSettle();
 
       final requests = (harness.repository.remote as FakeCatalogueRemote).calls;
+      final about = find.byKey(const Key('series-tab-about'));
+      if (about.evaluate().isNotEmpty) {
+        await tester.ensureVisible(about);
+        await tester.tap(about);
+        await tester.pumpAndSettle();
+      }
       expect(find.text('Fantasy'), findsOneWidget);
       final hero = kind == CatalogueKind.series
           ? find.byType(SeriesHero)

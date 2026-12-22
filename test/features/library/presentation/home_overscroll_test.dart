@@ -52,7 +52,7 @@ void main() {
               .position;
           position.jumpTo(position.maxScrollExtent);
           await tester.pumpAndSettle();
-          final groups = find.byKey(const Key('catalogue-floating-actions'));
+          final groups = find.byKey(const Key('home-header'));
           final rectangles = [
             for (final element in groups.evaluate())
               tester.getRect(find.byWidget(element.widget)),

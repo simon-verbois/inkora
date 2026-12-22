@@ -47,7 +47,7 @@ void main() {
         addTearDown(() => harness.close(tester));
         await harness.mount(tester, textScale: scale);
         expect(find.byKey(const Key('catalogue-tools')), findsNothing);
-        // The Home header has no library button; the Filters sheet offers it.
+        // Library selection is available in the header and in the dock.
         expect(
           find.byKey(const Key('catalogue-floating-library')),
           findsNothing,
@@ -57,7 +57,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Series 000'), findsNothing);
         expect(find.text('Series 001'), findsOneWidget);
-        // The Filters sheet returns after the choice, scoped to the library.
+        await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
+        await tester.pumpAndSettle();
         expect(find.byKey(const Key('catalogue-sort')), findsOneWidget);
         await tester.tap(find.byKey(const Key('catalogue-sort')));
         await tester.pumpAndSettle();
@@ -76,7 +77,7 @@ void main() {
         expect(find.text('Series 179'), findsOneWidget);
         await tester.drag(find.byType(CustomScrollView), const Offset(0, -800));
         await tester.pumpAndSettle();
-        final floating = find.byKey(const Key('catalogue-floating-actions'));
+        final floating = find.byKey(const Key('home-header'));
         expect(floating, findsOneWidget);
         expect(
           find.byKey(const Key('catalogue-floating-filters')).hitTestable(),

@@ -998,6 +998,19 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Reset",
     "Sort": "Sort",
     "See all ({0})": "See all ({0})",
+    "Home": "Home",
+    "Offline": "Offline",
+    "Favorites": "Favorites",
+    "Catalogue": "Catalogue",
+    "Refresh": "Refresh",
+    "No favorites yet": "No favorites yet",
+    "Press and hold a cover to add it to your favorites.":
+        "Press and hold a cover to add it to your favorites.",
+    "Add to favorites": "Add to favorites",
+    "Remove from favorites": "Remove from favorites",
+    "Unable to update favorites.": "Unable to update favorites.",
+    "Recent": "Recent",
+    "View volume": "View volume",
   },
   "fr": {
     "Read your Komga libraries, even offline.":
@@ -2003,6 +2016,19 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Réinitialiser",
     "Sort": "Trier",
     "See all ({0})": "Tout afficher ({0})",
+    "Home": "Accueil",
+    "Offline": "Hors ligne",
+    "Favorites": "Favoris",
+    "Catalogue": "Catalogue",
+    "Refresh": "Actualiser",
+    "No favorites yet": "Aucun favori pour le moment",
+    "Press and hold a cover to add it to your favorites.":
+        "Appuyez longuement sur une jaquette pour l’ajouter aux favoris.",
+    "Add to favorites": "Ajouter aux favoris",
+    "Remove from favorites": "Retirer des favoris",
+    "Unable to update favorites.": "Impossible de mettre à jour les favoris.",
+    "Recent": "Récents",
+    "View volume": "Voir le tome",
   },
   "de": {
     "Read your Komga libraries, even offline.":
@@ -2994,6 +3020,20 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Zurücksetzen",
     "Sort": "Sortieren",
     "See all ({0})": "Alle anzeigen ({0})",
+    "Home": "Startseite",
+    "Offline": "Offline",
+    "Favorites": "Favoriten",
+    "Catalogue": "Katalog",
+    "Refresh": "Aktualisieren",
+    "No favorites yet": "Noch keine Favoriten",
+    "Press and hold a cover to add it to your favorites.":
+        "Halte ein Cover gedrückt, um es zu deinen Favoriten hinzuzufügen.",
+    "Add to favorites": "Zu Favoriten hinzufügen",
+    "Remove from favorites": "Aus Favoriten entfernen",
+    "Unable to update favorites.":
+        "Favoriten konnten nicht aktualisiert werden.",
+    "Recent": "Aktuell",
+    "View volume": "Band ansehen",
   },
   "es": {
     "Read your Komga libraries, even offline.":
@@ -3997,6 +4037,19 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Restablecer",
     "Sort": "Ordenar",
     "See all ({0})": "Ver todo ({0})",
+    "Home": "Inicio",
+    "Offline": "Sin conexión",
+    "Favorites": "Favoritos",
+    "Catalogue": "Catálogo",
+    "Refresh": "Actualizar",
+    "No favorites yet": "Todavía no hay favoritos",
+    "Press and hold a cover to add it to your favorites.":
+        "Mantén pulsada una portada para añadirla a tus favoritos.",
+    "Add to favorites": "Añadir a favoritos",
+    "Remove from favorites": "Quitar de favoritos",
+    "Unable to update favorites.": "No se pudieron actualizar los favoritos.",
+    "Recent": "Recientes",
+    "View volume": "Ver tomo",
   },
   "it": {
     "Read your Komga libraries, even offline.":
@@ -4999,6 +5052,19 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Reimposta",
     "Sort": "Ordina",
     "See all ({0})": "Mostra tutto ({0})",
+    "Home": "Pagina iniziale",
+    "Offline": "Non in linea",
+    "Favorites": "Preferiti",
+    "Catalogue": "Catalogo",
+    "Refresh": "Aggiorna",
+    "No favorites yet": "Nessun preferito",
+    "Press and hold a cover to add it to your favorites.":
+        "Tieni premuta una copertina per aggiungerla ai preferiti.",
+    "Add to favorites": "Aggiungi ai preferiti",
+    "Remove from favorites": "Rimuovi dai preferiti",
+    "Unable to update favorites.": "Impossibile aggiornare i preferiti.",
+    "Recent": "Recenti",
+    "View volume": "Vedi volume",
   },
   "pl": {
     "Read your Komga libraries, even offline.":
@@ -5997,6 +6063,19 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Resetuj",
     "Sort": "Sortuj",
     "See all ({0})": "Pokaż wszystko ({0})",
+    "Home": "Strona główna",
+    "Offline": "Bez połączenia",
+    "Favorites": "Ulubione",
+    "Catalogue": "Katalog",
+    "Refresh": "Odśwież",
+    "No favorites yet": "Brak ulubionych",
+    "Press and hold a cover to add it to your favorites.":
+        "Naciśnij i przytrzymaj okładkę, aby dodać ją do ulubionych.",
+    "Add to favorites": "Dodaj do ulubionych",
+    "Remove from favorites": "Usuń z ulubionych",
+    "Unable to update favorites.": "Nie udało się zaktualizować ulubionych.",
+    "Recent": "Najnowsze",
+    "View volume": "Zobacz tom",
   },
   "nl": {
     "Read your Komga libraries, even offline.":
@@ -7006,6 +7085,19 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Herstellen",
     "Sort": "Sorteren",
     "See all ({0})": "Alles tonen ({0})",
+    "Home": "Start",
+    "Offline": "Offline",
+    "Favorites": "Favorieten",
+    "Catalogue": "Catalogus",
+    "Refresh": "Vernieuwen",
+    "No favorites yet": "Nog geen favorieten",
+    "Press and hold a cover to add it to your favorites.":
+        "Houd een omslag ingedrukt om die aan je favorieten toe te voegen.",
+    "Add to favorites": "Toevoegen aan favorieten",
+    "Remove from favorites": "Verwijderen uit favorieten",
+    "Unable to update favorites.": "Favorieten konden niet worden bijgewerkt.",
+    "Recent": "Recentste",
+    "View volume": "Deel bekijken",
   },
   "pt": {
     "Read your Komga libraries, even offline.":
@@ -8008,6 +8100,19 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Repor",
     "Sort": "Ordenar",
     "See all ({0})": "Ver tudo ({0})",
+    "Home": "Início",
+    "Offline": "Sem ligação",
+    "Favorites": "Favoritos",
+    "Catalogue": "Catálogo",
+    "Refresh": "Atualizar",
+    "No favorites yet": "Ainda sem favoritos",
+    "Press and hold a cover to add it to your favorites.":
+        "Mantenha uma capa premida para a adicionar aos favoritos.",
+    "Add to favorites": "Adicionar aos favoritos",
+    "Remove from favorites": "Remover dos favoritos",
+    "Unable to update favorites.": "Não foi possível atualizar os favoritos.",
+    "Recent": "Recentes",
+    "View volume": "Ver volume",
   },
   "ro": {
     "Read your Komga libraries, even offline.":
@@ -9008,6 +9113,19 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Resetează",
     "Sort": "Sortează",
     "See all ({0})": "Vezi tot ({0})",
+    "Home": "Acasă",
+    "Offline": "Fără conexiune",
+    "Favorites": "Favorite",
+    "Catalogue": "Catalog",
+    "Refresh": "Reîmprospătează",
+    "No favorites yet": "Niciun favorit încă",
+    "Press and hold a cover to add it to your favorites.":
+        "Apasă lung pe o copertă pentru a o adăuga la favorite.",
+    "Add to favorites": "Adaugă la favorite",
+    "Remove from favorites": "Elimină din favorite",
+    "Unable to update favorites.": "Nu s-au putut actualiza favoritele.",
+    "Recent": "Recente",
+    "View volume": "Vezi volumul",
   },
   "el": {
     "Read your Komga libraries, even offline.":
@@ -10025,6 +10143,20 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Επαναφορά",
     "Sort": "Ταξινόμηση",
     "See all ({0})": "Προβολή όλων ({0})",
+    "Home": "Αρχική",
+    "Offline": "Εκτός σύνδεσης",
+    "Favorites": "Αγαπημένα",
+    "Catalogue": "Κατάλογος",
+    "Refresh": "Ανανέωση",
+    "No favorites yet": "Δεν υπάρχουν αγαπημένα ακόμη",
+    "Press and hold a cover to add it to your favorites.":
+        "Πατήστε παρατεταμένα ένα εξώφυλλο για να το προσθέσετε στα αγαπημένα.",
+    "Add to favorites": "Προσθήκη στα αγαπημένα",
+    "Remove from favorites": "Αφαίρεση από τα αγαπημένα",
+    "Unable to update favorites.":
+        "Δεν ήταν δυνατή η ενημέρωση των αγαπημένων.",
+    "Recent": "Πρόσφατα",
+    "View volume": "Προβολή τόμου",
   },
   "hu": {
     "Read your Komga libraries, even offline.":
@@ -11020,6 +11152,19 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Visszaállítás",
     "Sort": "Rendezés",
     "See all ({0})": "Összes megjelenítése ({0})",
+    "Home": "Kezdőlap",
+    "Offline": "Kapcsolat nélkül",
+    "Favorites": "Kedvencek",
+    "Catalogue": "Katalógus",
+    "Refresh": "Frissítés",
+    "No favorites yet": "Még nincsenek kedvencek",
+    "Press and hold a cover to add it to your favorites.":
+        "Nyomd meg hosszan a borítót a kedvencekhez adáshoz.",
+    "Add to favorites": "Hozzáadás a kedvencekhez",
+    "Remove from favorites": "Eltávolítás a kedvencekből",
+    "Unable to update favorites.": "Nem sikerült frissíteni a kedvenceket.",
+    "Recent": "Legutóbbi",
+    "View volume": "Kötet megtekintése",
   },
   "cs": {
     "Read your Komga libraries, even offline.":
@@ -12008,5 +12153,18 @@ const Map<String, Map<String, String>> messages = {
     "Reset": "Obnovit",
     "Sort": "Seřadit",
     "See all ({0})": "Zobrazit vše ({0})",
+    "Home": "Domů",
+    "Offline": "Bez připojení",
+    "Favorites": "Oblíbené",
+    "Catalogue": "Katalog",
+    "Refresh": "Obnovit",
+    "No favorites yet": "Zatím žádné oblíbené",
+    "Press and hold a cover to add it to your favorites.":
+        "Podržením obálky ji přidáš do oblíbených.",
+    "Add to favorites": "Přidat do oblíbených",
+    "Remove from favorites": "Odebrat z oblíbených",
+    "Unable to update favorites.": "Oblíbené se nepodařilo aktualizovat.",
+    "Recent": "Nedávné",
+    "View volume": "Zobrazit svazek",
   },
 };

@@ -65,26 +65,26 @@ void main() {
     final about = find.byKey(const Key('series-tab-about'));
     final volumes = find.byKey(const Key('series-tab-volumes'));
     expect(
-      semanticsDataOf(tester, about).flagsCollection.isSelected,
+      semanticsDataOf(tester, volumes).flagsCollection.isSelected,
       Tristate.isTrue,
     );
     expect(
-      semanticsDataOf(tester, volumes).flagsCollection.isSelected,
+      semanticsDataOf(tester, about).flagsCollection.isSelected,
       isNot(Tristate.isTrue),
     );
-    await tester.ensureVisible(volumes);
+    await tester.ensureVisible(about);
     await tester.pumpAndSettle();
-    await tester.tap(volumes);
+    await tester.tap(about);
     await tester.pump();
     final controller =
-        DefaultTabController.maybeOf(tester.element(volumes)) ??
+        DefaultTabController.maybeOf(tester.element(about)) ??
         tester.widget<TabBar>(find.byKey(const Key('series-tabs'))).controller!;
-    // No intermediate frames: the indicator is already on Volumes.
+    // No intermediate frames: the indicator is already on About.
     expect(controller.animation!.value, 1);
     expect(controller.indexIsChanging, isFalse);
     await tester.pumpAndSettle();
     expect(
-      semanticsDataOf(tester, volumes).flagsCollection.isSelected,
+      semanticsDataOf(tester, about).flagsCollection.isSelected,
       Tristate.isTrue,
     );
     semantics.dispose();

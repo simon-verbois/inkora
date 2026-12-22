@@ -20,50 +20,39 @@ IconData catalogueIcon(CatalogueKind kind) => switch (kind) {
   CatalogueKind.readlist => InkIcons.listChecks,
 };
 
-/// Every available volume uses the shared route. The reader resolves its
-/// authoritative manifest before selecting raster, EPUB or PDF rendering.
-/// Catalogue page counts and resume presentation flags are not format gates.
+/// Browse actions keep their direct-reader behavior for raster books.
 void openCatalogueItem(BuildContext context, CatalogueItem item) {
   if (!item.canOpen) return;
-  final route = GoRouterState.of(context);
-  if (route.name == 'reader-parent-catalogue' ||
-      route.name == 'reader-parent-catalogue-detail') {
-    if (item.kind == CatalogueKind.book && !item.isEbook) {
-      openBookReader(context, item);
-      return;
-    }
-    context.pushNamed(
-      'reader-parent-catalogue-detail',
-      pathParameters: {
-        'id': route.pathParameters['id']!,
-        'kind': item.kind.name,
-        'itemId': item.id,
-      },
-      queryParameters: route.uri.queryParameters,
-    );
-    return;
+  if (item.kind == CatalogueKind.book && !item.isEbook) {
+    openBookReader(context, item);
+  } else {
+    openCatalogueDetails(context, item);
   }
-  if (item.kind == CatalogueKind.book) {
-    if (item.isEbook) {
-      if (route.name == 'reader-parent') {
-        // Stay on the root reader stack rather than re-entering the covered
-        // Home shell, which would duplicate its page key.
-        context.pushNamed(
-          'reader-parent-book',
-          pathParameters: {
-            'id': route.pathParameters['id']!,
-            'bookId': item.id,
-          },
-          queryParameters: route.uri.queryParameters,
-        );
-        return;
-      }
+}
+
+/// Explicit details links always open a detail page, including for raster volumes.
+/// Reader-parent links stay on the reader's navigation stack.
+void openCatalogueDetails(BuildContext context, CatalogueItem item) {
+  if (!item.canOpen) return;
+  final route = GoRouterState.of(context);
+  if (route.name?.startsWith('reader-parent') == true) {
+    final parent = route.pathParameters['id']!;
+    if (item.kind == CatalogueKind.book && route.name == 'reader-parent') {
       context.pushNamed(
-        'catalogue-detail',
-        pathParameters: {'kind': 'book', 'id': item.id},
+        'reader-parent-book',
+        pathParameters: {'id': parent, 'bookId': item.id},
+        queryParameters: route.uri.queryParameters,
       );
     } else {
-      openBookReader(context, item);
+      context.pushNamed(
+        'reader-parent-catalogue-detail',
+        pathParameters: {
+          'id': parent,
+          'kind': item.kind.name,
+          'itemId': item.id,
+        },
+        queryParameters: route.uri.queryParameters,
+      );
     }
     return;
   }

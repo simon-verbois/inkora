@@ -856,5 +856,17 @@
   "Later": "Později",
   "Reset": "Obnovit",
   "Sort": "Seřadit",
-  "See all ({0})": "Zobrazit vše ({0})"
+  "See all ({0})": "Zobrazit vše ({0})",
+  "Home": "Domů",
+  "Offline": "Bez připojení",
+  "Favorites": "Oblíbené",
+  "Catalogue": "Katalog",
+  "Refresh": "Obnovit",
+  "No favorites yet": "Zatím žádné oblíbené",
+  "Press and hold a cover to add it to your favorites.": "Podržením obálky ji přidáš do oblíbených.",
+  "Add to favorites": "Přidat do oblíbených",
+  "Remove from favorites": "Odebrat z oblíbených",
+  "Unable to update favorites.": "Oblíbené se nepodařilo aktualizovat.",
+  "Recent": "Nedávné",
+  "View volume": "Zobrazit svazek"
 }

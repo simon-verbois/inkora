@@ -9,7 +9,6 @@ import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_divider.dart';
-import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../app/widgets/route_visibility.dart';
 import '../../../offline/application/offline_coordinator.dart';
@@ -17,7 +16,7 @@ import '../application/catalogue_providers.dart';
 import '../application/series_actions.dart';
 import '../domain/catalogue.dart';
 import '../domain/volume_progress.dart';
-import 'book_detail_screen.dart';
+import 'catalogue_detail_widgets.dart';
 import 'catalogue_widgets.dart';
 import 'series_download_dialog.dart';
 import 'series_header.dart';
@@ -25,11 +24,8 @@ import 'volume_browser.dart';
 
 part 'series_detail_layout.dart';
 
-/// Series details. Compact and medium windows: blurred hero,
-/// reading action, then tabs About (first, default) and Volumes. Windows of
-/// at least [paneBreakpoint] (the navigation-rail breakpoint): two panes
-/// without tabs, About content scrolling on the left and volumes on the
-/// right.
+/// Series details. Compact windows open on Volumes, with About a tab away.
+/// Wide windows show About and the volume browser side by side.
 class SeriesDetailScreen extends ConsumerStatefulWidget {
   const SeriesDetailScreen({super.key, required this.id});
   final String id;
@@ -77,28 +73,13 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   }
 
   late final _actions = VolumeActions(
-    open: _openVolume,
+    open: (volume) => openCatalogueDetails(context, volume.item),
     read: (volume) => openBookReader(context, volume.item),
     mark: (volume, {required read}) => _mark([volume], read: read),
     markPrevious: _markPrevious,
     select: (volume) => _browser.startSelection([volume.id]),
   );
   bool _selecting = false;
-  SeriesVolume? _focusedVolume;
-
-  void _openVolume(SeriesVolume volume) {
-    if (!volume.isEbook || _focusedVolume?.id == volume.id) {
-      openBookReader(context, volume.item);
-      return;
-    }
-    if (MediaQuery.sizeOf(context).width < SeriesDetailScreen.paneBreakpoint) {
-      openCatalogueItem(context, volume.item);
-      return;
-    }
-    setState(() => _focusedVolume = volume);
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-  }
-
   String get _id => widget.id;
 
   @override
@@ -130,7 +111,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   void didUpdateWidget(SeriesDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
-      _focusedVolume = null;
       _volumeEndClearance = 0;
       _observeVisibility();
       _browser.endSelection();
@@ -541,14 +521,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     );
     final wide =
         MediaQuery.sizeOf(context).width >= SeriesDetailScreen.paneBreakpoint;
-    final focus = _focusedVolume;
-    final focusedBook = focus == null
-        ? null
-        : ref
-                  .watch(catalogueItemProvider((CatalogueKind.book, focus.id)))
-                  .asData
-                  ?.value ??
-              focus.item;
+    final item = data.asData?.value;
     return PopScope(
       canPop: !_selecting,
       onPopInvokedWithResult: (didPop, _) {
@@ -556,55 +529,41 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
       },
       child: Scaffold(
         extendBody: true,
-        body: Stack(
-          children: [
-            if (!wide && data.asData?.value != null)
-              Positioned.fill(
-                child: SeriesBackdrop(item: focusedBook ?? data.asData!.value!),
-              ),
-            InkFloatingHeader(
-              overlay: wide,
-              transparentBand: !wide,
-              title: data.asData?.value == null
-                  ? null
-                  : Text(data.asData!.value!.title),
-              body: SafeArea(
-                top: false,
-                bottom: false,
-                child: data.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (_, _) => InkEmptyState(
-                    icon: InkIcons.warningCircle,
-                    title: 'Details unavailable',
-                    message: 'Unable to open saved details.',
-                    action: () => ref.invalidate(
-                      catalogueItemProvider((CatalogueKind.series, _id)),
-                    ),
-                    label: 'Retry',
-                  ),
-                  data: (item) {
-                    if (item == null) {
-                      return const InkEmptyState(
-                        icon: InkIcons.bookOpen,
-                        title: 'Item unavailable',
-                        message: 'This item is not in the saved catalogue.',
-                      );
-                    }
-                    final count = volumeCount ?? item.itemCount;
-                    return wide
-                        ? _panes(context, item, count, focusedBook: focusedBook)
-                        : _single(
-                            context,
-                            item,
-                            count,
-                            focusedBook: focusedBook,
-                          );
-                  },
-                ),
-              ),
+        appBar: CatalogueDetailToolbar(
+          item: item,
+          download: item?.canOpen == true
+              ? IconButton(
+                  key: const Key('detail-download'),
+                  tooltip: context.tr('Download volumes'),
+                  onPressed: _downloadSeries,
+                  icon: const Icon(InkIcons.downloadSimple),
+                )
+              : null,
+        ),
+        body: data.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => InkEmptyState(
+            icon: InkIcons.warningCircle,
+            title: 'Details unavailable',
+            message: 'Unable to open saved details.',
+            action: () => ref.invalidate(
+              catalogueItemProvider((CatalogueKind.series, _id)),
             ),
-          ],
+            label: 'Retry',
+          ),
+          data: (item) {
+            if (item == null) {
+              return const InkEmptyState(
+                icon: InkIcons.bookOpen,
+                title: 'Item unavailable',
+                message: 'This item is not in the saved catalogue.',
+              );
+            }
+            final count = volumeCount ?? item.itemCount;
+            return wide
+                ? _panes(context, item, count)
+                : _single(context, item, count);
+          },
         ),
         floatingActionButton: _showVolumeTools(data.asData?.value, wide: wide)
             ? VolumeFloatingTools(controller: _browser)

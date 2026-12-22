@@ -3,7 +3,6 @@ import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/reading_history_screen.dart';
-import 'package:inkora/features/library/presentation/resume_carousel.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,7 +17,7 @@ void main() {
     (const Size(800, 1280), 1.0),
     (const Size(1280, 800), 1.0),
   ]) {
-    testWidgets('Home resume and history without Up next at $size/$scale', (
+    testWidgets('Home resume, Up next filter and history at $size/$scale', (
       tester,
     ) async {
       tester.view.physicalSize = size;
@@ -70,9 +69,9 @@ void main() {
       final router = harness.container.read(routerProvider);
 
       // Home shows saved progress and omits the On Deck shelf.
-      final resume = find.byType(ResumeCarousel);
+      final resume = find.byKey(const Key('home-reading-grid'));
       expect(resume, findsOneWidget);
-      expect(find.text('Up next'), findsNothing);
+      expect(find.byKey(const Key('home-filter-next')), findsOneWidget);
       expect(find.byKey(const ValueKey('resume-book-next')), findsNothing);
       expect(
         find.descendant(of: resume, matching: find.text('Solo Leveling')),
@@ -81,7 +80,7 @@ void main() {
       expect(
         find.descendant(
           of: resume,
-          matching: find.text('Solo.Leveling.T03.FR · 45 %'),
+          matching: find.text('Solo.Leveling.T03.FR'),
         ),
         findsOneWidget,
       );
@@ -91,6 +90,13 @@ void main() {
       );
       // No raw file names anywhere on Home.
       expect(find.textContaining('Solo.Leveling.T03.FR'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('home-filter-next')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('resume-book-next')), findsOneWidget);
+      expect(find.byKey(const ValueKey('resume-book-reading')), findsNothing);
+      await tester.tap(find.byKey(const Key('home-filter-all')));
+      await tester.pumpAndSettle();
 
       // View all opens the reading history; Back returns Home.
       await tapHomeAction(tester, 'history');

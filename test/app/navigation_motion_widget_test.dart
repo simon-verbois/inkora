@@ -168,7 +168,7 @@ void main({bool checkOpeningFrames = true}) {
   );
 
   for (final reduced in [false, true]) {
-    testWidgets('compact Home opens a destination from the bar ($reduced)', (
+    testWidgets('compact Home opens Settings from the drawer ($reduced)', (
       tester,
     ) async {
       _window(tester, const Size(320, 760));
@@ -182,8 +182,7 @@ void main({bool checkOpeningFrames = true}) {
       final router = harness.container.read(routerProvider);
       final workspace = find.byType(SettingsWorkspace);
 
-      // The bar replaces the header overflow menu at every width.
-      expect(find.byKey(const Key('home-menu')), findsNothing);
+      expect(find.byKey(const Key('home-menu')), findsOneWidget);
       await openSettings(tester, settle: false);
       await tester.pump();
       await tester.pump();

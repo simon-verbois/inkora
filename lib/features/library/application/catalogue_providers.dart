@@ -76,6 +76,16 @@ final cataloguePageProvider = StreamProvider.autoDispose
       }
       yield* retainNavigationStream(ref, repository.store.watch(query));
     });
+final catalogueFavoritesProvider =
+    StreamProvider.autoDispose<List<CatalogueItem>>((ref) async* {
+      final repository = await ref.watch(catalogueRepositoryProvider.future);
+      if (repository == null) {
+        yield const [];
+        return;
+      }
+      yield* repository.store.watchFavorites();
+    });
+
 final catalogueOverviewProvider =
     StreamProvider.autoDispose<Map<CatalogueKind, int>>((ref) async* {
       final repository = await ref.watch(catalogueRepositoryProvider.future);

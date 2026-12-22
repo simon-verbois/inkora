@@ -85,25 +85,13 @@ void main() {
       );
       await tester.enterText(field, strings.text('Language'));
       await tester.pumpAndSettle();
-      // Results start below the top bar; long localized rows may be built
-      // lazily below the first viewport.
-      await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('settings-category-language')),
-        100,
-        scrollable: find
-            .descendant(
-              of: find.byKey(const Key('settings-sidebar')),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
+      final results = find.byKey(const Key('search-results'));
       expect(
-        find.byKey(const ValueKey('settings-category-language')),
+        find.descendant(
+          of: results,
+          matching: find.text(strings.text('Language')),
+        ),
         findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('settings-category-downloads')),
-        findsNothing,
       );
       expect(
         harness.container

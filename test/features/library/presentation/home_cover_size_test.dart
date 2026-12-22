@@ -5,7 +5,6 @@ import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
 import 'package:inkora/features/library/presentation/book_cover.dart';
 import 'package:inkora/features/library/presentation/catalogue_grid.dart';
-import 'package:inkora/features/library/presentation/resume_carousel.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,24 +86,23 @@ void main() {
           );
           final shelfCover = find
               .descendant(
-                of: find.byType(ResumeCarousel),
+                of: find.byKey(const Key('home-reading-grid')),
                 matching: find.byType(BookCover),
               )
               .first;
           final shelfWidth = tester.getSize(shelfCover).width;
           expectFrameless(shelfCover);
-          for (
-            var attempt = 0;
-            covers.evaluate().isEmpty && attempt < 5;
-            attempt++
-          ) {
-            await tester.drag(
-              find.byType(CustomScrollView).first,
-              const Offset(0, -150),
-            );
-            await tester.pumpAndSettle();
-          }
-          await tester.ensureVisible(covers.first);
+          final firstCatalogueCover = find.descendant(
+            of: grid,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is BookCover && widget.item.id == 'series-0',
+            ),
+          );
+          await tester.scrollUntilVisible(firstCatalogueCover, 250);
+          await Scrollable.ensureVisible(
+            tester.element(firstCatalogueCover),
+            alignment: .45,
+          );
           await tester.pumpAndSettle();
           final gridWidget = tester.widget<SliverGrid>(
             find.descendant(of: grid, matching: find.byType(SliverGrid)),
@@ -135,16 +133,18 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
         }
-        // Rotation/window resizing selects the independently saved other count.
+        // Rotation selects the independently saved count for the reading grid.
         tester.view.physicalSize = landscape
             ? const Size(390, 844)
             : const Size(1280, 900);
         await tester.pumpAndSettle();
+        final reading = find.descendant(
+          of: find.byKey(const Key('home-reading-grid')),
+          matching: find.byType(CatalogueGrid),
+        );
         expect(
-          tester
-              .widget<CatalogueGrid>(find.byKey(const Key('catalogue-grid')))
-              .columns,
-          landscape ? 3 : 6,
+          tester.widget<CatalogueGrid>(reading).columns,
+          landscape ? 2 : 6,
         );
         await harness.close(tester);
       },

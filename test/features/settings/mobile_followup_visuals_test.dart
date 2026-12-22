@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/resume_entry.dart';
-import 'package:inkora/features/library/presentation/resume_carousel.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,15 +64,13 @@ void main() {
         addTearDown(() => harness.close(tester));
         const boundary = Key('mobile-followup-capture');
         await harness.mount(tester, captureKey: boundary);
-        final divider = find.byKey(const Key('home-section-separator'));
-        expect(divider, findsOneWidget);
+        final divider = find.text('Catalogue');
         expect(
-          tester.getTopLeft(divider).dy -
-              tester.getBottomLeft(find.byType(ResumeCarousel)).dy,
-          greaterThanOrEqualTo(12),
+          find.byKey(const Key('home-reading-grid'), skipOffstage: false),
+          findsOneWidget,
         );
         expect(find.byKey(const Key('catalogue-tools')), findsNothing);
-        final actions = find.byKey(const Key('catalogue-floating-actions'));
+        final actions = find.byKey(const Key('home-header'));
         expect(actions, findsOneWidget);
         final dimensions = '${size.width.toInt()}x${size.height.toInt()}';
         await captureOnboarding(
@@ -82,6 +79,7 @@ void main() {
           'surface-followup-home-$dimensions',
         );
         if (size.height < 500) {
+          await tester.scrollUntilVisible(divider, 180);
           await Scrollable.ensureVisible(
             tester.element(divider),
             alignment: .4,

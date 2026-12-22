@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../test/features/library/series_detail_widget_test.dart'
     show seedSeries;
+import '../test/support/home_navigation.dart';
 import '../test/support/ui_harness.dart';
 
 void main() {
@@ -60,29 +61,23 @@ void main() {
       findsNothing,
     );
     expect(find.byKey(const Key('catalogue-tools')), findsNothing);
-    for (final key in [
-      'catalogue-floating-library',
-      'catalogue-floating-filters',
-    ]) {
-      expect(tester.getSize(find.byKey(ValueKey(key))), const Size(60, 60));
+    for (final key in ['home-header-libraries', 'catalogue-floating-filters']) {
+      expect(
+        tester.getSize(find.byKey(ValueKey(key))).shortestSide,
+        greaterThanOrEqualTo(48),
+      );
     }
-    final historyAction = find.byKey(const Key('reading-history-action'));
-    expect(
-      find.descendant(of: homeHeader, matching: historyAction),
-      findsOneWidget,
-    );
-    expect(tester.widget(historyAction), isA<IconButton>());
-    expect(tester.getSize(historyAction), const Size(48, 48));
+    expect(find.byKey(const Key('home-menu')), findsOneWidget);
     expect(find.text('Historique de lecture'), findsNothing);
     expect(find.byKey(const Key('floating-navigation-panel')), findsNothing);
 
     await binding.convertFlutterSurfaceToImage();
     await tester.pumpAndSettle();
-    expect(find.text('À suivre'), findsNothing);
+    expect(find.byKey(const Key('home-filter-next')), findsOneWidget);
     expect(find.text('View all'), findsNothing);
     await binding.takeScreenshot('home');
 
-    final librarySelector = find.byKey(const Key('catalogue-floating-library'));
+    final librarySelector = find.byKey(const Key('open-libraries'));
     await tester.tap(librarySelector);
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
@@ -147,8 +142,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(historyAction);
-    await tester.pumpAndSettle();
+    await tapHomeAction(tester, 'history');
     expect(find.byType(ReadingHistoryScreen), findsOneWidget);
     await binding.takeScreenshot('history');
     router.pop();

@@ -856,5 +856,17 @@
   "Later": "Αργότερα",
   "Reset": "Επαναφορά",
   "Sort": "Ταξινόμηση",
-  "See all ({0})": "Προβολή όλων ({0})"
+  "See all ({0})": "Προβολή όλων ({0})",
+  "Home": "Αρχική",
+  "Offline": "Εκτός σύνδεσης",
+  "Favorites": "Αγαπημένα",
+  "Catalogue": "Κατάλογος",
+  "Refresh": "Ανανέωση",
+  "No favorites yet": "Δεν υπάρχουν αγαπημένα ακόμη",
+  "Press and hold a cover to add it to your favorites.": "Πατήστε παρατεταμένα ένα εξώφυλλο για να το προσθέσετε στα αγαπημένα.",
+  "Add to favorites": "Προσθήκη στα αγαπημένα",
+  "Remove from favorites": "Αφαίρεση από τα αγαπημένα",
+  "Unable to update favorites.": "Δεν ήταν δυνατή η ενημέρωση των αγαπημένων.",
+  "Recent": "Πρόσφατα",
+  "View volume": "Προβολή τόμου"
 }

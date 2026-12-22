@@ -74,13 +74,13 @@ void main() {
           final harness = await mount(tester, size, scale: scale);
           final router = harness.container.read(routerProvider);
           final home = tester.state(find.byType(CatalogueScreen));
-          // The bottom bar replaces the header actions at every width.
-          expect(find.byKey(const Key('home-menu')), findsNothing);
+          // The drawer and toolbar complement the bottom bar.
+          expect(find.byKey(const Key('home-menu')), findsOneWidget);
           final keys = [
+            'open-home',
             'open-libraries',
             'open-downloads',
-            'reading-history-action',
-            'open-settings',
+            'open-favorites',
           ];
           double last = -1;
           for (final key in keys) {
@@ -92,7 +92,7 @@ void main() {
             expect(rect.right, lessThanOrEqualTo(size.width));
             last = rect.left;
           }
-          // Search sits beside the bar, or under it on very narrow screens.
+          // Search stays in the toolbar.
           final search = tester.getRect(find.byKey(const Key('open-search')));
           expect(search.width, greaterThanOrEqualTo(48));
           expect(search.height, greaterThanOrEqualTo(48));

@@ -33,8 +33,8 @@ void main() {
         addTearDown(() => harness.close(tester));
         await harness.mount(tester);
         final strings = AppStrings(language);
-        expect(find.byTooltip(strings.text('Settings')), findsOneWidget);
-        expect(find.byTooltip(strings.text('Downloads')), findsOneWidget);
+        expect(find.text(strings.text('Home')), findsOneWidget);
+        expect(find.text(strings.text('Offline')), findsOneWidget);
         expect(find.text('Moonlit District'), findsWidgets);
         await openHomeDestination(tester, 'settings');
         await tester.pumpAndSettle();

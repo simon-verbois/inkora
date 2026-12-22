@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../support/ui_harness.dart';
 import '../series_detail_widget_test.dart'
-    show openSeries, showVolumes, showVolumeList;
+    show openSeries, reveal, showAbout, showVolumes, showVolumeList;
 
 Future<List<String>?> intentBooks(UiHarness harness, WidgetTester tester) =>
     tester.runAsync(
@@ -161,11 +161,7 @@ void main() {
         current: null,
       );
       expect(find.text('Start - Moonlit District 01'), findsOneWidget);
-      // The synopsis always shows in full.
-      expect(
-        tester.widget<Text>(find.byKey(const Key('series-synopsis'))).maxLines,
-        isNull,
-      );
+      await reveal(tester, find.byKey(const Key('detail-mark')));
       await tester.tap(find.byKey(const Key('detail-mark')));
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsOneWidget);
@@ -174,6 +170,12 @@ void main() {
       expect(dialog.center.dy, closeTo(size.height / 2, 1));
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      await showAbout(tester);
+      // The synopsis always shows in full.
+      expect(
+        tester.widget<Text>(find.byKey(const Key('series-synopsis'))).maxLines,
+        isNull,
+      );
       await harness.close(tester);
     });
   }
@@ -229,8 +231,8 @@ void main() {
       router.go('/');
       await tester.pumpAndSettle();
       final selector = find.byKey(const Key('catalogue-floating-filters'));
-      expect(tester.getSize(selector), const Size.square(50));
-      expect(find.byKey(const Key('home-menu')), findsNothing);
+      expect(tester.getSize(selector).shortestSide, greaterThanOrEqualTo(48));
+      expect(find.byKey(const Key('home-menu')), findsOneWidget);
       await tester.tap(find.byKey(const Key('open-downloads')));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/downloads');

@@ -854,12 +854,6 @@
   "See all ({0})": "Összes megjelenítése ({0})",
   "Home": "Kezdőlap",
   "Offline": "Kapcsolat nélkül",
-  "Favorites": "Kedvencek",
   "Catalogue": "Katalógus",
-  "No favorites yet": "Még nincsenek kedvencek",
-  "Press and hold a cover to add it to your favorites.": "Nyomd meg hosszan a borítót a kedvencekhez adáshoz.",
-  "Add to favorites": "Hozzáadás a kedvencekhez",
-  "Remove from favorites": "Eltávolítás a kedvencekből",
-  "Unable to update favorites.": "Nem sikerült frissíteni a kedvenceket.",
   "Recent": "Legutóbbi"
 }

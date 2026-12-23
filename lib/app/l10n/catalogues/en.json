@@ -854,12 +854,6 @@
   "See all ({0})": "See all ({0})",
   "Home": "Home",
   "Offline": "Offline",
-  "Favorites": "Favorites",
   "Catalogue": "Catalogue",
-  "No favorites yet": "No favorites yet",
-  "Press and hold a cover to add it to your favorites.": "Press and hold a cover to add it to your favorites.",
-  "Add to favorites": "Add to favorites",
-  "Remove from favorites": "Remove from favorites",
-  "Unable to update favorites.": "Unable to update favorites.",
   "Recent": "Recent"
 }

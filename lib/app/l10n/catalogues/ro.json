@@ -854,12 +854,6 @@
   "See all ({0})": "Vezi tot ({0})",
   "Home": "Acasă",
   "Offline": "Fără conexiune",
-  "Favorites": "Favorite",
   "Catalogue": "Catalog",
-  "No favorites yet": "Niciun favorit încă",
-  "Press and hold a cover to add it to your favorites.": "Apasă lung pe o copertă pentru a o adăuga la favorite.",
-  "Add to favorites": "Adaugă la favorite",
-  "Remove from favorites": "Elimină din favorite",
-  "Unable to update favorites.": "Nu s-au putut actualiza favoritele.",
   "Recent": "Recente"
 }

@@ -18,12 +18,6 @@ enum InkNavDestination {
     'Offline',
     ValueKey('open-downloads'),
   ),
-  favorites(
-    '/favorites',
-    Icons.star_border_rounded,
-    'Favorites',
-    Key('open-favorites'),
-  ),
   history(
     '/history',
     InkIcons.clockCounterClockwise,
@@ -40,7 +34,7 @@ enum InkNavDestination {
   final String label;
   final Key key;
 
-  static const tabs = [libraries, home, downloads, favorites];
+  static const tabs = [libraries, home, downloads];
 
   /// The destination a location belongs to. Readers and standalone catalogue
   /// pages have their own navigation.

@@ -76,12 +76,7 @@ void main() {
           final home = tester.state(find.byType(CatalogueScreen));
           // The drawer and toolbar complement the bottom bar.
           expect(find.byKey(const Key('home-menu')), findsOneWidget);
-          final keys = [
-            'open-libraries',
-            'open-home',
-            'open-downloads',
-            'open-favorites',
-          ];
+          final keys = ['open-libraries', 'open-home', 'open-downloads'];
           double last = -1;
           for (final key in keys) {
             final control = find.byKey(ValueKey(key));

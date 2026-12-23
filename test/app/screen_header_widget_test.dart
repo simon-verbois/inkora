@@ -77,7 +77,6 @@ void main() {
     for (final key in const [
       Key('open-downloads'),
       Key('open-home'),
-      Key('open-favorites'),
       Key('open-search'),
       Key('catalogue-floating-filters'),
     ]) {
@@ -107,7 +106,6 @@ void main() {
         // The new toolbar uses the page title and a drawer button.
         expect(find.byType(InkScreenHeader), findsNothing);
         expect(find.byType(InkoraWordmark), findsNothing);
-        expect(find.byKey(const Key('open-favorites')), findsOneWidget);
         expect(downloads.hitTestable(), findsOneWidget);
         await tester.tap(find.byKey(const Key('open-search')));
         await tester.pumpAndSettle();
@@ -362,11 +360,11 @@ void main() {
     );
     final tools = find.byKey(const Key('home-header'), skipOffstage: false);
     final search = find.byKey(const Key('open-search'));
-    final history = find.byKey(const Key('open-favorites'));
+    final downloads = find.byKey(const Key('open-downloads'));
     expect(find.byType(InkScreenHeader), findsNothing);
     expect(find.descendant(of: tools, matching: search), findsOneWidget);
     final searchRect = tester.getRect(search);
-    final historyRect = tester.getRect(history);
+    final downloadsRect = tester.getRect(downloads);
     final scroll = tester.state<ScrollableState>(
       find
           .descendant(
@@ -378,10 +376,10 @@ void main() {
     for (final offset in [1.0, 20.0, 200.0, 600.0]) {
       scroll.position.jumpTo(offset);
       await tester.pump();
-      expect(history.hitTestable(), findsOneWidget);
+      expect(downloads.hitTestable(), findsOneWidget);
       expect(search.hitTestable(), findsOneWidget);
       expect(tester.getRect(search), searchRect);
-      expect(tester.getRect(history), historyRect);
+      expect(tester.getRect(downloads), downloadsRect);
       expect(tools, findsOneWidget);
       expect(find.byKey(const Key('catalogue-tools')), findsNothing);
     }

@@ -48,7 +48,6 @@ const _destinationKeys = [
   Key('open-libraries'),
   Key('open-home'),
   ValueKey('open-downloads'),
-  Key('open-favorites'),
 ];
 
 double viewportOffset(WidgetTester tester) {
@@ -61,7 +60,7 @@ double viewportOffset(WidgetTester tester) {
 
 void main() {
   group('Material bottom bar', () {
-    testWidgets('shows the four destinations, search and filters on Home', (
+    testWidgets('shows the three destinations, search and filters on Home', (
       tester,
     ) async {
       final harness = await mount(tester);
@@ -84,15 +83,6 @@ void main() {
 
     testWidgets('destinations navigate and stay selected', (tester) async {
       final harness = await mount(tester);
-      await tester.tap(find.byKey(const Key('open-favorites')));
-      await tester.pumpAndSettle();
-      expect(
-        routerOf(tester).routeInformationProvider.value.uri.path,
-        '/favorites',
-      );
-      // The bar remains on another primary destination, without extra actions.
-      expect(find.byKey(const ValueKey('open-downloads')), findsOneWidget);
-      expect(find.byKey(const Key('catalogue-floating-filters')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('open-downloads')));
       await tester.pumpAndSettle();
       expect(
@@ -164,7 +154,7 @@ void main() {
         routerOf(tester).routeInformationProvider.value.uri.path,
         '/settings',
       );
-      // The four destinations stay; filters belong to other pages; no Back.
+      // The three destinations stay; filters belong to other pages; no Back.
       for (final key in _destinationKeys) {
         expect(find.byKey(key), findsOneWidget);
       }
@@ -246,25 +236,6 @@ void main() {
     });
   });
 
-  testWidgets('favorites can be saved and removed from the cover menu', (
-    tester,
-  ) async {
-    final harness = await mount(tester);
-    await tester.longPress(find.text('Series 000'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Add to favorites'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('open-favorites')));
-    await tester.pumpAndSettle();
-    expect(find.text('Series 000'), findsOneWidget);
-    await tester.longPress(find.text('Series 000'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove from favorites'));
-    await tester.pumpAndSettle();
-    expect(find.text('No favorites yet'), findsOneWidget);
-    await harness.close(tester);
-  });
-
   for (final reduced in [false, true]) {
     testWidgets(
       'indicator animates without moving the bar (reduced=$reduced)',
@@ -284,28 +255,28 @@ void main() {
         final header = find.byKey(const Key('home-header'));
         final headerBounds = tester.getRect(header);
         expect(width('home'), 73);
-        expect(width('favorites'), 32);
+        expect(width('downloads'), 32);
         expect(opacity('home'), 1);
-        expect(opacity('favorites'), 0);
-        await tester.tap(find.byKey(const Key('open-favorites')));
+        expect(opacity('downloads'), 0);
+        await tester.tap(find.byKey(const ValueKey('open-downloads')));
         await tester.pump();
         await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
         expect(tester.element(bar), same(element));
         expect(tester.getRect(bar), bounds);
         if (reduced) {
           expect(width('home'), 32);
-          expect(width('favorites'), 73);
+          expect(width('downloads'), 73);
           expect(viewportOffset(tester), 0);
         } else {
           expect(width('home'), closeTo(52.5, .1));
-          expect(width('favorites'), closeTo(52.5, .1));
+          expect(width('downloads'), closeTo(52.5, .1));
           expect(opacity('home'), closeTo(.5, .01));
-          expect(opacity('favorites'), closeTo(.5, .01));
+          expect(opacity('downloads'), closeTo(.5, .01));
           expect(viewportOffset(tester), inExclusiveRange(0, 1));
         }
         await tester.pumpAndSettle();
         expect(viewportOffset(tester), 0);
-        expect(width('favorites'), 73);
+        expect(width('downloads'), 73);
         await tester.tap(find.byKey(const Key('open-home')));
         await tester.pump();
         await tester.pump(InkoraMotion.navigationIndicator ~/ 2);

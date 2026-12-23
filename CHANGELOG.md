@@ -10,6 +10,12 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.4] - 2026-12-23
+
+### Removed
+
+- Remove local favorites, including the tab, detail stars and cover actions.
+
 ## [2026.52.3] - 2026-12-23
 
 ### Changed

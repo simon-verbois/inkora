@@ -854,12 +854,6 @@
   "See all ({0})": "Alle anzeigen ({0})",
   "Home": "Startseite",
   "Offline": "Offline",
-  "Favorites": "Favoriten",
   "Catalogue": "Katalog",
-  "No favorites yet": "Noch keine Favoriten",
-  "Press and hold a cover to add it to your favorites.": "Halte ein Cover gedrückt, um es zu deinen Favoriten hinzuzufügen.",
-  "Add to favorites": "Zu Favoriten hinzufügen",
-  "Remove from favorites": "Aus Favoriten entfernen",
-  "Unable to update favorites.": "Favoriten konnten nicht aktualisiert werden.",
   "Recent": "Aktuell"
 }

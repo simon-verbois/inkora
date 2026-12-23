@@ -8,7 +8,7 @@ import '../../../support/ui_harness.dart';
 
 void main() {
   for (final size in [const Size(390, 844), const Size(1024, 768)]) {
-    testWidgets('navigation and series favorite actions work at $size', (
+    testWidgets('favorites are absent and old links return Home at $size', (
       tester,
     ) async {
       tester.view.physicalSize = size;
@@ -36,7 +36,7 @@ void main() {
           destination == 'libraries' ? '/' : '/$destination',
         );
       }
-      expect(find.byKey(const Key('open-favorites')), findsOneWidget);
+      expect(find.byKey(const Key('open-favorites')), findsNothing);
       await openHomeDestination(tester, 'libraries');
       await tester.pumpAndSettle();
       final series = find.byWidgetPredicate(
@@ -46,13 +46,12 @@ void main() {
       await tester.tap(series);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('detail-read')), findsOneWidget);
-      expect(find.byTooltip('Add to favorites'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('detail-favorite')));
+      expect(find.byKey(const Key('detail-favorite')), findsNothing);
+      final router = harness.container.read(routerProvider);
+      router.go('/favorites');
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Remove from favorites'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('open-favorites')));
-      await tester.pumpAndSettle();
-      expect(find.text('Moonlit District'), findsOneWidget);
+      expect(router.state.uri.path, '/');
+      expect(find.byKey(const Key('open-home')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await harness.close(tester);
     });

@@ -20,7 +20,7 @@ import 'ink_nested_back_scope.dart';
 
 /// Shared offline framing and bottom navigation around the Home-backed page
 /// stack. The bar belongs to the shell, so it stays still while pages slide;
-/// it shows on the four primary destinations and on every Settings page.
+/// it shows on the three primary destinations and on every Settings page.
 class InkoraShell extends ConsumerStatefulWidget {
   const InkoraShell({super.key, required this.child, this.currentPath = '/'});
   final Widget child;
@@ -363,7 +363,6 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
               InkNavDestination.home,
               InkNavDestination.libraries,
               InkNavDestination.downloads,
-              InkNavDestination.favorites,
               InkNavDestination.history,
               InkNavDestination.settings,
             ]) ...[

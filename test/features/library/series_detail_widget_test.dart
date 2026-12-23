@@ -807,14 +807,6 @@ void main() {
       expect(find.byKey(const Key('detail-series-link')), findsOneWidget);
       expect(find.byKey(const Key('volume-download-v3')), findsOneWidget);
       expect(find.text('EPUB'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('detail-favorite')));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<IconButton>(find.byKey(const Key('detail-favorite')))
-            .isSelected,
-        isTrue,
-      );
       final read = find.byKey(const Key('book-detail-read'));
       await tester.ensureVisible(read);
       await tester.tap(read);

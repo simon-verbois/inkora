@@ -6,7 +6,6 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_shell.dart';
-import '../../../app/widgets/inkora_widgets.dart';
 import '../application/catalogue_providers.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
@@ -81,7 +80,6 @@ class CatalogueDetailToolbar extends StatelessWidget
         ? null
         : Text(item!.title, maxLines: 1, overflow: TextOverflow.ellipsis),
     actions: [
-      if (item?.canOpen == true) _CatalogueFavoriteButton(item: item!),
       ?download,
       menu ??
           IconButton(
@@ -92,49 +90,6 @@ class CatalogueDetailToolbar extends StatelessWidget
           ),
     ],
   );
-}
-
-class _CatalogueFavoriteButton extends ConsumerWidget {
-  const _CatalogueFavoriteButton({required this.item});
-
-  final CatalogueItem item;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final favorite = ref.watch(
-      catalogueFavoritesProvider.select(
-        (state) =>
-            state.asData?.value.any((saved) => saved.identity == item.identity),
-      ),
-    );
-    return IconButton(
-      key: const Key('detail-favorite'),
-      tooltip: context.tr(
-        favorite == true ? 'Remove from favorites' : 'Add to favorites',
-      ),
-      isSelected: favorite,
-      icon: const Icon(Icons.star_border_rounded),
-      selectedIcon: Icon(
-        Icons.star_rounded,
-        color: Theme.of(context).colorScheme.primary,
-      ),
-      onPressed: favorite == null
-          ? null
-          : () async {
-              try {
-                final repository = await ref.read(
-                  catalogueRepositoryProvider.future,
-                );
-                if (!context.mounted) return;
-                await repository?.store.setFavorite(item, favorite: !favorite);
-              } catch (_) {
-                if (context.mounted) {
-                  notifyInk(context, 'Unable to update favorites.');
-                }
-              }
-            },
-    );
-  }
 }
 
 /// The library and, for a volume, its parent series.

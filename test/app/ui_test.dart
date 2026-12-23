@@ -75,7 +75,6 @@ void main() {
           router.go('/');
           await tester.pumpAndSettle();
           expect(find.byTooltip('Search catalogue'), findsNothing);
-          expect(find.byKey(const Key('open-favorites')), findsOneWidget);
           // The bottom bar and drawer are available at every width.
           expect(find.byKey(const Key('home-menu')), findsOneWidget);
           expect(find.byKey(const Key('open-downloads')), findsOneWidget);

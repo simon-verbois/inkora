@@ -8,7 +8,6 @@ import '../../../app/widgets/inkora_widgets.dart';
 import '../../../offline/application/offline_coordinator.dart';
 import '../../../offline/data/download_store.dart';
 import '../../../offline/presentation/download_book_action.dart';
-import '../application/catalogue_providers.dart';
 import '../application/series_actions.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_filters.dart';
@@ -97,7 +96,6 @@ class InkCoverTile extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     bool downloaded,
-    bool? favorite,
   ) {
     if (!item.canOpen) return const [];
     final book = item.kind == CatalogueKind.book;
@@ -123,24 +121,6 @@ class InkCoverTile extends ConsumerWidget {
           label: 'View details',
           icon: InkIcons.info,
           run: () => openCatalogueItem(context, item),
-        ),
-      if (favorite != null)
-        (
-          label: favorite ? 'Remove from favorites' : 'Add to favorites',
-          icon: favorite ? Icons.star_rounded : Icons.star_border_rounded,
-          run: () async {
-            try {
-              final repository = await ref.read(
-                catalogueRepositoryProvider.future,
-              );
-              if (!context.mounted) return;
-              await repository?.store.setFavorite(item, favorite: !favorite);
-            } catch (_) {
-              if (context.mounted) {
-                notifyInk(context, 'Unable to update favorites.');
-              }
-            }
-          },
         ),
       if (onMarkReading != null) ...[
         (
@@ -200,19 +180,7 @@ class InkCoverTile extends ConsumerWidget {
         ? catalogueDescription(item, context: context)
         : null;
     final ratio = resume == null ? null : progress.ratio;
-    final favorite =
-        overlay &&
-            (item.kind == CatalogueKind.series ||
-                item.kind == CatalogueKind.book)
-        ? ref.watch(
-            catalogueFavoritesProvider.select(
-              (state) => state.asData?.value.any(
-                (saved) => saved.identity == item.identity,
-              ),
-            ),
-          )
-        : null;
-    final actions = _actions(context, ref, downloaded, favorite);
+    final actions = _actions(context, ref, downloaded);
     final artwork = BookCover(
       item: coverItem ?? item,
       readingStatus: switch (progress.state) {

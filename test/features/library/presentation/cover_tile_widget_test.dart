@@ -53,6 +53,30 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('a series cover opens details directly with no extra actions', (
+    tester,
+  ) async {
+    var opened = false;
+    await _pump(
+      tester,
+      const Size(390, 844),
+      InkCoverTile(
+        item: entry('series-a', kind: CatalogueKind.series),
+        overlay: true,
+        onOpen: (_) => opened = true,
+      ),
+    );
+    final cover = tester.getCenter(find.byType(BookCover));
+    await tester.longPressAt(cover);
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate((widget) => widget is PopupMenuItem),
+      findsNothing,
+    );
+    await tester.tapAt(cover);
+    expect(opened, isTrue);
+  });
+
   testWidgets('overlay progress has two rounded segments with a visible gap', (
     tester,
   ) async {

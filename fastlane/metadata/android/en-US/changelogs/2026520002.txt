@@ -1,0 +1,1 @@
+Use the Material bottom bar everywhere, with an expanding indicator and horizontal transitions between primary destinations. Use matching route and sheet timings, with horizontal transitions for image readers and reduced motion support. Keep Continue reading on one line and separate the two orange progress segments along the bottom of each cover.

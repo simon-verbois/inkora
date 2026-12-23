@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_divider.dart';
@@ -255,6 +256,7 @@ class HistoryRow extends ConsumerWidget {
               ? () => context.pushNamed(
                   'reader',
                   pathParameters: {'id': entry.bookId},
+                  extra: entry.isEbook ? null : InkoraRouteMotion.slide,
                 )
               : null,
           child: Padding(

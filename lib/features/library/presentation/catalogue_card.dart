@@ -252,81 +252,82 @@ class InkCoverTile extends ConsumerWidget {
             onTapDown: (details) => pressed = details.globalPosition,
             onLongPress: actions.isEmpty ? null : longPress,
             child: overlay
-                ? ClipRRect(
-                    borderRadius: InkRadius.medium,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        artwork,
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              stops: [0, .45, 1],
-                              colors: [
-                                Colors.transparent,
-                                Colors.transparent,
-                                Color(0xf5000000),
-                              ],
-                            ),
-                          ),
-                        ),
-                        PositionedDirectional(
-                          start: 10,
-                          end: 10,
-                          bottom: ratio == null ? 10 : 14,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (subtitle != null)
-                                Text(
-                                  subtitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: const Color(0xffddd8e4),
-                                  ),
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipRRect(
+                        borderRadius: InkRadius.medium,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            artwork,
+                            const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: [0, .45, 1],
+                                  colors: [
+                                    Colors.transparent,
+                                    Colors.transparent,
+                                    Color(0xf5000000),
+                                  ],
                                 ),
-                              Text(
-                                resume != null && !resume!.isEbook
-                                    ? volumeDisplayName(
-                                            strings,
-                                            resume!.item.title,
-                                            resume!.item.number,
-                                          ) ??
-                                          title
-                                    : title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style:
-                                    catalogueTitleStyle(
-                                      context,
-                                      constraints.maxWidth,
-                                    )?.copyWith(color: Colors.white) ??
-                                    const TextStyle(color: Colors.white),
                               ),
-                            ],
+                            ),
+                            PositionedDirectional(
+                              start: 10,
+                              end: 10,
+                              bottom: ratio == null ? 10 : 14,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (subtitle != null)
+                                    Text(
+                                      subtitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: const Color(0xffddd8e4),
+                                          ),
+                                    ),
+                                  Text(
+                                    resume != null && !resume!.isEbook
+                                        ? volumeDisplayName(
+                                                strings,
+                                                resume!.item.title,
+                                                resume!.item.number,
+                                              ) ??
+                                              title
+                                        : title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        catalogueTitleStyle(
+                                          context,
+                                          constraints.maxWidth,
+                                        )?.copyWith(color: Colors.white) ??
+                                        const TextStyle(color: Colors.white),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (ratio != null)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: _CoverReadingProgress(
+                            key: const Key('cover-progress'),
+                            value: ratio,
                           ),
                         ),
-                        if (ratio != null)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: LinearProgressIndicator(
-                              key: const Key('cover-progress'),
-                              value: ratio,
-                              color: InkoraTheme.action,
-                              backgroundColor: const Color(0xff775222),
-                              minHeight: 5,
-                              borderRadius: InkRadius.round,
-                              semanticsLabel: progress.label,
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -374,6 +375,51 @@ class InkCoverTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The two segments sit over the bottom edge of the artwork, with round ends
+/// and a visible dot even when a saved position is still on the first page.
+class _CoverReadingProgress extends StatelessWidget {
+  const _CoverReadingProgress({super.key, required this.value});
+
+  final double value;
+  static const _height = 6.0;
+  static const _gap = 4.0;
+  static const _read = Color(0xffffad2f);
+  static const _remaining = Color(0xff805320);
+
+  Widget _segment(Color color, {double? width}) => SizedBox(
+    width: width,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: color, borderRadius: InkRadius.round),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: _height,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        if (value >= 1) return _segment(_read);
+
+        final gap = _gap.clamp(0, constraints.maxWidth / 3).toDouble();
+        final available = constraints.maxWidth - gap;
+        final minimum = _height.clamp(0, available / 2).toDouble();
+        final readWidth = (available * value).clamp(
+          minimum,
+          available - minimum,
+        );
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _segment(_read, width: readWidth),
+            SizedBox(width: gap),
+            Expanded(child: _segment(_remaining)),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 /// Grid item builder for first loads; the first tile announces loading once.

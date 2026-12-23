@@ -53,7 +53,11 @@ void main() {
       final homeState = tester.state(home);
       final homeRect = tester.getRect(home);
       for (final destination in destinations) {
-        await tapDestinationKey(tester, destination.key);
+        if (destination.path == 'downloads') {
+          unawaited(router.push<void>('/downloads'));
+        } else {
+          await tapDestinationKey(tester, destination.key);
+        }
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 60));
         final page = find.byType(destination.type);

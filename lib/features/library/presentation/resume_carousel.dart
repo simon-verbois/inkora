@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme/inkora_motion.dart';
 import '../domain/catalogue.dart';
 import '../domain/resume_entry.dart';
 import 'catalogue_card.dart';
@@ -80,7 +81,11 @@ class ResumeCarousel extends StatelessWidget {
       onOpen: (item) {
         final book = reading[item.identity]?.item;
         if (book == null || !book.canOpen) return;
-        context.pushNamed('reader', pathParameters: {'id': book.id});
+        context.pushNamed(
+          'reader',
+          pathParameters: {'id': book.id},
+          extra: book.isEbook ? null : InkoraRouteMotion.slide,
+        );
       },
     );
   }

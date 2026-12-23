@@ -2,13 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 /// Shared route, control, scroll and sheet timings (ADR-075).
 abstract final class InkoraMotion {
-  /// Route fade. Short enough to read as instant, long enough to avoid a cut.
-  static const route = Duration(milliseconds: 120);
-  static const routeReverse = Duration(milliseconds: 90);
+  static const route = Duration(milliseconds: 240);
+  static const routeReverse = route;
+  static const navigationIndicator = Duration(milliseconds: 200);
+  static const navigationViewport = Duration(milliseconds: 310);
+  static const navigationDrawer = Duration(milliseconds: 246);
   static const tab = Duration(milliseconds: 120);
   static const scroll = Duration(milliseconds: 180);
-  static const sheet = Duration(milliseconds: 170);
-  static const sheetReverse = Duration(milliseconds: 120);
+  static const sheet = Duration(milliseconds: 250);
+  static const sheetReverse = Duration(milliseconds: 200);
 
   /// Cross-fade between app themes when the appearance changes.
   static const themeChange = Duration(milliseconds: 180);
@@ -28,4 +30,30 @@ abstract final class InkoraMotion {
       MediaQuery.disableAnimationsOf(context)
       ? AnimationStyle.noAnimation
       : const AnimationStyle(duration: sheet, reverseDuration: sheetReverse);
+}
+
+/// Lets a route expose its destination immediately when the shell slides the
+/// whole viewport, or slide by itself when opening a raster reader.
+enum InkoraRouteMotion { viewport, slide }
+
+/// While the shell slides between destinations, the departing route is
+/// represented by its captured viewport instead of its route exit animation.
+class InkoraViewportMotion extends InheritedWidget {
+  const InkoraViewportMotion({
+    super.key,
+    required this.active,
+    required super.child,
+  });
+
+  final bool active;
+
+  static bool activeOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<InkoraViewportMotion>()
+          ?.active ??
+      false;
+
+  @override
+  bool updateShouldNotify(InkoraViewportMotion oldWidget) =>
+      oldWidget.active != active;
 }

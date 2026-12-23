@@ -23,6 +23,7 @@ import '../offline/presentation/downloads_screen.dart';
 import '../reader/presentation/configured_reader_screen.dart';
 import 'icons/inkora_icons.dart';
 import 'inkora_page.dart';
+import 'theme/inkora_motion.dart';
 import 'widgets/inkora_shell.dart';
 import 'widgets/inkora_widgets.dart';
 
@@ -52,6 +53,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           name: state.name,
           canPop: canPop,
+          viewport: state.extra == InkoraRouteMotion.viewport,
+          slide:
+              state.name == 'series-reader' ||
+              state.extra == InkoraRouteMotion.slide,
           allowSnapshotting: allowSnapshotting,
           child: child,
         );

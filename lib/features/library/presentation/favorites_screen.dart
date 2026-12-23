@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/widgets/inkora_shell.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../settings/application/ui_preferences_provider.dart';
 import '../../settings/domain/ui_preferences.dart';
@@ -26,35 +27,40 @@ class FavoritesScreen extends ConsumerWidget {
         title: const LText('Favorites'),
         automaticallyImplyLeading: false,
       ),
-      body: favorites.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const InkEmptyState(
-          icon: Icons.star_border_rounded,
-          title: 'Catalogue unavailable',
-        ),
-        data: (items) => items.isEmpty
-            ? const InkEmptyState(
-                icon: Icons.star_border_rounded,
-                title: 'No favorites yet',
-                message: 'Press and hold a cover to add it to your favorites.',
-              )
-            : CustomScrollView(
-                slivers: [
-                  CatalogueGrid(
-                    itemCount: items.length,
-                    columns: columns,
-                    artwork: items,
-                    coverOnly: true,
-                    itemBuilder: (_, index) =>
-                        InkCoverTile(item: items[index], overlay: true),
-                  ),
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: MediaQuery.paddingOf(context).bottom,
+      body: InkoraShell.destinationBody(
+        context,
+        top: Theme.of(context).appBarTheme.toolbarHeight ?? kToolbarHeight,
+        favorites.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => const InkEmptyState(
+            icon: Icons.star_border_rounded,
+            title: 'Catalogue unavailable',
+          ),
+          data: (items) => items.isEmpty
+              ? const InkEmptyState(
+                  icon: Icons.star_border_rounded,
+                  title: 'No favorites yet',
+                  message:
+                      'Press and hold a cover to add it to your favorites.',
+                )
+              : CustomScrollView(
+                  slivers: [
+                    CatalogueGrid(
+                      itemCount: items.length,
+                      columns: columns,
+                      artwork: items,
+                      coverOnly: true,
+                      itemBuilder: (_, index) =>
+                          InkCoverTile(item: items[index], overlay: true),
                     ),
-                  ),
-                ],
-              ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: MediaQuery.paddingOf(context).bottom,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }

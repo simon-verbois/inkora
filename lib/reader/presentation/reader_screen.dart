@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/icons/inkora_icons.dart';
 import '../../app/l10n/app_strings.dart';
+import '../../app/theme/inkora_motion.dart';
 import '../../app/widgets/inkora_widgets.dart';
 import '../../features/library/application/catalogue_providers.dart';
 import '../../features/library/domain/catalogue.dart';
@@ -242,7 +243,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       entries[id] = step;
       if (GoRouterState.of(context).name != 'series-reader' ||
           reader.manifest.seriesId == null) {
-        context.pushReplacementNamed('reader', pathParameters: {'id': id});
+        context.pushReplacementNamed(
+          'reader',
+          pathParameters: {'id': id},
+          extra: InkoraRouteMotion.slide,
+        );
         return true;
       }
       context.pushReplacementNamed(

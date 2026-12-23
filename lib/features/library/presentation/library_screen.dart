@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../connection/application/session_controller.dart';
@@ -225,6 +226,7 @@ class _ResumeSection extends ConsumerWidget {
                   onOpen: (_) => context.pushNamed(
                     'reader',
                     pathParameters: {'id': entry.item.id},
+                    extra: entry.isEbook ? null : InkoraRouteMotion.slide,
                   ),
                   onMarkReading:
                       accountId == null || onDeck || !entry.item.canOpen

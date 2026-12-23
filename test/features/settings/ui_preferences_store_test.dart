@@ -9,6 +9,15 @@ import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 
 void main() {
+  test('legacy navigation style is ignored when restoring appearance', () {
+    final preferences = UiPreferences.fromJson({
+      'floatingNavigation': true,
+      'locale': 'fr',
+    });
+    expect(preferences.locale, 'fr');
+    expect(preferences.toJson(), isNot(contains('floatingNavigation')));
+  });
+
   test('catalogue layout JSON preserves explicit list preference and rejects malformed values', () {
     for (final value in [null, 'true', 1, false]) {
       expect(
@@ -195,7 +204,6 @@ void main() {
         catalogueListView: true,
         textScale: 1.3,
         reduceMotion: true,
-        floatingNavigation: false,
         imageEnhancement: ImageEnhancement.balanced,
       ),
     );
@@ -209,7 +217,6 @@ void main() {
       expect(restored.catalogueListView, isTrue);
       expect(restored.textScale, 1.3);
       expect(restored.reduceMotion, isTrue);
-      expect(restored.floatingNavigation, isFalse);
       expect(restored.copyWith(locale: 'fr').homePortraitColumns, 4);
       expect(restored.imageEnhancement, ImageEnhancement.balanced);
       expect(

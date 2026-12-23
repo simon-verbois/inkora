@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
 import '../domain/catalogue.dart';
 
 String catalogueLabel(CatalogueKind kind) => switch (kind) {
@@ -70,7 +71,11 @@ void openBookReader(BuildContext context, CatalogueItem item) {
     final router = GoRouter.of(context);
     final currentBook = route.uri.queryParameters['book'];
     if (!router.canPop()) {
-      router.goNamed('reader', pathParameters: {'id': item.id});
+      router.goNamed(
+        'reader',
+        pathParameters: {'id': item.id},
+        extra: item.isEbook ? null : InkoraRouteMotion.slide,
+      );
       return;
     }
     var retainedReader = false;
@@ -81,11 +86,19 @@ void openBookReader(BuildContext context, CatalogueItem item) {
       return retainedReader || entry.isFirst;
     });
     if (!retainedReader) {
-      router.pushNamed('reader', pathParameters: {'id': item.id});
+      router.pushNamed(
+        'reader',
+        pathParameters: {'id': item.id},
+        extra: item.isEbook ? null : InkoraRouteMotion.slide,
+      );
     } else if (currentBook != item.id) {
       // Readium owns one publication: unwind every parent/browse/detail page
       // before replacing the retained reader, including repeated genre browsing.
-      router.pushReplacementNamed('reader', pathParameters: {'id': item.id});
+      router.pushReplacementNamed(
+        'reader',
+        pathParameters: {'id': item.id},
+        extra: item.isEbook ? null : InkoraRouteMotion.slide,
+      );
     }
     return;
   }
@@ -99,7 +112,11 @@ void openBookReader(BuildContext context, CatalogueItem item) {
       },
     );
   } else {
-    context.pushNamed('reader', pathParameters: {'id': item.id});
+    context.pushNamed(
+      'reader',
+      pathParameters: {'id': item.id},
+      extra: item.isEbook ? null : InkoraRouteMotion.slide,
+    );
   }
 }
 

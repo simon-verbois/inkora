@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/inkora_page.dart';
 import 'package:inkora/app/theme/inkora_motion.dart';
 import 'package:inkora/app/theme/inkora_page_transitions.dart';
 import 'package:material_ui/material_ui.dart';
@@ -147,12 +148,27 @@ void main() {
     expect(home, findsOneWidget);
   });
 
-  test('route durations are short enough to read as instant', () {
-    expect(
-      InkoraMotion.route,
-      lessThanOrEqualTo(const Duration(milliseconds: 150)),
-    );
-    expect(InkoraMotion.routeReverse, lessThanOrEqualTo(InkoraMotion.route));
+  testWidgets('raster reader slides in while the covered page stays fixed', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(app(navigator));
+    final context = navigator.currentContext!;
+    const key = Key('raster-reader');
+    const page = InkoraPage<void>(slide: true, child: Scaffold(key: key));
+    unawaited(navigator.currentState!.push(page.createRoute(context)));
+    await tester.pump();
+    await tester.pump(InkoraMotion.route ~/ 2);
+    expect(tester.getTopLeft(find.byKey(const Key('home'))), Offset.zero);
+    final reader = find.byKey(key);
+    expect(tester.getTopLeft(reader).dx, 400);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(reader), Offset.zero);
+  });
+
+  test('routes use the reference duration in both directions', () {
+    expect(InkoraMotion.route, const Duration(milliseconds: 240));
+    expect(InkoraMotion.routeReverse, InkoraMotion.route);
     const builder = InkoraPageTransitionsBuilder();
     expect(builder.transitionDuration, InkoraMotion.route);
     expect(builder.reverseTransitionDuration, InkoraMotion.routeReverse);

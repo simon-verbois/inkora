@@ -96,7 +96,7 @@ void main({bool checkOpeningFrames = true}) {
       }
 
       final opening = <(int, int)>[];
-      for (final delta in [30, 30, 30]) {
+      for (final delta in [120, 30, 30]) {
         await tester.pump(Duration(milliseconds: delta));
         expect(route.animation!.status, AnimationStatus.forward);
         opening.add(await panePixels());

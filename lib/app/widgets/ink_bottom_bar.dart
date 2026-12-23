@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../icons/inkora_icons.dart';
@@ -158,33 +156,20 @@ class InkBottomBarController extends ChangeNotifier {
   }
 }
 
-/// Tells pages that the shell draws the bottom bar and what it reserves.
-/// Without this scope (a page hosted elsewhere) pages keep their own floating
-/// tools and header actions.
+/// Supplies the shell's page-action controller to its visible route.
 class InkBottomBarScope extends InheritedWidget {
   const InkBottomBarScope({
     super.key,
     required this.controller,
-    required this.reserve,
-    required this.floating,
     required super.child,
   });
   final InkBottomBarController controller;
-
-  /// The floating (One UI) style; false is the attached (Material) bar.
-  final bool floating;
-
-  /// Height of the bar above the system inset while it is visible, else 0:
-  /// notifications keep clear of it.
-  final double reserve;
 
   static InkBottomBarScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<InkBottomBarScope>();
 
   @override
   bool updateShouldNotify(InkBottomBarScope oldWidget) =>
-      reserve != oldWidget.reserve ||
-      floating != oldWidget.floating ||
       controller != oldWidget.controller;
 }
 
@@ -257,8 +242,8 @@ class _InkBottomBarSlotState extends State<InkBottomBarSlot> {
   Widget build(BuildContext context) {
     final scope = InkBottomBarScope.maybeOf(context);
     // The attached style floats its actions over the page: notifications stop
-    // short of them. The floating capsule is cleared by the scope's reserve.
-    if (scope == null || scope.floating || widget.actions.isEmpty) {
+    // short of them.
+    if (scope == null || widget.actions.isEmpty) {
       return widget.child;
     }
     return InkNotificationClearance(
@@ -270,41 +255,11 @@ class _InkBottomBarSlotState extends State<InkBottomBarSlot> {
 
 /// Geometry shared by the shell and the bar.
 abstract final class InkBottomBarMetrics {
-  /// Floating capsule: gap to the screen edges and above the system inset.
-  static const double margin = InkSpace.lg;
-
-  /// Widest the floating bar and the attached bar's items grow.
   static const double maxWidth = 560;
-
-  /// Gap between the capsule and its round actions.
   static const double gap = 14;
 
-  /// Below this window width the actions float above the capsule instead of
-  /// beside it, so every destination keeps its 48 dp target.
-  static const double compactWidth = 360;
-
-  /// Painted height of the capsule and of the round actions: the touch target
-  /// plus the outline, so the destinations keep their full target.
   static double heightOf(BuildContext context) =>
       InkoraLayout.touchTargetOf(context) + 2;
-
-  /// Gap between the capsule and the screen bottom. The system inset (the
-  /// gesture area) already leaves room, so the margin is not added on top of
-  /// it: the capsule sits just above the gesture handle, not a margin higher.
-  static double bottomGapOf(BuildContext context) =>
-      math.max(margin, MediaQuery.paddingOf(context).bottom);
-
-  /// Room the floating capsule takes above the system inset.
-  static double floatingReserve(BuildContext context, {required bool actions}) {
-    final width = MediaQuery.sizeOf(context).width;
-    final stacked = actions && width < compactWidth;
-    final belowInset =
-        bottomGapOf(context) - MediaQuery.paddingOf(context).bottom;
-    return heightOf(context) * (stacked ? 2 : 1) +
-        (stacked ? gap : 0) +
-        margin +
-        belowInset;
-  }
 
   /// Room the attached bar's floating actions take above the content bottom.
   static double attachedActionsReserve(BuildContext context) =>
@@ -329,19 +284,9 @@ double inkBottomBarActionsEnd(
 
 /// Search and trailing actions of the page: the main action is a rounded
 /// square at the end, the secondary one a round button before it.
-///
-/// With [slots] each action keeps its own place (search first, the trailing
-/// action second) and a missing one leaves its slot empty, so the capsule
-/// beside the row never changes size. Without, only the actions present show
-/// (above the capsule in narrow windows, over the page in the attached style).
 class InkBottomBarActionsRow extends StatelessWidget {
-  const InkBottomBarActionsRow({
-    super.key,
-    required this.actions,
-    this.slots = false,
-  });
+  const InkBottomBarActionsRow({super.key, required this.actions});
   final InkBottomBarActions? actions;
-  final bool slots;
 
   @override
   Widget build(BuildContext context) {
@@ -437,145 +382,18 @@ class InkBottomBarActionsRow extends StatelessWidget {
       key: const Key('catalogue-floating-actions'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (slots || (search != null && !searchAlone))
-          slot(searchAlone ? null : search),
-        if (slots || (search != null && trailing != null))
+        if (search != null && !searchAlone) slot(search),
+        if (search != null && trailing != null)
           const SizedBox(width: InkBottomBarMetrics.gap),
-        if (slots || searchAlone || trailing != null)
+        if (searchAlone || trailing != null)
           slot(searchAlone ? search : trailing),
       ],
     );
   }
 }
 
-/// One UI style: a floating capsule of icon destinations at a fixed width,
-/// with two slots for the page's round actions beside it (above it in narrow
-/// windows). A page without actions leaves the slots empty.
-class InkFloatingBar extends StatelessWidget {
-  const InkFloatingBar({
-    super.key,
-    required this.selected,
-    required this.onSelect,
-    this.actions,
-  });
-  final InkNavDestination selected;
-  final ValueChanged<InkNavDestination> onSelect;
-  final InkBottomBarActions? actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final extras = actions == null || actions!.isEmpty ? null : actions;
-    final compact =
-        MediaQuery.sizeOf(context).width < InkBottomBarMetrics.compactWidth;
-    final capsule = _Capsule(selected: selected, onSelect: onSelect);
-    final Widget row = !compact
-        ? Row(
-            children: [
-              Expanded(child: capsule),
-              const SizedBox(width: InkBottomBarMetrics.gap),
-              InkBottomBarActionsRow(actions: extras, slots: true),
-            ],
-          )
-        : extras == null
-        ? capsule
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              InkBottomBarActionsRow(actions: extras),
-              const SizedBox(height: InkBottomBarMetrics.gap),
-              capsule,
-            ],
-          );
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: InkBottomBarMetrics.maxWidth,
-        ),
-        child: row,
-      ),
-    );
-  }
-}
-
-class _Capsule extends StatelessWidget {
-  const _Capsule({required this.selected, required this.onSelect});
-  final InkNavDestination selected;
-  final ValueChanged<InkNavDestination> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final brand = InkoraTheme.brandColorOf(context);
-    final height = InkBottomBarMetrics.heightOf(context);
-    return InkOverlaySurface(
-      stadium: true,
-      child: SizedBox(
-        height: height,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: InkSpace.xs),
-          child: Row(
-            children: [
-              for (final destination in InkNavDestination.tabs)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: destination == selected,
-                    label: context.tr(destination.label),
-                    excludeSemantics: true,
-                    onTap: () => onSelect(destination),
-                    child: Tooltip(
-                      message: context.tr(destination.label),
-                      // The whole capsule height is the target; the selected
-                      // pill is painted a little inside it.
-                      child: InkWell(
-                        key: destination.key,
-                        customBorder: const StadiumBorder(),
-                        // The selected pill is the feedback: no grey halo
-                        // around it while pressing.
-                        overlayColor: const WidgetStatePropertyAll(
-                          Colors.transparent,
-                        ),
-                        splashFactory: NoSplash.splashFactory,
-                        onTap: () => onSelect(destination),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: InkSpace.xs,
-                          ),
-                          child: AnimatedContainer(
-                            duration: _indicatorDuration(context),
-                            curve: Curves.easeOutCubic,
-                            decoration: ShapeDecoration(
-                              shape: const StadiumBorder(),
-                              color: destination == selected
-                                  ? brand.withValues(alpha: .17)
-                                  : null,
-                            ),
-                            child: Center(
-                              child: Icon(
-                                destination.icon,
-                                size: 24,
-                                color: destination == selected
-                                    ? brand
-                                    : scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Material style: a bar attached to the bottom with an icon and a label per
-/// destination. It consumes the system inset; labels wrap at large text.
+/// The fixed Material-style navigation bar. Each active indicator grows from
+/// the size of its icon to a pill as the icon and label change color.
 class InkAttachedBar extends StatelessWidget {
   const InkAttachedBar({
     super.key,
@@ -592,8 +410,16 @@ class InkAttachedBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final brand = InkoraTheme.brandColorOf(context);
+    final background = Theme.of(context).scaffoldBackgroundColor;
+    final indicator = Color.alphaBlend(
+      brand.withValues(alpha: .17),
+      background,
+    );
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : InkoraMotion.navigationIndicator;
     return Material(
-      color: scheme.surfaceContainer,
+      color: background,
       surfaceTintColor: Colors.transparent,
       shape: Border(top: BorderSide(color: scheme.outlineVariant)),
       child: Padding(
@@ -616,61 +442,85 @@ class InkAttachedBar extends StatelessWidget {
                         excludeSemantics: true,
                         label: context.tr(destination.label),
                         onTap: () => onSelect(destination),
-                        child: InkWell(
+                        child: InkResponse(
                           key: destination.key,
                           onTap: () => onSelect(destination),
+                          containedInkWell: true,
+                          highlightShape: BoxShape.rectangle,
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(16),
+                          ),
+                          hoverColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          splashFactory: NoSplash.splashFactory,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: InkSpace.xs,
-                              vertical: InkSpace.sm,
-                            ),
+                            padding: const EdgeInsets.fromLTRB(2, 12, 2, 9),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                AnimatedContainer(
-                                  key: ValueKey(
-                                    'nav-indicator-${destination.name}',
-                                  ),
-                                  duration: _indicatorDuration(context),
-                                  curve: Curves.easeOutCubic,
+                                SizedBox(
+                                  width: 73,
                                   height: 32,
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 68,
-                                  ),
-                                  decoration: ShapeDecoration(
-                                    shape: const StadiumBorder(),
-                                    color: brand.withValues(
-                                      alpha: destination == selected ? .17 : 0,
+                                  child: TweenAnimationBuilder<double>(
+                                    duration: duration,
+                                    curve: Curves.easeInOut,
+                                    tween: Tween(
+                                      end: destination == selected ? 1.0 : 0.0,
                                     ),
-                                  ),
-                                  child: Center(
-                                    child: Icon(
-                                      destination.icon,
-                                      size: 23,
-                                      color: destination == selected
-                                          ? brand
-                                          : scheme.onSurfaceVariant,
+                                    builder: (context, progress, _) => Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        SizedBox(
+                                          width: 32 + 41 * progress,
+                                          height: 32,
+                                          child: DecoratedBox(
+                                            key: ValueKey(
+                                              'nav-indicator-${destination.name}',
+                                            ),
+                                            decoration: ShapeDecoration(
+                                              shape: const StadiumBorder(),
+                                              color: indicator.withValues(
+                                                alpha: progress,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        Icon(
+                                          destination.icon,
+                                          size: 24,
+                                          color: Color.lerp(
+                                            scheme.onSurfaceVariant,
+                                            brand,
+                                            progress,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
                                 const SizedBox(height: InkSpace.xs),
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    context.tr(destination.label),
-                                    maxLines: 1,
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: destination == selected
-                                              ? scheme.primary
-                                              : scheme.onSurfaceVariant,
-                                          fontWeight: destination == selected
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                        ),
+                                  child: AnimatedDefaultTextStyle(
+                                    duration: duration,
+                                    style:
+                                        (Theme.of(context)
+                                                    .textTheme
+                                                    .labelSmall ??
+                                                const TextStyle())
+                                            .copyWith(
+                                              fontSize: 12,
+                                              height: 16 / 12,
+                                              fontWeight: FontWeight.w500,
+                                              color: destination == selected
+                                                  ? brand
+                                                  : scheme.onSurfaceVariant,
+                                            ),
+                                    child: Text(
+                                      context.tr(destination.label),
+                                      maxLines: 1,
+                                      textAlign: TextAlign.center,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -688,6 +538,3 @@ class InkAttachedBar extends StatelessWidget {
     );
   }
 }
-
-Duration _indicatorDuration(BuildContext context) =>
-    MediaQuery.disableAnimationsOf(context) ? Duration.zero : InkoraMotion.tab;

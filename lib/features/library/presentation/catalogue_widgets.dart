@@ -153,14 +153,31 @@ class CatalogueSectionHeading extends StatelessWidget {
       InkSpace.lg,
       0,
     ),
-    child: Row(
-      children: [
-        Flexible(
-          child: LText(title, style: Theme.of(context).textTheme.titleLarge),
-        ),
-        const SizedBox(width: InkSpace.md),
-        const Expanded(child: Divider()),
-      ],
+    child: LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: (constraints.maxWidth - 2 * InkSpace.md).clamp(
+                0,
+                constraints.maxWidth,
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: LText(
+                title,
+                maxLines: 1,
+                softWrap: false,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+          ),
+          const SizedBox(width: InkSpace.md),
+          const Expanded(child: Divider()),
+        ],
+      ),
     ),
   );
 }

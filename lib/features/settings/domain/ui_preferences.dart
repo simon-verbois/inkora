@@ -40,7 +40,6 @@ final class UiPreferences {
     this.catalogueListView = false,
     this.textScale = 1,
     this.reduceMotion = false,
-    this.floatingNavigation = false,
     this.locale,
     this.setupCompleted = false,
     this.setupStep = 0,
@@ -70,7 +69,6 @@ final class UiPreferences {
   // `showGenres` and `showPublicationDetails` are retired: genres and key
   // facts are always shown and publication details never are on the series
   // page. Saved values and backup keys are ignored.
-  final bool floatingNavigation;
   final String? locale;
   final int setupStep;
   final GestureZones gestures;
@@ -106,7 +104,6 @@ final class UiPreferences {
     bool? catalogueListView,
     double? textScale,
     bool? reduceMotion,
-    bool? floatingNavigation,
     String? locale,
     bool systemLocale = false,
     bool? setupCompleted,
@@ -128,7 +125,6 @@ final class UiPreferences {
     catalogueListView: catalogueListView ?? this.catalogueListView,
     textScale: textScale ?? this.textScale,
     reduceMotion: reduceMotion ?? this.reduceMotion,
-    floatingNavigation: floatingNavigation ?? this.floatingNavigation,
     locale: systemLocale ? null : locale ?? this.locale,
     setupCompleted: setupCompleted ?? this.setupCompleted,
     setupStep: setupStep ?? this.setupStep,
@@ -151,7 +147,6 @@ final class UiPreferences {
     'catalogueListView': catalogueListView,
     'textScale': textScale,
     'reduceMotion': reduceMotion,
-    'floatingNavigation': floatingNavigation,
     'locale': locale,
     'setupCompleted': setupCompleted,
     'setupStep': setupStep,
@@ -234,7 +229,6 @@ final class UiPreferences {
           : 1,
       catalogueListView: json['catalogueListView'] == true,
       reduceMotion: json['reduceMotion'] == true,
-      floatingNavigation: json['floatingNavigation'] == true,
       imageEnhancement: ImageEnhancement.parse(json['imageEnhancement']),
       seriesInfoCard: InfoCardConfig.fromJson(
         json['seriesInfoCard'],

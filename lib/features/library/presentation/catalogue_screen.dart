@@ -26,7 +26,6 @@ import 'catalogue_filters_sheet.dart';
 import 'catalogue_grid.dart';
 import 'catalogue_toolbar.dart';
 import 'catalogue_widgets.dart';
-import 'library_drawer.dart';
 import 'saved_searches_sheet.dart';
 import 'volume_list.dart';
 import 'volume_list_tile.dart';
@@ -599,7 +598,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                   key: const Key('home-header-libraries'),
                   tooltip: context.tr('Choose a library'),
                   icon: const Icon(InkIcons.books),
-                  onPressed: () => openLibraryDrawer(context),
+                  onPressed: () => InkoraShell.chooseLibrary(context),
                 ),
                 IconButton(
                   key: const Key('home-header-refresh'),
@@ -626,246 +625,256 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
             ),
       body: Builder(
         // Read the inset below the Scaffold, which reports the header height.
-        builder: (bodyContext) => SafeArea(
-          top: false,
-          bottom: false,
-          child: InkContent(
-            maxWidth: widget.embedded
-                ? double.infinity
-                : InkoraLayout.maxContentWidth,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: widget.embedded && window.width >= 600
-                    ? (window.width * .0125).clamp(8.0, 24.0)
-                    : 0,
-              ),
-              child: RefreshIndicator(
-                edgeOffset: widget.embedded
-                    ? 0
-                    : InkScreenHeader.bodyInset(bodyContext),
-                onRefresh: () => refreshCatalogue(ref),
-                child: CustomScrollView(
-                  controller: _scroll,
-                  // Stretch only the scroll viewport; header/actions live outside
-                  // it. Reduced motion keeps refresh without the stretch effect.
-                  scrollBehavior:
-                      widget.embedded && MediaQuery.disableAnimationsOf(context)
-                      ? ScrollConfiguration.of(context)
-                            .copyWith(overscroll: false)
-                      : null,
-                  scrollCacheExtent: const ScrollCacheExtent.viewport(1),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: widget.embedded
-                            ? InkSpace.sm
-                            : InkScreenHeader.bodyInset(bodyContext),
-                      ),
-                    ),
-                    const SliverToBoxAdapter(child: CatalogueRefreshStatus()),
-                    if (hosted)
-                      PinnedHeaderSliver(
-                        child: ColoredBox(
-                          color: Theme.of(context).scaffoldBackgroundColor,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: InkSpace.lg,
-                            ),
-                            child: Wrap(
-                              spacing: InkSpace.xs,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                IconButton.filledTonal(
-                                  key: const Key('catalogue-floating-filters'),
-                                  style: IconButton.styleFrom(
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: InkRadius.medium,
-                                    ),
-                                    backgroundColor:
-                                        colors.surfaceContainerHigh,
-                                  ),
-                                  tooltip: context.tr('Filters'),
-                                  icon: Badge(
-                                    isLabelVisible: !_metadataFilters.isEmpty,
-                                    child: const Icon(
-                                      InkIcons.slidersHorizontal,
-                                    ),
-                                  ),
-                                  onPressed: _filters,
-                                ),
-                                for (final shelf in _HomeShelf.values)
-                                  ChoiceChip(
-                                    key: ValueKey('home-filter-${shelf.name}'),
-                                    label: LText(shelf.label),
-                                    selected: _homeShelf == shelf,
-                                    showCheckmark: false,
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: InkRadius.medium,
-                                    ),
-                                    side: BorderSide.none,
-                                    backgroundColor:
-                                        colors.surfaceContainerHigh,
-                                    selectedColor: colors.onSurface,
-                                    labelStyle: TextStyle(
-                                      color: _homeShelf == shelf
-                                          ? colors.surface
-                                          : colors.onSurfaceVariant,
-                                    ),
-                                    onSelected: (_) {
-                                      if (_homeShelf != shelf) {
-                                        _change(() => _homeShelf = shelf);
-                                      }
-                                    },
-                                  ),
-                              ],
-                            ),
-                          ),
+        builder: (bodyContext) {
+          final body = SafeArea(
+            top: false,
+            bottom: false,
+            child: InkContent(
+              maxWidth: widget.embedded
+                  ? double.infinity
+                  : InkoraLayout.maxContentWidth,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.embedded && window.width >= 600
+                      ? (window.width * .0125).clamp(8.0, 24.0)
+                      : 0,
+                ),
+                child: RefreshIndicator(
+                  edgeOffset: widget.embedded
+                      ? 0
+                      : InkScreenHeader.bodyInset(bodyContext),
+                  onRefresh: () => refreshCatalogue(ref),
+                  child: CustomScrollView(
+                    controller: _scroll,
+                    // Stretch only the scroll viewport; header/actions live outside
+                    // it. Reduced motion keeps refresh without the stretch effect.
+                    scrollBehavior:
+                        widget.embedded &&
+                            MediaQuery.disableAnimationsOf(context)
+                        ? ScrollConfiguration.of(context)
+                              .copyWith(overscroll: false)
+                        : null,
+                    scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: widget.embedded
+                              ? InkSpace.sm
+                              : InkScreenHeader.bodyInset(bodyContext),
                         ),
                       ),
-                    if (showReading && widget.readingSliver != null)
-                      widget.readingSliver!(_homeShelf == _HomeShelf.next),
-                    if (showCatalogue) ...[
+                      const SliverToBoxAdapter(child: CatalogueRefreshStatus()),
                       if (hosted)
-                        SliverToBoxAdapter(
-                          child: CatalogueSectionHeading(
-                            title: _homeShelf == _HomeShelf.recent
-                                ? 'Recently updated'
-                                : 'Catalogue',
-                          ),
-                        ),
-                      if (items.isNotEmpty)
-                        if (listView ||
-                            volumesOnly ||
-                            _kind == CatalogueKind.library ||
-                            scale > 1.5)
-                          SliverPadding(
-                            padding: cataloguePadding,
-                            sliver: volumesOnly
-                                ? VolumeList(
-                                    key: const Key('catalogue-list'),
-                                    itemCount: items.length,
-                                    itemBuilder: (_, index) =>
-                                        VolumeListTile(item: items[index]),
-                                  )
-                                : SliverList.separated(
-                                    key: const Key('catalogue-list'),
-                                    itemCount: items.length,
-                                    itemBuilder: (_, index) =>
-                                        CatalogueItemTile(item: items[index]),
-                                    separatorBuilder: (_, _) =>
-                                        const SizedBox(height: 8),
+                        PinnedHeaderSliver(
+                          child: ColoredBox(
+                            color: Theme.of(context).scaffoldBackgroundColor,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: InkSpace.lg,
+                              ),
+                              child: Wrap(
+                                spacing: InkSpace.xs,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  IconButton.filledTonal(
+                                    key: const Key(
+                                      'catalogue-floating-filters',
+                                    ),
+                                    style: IconButton.styleFrom(
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: InkRadius.medium,
+                                      ),
+                                      backgroundColor:
+                                          colors.surfaceContainerHigh,
+                                    ),
+                                    tooltip: context.tr('Filters'),
+                                    icon: Badge(
+                                      isLabelVisible: !_metadataFilters.isEmpty,
+                                      child: const Icon(
+                                        InkIcons.slidersHorizontal,
+                                      ),
+                                    ),
+                                    onPressed: _filters,
                                   ),
-                          )
-                        else
-                          CatalogueGrid(
-                            key: const Key('catalogue-grid'),
-                            columns: homeColumns,
-                            topPadding: cataloguePadding.top,
-                            itemCount: items.length,
-                            artwork: items,
-                            coverOnly: hosted,
-                            itemBuilder: (_, index) => InkCoverTile(
-                              item: items[index],
-                              overlay: hosted,
+                                  for (final shelf in _HomeShelf.values)
+                                    ChoiceChip(
+                                      key: ValueKey(
+                                        'home-filter-${shelf.name}',
+                                      ),
+                                      label: LText(shelf.label),
+                                      selected: _homeShelf == shelf,
+                                      showCheckmark: false,
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: InkRadius.medium,
+                                      ),
+                                      side: BorderSide.none,
+                                      backgroundColor:
+                                          colors.surfaceContainerHigh,
+                                      selectedColor: colors.onSurface,
+                                      labelStyle: TextStyle(
+                                        color: _homeShelf == shelf
+                                            ? colors.surface
+                                            : colors.onSurfaceVariant,
+                                      ),
+                                      onSelected: (_) {
+                                        if (_homeShelf != shelf) {
+                                          _change(() => _homeShelf = shelf);
+                                        }
+                                      },
+                                    ),
+                                ],
+                              ),
                             ),
-                          )
-                      else if (data.isLoading || state?.loading == true)
-                        if (listView ||
-                            volumesOnly ||
-                            _kind == CatalogueKind.library ||
-                            scale > 1.5)
-                          const SliverToBoxAdapter(child: InkSkeletonList())
-                        else
-                          CatalogueGrid(
-                            key: const Key('catalogue-skeleton'),
-                            columns: homeColumns,
-                            topPadding: cataloguePadding.top,
-                            itemCount: 12,
-                            coverOnly: hosted,
-                            itemBuilder: hosted
-                                ? coverOnlySkeletonBuilder
-                                : coverSkeletonBuilder,
-                          )
-                      else
-                        SliverToBoxAdapter(
-                          child: InkEmptyState(
-                            icon: data.hasError || state?.error == true
-                                ? InkIcons.cloudSlash
-                                : InkIcons.magnifyingGlassMinus,
-                            title: data.hasError || state?.error == true
-                                ? 'Catalogue unavailable'
-                                : query.search.isNotEmpty ||
-                                      !query.filters.isEmpty
-                                ? 'No matching books'
-                                : 'Nothing here yet',
-                            message: page?.lastUpdated == null
-                                ? 'Connect and refresh to browse your catalogue offline.'
-                                : 'Try another library, category or search.',
-                            action: data.hasError
-                                ? () => ref.invalidate(
-                                    catalogueFeedProvider(query),
-                                  )
-                                : state?.error == true
-                                ? () => ref
-                                      .read(catalogueFeedProvider(query))
-                                      .asData
-                                      ?.value
-                                      ?.retry()
-                                : null,
-                            label: 'Retry',
                           ),
                         ),
-                      if (items.isNotEmpty &&
-                          (state?.loading == true || state?.hasMore == true))
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Center(
-                              child: state?.error == true
-                                  ? TextButton(
-                                      onPressed: () => ref
-                                          .read(catalogueFeedProvider(query))
-                                          .asData
-                                          ?.value
-                                          ?.retry(),
-                                      child: const LText('Retry loading books'),
+                      if (showReading && widget.readingSliver != null)
+                        widget.readingSliver!(_homeShelf == _HomeShelf.next),
+                      if (showCatalogue) ...[
+                        if (hosted)
+                          SliverToBoxAdapter(
+                            child: CatalogueSectionHeading(
+                              title: _homeShelf == _HomeShelf.recent
+                                  ? 'Recently updated'
+                                  : 'Catalogue',
+                            ),
+                          ),
+                        if (items.isNotEmpty)
+                          if (listView ||
+                              volumesOnly ||
+                              _kind == CatalogueKind.library ||
+                              scale > 1.5)
+                            SliverPadding(
+                              padding: cataloguePadding,
+                              sliver: volumesOnly
+                                  ? VolumeList(
+                                      key: const Key('catalogue-list'),
+                                      itemCount: items.length,
+                                      itemBuilder: (_, index) =>
+                                          VolumeListTile(item: items[index]),
                                     )
-                                  : state?.loading == true
-                                  ? const LinearProgressIndicator()
-                                  : const SizedBox(height: 24),
+                                  : SliverList.separated(
+                                      key: const Key('catalogue-list'),
+                                      itemCount: items.length,
+                                      itemBuilder: (_, index) =>
+                                          CatalogueItemTile(item: items[index]),
+                                      separatorBuilder: (_, _) =>
+                                          const SizedBox(height: 8),
+                                    ),
+                            )
+                          else
+                            CatalogueGrid(
+                              key: const Key('catalogue-grid'),
+                              columns: homeColumns,
+                              topPadding: cataloguePadding.top,
+                              itemCount: items.length,
+                              artwork: items,
+                              coverOnly: hosted,
+                              itemBuilder: (_, index) => InkCoverTile(
+                                item: items[index],
+                                overlay: hosted,
+                              ),
+                            )
+                        else if (data.isLoading || state?.loading == true)
+                          if (listView ||
+                              volumesOnly ||
+                              _kind == CatalogueKind.library ||
+                              scale > 1.5)
+                            const SliverToBoxAdapter(child: InkSkeletonList())
+                          else
+                            CatalogueGrid(
+                              key: const Key('catalogue-skeleton'),
+                              columns: homeColumns,
+                              topPadding: cataloguePadding.top,
+                              itemCount: 12,
+                              coverOnly: hosted,
+                              itemBuilder: hosted
+                                  ? coverOnlySkeletonBuilder
+                                  : coverSkeletonBuilder,
+                            )
+                        else
+                          SliverToBoxAdapter(
+                            child: InkEmptyState(
+                              icon: data.hasError || state?.error == true
+                                  ? InkIcons.cloudSlash
+                                  : InkIcons.magnifyingGlassMinus,
+                              title: data.hasError || state?.error == true
+                                  ? 'Catalogue unavailable'
+                                  : query.search.isNotEmpty ||
+                                        !query.filters.isEmpty
+                                  ? 'No matching books'
+                                  : 'Nothing here yet',
+                              message: page?.lastUpdated == null
+                                  ? 'Connect and refresh to browse your catalogue offline.'
+                                  : 'Try another library, category or search.',
+                              action: data.hasError
+                                  ? () => ref.invalidate(
+                                      catalogueFeedProvider(query),
+                                    )
+                                  : state?.error == true
+                                  ? () => ref
+                                        .read(catalogueFeedProvider(query))
+                                        .asData
+                                        ?.value
+                                        ?.retry()
+                                  : null,
+                              label: 'Retry',
                             ),
                           ),
-                        ),
-                      if (items.isNotEmpty && state?.hasMore == false)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                            child: Text(
-                              AppStrings.of(context)
-                                  .quantity(page!.total, 'item'),
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodySmall,
+                        if (items.isNotEmpty &&
+                            (state?.loading == true || state?.hasMore == true))
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Center(
+                                child: state?.error == true
+                                    ? TextButton(
+                                        onPressed: () => ref
+                                            .read(catalogueFeedProvider(query))
+                                            .asData
+                                            ?.value
+                                            ?.retry(),
+                                        child: const LText(
+                                          'Retry loading books',
+                                        ),
+                                      )
+                                    : state?.loading == true
+                                    ? const LinearProgressIndicator()
+                                    : const SizedBox(height: 24),
+                              ),
                             ),
                           ),
+                        if (items.isNotEmpty && state?.hasMore == false)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                              child: Text(
+                                AppStrings.of(context)
+                                    .quantity(page!.total, 'item'),
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                          ),
+                      ],
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: MediaQuery.paddingOf(context).bottom + 12,
                         ),
-                    ],
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: MediaQuery.paddingOf(context).bottom + 12,
                       ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: BrowseToolsClearance(hosted: hosted),
-                    ),
-                    if (widget.embedded && _filterMinimumExtent != null)
-                      SliverLayoutBuilder(builder: _filterSpace),
-                  ],
+                      SliverToBoxAdapter(
+                        child: BrowseToolsClearance(hosted: hosted),
+                      ),
+                      if (widget.embedded && _filterMinimumExtent != null)
+                        SliverLayoutBuilder(builder: _filterSpace),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
+          );
+          return hosted ? InkoraShell.destinationBody(bodyContext, body) : body;
+        },
       ),
     );
   }

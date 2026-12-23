@@ -10,6 +10,20 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.2] - 2026-12-23
+
+### Changed
+
+- Use the Material bottom bar everywhere, with an expanding indicator and
+  horizontal transitions between primary destinations.
+- Use matching route and sheet timings, with horizontal transitions for
+  image readers and reduced motion support.
+
+### Fixed
+
+- Keep Continue reading on one line and separate the two orange progress
+  segments along the bottom of each cover.
+
 ## [2026.52.1] - 2026-12-23
 
 ### Changed

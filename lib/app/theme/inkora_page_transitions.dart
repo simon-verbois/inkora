@@ -1,17 +1,16 @@
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:material_ui/material_ui.dart';
 
+import '../inkora_page.dart';
 import 'inkora_motion.dart';
 
-/// Android route motion: a very short fade, with no travel, scale or preview.
+/// Android fades standard routes and slides raster reader routes.
 ///
-/// Every navigation (taps, buttons, programmatic pushes and pops, and the
-/// system back gesture) only fades the incoming or outgoing page; the covered
-/// page stays still. The back gesture is still handled here, exactly like the
+/// The covered page stays still. The back gesture is still handled here like the
 /// SDK's predictive-back transition (start, update, cancel, commit through
 /// `flutter/backgesture`), but without its shrinking, sliding preview: the page
 /// stays untouched while the finger moves, a cancelled swipe changes nothing,
-/// and a committed one fades the page out.
+/// and a committed one plays the route's exit.
 final class InkoraPageTransitionsBuilder extends PageTransitionsBuilder {
   const InkoraPageTransitionsBuilder();
 
@@ -31,7 +30,7 @@ final class InkoraPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => _BackGestureFade(route: route, animation: animation, child: child);
+  ) => _BackGestureTransition(route: route, animation: animation, child: child);
 }
 
 enum _GesturePhase {
@@ -41,7 +40,7 @@ enum _GesturePhase {
   /// The finger is moving: the page stays fully opaque and still.
   drag,
 
-  /// Released past the threshold: the page fades out from where it was.
+  /// Released past the threshold: the page exits from where it was.
   commit,
 
   /// Released before the threshold: the route springs back, the page stays
@@ -49,8 +48,8 @@ enum _GesturePhase {
   cancel,
 }
 
-class _BackGestureFade extends StatefulWidget {
-  const _BackGestureFade({
+class _BackGestureTransition extends StatefulWidget {
+  const _BackGestureTransition({
     required this.route,
     required this.animation,
     required this.child,
@@ -60,16 +59,16 @@ class _BackGestureFade extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_BackGestureFade> createState() => _BackGestureFadeState();
+  State<_BackGestureTransition> createState() => _BackGestureTransitionState();
 }
 
-class _BackGestureFadeState extends State<_BackGestureFade>
+class _BackGestureTransitionState extends State<_BackGestureTransition>
     with WidgetsBindingObserver {
   _GesturePhase _phase = _GesturePhase.idle;
 
-  /// Route progress when the swipe was committed (the fade starts from it).
+  /// Route progress when the swipe was committed (the exit starts from it).
   double _commitFrom = 1;
-  late final _opacity = _PageOpacity(
+  late final _progress = _PageProgress(
     widget.animation,
     () => _phase,
     () => _commitFrom,
@@ -124,23 +123,33 @@ class _BackGestureFadeState extends State<_BackGestureFade>
   }
 
   @override
-  Widget build(BuildContext context) =>
-      FadeTransition(opacity: _opacity, child: widget.child);
+  Widget build(BuildContext context) {
+    final settings = widget.route.settings;
+    if (settings is InkoraPage && settings.slide) {
+      return SlideTransition(
+        textDirection: Directionality.of(context),
+        position: _progress.drive(
+          Tween(begin: const Offset(1, 0), end: Offset.zero),
+        ),
+        child: widget.child,
+      );
+    }
+    return FadeTransition(opacity: _progress, child: widget.child);
+  }
 }
 
-/// The page opacity: the route's eased fade, except during a back gesture
-/// (opaque while dragging or cancelling; faded out from its committed
-/// progress). It only reads state, so the widget tree never changes shape.
-final class _PageOpacity extends Animation<double>
+/// The eased route progress, held at 1 while a back gesture is dragged or
+/// cancelled. A committed gesture plays the exit from the released position.
+final class _PageProgress extends Animation<double>
     with AnimationWithParentMixin<double> {
-  _PageOpacity(this.parent, this.phase, this.commitFrom);
+  _PageProgress(this.parent, this.phase, this.commitFrom);
 
   @override
   final Animation<double> parent;
   final _GesturePhase Function() phase;
   final double Function() commitFrom;
 
-  static final _ease = CurveTween(curve: Curves.easeOut);
+  static final _ease = CurveTween(curve: Curves.easeInOut);
 
   @override
   double get value => switch (phase()) {

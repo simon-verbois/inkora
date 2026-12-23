@@ -53,6 +53,47 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('overlay progress has two rounded segments with a visible gap', (
+    tester,
+  ) async {
+    final book = entry('book-a', number: 1);
+    await _pump(
+      tester,
+      const Size(320, 640),
+      InkCoverTile(
+        item: book,
+        overlay: true,
+        resume: ResumeEntry(
+          item: book,
+          seriesTitle: 'Moonlit District',
+          pageIndex: 0,
+          pageCount: 400,
+          fraction: 0,
+        ),
+      ),
+    );
+    final bar = find.byKey(const Key('cover-progress'));
+    final barRect = tester.getRect(bar);
+    final segments = find.descendant(
+      of: bar,
+      matching: find.byType(DecoratedBox),
+    );
+    expect(segments, findsNWidgets(2));
+    final read = tester.getRect(segments.first);
+    final remaining = tester.getRect(segments.last);
+    expect(read.width, 6);
+    expect(read.height, 6);
+    expect(read.left, barRect.left);
+    expect(remaining.right, barRect.right);
+    expect(remaining.left - read.right, 4);
+    for (final segment in tester.widgetList<DecoratedBox>(segments)) {
+      expect(
+        (segment.decoration as BoxDecoration).borderRadius,
+        InkRadius.round,
+      );
+    }
+  });
+
   testWidgets(
     'press feedback paints only the cover and captions remain tappable',
     (tester) async {

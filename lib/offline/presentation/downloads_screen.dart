@@ -11,6 +11,7 @@ import '../../app/theme/inkora_theme.dart';
 import '../../app/widgets/ink_bottom_bar.dart';
 import '../../app/widgets/ink_filter_bar.dart';
 import '../../app/widgets/ink_screen_header.dart';
+import '../../app/widgets/inkora_shell.dart';
 import '../../app/widgets/inkora_widgets.dart';
 import '../../features/library/domain/catalogue.dart';
 import '../../features/library/domain/catalogue_filters.dart';
@@ -234,33 +235,36 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             ),
       body: Builder(
         // Read the inset below the Scaffold, which reports the header height.
-        builder: (bodyContext) => SafeArea(
-          top: false,
-          bottom: false,
-          child: InkContent(
-            child: series.when(
-              loading: () => SingleChildScrollView(
-                padding: EdgeInsets.only(top: _topInset(bodyContext)),
-                child: const InkSkeletonList(key: Key('downloads-skeleton')),
-              ),
-              error: (_, _) => Padding(
-                padding: EdgeInsets.only(top: _topInset(bodyContext)),
-                child: InkEmptyState(
-                  icon: InkIcons.warningCircle,
-                  title: 'Offline shelf unavailable',
-                  message: 'Unable to open your downloaded books.',
-                  label: 'Retry',
-                  action: () {
-                    ref.invalidate(offlineCoordinatorProvider);
-                    ref.invalidate(downloadedReadingSeriesProvider);
-                  },
+        builder: (bodyContext) {
+          final body = SafeArea(
+            top: false,
+            bottom: false,
+            child: InkContent(
+              child: series.when(
+                loading: () => SingleChildScrollView(
+                  padding: EdgeInsets.only(top: _topInset(bodyContext)),
+                  child: const InkSkeletonList(key: Key('downloads-skeleton')),
                 ),
+                error: (_, _) => Padding(
+                  padding: EdgeInsets.only(top: _topInset(bodyContext)),
+                  child: InkEmptyState(
+                    icon: InkIcons.warningCircle,
+                    title: 'Offline shelf unavailable',
+                    message: 'Unable to open your downloaded books.',
+                    label: 'Retry',
+                    action: () {
+                      ref.invalidate(offlineCoordinatorProvider);
+                      ref.invalidate(downloadedReadingSeriesProvider);
+                    },
+                  ),
+                ),
+                data: (all) =>
+                    _content(bodyContext, all, queue.books, queueError),
               ),
-              data: (all) =>
-                  _content(bodyContext, all, queue.books, queueError),
             ),
-          ),
-        ),
+          );
+          return hosted ? InkoraShell.destinationBody(bodyContext, body) : body;
+        },
       ),
     );
     return hosted

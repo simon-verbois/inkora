@@ -24,8 +24,6 @@ class _InkBottomBarTestHostState extends State<InkBottomBarTestHost> {
   @override
   Widget build(BuildContext context) => InkBottomBarScope(
     controller: _controller,
-    reserve: 0,
-    floating: true,
     child: Column(
       children: [
         Expanded(child: widget.child),

@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_strings.dart';
 import '../theme/inkora_motion.dart';
 import '../theme/inkora_theme.dart';
-import 'ink_bottom_bar.dart' show InkBottomBarScope;
 
 /// Empty, error and unavailable states. [title], [message] and [label] are
 /// source messages: this widget translates them, so callers must not pass
@@ -141,7 +140,6 @@ void notifyInk(
   messenger.clearSnackBars();
   final route = ModalRoute.of(context);
   final reservedEnd = route == null ? null : _toolsReservedEnd[route];
-  final bottomBarReserve = InkBottomBarScope.maybeOf(context)?.reserve ?? 0;
   final screen = MediaQuery.sizeOf(context).width;
   // A page with floating actions gets the pill beside them, level with the
   // bottom one; otherwise it is centred. The themed width is not used because
@@ -159,8 +157,7 @@ void notifyInk(
         rtl ? end : start,
         0,
         rtl ? start : end,
-        // Keep clear of the floating bottom bar when the shell draws one.
-        InkSpace.lg + bottomBarReserve,
+        InkSpace.lg,
       ),
       // Plain messages are pills that expire alone; messages with an action
       // keep their close button and a rounded card that can hold the action.

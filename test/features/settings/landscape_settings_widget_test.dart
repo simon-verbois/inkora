@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
+import 'package:inkora/app/widgets/ink_bottom_bar.dart';
 import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/app/widgets/ink_settings_section.dart';
@@ -233,10 +234,7 @@ void main() {
       resetView(tester);
       tester.view.padding = const FakeViewPadding(bottom: 16);
       addTearDown(tester.view.resetPadding);
-      final harness = await UiHarness.create(
-        tester,
-        preferences: const UiPreferences(floatingNavigation: true),
-      );
+      final harness = await UiHarness.create(tester);
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
       harness.container.read(routerProvider).go('/settings/quality');
@@ -245,9 +243,11 @@ void main() {
         const PageStorageKey('settings-sidebar-scroll'),
       );
       final fade = find.byKey(const Key('settings-sidebar-bottom-fade'));
-      // The bar sits at the larger of its margin and the safe inset; above it
-      // come the bar (50 dp) and its top margin.
-      expect(tester.getRect(fade).bottom, 510 - 16 - (50 + 16));
+      final navigation = tester.getRect(find.byType(InkAttachedBar));
+      final actionReserve = InkBottomBarMetrics.attachedActionsReserve(
+        tester.element(fade),
+      );
+      expect(tester.getRect(fade).bottom, navigation.top - actionReserve);
       expect(tester.getRect(sidebar).bottom, tester.getRect(fade).bottom);
       final scroll = find
           .descendant(of: sidebar, matching: find.byType(Scrollable))

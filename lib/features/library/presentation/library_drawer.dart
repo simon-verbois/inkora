@@ -13,7 +13,10 @@ const _libraryDrawerQuery = CatalogueQuery(
   showUnavailable: false,
 );
 
-Future<void> openLibraryDrawer(BuildContext context) async {
+Future<void> openLibraryDrawer(
+  BuildContext context, {
+  ValueChanged<String>? onSelect,
+}) async {
   final router = GoRouter.of(context);
   final path = router.routeInformationProvider.value.uri.pathSegments;
   final selected = path.length == 2 && path.first == 'library'
@@ -26,7 +29,11 @@ Future<void> openLibraryDrawer(BuildContext context) async {
     child: _LibraryChoices(selected: selected),
   );
   if (context.mounted && choice != null && choice != selected) {
-    router.goNamed('library', pathParameters: {'id': choice});
+    if (onSelect == null) {
+      router.goNamed('library', pathParameters: {'id': choice});
+    } else {
+      onSelect(choice);
+    }
   }
 }
 

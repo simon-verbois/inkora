@@ -80,19 +80,23 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('shared durations stay short', () {
+  test('control and notification durations stay short', () {
     for (final duration in [
-      InkoraMotion.route,
-      InkoraMotion.routeReverse,
       InkoraMotion.fast,
       InkoraMotion.fastReverse,
       InkoraMotion.tab,
-      InkoraMotion.sheet,
-      InkoraMotion.sheetReverse,
       InkoraMotion.scroll,
     ]) {
       expect(duration, lessThanOrEqualTo(const Duration(milliseconds: 180)));
     }
+  });
+
+  test('navigation and sheets match the reference timings', () {
+    expect(InkoraMotion.navigationIndicator, const Duration(milliseconds: 200));
+    expect(InkoraMotion.navigationViewport, const Duration(milliseconds: 310));
+    expect(InkoraMotion.navigationDrawer, const Duration(milliseconds: 246));
+    expect(InkoraMotion.sheet, const Duration(milliseconds: 250));
+    expect(InkoraMotion.sheetReverse, const Duration(milliseconds: 200));
   });
 
   testWidgets('reduced motion removes every shared style', (tester) async {

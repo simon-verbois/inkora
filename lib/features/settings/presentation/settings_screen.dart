@@ -8,7 +8,6 @@ import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_divider.dart';
 import '../../../app/widgets/ink_search_field.dart';
-import '../../../app/widgets/ink_segmented.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/ink_slider.dart';
 import '../../../app/widgets/inkora_widgets.dart';
@@ -256,33 +255,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     const SizedBox(height: InkSpace.lg),
                     const LText(
                       'Reader backgrounds are configured separately in Reading.',
-                    ),
-                  ],
-                ),
-              ),
-              InkSettingsSection(
-                title: 'Navigation bar',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    InkSegmented<bool>(
-                      key: const Key('navigation-bar-style'),
-                      label: 'Bar style',
-                      value: preferences.floatingNavigation,
-                      options: const [
-                        InkSegmentedOption(value: true, label: 'One UI'),
-                        InkSegmentedOption(value: false, label: 'Material'),
-                      ],
-                      onChanged: savingPreferences || !data.hasValue
-                          ? null
-                          : (value) => savePreferences(
-                              (current) =>
-                                  current.copyWith(floatingNavigation: value),
-                            ),
-                    ),
-                    const SizedBox(height: InkSpace.md),
-                    const LText(
-                      'One UI: floating capsules. Material: a bar attached to the bottom, with labels.',
                     ),
                   ],
                 ),

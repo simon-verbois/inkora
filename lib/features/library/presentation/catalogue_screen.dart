@@ -592,29 +592,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                 icon: const Icon(InkIcons.list),
                 onPressed: () => InkoraShell.openNavigation(context),
               ),
-              actions: [
-                search,
-                IconButton(
-                  key: const Key('home-header-libraries'),
-                  tooltip: context.tr('Choose a library'),
-                  icon: const Icon(InkIcons.books),
-                  onPressed: () => InkoraShell.chooseLibrary(context),
-                ),
-                IconButton(
-                  key: const Key('home-header-refresh'),
-                  tooltip: context.tr('Refresh'),
-                  icon: const Icon(InkIcons.arrowsClockwise),
-                  onPressed: () async {
-                    try {
-                      await refreshCatalogue(ref);
-                    } catch (_) {
-                      if (context.mounted) {
-                        notifyInk(context, 'Catalogue unavailable');
-                      }
-                    }
-                  },
-                ),
-              ],
+              actions: [search],
             )
           : InkScreenHeader(
               fadeBehind: true,

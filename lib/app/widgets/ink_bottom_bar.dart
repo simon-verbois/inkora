@@ -40,7 +40,7 @@ enum InkNavDestination {
   final String label;
   final Key key;
 
-  static const tabs = [home, libraries, downloads, favorites];
+  static const tabs = [libraries, home, downloads, favorites];
 
   /// The destination a location belongs to. Readers and standalone catalogue
   /// pages have their own navigation.

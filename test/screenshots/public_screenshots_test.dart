@@ -313,7 +313,7 @@ void main() {
       expect(find.text('Continue reading'), findsOneWidget);
       await capture('phone-home');
       final router = harness.container.read(routerProvider);
-      await tester.tap(find.byKey(const Key('catalogue-floating-library')));
+      await tester.tap(find.byKey(const Key('open-libraries')));
       await tester.pumpAndSettle();
       await capture('phone-library-picker');
       router.pop();

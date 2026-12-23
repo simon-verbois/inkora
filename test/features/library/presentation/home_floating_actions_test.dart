@@ -77,12 +77,13 @@ void main() {
         expect(overlay, findsOneWidget);
         scroll.jumpTo(threshold + 1);
         await tester.pumpAndSettle();
-        final library = find.byKey(const Key('home-header-libraries'));
+        final library = find.byKey(const Key('open-libraries'));
         final filters = find.byKey(const Key('catalogue-floating-filters'));
         expect(filters.hitTestable(), findsOneWidget);
         expect(tester.getSize(filters).shortestSide, greaterThanOrEqualTo(48));
         expect(library.hitTestable(), findsOneWidget);
-        expect(find.byKey(const Key('open-libraries')), findsOneWidget);
+        expect(find.byKey(const Key('home-header-libraries')), findsNothing);
+        expect(find.byKey(const Key('home-header-refresh')), findsNothing);
         final grid = find.byType(CatalogueGrid);
         final gridWidget = grid.evaluate().isNotEmpty
             ? tester.widget(grid)
@@ -153,7 +154,7 @@ void main() {
           await captureOnboarding(
             tester,
             find.byKey(capture),
-            'home-topbar-library-${appearance.name}-fr',
+            'home-library-picker-${appearance.name}-fr',
           );
         }
         expect(

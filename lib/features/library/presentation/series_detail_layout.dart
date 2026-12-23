@@ -10,20 +10,16 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
         : const LText('Unavailable or removed. Saved metadata is retained.'),
   );
 
-  /// Floating filter/options (selection exit) apply to the volume list only.
-  bool _showVolumeTools(CatalogueItem? item, {required bool wide}) =>
-      item?.canOpen == true && (wide || _tabs.index == 0);
+  bool _showSelectionExit(CatalogueItem? item, {required bool wide}) =>
+      _selecting && item?.canOpen == true && (wide || _shownTab == 0);
 
-  /// Scroll clearance below the volumes for the floating tools and the
-  /// selection bar.
-  double _volumeToolsClearance(CatalogueItem item, {required bool wide}) {
-    final tools = _showVolumeTools(item, wide: wide);
-    if (_selecting) {
-      return VolumeSelectionBar.clearance +
-          (tools ? VolumeFloatingTools.selectingClearance : 0);
-    }
-    return tools ? VolumeFloatingTools.clearance : 0;
-  }
+  double _volumeToolsClearance(CatalogueItem item, {required bool wide}) =>
+      _selecting
+      ? VolumeSelectionBar.clearance +
+            (_showSelectionExit(item, wide: wide)
+                ? VolumeFloatingTools.selectingClearance
+                : 0)
+      : 0;
 
   List<Widget> _volumeSlivers(CatalogueItem item, {required bool wide}) => [
     VolumeSection(
@@ -45,66 +41,106 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
         MediaQuery.paddingOf(context).bottom +
         InkSpace.xl +
         _volumeToolsClearance(item, wide: false);
-    return InkContent(
-      child: CustomScrollView(
-        key: ValueKey('series-$_id'),
-        controller: _scroll,
-        scrollCacheExtent: const ScrollCacheExtent.viewport(1),
-        slivers: [
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const CatalogueRefreshStatus(),
-                CatalogueBreadcrumb(item: item),
-                SeriesHero(item: item, volumeCount: count),
-                _readingBlock(item),
-                const SizedBox(height: InkSpace.lg),
-              ],
+    final scroll = CustomScrollView(
+      key: ValueKey('series-$_id'),
+      controller: _scroll,
+      scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const CatalogueRefreshStatus(),
+              SeriesHero(item: item, volumeCount: count),
+              _readingBlock(item),
+              const SizedBox(height: InkSpace.lg),
+            ],
+          ),
+        ),
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _PinnedDelegate(
+            extent: extent,
+            child: _TabStrip(
+              key: _tabsKey,
+              controller: _tabs,
+              volumes: count,
+              onTap: _selectTab,
+              height: extent - 2,
             ),
           ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _PinnedDelegate(
-              extent: extent,
-              child: _TabStrip(
-                key: _tabsKey,
-                controller: _tabs,
-                volumes: count,
-                onTap: _selectTab,
-                // TabBar adds its indicator weight below the tabs.
-                height: extent - 2,
+        ),
+        for (final sliver in <Widget>[
+          if (_shownTab == 1)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                InkSpace.lg,
+                InkSpace.lg,
+                InkSpace.lg,
+                0,
               ),
-            ),
+              sliver: SliverToBoxAdapter(
+                key: const Key('series-about'),
+                child: SeriesAbout(item: item),
+              ),
+            )
+          else if (item.canOpen)
+            ..._volumeSlivers(item, wide: false),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: SizedBox(height: bottom),
           ),
-          for (final sliver in <Widget>[
-            if (_tabs.index == 1)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  InkSpace.lg,
-                  InkSpace.lg,
-                  InkSpace.lg,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  key: const Key('series-about'),
-                  child: SeriesAbout(item: item),
-                ),
-              )
-            else if (item.canOpen)
-              ..._volumeSlivers(item, wide: false),
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: SizedBox(height: bottom),
+        ])
+          AnimatedBuilder(
+            animation: _tabSlide,
+            builder: (context, child) => _SlidingSeriesSliver(
+              fraction:
+                  _tabDirection(context) *
+                  (1 - Curves.easeInOut.transform(_tabSlide.value)),
+              sliver: child!,
             ),
-          ])
-            DecoratedSliver(
+            child: DecoratedSliver(
               decoration: BoxDecoration(
                 color: Theme.of(context).scaffoldBackgroundColor,
               ),
               sliver: sliver,
             ),
-        ],
+          ),
+      ],
+    );
+    return InkContent(
+      child: AnimatedBuilder(
+        animation: _tabSlide,
+        child: RepaintBoundary(key: _tabViewportKey, child: scroll),
+        builder: (context, child) {
+          final previous = _previousTab;
+          return ClipRect(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                child!,
+                if (previous != null)
+                  FractionalTranslation(
+                    translation: Offset(
+                      -_tabDirection(context) *
+                          Curves.easeInOut.transform(_tabSlide.value),
+                      0,
+                    ),
+                    child: IgnorePointer(
+                      child: ClipRect(
+                        clipper: _SeriesViewportClip(_previousTabTop),
+                        child: RawImage(
+                          key: const Key('series-outgoing-tab'),
+                          image: previous,
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -133,7 +169,6 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const CatalogueRefreshStatus(),
-                      CatalogueBreadcrumb(item: item),
                       SeriesHero(item: item, volumeCount: count),
                       _readingBlock(item),
                     ],
@@ -233,15 +268,9 @@ class _TabStrip extends StatelessWidget {
             .withValues(alpha: .4),
         child: TabBar(
           dividerColor: Colors.transparent,
-          indicatorSize: TabBarIndicatorSize.tab,
-          indicatorPadding: const EdgeInsets.symmetric(
-            horizontal: InkSpace.xs,
-            vertical: InkSpace.xs,
-          ),
-          indicator: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHigh,
-            borderRadius: InkRadius.medium,
-          ),
+          indicatorColor: Colors.transparent,
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          splashFactory: NoSplash.splashFactory,
           labelStyle: const TextStyle(fontWeight: FontWeight.w700),
           key: const Key('series-tabs'),
           controller: controller,
@@ -255,11 +284,42 @@ class _TabStrip extends StatelessWidget {
               Tab(
                 key: Key(key),
                 height: height,
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: InkSpace.xs),
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 1,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(
+                          end:
+                              controller.index ==
+                                  (key == 'series-tab-volumes' ? 0 : 1)
+                              ? 1.0
+                              : 0.0,
+                        ),
+                        duration: controller.animationDuration,
+                        curve: Curves.easeInOut,
+                        builder: (context, progress, _) => Container(
+                          width: 32 + 41 * progress,
+                          height: 2,
+                          decoration: BoxDecoration(
+                            color: InkoraTheme.brandColorOf(context)
+                                .withValues(alpha: progress),
+                            borderRadius: InkRadius.round,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -267,4 +327,73 @@ class _TabStrip extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Moves the tab content horizontally without changing its scroll geometry.
+class _SlidingSeriesSliver extends SingleChildRenderObjectWidget {
+  const _SlidingSeriesSliver({required this.fraction, required Widget sliver})
+    : super(child: sliver);
+
+  final double fraction;
+
+  @override
+  _RenderSlidingSeriesSliver createRenderObject(BuildContext context) =>
+      _RenderSlidingSeriesSliver(fraction);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSlidingSeriesSliver renderObject,
+  ) => renderObject.fraction = fraction;
+}
+
+class _RenderSlidingSeriesSliver extends RenderProxySliver {
+  _RenderSlidingSeriesSliver(this._fraction);
+
+  double _fraction;
+  double get _dx => _fraction * constraints.crossAxisExtent;
+
+  set fraction(double value) {
+    if (_fraction == value) return;
+    _fraction = value;
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    super.paint(context, offset + Offset(_dx, 0));
+  }
+
+  @override
+  void applyPaintTransform(RenderObject child, Matrix4 transform) {
+    super.applyPaintTransform(child, transform);
+    transform.translateByDouble(_dx, 0, 0, 1);
+  }
+
+  @override
+  bool hitTestChildren(
+    SliverHitTestResult result, {
+    required double mainAxisPosition,
+    required double crossAxisPosition,
+  }) =>
+      _fraction == 0 &&
+      super.hitTestChildren(
+        result,
+        mainAxisPosition: mainAxisPosition,
+        crossAxisPosition: crossAxisPosition,
+      );
+}
+
+class _SeriesViewportClip extends CustomClipper<Rect> {
+  const _SeriesViewportClip(this.top);
+
+  final double top;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, top.clamp(0, size.height), size.width, size.height);
+
+  @override
+  bool shouldReclip(_SeriesViewportClip oldClipper) => top != oldClipper.top;
 }

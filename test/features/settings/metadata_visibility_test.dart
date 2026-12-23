@@ -20,7 +20,7 @@ const metadata = CatalogueMetadata(
   releaseDate: '2024-03-01',
   isbn: '9780000000002',
   status: 'ENDED',
-  mediaType: 'application/x-cbz',
+  mediaType: 'application/epub+zip',
   ageRating: 16,
   readingDirection: 'LEFT_TO_RIGHT',
   links: [CatalogueLink('Fixture website', 'https://example.test')],

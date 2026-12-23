@@ -23,22 +23,21 @@ Future<List<String>?> intentBooks(UiHarness harness, WidgetTester tester) =>
     );
 
 void main() {
-  testWidgets(
-    'portrait tablet Home has no header library button and volume filters float at the bottom right',
-    (tester) async {
-      final harness = await openSeries(tester, size: const Size(800, 1280));
-      await showVolumes(tester);
-      // Volume filters float at the bottom right, like on Home.
-      expect(
-        find.byKey(const Key('volume-quick-filters')).hitTestable(),
-        findsOneWidget,
-      );
-      harness.container.read(routerProvider).go('/');
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('catalogue-floating-library')), findsNothing);
-      await harness.close(tester);
-    },
-  );
+  testWidgets('portrait tablet Home and series keep their toolbar shortcuts', (
+    tester,
+  ) async {
+    final harness = await openSeries(tester, size: const Size(800, 1280));
+    await showVolumes(tester);
+    expect(find.byKey(const Key('volume-quick-filters')), findsNothing);
+    expect(
+      find.byKey(const Key('volume-options')).hitTestable(),
+      findsOneWidget,
+    );
+    harness.container.read(routerProvider).go('/');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('catalogue-floating-library')), findsNothing);
+    await harness.close(tester);
+  });
 
   for (final size in [const Size(390, 844), const Size(1280, 800)]) {
     testWidgets(

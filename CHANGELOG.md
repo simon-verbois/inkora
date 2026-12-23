@@ -10,6 +10,16 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.3] - 2026-12-23
+
+### Changed
+
+- Place Libraries before Home in the bottom bar. Use the Libraries tab to
+  choose a library and pull down on the catalogue to refresh it.
+- Open comic volumes directly in the reader and keep detail pages for ebooks.
+- Move the volume options into the series toolbar and simplify the series
+  header and tab transitions. Hide the floating volume filter.
+
 ## [2026.52.2] - 2026-12-23
 
 ### Changed

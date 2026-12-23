@@ -222,7 +222,7 @@ void main() {
     }
 
     await capture('01-home-initial');
-    await tap('home-header-libraries');
+    await tap('open-libraries');
     await capture('02-library-menu');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

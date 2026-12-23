@@ -48,12 +48,11 @@ class RasterTopBar extends StatelessWidget {
     required this.manifest,
     required this.heading,
     required this.onBack,
-    required this.onDetails,
     required this.onSeries,
   });
   final ReaderManifest manifest;
   final Future<ReaderHeading>? heading;
-  final VoidCallback onBack, onDetails, onSeries;
+  final VoidCallback onBack, onSeries;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<ReaderHeading>(
@@ -74,10 +73,7 @@ class RasterTopBar extends StatelessWidget {
         subtitle: label == null
             ? null
             : Text(label, key: const Key('reader-subtitle')),
-        actions: [
-          ReaderSeriesButton(manifest: manifest, onPressed: onSeries),
-          ReaderDetailsButton(manifest: manifest, onPressed: onDetails),
-        ],
+        actions: [ReaderSeriesButton(manifest: manifest, onPressed: onSeries)],
       );
     },
   );

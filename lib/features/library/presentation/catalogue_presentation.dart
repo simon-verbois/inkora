@@ -21,20 +21,17 @@ IconData catalogueIcon(CatalogueKind kind) => switch (kind) {
   CatalogueKind.readlist => InkIcons.listChecks,
 };
 
-/// Browse actions keep their direct-reader behavior for raster books.
-void openCatalogueItem(BuildContext context, CatalogueItem item) {
-  if (!item.canOpen) return;
-  if (item.kind == CatalogueKind.book && !item.isEbook) {
-    openBookReader(context, item);
-  } else {
+/// Raster books open in the reader, while ebooks and groups have detail pages.
+void openCatalogueItem(BuildContext context, CatalogueItem item) =>
     openCatalogueDetails(context, item);
-  }
-}
 
-/// Explicit details links always open a detail page, including for raster volumes.
 /// Reader-parent links stay on the reader's navigation stack.
 void openCatalogueDetails(BuildContext context, CatalogueItem item) {
   if (!item.canOpen) return;
+  if (item.kind == CatalogueKind.book && !item.isEbook) {
+    openBookReader(context, item);
+    return;
+  }
   final route = GoRouterState.of(context);
   if (route.name?.startsWith('reader-parent') == true) {
     final parent = route.pathParameters['id']!;

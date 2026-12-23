@@ -5,6 +5,7 @@ import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:inkora/features/library/domain/catalogue_metadata.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,7 +19,14 @@ const _tabletPortrait = Size(800, 1280);
 List<CatalogueItem> _catalogue() => [
   entry('library-a', kind: CatalogueKind.library, title: 'Manga shelf'),
   entry('series-a', kind: CatalogueKind.series, title: 'Moonlit District'),
-  for (var i = 0; i < 40; i++)
+  const CatalogueItem(
+    id: 'book-0',
+    kind: CatalogueKind.book,
+    title: 'Moonlit novel',
+    libraryId: 'library-a',
+    metadata: CatalogueMetadata(mediaType: 'application/epub+zip'),
+  ),
+  for (var i = 1; i < 40; i++)
     entry(
       'book-$i',
       title: 'Volume ${i.toString().padLeft(3, '0')}',

@@ -100,14 +100,14 @@ void main() {
         await tester.ensureVisible(find.text('Sign in'));
         await tester.tap(find.text('Sign in'));
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('home-header-libraries')), findsOneWidget);
+        expect(find.byKey(const Key('open-libraries')), findsOneWidget);
         expect(
           container.read(sessionProvider).session?.user.email,
           'reader@example.test',
         );
         container.read(routerProvider).go('/connections');
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('home-header-libraries')), findsOneWidget);
+        expect(find.byKey(const Key('open-libraries')), findsOneWidget);
         container.read(routerProvider).go('/settings/account');
         await tester.pumpAndSettle();
         expect(
@@ -174,7 +174,7 @@ void main() {
     );
     restore.complete(savedSession);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('home-header-libraries')), findsOneWidget);
+    expect(find.byKey(const Key('open-libraries')), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 20));
     await tester.runAsync(database.close);

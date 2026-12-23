@@ -31,11 +31,6 @@ class InkoraShell extends ConsumerStatefulWidget {
     if (shell != null) unawaited(shell._openNavigation());
   }
 
-  static Future<void> chooseLibrary(BuildContext context) {
-    final shell = context.findAncestorStateOfType<_InkoraShellState>();
-    return shell?._openLibraries() ?? openLibraryDrawer(context);
-  }
-
   /// Move the content of a primary destination beneath its fixed toolbar.
   static Widget destinationBody(
     BuildContext context,
@@ -111,7 +106,10 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
     _outgoingTop = current == InkNavDestination.downloads
         ? 0
         : Theme.of(context).appBarTheme.toolbarHeight ?? kToolbarHeight;
-    _slideDirection = destination.index < current!.index ? -1 : 1;
+    final tabs = InkNavDestination.tabs;
+    _slideDirection = tabs.indexOf(destination) < tabs.indexOf(current!)
+        ? -1
+        : 1;
     _slide.forward(from: 0);
     return true;
   }
@@ -362,7 +360,10 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
             ),
             const SizedBox(height: InkSpace.sm),
             for (final destination in [
-              ...InkNavDestination.tabs,
+              InkNavDestination.home,
+              InkNavDestination.libraries,
+              InkNavDestination.downloads,
+              InkNavDestination.favorites,
               InkNavDestination.history,
               InkNavDestination.settings,
             ]) ...[

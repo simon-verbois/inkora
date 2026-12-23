@@ -6,13 +6,6 @@ import '../domain/volume_progress.dart';
 /// Quick volume filters of the series page.
 enum VolumeFilter { all, unread, inProgress, downloaded }
 
-String volumeFilterLabel(VolumeFilter filter) => switch (filter) {
-  VolumeFilter.all => 'All',
-  VolumeFilter.unread => 'Unread',
-  VolumeFilter.inProgress => 'In progress',
-  VolumeFilter.downloaded => 'Downloaded',
-};
-
 /// Volumes matching [filter], in sequence order or reversed.
 List<SeriesVolume> filterVolumes(
   SeriesProgress progress,

@@ -355,7 +355,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       } else {
         final seriesId = reader.manifest.seriesId;
         if (seriesId == null || seriesId.isEmpty) {
-          await _details(reader);
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/');
+          }
         } else if (GoRouterState.of(context).name == 'series-reader' &&
             GoRouterState.of(context).pathParameters['id'] == seriesId) {
           context.pop();
@@ -389,17 +393,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         manifest: reader.manifest,
       ),
     );
-  }
-
-  Future<void> _details(OpenReader reader) async {
-    reader.prefetch?.suspend(true);
-    try {
-      await openReaderDetails(context, reader.manifest);
-    } finally {
-      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-        reader.prefetch?.suspend(false);
-      }
-    }
   }
 
   Future<void> _parent(OpenReader reader) async {
@@ -495,7 +488,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                               manifest: opened.manifest,
                               heading: _headingFor(opened, repository),
                               onBack: () => context.pop(),
-                              onDetails: () => _details(opened),
                               onSeries: () => _parent(opened),
                             ),
                     ),

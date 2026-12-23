@@ -61,7 +61,7 @@ void main() {
       findsNothing,
     );
     expect(find.byKey(const Key('catalogue-tools')), findsNothing);
-    for (final key in ['home-header-libraries', 'catalogue-floating-filters']) {
+    for (final key in ['open-libraries', 'catalogue-floating-filters']) {
       expect(
         tester.getSize(find.byKey(ValueKey(key))).shortestSide,
         greaterThanOrEqualTo(48),

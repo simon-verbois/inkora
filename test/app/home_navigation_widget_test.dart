@@ -77,8 +77,8 @@ void main() {
           // The drawer and toolbar complement the bottom bar.
           expect(find.byKey(const Key('home-menu')), findsOneWidget);
           final keys = [
-            'open-home',
             'open-libraries',
+            'open-home',
             'open-downloads',
             'open-favorites',
           ];

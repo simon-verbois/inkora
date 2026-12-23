@@ -856,12 +856,10 @@
   "Offline": "Hors ligne",
   "Favorites": "Favoris",
   "Catalogue": "Catalogue",
-  "Refresh": "Actualiser",
   "No favorites yet": "Aucun favori pour le moment",
   "Press and hold a cover to add it to your favorites.": "Appuyez longuement sur une jaquette pour l’ajouter aux favoris.",
   "Add to favorites": "Ajouter aux favoris",
   "Remove from favorites": "Retirer des favoris",
   "Unable to update favorites.": "Impossible de mettre à jour les favoris.",
-  "Recent": "Récents",
-  "View volume": "Voir le tome"
+  "Recent": "Récents"
 }

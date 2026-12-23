@@ -1,10 +1,11 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/theme/inkora_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/library/series_detail_widget_test.dart'
-    show openSeries, showVolumes, showVolumeList, row;
+    show openSeries, row, showAbout, showVolumeList, showVolumes;
 import '../support/accessibility.dart';
 import '../support/volume_tools.dart';
 
@@ -20,6 +21,10 @@ void main() {
         '$size/$scale', (tester) async {
       final harness = await openSeries(tester, size: size, textScale: scale);
       final semantics = tester.ensureSemantics();
+      if (scale > 1.5 && size.width < 840) {
+        // Check the header separately from the rows clipped by the viewport.
+        await showAbout(tester);
+      }
       await expectAccessibilityGuidelines(tester);
       if (size.width < 840) await showVolumes(tester);
       await expectAccessibilityGuidelines(tester);
@@ -53,6 +58,26 @@ void main() {
       await harness.close(tester);
     });
   }
+
+  testWidgets('series tabs slide both views beneath the fixed tab strip', (
+    tester,
+  ) async {
+    final harness = await openSeries(tester);
+    final tab = find.byKey(const Key('series-tab-about'));
+    await tester.ensureVisible(tab);
+    await tester.pumpAndSettle();
+    final strip = find.byKey(const Key('series-tabs'));
+    final bounds = tester.getRect(strip);
+    await tester.tap(tab);
+    await tester.pump();
+    await tester.pump(InkoraMotion.navigationViewport ~/ 2);
+    expect(find.byKey(const Key('series-outgoing-tab')), findsOneWidget);
+    expect(tester.getRect(strip), bounds);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('series-outgoing-tab')), findsNothing);
+    expect(find.byKey(const Key('series-about')), findsOneWidget);
+    await harness.close(tester);
+  });
 
   testWidgets('phone tabs announce selection and switch without animation '
       'under reduced motion', (tester) async {

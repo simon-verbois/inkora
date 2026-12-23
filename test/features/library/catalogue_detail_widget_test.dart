@@ -319,11 +319,7 @@ void main() {
           }
           await tester.tap(row);
           await tester.pumpAndSettle();
-          expect(find.byType(BookDetailScreen), findsOneWidget);
-          final bookRead = find.byKey(const Key('book-detail-read'));
-          await tester.ensureVisible(bookRead);
-          await tester.tap(bookRead);
-          await tester.pumpAndSettle();
+          expect(find.byType(BookDetailScreen), findsNothing);
           expect(
             tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,
             'volume-1',
@@ -332,10 +328,7 @@ void main() {
           expect(tester.takeException(), isNull);
           router.go('/catalogue/book/volume-0');
           await tester.pumpAndSettle();
-          expect(find.byType(BookDetailScreen), findsOneWidget);
-          await tester.ensureVisible(find.byKey(const Key('book-detail-read')));
-          await tester.tap(find.byKey(const Key('book-detail-read')));
-          await tester.pumpAndSettle();
+          expect(find.byType(BookDetailScreen), findsNothing);
           expect(
             tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,
             'volume-0',

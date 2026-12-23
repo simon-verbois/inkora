@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,8 +45,21 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   bool _browserInitialized = false;
   final _sliverKey = GlobalKey<VolumeSliverState>();
   final _tabsKey = GlobalKey();
+  final _tabViewportKey = GlobalKey();
+  ui.Image? _previousTab;
+  double _previousTabTop = 0;
   bool _positionedVolumes = false;
   double _volumeEndClearance = 0;
+  late final _tabSlide =
+      AnimationController(
+        vsync: this,
+        duration: InkoraMotion.navigationViewport,
+        value: 1,
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _clearPreviousTab();
+      });
+  int _shownTab = 0;
+  bool _tabMovesRight = true;
   late TabController _tabs = _tabController(0, reduced: false);
 
   /// Reduced motion switches tabs without the indicator animation.
@@ -54,7 +68,9 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
         length: 2,
         initialIndex: index,
         vsync: this,
-        animationDuration: reduced ? Duration.zero : InkoraMotion.tab,
+        animationDuration: reduced
+            ? Duration.zero
+            : InkoraMotion.navigationIndicator,
       );
 
   @override
@@ -73,7 +89,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   }
 
   late final _actions = VolumeActions(
-    open: (volume) => openCatalogueDetails(context, volume.item),
+    open: (volume) => openCatalogueItem(context, volume.item),
     read: (volume) => openBookReader(context, volume.item),
     mark: (volume, {required read}) => _mark([volume], read: read),
     markPrevious: _markPrevious,
@@ -144,6 +160,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     _browser.removeListener(_browserChanged);
     _browser.dispose();
     _tabs.dispose();
+    _tabSlide.dispose();
+    _clearPreviousTab();
     _scroll.dispose();
     _volumesScroll.dispose();
     super.dispose();
@@ -412,16 +430,54 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     ];
   }
 
+  void _clearPreviousTab() {
+    _previousTab?.dispose();
+    _previousTab = null;
+  }
+
+  void _capturePreviousTab(RenderObject? tabs) {
+    final viewport = _tabViewportKey.currentContext?.findRenderObject();
+    if (tabs is! RenderBox ||
+        !tabs.hasSize ||
+        viewport is! RenderRepaintBoundary ||
+        !viewport.hasSize ||
+        viewport.size.isEmpty ||
+        viewport.debugNeedsPaint) {
+      return;
+    }
+    _previousTabTop = tabs
+        .localToGlobal(Offset(0, tabs.size.height), ancestor: viewport)
+        .dy
+        .clamp(0, viewport.size.height);
+    _previousTab = viewport.toImageSync(
+      pixelRatio: math.min(MediaQuery.devicePixelRatioOf(context), 2),
+    );
+  }
+
+  double _tabDirection(BuildContext context) =>
+      (Directionality.of(context) == TextDirection.ltr) == _tabMovesRight
+      ? 1
+      : -1;
+
   /// Keeps the tab bar where it is: switching tabs from a scrolled position
   /// shows the new tab's start right below the pinned bar.
   void _selectTab(int index) {
+    if (index == _shownTab) return;
+    _tabMovesRight = index > _shownTab;
     final render = _tabsKey.currentContext?.findRenderObject();
+    _clearPreviousTab();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _tabSlide.value = 1;
+    } else {
+      _capturePreviousTab(render);
+      _tabSlide.forward(from: 0);
+    }
     final sliver = render == null
         ? null
         : render is RenderSliver
         ? render
         : _ancestorSliver(render);
-    setState(() => _tabs.index = index);
+    setState(() => _shownTab = index);
     if (sliver != null && _scroll.hasClients) {
       final start = sliver.constraints.precedingScrollExtent;
       if (_scroll.offset > start) _scroll.jumpTo(start);
@@ -531,6 +587,18 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
         extendBody: true,
         appBar: CatalogueDetailToolbar(
           item: item,
+          menu: item?.canOpen == true
+              ? VolumeOptionsButton(
+                  controller: _browser,
+                  onSelect: () {
+                    if (!wide && _shownTab != 0) {
+                      _tabs.animateTo(0, curve: Curves.easeInOut);
+                      _selectTab(0);
+                    }
+                    _browser.startSelection();
+                  },
+                )
+              : null,
           download: item?.canOpen == true
               ? IconButton(
                   key: const Key('detail-download'),
@@ -565,7 +633,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
                 : _single(context, item, count);
           },
         ),
-        floatingActionButton: _showVolumeTools(data.asData?.value, wide: wide)
+        floatingActionButton: _showSelectionExit(data.asData?.value, wide: wide)
             ? VolumeFloatingTools(controller: _browser)
             : null,
         bottomNavigationBar: _selecting

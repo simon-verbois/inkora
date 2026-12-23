@@ -23,7 +23,6 @@ import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:inkora/reader/presentation/reader_chrome.dart';
-import 'package:inkora/reader/presentation/reader_details.dart';
 import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:inkora/reader/presentation/reader_settings_sheet.dart';
 import 'package:material_ui/material_ui.dart';
@@ -192,22 +191,12 @@ void main() {
             // Top bar: series title, volume title (no page number), details action.
             expect(find.text('Another'), findsOneWidget);
             expect(find.text('Another T01'), findsOneWidget);
-            expect(find.byTooltip('Book details'), findsOneWidget);
+            expect(find.byTooltip('Book details'), findsNothing);
             expect(
               find.byKey(const Key('reader-series')).hitTestable(),
               findsOneWidget,
             );
             final retainedReader = tester.state(find.byType(ReaderScreen));
-            await tester.tap(find.byKey(const Key('reader-details')));
-            await _frames(tester);
-            expect(find.byType(ReaderBookDetails), findsOneWidget);
-            expect(
-              tester.state(find.byType(ReaderScreen)),
-              same(retainedReader),
-            );
-            await _predictiveBack(tester, find.byType(ReaderBookDetails));
-            expect(find.byType(ReaderBookDetails), findsNothing);
-            expect(find.text('Another T01'), findsOneWidget);
             await tester.tap(find.byKey(const Key('reader-series')));
             await _frames(tester);
             expect(find.text('Parent facts'), findsOneWidget);

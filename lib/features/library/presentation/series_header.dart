@@ -148,7 +148,7 @@ class SeriesHero extends ConsumerWidget {
   }
 }
 
-/// Primary reading action and a shortcut to the current volume details.
+/// Primary reading action and series progress controls.
 class SeriesReadAction extends ConsumerWidget {
   const SeriesReadAction({super.key, required this.seriesId, this.onMark});
   final String seriesId;
@@ -198,68 +198,37 @@ class SeriesReadAction extends ConsumerWidget {
           ) ??
           '';
     }
-    return LayoutBuilder(
-      builder: (context, bounds) => Row(
-        children: [
-          Expanded(
-            child: target == null
-                ? const SizedBox.shrink()
-                : FilledButton.icon(
-                    key: const Key('detail-read'),
-                    onPressed: () => openBookReader(context, target!),
-                    icon: const Icon(InkIcons.play, size: 20),
-                    label: Text(
-                      strings.text(
-                        (target.id == reading?.item.id ||
-                                progress?.of(target.id).reading == true)
-                            ? 'Resume - {0}'
-                            : 'Start - {0}',
-                        [label!],
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+    return Row(
+      children: [
+        Expanded(
+          child: target == null
+              ? const SizedBox.shrink()
+              : FilledButton.icon(
+                  key: const Key('detail-read'),
+                  onPressed: () => openBookReader(context, target!),
+                  icon: const Icon(InkIcons.play, size: 20),
+                  label: Text(
+                    strings.text(
+                      (target.id == reading?.item.id ||
+                              progress?.of(target.id).reading == true)
+                          ? 'Resume - {0}'
+                          : 'Start - {0}',
+                      [label!],
                     ),
-                  ),
-          ),
-          const SizedBox(width: InkSpace.sm),
-          IconButton.outlined(
-            key: const Key('detail-mark'),
-            tooltip: strings.text('Reading progress'),
-            onPressed: onMark,
-            icon: const Icon(InkIcons.check),
-          ),
-          if (target != null) ...[
-            const SizedBox(width: InkSpace.sm),
-            if (bounds.maxWidth >= 340 &&
-                MediaQuery.textScalerOf(context).scale(1) <= 1.3)
-              SizedBox(
-                width: 110,
-                child: OutlinedButton(
-                  key: const Key('detail-view-volume'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: InkSpace.xs,
-                    ),
-                  ),
-                  onPressed: () => openCatalogueDetails(context, target!),
-                  child: const LText(
-                    'View volume',
                     textAlign: TextAlign.center,
                     maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              )
-            else
-              IconButton.outlined(
-                key: const Key('detail-view-volume'),
-                tooltip: strings.text('View volume'),
-                onPressed: () => openCatalogueDetails(context, target!),
-                icon: const Icon(InkIcons.info),
-              ),
-          ],
-        ],
-      ),
+        ),
+        const SizedBox(width: InkSpace.sm),
+        IconButton.outlined(
+          key: const Key('detail-mark'),
+          tooltip: strings.text('Reading progress'),
+          onPressed: onMark,
+          icon: const Icon(InkIcons.check),
+        ),
+      ],
     );
   }
 }

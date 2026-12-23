@@ -46,10 +46,18 @@ GoRouter routerOf(WidgetTester tester) =>
 
 const _destinationKeys = [
   Key('open-libraries'),
-  ValueKey('open-downloads'),
   Key('open-home'),
+  ValueKey('open-downloads'),
   Key('open-favorites'),
 ];
+
+double viewportOffset(WidgetTester tester) {
+  final current = find
+      .byKey(const Key('navigation-incoming-viewport'))
+      .evaluate()
+      .singleWhere((element) => ModalRoute.of(element)?.isCurrent == true);
+  return (current.widget as FractionalTranslation).translation.dx;
+}
 
 void main() {
   group('Material bottom bar', () {
@@ -57,9 +65,11 @@ void main() {
       tester,
     ) async {
       final harness = await mount(tester);
-      for (final key in _destinationKeys) {
-        expect(find.byKey(key), findsOneWidget);
-      }
+      final positions = [
+        for (final key in _destinationKeys)
+          tester.getCenter(find.byKey(key)).dx,
+      ];
+      expect(positions, orderedEquals([...positions]..sort()));
       expect(find.byKey(const Key('open-search')), findsOneWidget);
       expect(
         find.byKey(const Key('catalogue-floating-filters')),
@@ -117,10 +127,16 @@ void main() {
       await openLibraryChoice(tester);
       expect(find.text('All libraries'), findsNothing);
       await tester.tap(find.byKey(const Key('library-choice-library-a')));
+      await tester.pump();
+      await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
+      expect(viewportOffset(tester), inExclusiveRange(-1, 0));
       await tester.pumpAndSettle();
       expect(routerOf(tester).state.uri.path, '/library/library-a');
       expect(find.text('Manga shelf'), findsOneWidget);
       await tester.tap(find.byKey(const Key('open-home')));
+      await tester.pump();
+      await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
+      expect(viewportOffset(tester), inExclusiveRange(0, 1));
       await tester.pumpAndSettle();
       expect(routerOf(tester).state.uri.path, '/');
       await harness.close(tester);
@@ -265,16 +281,6 @@ void main() {
                     as ShapeDecoration)
                 .color!
                 .a;
-        double viewportOffset() {
-          final current = find
-              .byKey(const Key('navigation-incoming-viewport'))
-              .evaluate()
-              .singleWhere(
-                (element) => ModalRoute.of(element)?.isCurrent == true,
-              );
-          return (current.widget as FractionalTranslation).translation.dx;
-        }
-
         final header = find.byKey(const Key('home-header'));
         final headerBounds = tester.getRect(header);
         expect(width('home'), 73);
@@ -289,21 +295,21 @@ void main() {
         if (reduced) {
           expect(width('home'), 32);
           expect(width('favorites'), 73);
-          expect(viewportOffset(), 0);
+          expect(viewportOffset(tester), 0);
         } else {
           expect(width('home'), closeTo(52.5, .1));
           expect(width('favorites'), closeTo(52.5, .1));
           expect(opacity('home'), closeTo(.5, .01));
           expect(opacity('favorites'), closeTo(.5, .01));
-          expect(viewportOffset(), inExclusiveRange(0, 1));
+          expect(viewportOffset(tester), inExclusiveRange(0, 1));
         }
         await tester.pumpAndSettle();
-        expect(viewportOffset(), 0);
+        expect(viewportOffset(tester), 0);
         expect(width('favorites'), 73);
         await tester.tap(find.byKey(const Key('open-home')));
         await tester.pump();
         await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
-        expect(viewportOffset(), reduced ? 0 : inExclusiveRange(-1, 0));
+        expect(viewportOffset(tester), reduced ? 0 : inExclusiveRange(-1, 0));
         expect(tester.getRect(header), headerBounds);
         await tester.pumpAndSettle();
         expect(tester.getRect(bar), bounds);

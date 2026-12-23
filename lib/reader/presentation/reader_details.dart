@@ -46,19 +46,14 @@ class ReaderSeriesButton extends StatelessWidget {
 }
 
 class ReaderDetailsButton extends StatelessWidget {
-  const ReaderDetailsButton({
-    super.key,
-    required this.manifest,
-    this.onPressed,
-  });
+  const ReaderDetailsButton({super.key, required this.manifest});
   final ReaderManifest manifest;
-  final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) => IconButton(
     key: const Key('reader-details'),
     tooltip: context.tr('Book details'),
     icon: const Icon(InkIcons.info),
-    onPressed: onPressed ?? () => openReaderDetails(context, manifest),
+    onPressed: () => openReaderDetails(context, manifest),
   );
 }
 

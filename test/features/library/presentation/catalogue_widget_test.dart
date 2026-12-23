@@ -140,11 +140,7 @@ void main() {
         );
         await tester.tap(bookAlpha);
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('book-detail-title')), findsOneWidget);
-        final read = find.byKey(const Key('book-detail-read'));
-        await tester.ensureVisible(read);
-        await tester.tap(read);
-        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('book-detail-title')), findsNothing);
         expect(
           tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,
           'book-a',

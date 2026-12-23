@@ -26,8 +26,16 @@ Future<void> mountTools(
           size: Size(width, 700),
           textScaler: TextScaler.linear(scale),
         ),
-        child: Scaffold(
-          floatingActionButton: VolumeFloatingTools(controller: controller),
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => Scaffold(
+            appBar: AppBar(
+              actions: [VolumeOptionsButton(controller: controller)],
+            ),
+            floatingActionButton: controller.selecting
+                ? VolumeFloatingTools(controller: controller)
+                : null,
+          ),
         ),
       ),
     ),
@@ -38,7 +46,7 @@ Future<void> mountTools(
 void main() {
   for (final width in [320.0, 390.0, 780.0]) {
     for (final scale in [1.0, 2.0]) {
-      testWidgets('volume tools float and open menus at $width/$scale', (
+      testWidgets('volume toolbar and selection exit at $width/$scale', (
         tester,
       ) async {
         final controller = VolumeBrowserController();
@@ -50,36 +58,11 @@ void main() {
           scale: scale,
           locale: 'de',
         );
-        final filters = find.byKey(const Key('volume-quick-filters'));
         final options = find.byKey(const Key('volume-options'));
-        for (final button in [filters, options]) {
-          expect(button.hitTestable(), findsOneWidget);
-          expect(tester.getSize(button), const Size.square(52));
-          expect(tester.getRect(button).right, lessThanOrEqualTo(width));
-        }
-        expect(
-          tester.getCenter(filters).dy,
-          lessThan(tester.getCenter(options).dy),
-        );
-        expect(
-          tester.widget<Badge>(find.byType(Badge)).isLabelVisible,
-          isFalse,
-        );
-
-        // Filters: a checked menu of the four reading states.
-        await tester.tap(filters);
-        await tester.pumpAndSettle();
-        expect(find.byType(MenuItemButton), findsNWidgets(4));
-        for (final filter in VolumeFilter.values) {
-          final item = find.byKey(ValueKey('volume-filter-${filter.name}'));
-          expect(item.hitTestable(), findsOneWidget);
-          expect(tester.getRect(item).right, lessThanOrEqualTo(width));
-        }
-        await tester.tap(find.byKey(const ValueKey('volume-filter-unread')));
-        await tester.pumpAndSettle();
-        expect(controller.filter, VolumeFilter.unread);
-        expect(find.byType(MenuItemButton), findsNothing);
-        expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isTrue);
+        expect(options.hitTestable(), findsOneWidget);
+        expect(tester.getSize(options).shortestSide, greaterThanOrEqualTo(48));
+        expect(tester.getRect(options).right, lessThanOrEqualTo(width));
+        expect(find.byType(VolumeFloatingTools), findsNothing);
 
         // Options: view, order, selection.
         await tester.tap(options);
@@ -101,12 +84,12 @@ void main() {
         expect(controller.selecting, isTrue);
 
         // Selection mode keeps one button that leaves it.
-        expect(filters, findsNothing);
         expect(options, findsNothing);
         await tester.tap(find.byKey(const Key('volume-select')));
         await tester.pumpAndSettle();
         expect(controller.selecting, isFalse);
-        expect(filters.hitTestable(), findsOneWidget);
+        expect(options.hitTestable(), findsOneWidget);
+        expect(find.byType(VolumeFloatingTools), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }

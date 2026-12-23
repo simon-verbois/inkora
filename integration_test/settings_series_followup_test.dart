@@ -149,8 +149,12 @@ void main() {
     );
     expect(summary.maxLines, isNull);
     expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
-    // The volume tools float over the list instead of pinning a toolbar.
-    expect(find.byType(VolumeFloatingTools), findsOneWidget);
+    // Volume options live in the header.
+    expect(find.byType(VolumeFloatingTools), findsNothing);
+    expect(
+      find.byKey(const Key('volume-options')).hitTestable(),
+      findsOneWidget,
+    );
     final pane = find.byKey(const Key('series-about-pane'));
     final toolbar = find.byKey(const Key('catalogue-detail-toolbar'));
     final bounds = tester.getRect(toolbar);

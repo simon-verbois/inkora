@@ -156,10 +156,10 @@ Future<UiHarness> openSeries(
 }
 
 Future<void> showVolumeList(WidgetTester tester) async {
-  final tools = tester.widget<VolumeFloatingTools>(
-    find.byType(VolumeFloatingTools),
+  final options = tester.widget<VolumeOptionsButton>(
+    find.byType(VolumeOptionsButton),
   );
-  if (tools.controller.grid) {
+  if (options.controller.grid) {
     await tapVolumeOption(tester, 'volume-view');
     await tester.pumpAndSettle();
   }
@@ -228,10 +228,6 @@ Future<void> showVolumes(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(tab);
   await tester.pumpAndSettle();
-}
-
-Future<void> chooseFilter(WidgetTester tester, String name) async {
-  await chooseVolumeFilter(tester, name);
 }
 
 Finder row(String id) => find.byKey(ValueKey('volume-$id'));
@@ -792,19 +788,25 @@ void main() {
         find.descendant(of: item, matching: find.text('Moonlit District 03')),
       );
       await tester.pumpAndSettle();
+      if (!ebooks) {
+        expect(find.byType(BookDetailScreen), findsNothing);
+        expect(
+          tester.widget<ReaderScreen>(find.byType(ReaderScreen)).bookId,
+          'v3',
+        );
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(SeriesDetailScreen), findsOneWidget);
+        expect(position.pixels, closeTo(before, 1));
+        await harness.close(tester);
+        return;
+      }
       expect(find.byType(BookDetailScreen), findsOneWidget);
       expect(find.byType(ReaderScreen), findsNothing);
       expect(find.byKey(const Key('open-libraries')), findsOneWidget);
       expect(find.byKey(const Key('detail-series-link')), findsOneWidget);
       expect(find.byKey(const Key('volume-download-v3')), findsOneWidget);
-      if (ebooks) {
-        expect(find.text('EPUB'), findsOneWidget);
-      } else {
-        expect(
-          find.byKey(const Key('detail-reading-progress')),
-          findsOneWidget,
-        );
-      }
+      expect(find.text('EPUB'), findsOneWidget);
       await tester.tap(find.byKey(const Key('detail-favorite')));
       await tester.pumpAndSettle();
       expect(
@@ -939,6 +941,9 @@ void main() {
     (tester) async {
       final harness = await openSeries(tester, volumes: 30);
       await showVolumes(tester);
+      final position = tester.state<ScrollableState>(mainScroll()).position;
+      position.jumpTo(500);
+      await tester.pumpAndSettle();
       final rebuilt = <Key?>[];
       final previous = debugOnRebuildDirtyWidget;
       // Elements that exist now; later first builds of rows entering the
@@ -948,7 +953,6 @@ void main() {
         if (existing.contains(element)) rebuilt.add(element.widget.key);
       };
       addTearDown(() => debugOnRebuildDirtyWidget = previous);
-      final position = tester.state<ScrollableState>(mainScroll()).position;
       for (var i = 0; i < 5; i++) {
         position.jumpTo(position.pixels + 3);
         await tester.pump();
@@ -1179,13 +1183,11 @@ void main() {
         tester.getTopLeft(find.byKey(const Key('series-title'))).dy,
         greaterThan(band),
       );
-      // The filters and options float over the pane's bottom right corner.
-      final tools = tester.getRect(find.byType(VolumeFloatingTools));
-      expect(tools.right, greaterThan(size.width - 80));
-      expect(tools.bottom, lessThanOrEqualTo(size.height - 16));
-      // Scrolling the volume pane does not move the About pane.
+      expect(find.byType(VolumeFloatingTools), findsNothing);
+      // Scrolling the volume pane keeps the About pane and toolbar fixed.
       final title = tester.getTopLeft(find.byKey(const Key('series-title')));
-      final toolbar = tester.getRect(find.byType(VolumeFloatingTools));
+      final options = find.byKey(const Key('volume-options'));
+      final toolbar = tester.getRect(options);
       final position = tester
           .state<ScrollableState>(
             find
@@ -1202,16 +1204,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.byKey(const Key('series-title'))), title);
-      expect(tester.getRect(find.byType(VolumeFloatingTools)), toolbar);
+      expect(tester.getRect(options), toolbar);
       expect(position.pixels, greaterThan(0));
-      await chooseFilter(tester, 'unread');
-      expect(
-        tester
-            .widget<VolumeFloatingTools>(find.byType(VolumeFloatingTools))
-            .controller
-            .filter,
-        VolumeFilter.unread,
-      );
       // View controls remain accessible after both list and grid scrolling.
       await tapVolumeOption(tester, 'volume-view');
       await tester.pumpAndSettle();
@@ -1220,7 +1214,7 @@ void main() {
         const Offset(0, -250),
       );
       await tester.pumpAndSettle();
-      expect(tester.getRect(find.byType(VolumeFloatingTools)), toolbar);
+      expect(tester.getRect(options), toolbar);
       expect(
         find.byKey(const Key('volume-options')).hitTestable(),
         findsOneWidget,

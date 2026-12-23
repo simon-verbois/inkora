@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../offline/presentation/download_book_action.dart';
@@ -16,7 +18,7 @@ import 'catalogue_detail_widgets.dart';
 import 'catalogue_presentation.dart';
 import 'series_about.dart' show SeriesChip, bylineNames;
 
-/// Volume, EPUB and PDF details. An explicit reading action leaves this
+/// EPUB and PDF details. An explicit reading action leaves this
 /// page under the reader, and the shared toolbar exposes catalogue actions.
 class BookDetailScreen extends ConsumerWidget {
   const BookDetailScreen({super.key, required this.id});
@@ -27,14 +29,18 @@ class BookDetailScreen extends ConsumerWidget {
     final provider = catalogueItemProvider((CatalogueKind.book, id));
     final data = ref.watch(provider);
     final item = data.asData?.value;
+    if (item?.isEbook == false && item!.canOpen) {
+      return _LegacyVolumeLink(item: item);
+    }
+    final ebook = item?.isEbook == true ? item : null;
     return Scaffold(
       appBar: CatalogueDetailToolbar(
-        item: item,
-        download: item?.canOpen == true
+        item: ebook,
+        download: ebook?.canOpen == true
             ? DownloadBookAction(
                 bookId: id,
-                title: item!.title,
-                enabled: item.canDownload,
+                title: ebook!.title,
+                enabled: ebook.canDownload,
               )
             : null,
       ),
@@ -49,7 +55,7 @@ class BookDetailScreen extends ConsumerWidget {
             label: 'Retry',
             action: () => ref.invalidate(provider),
           ),
-          data: (item) => item == null
+          data: (item) => item == null || !item.isEbook
               ? const InkEmptyState(
                   icon: InkIcons.bookOpen,
                   title: 'Item unavailable',
@@ -88,6 +94,42 @@ class BookDetailScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Old catalogue links still open the correct volume directly in the reader.
+class _LegacyVolumeLink extends StatefulWidget {
+  const _LegacyVolumeLink({required this.item});
+  final CatalogueItem item;
+
+  @override
+  State<_LegacyVolumeLink> createState() => _LegacyVolumeLinkState();
+}
+
+class _LegacyVolumeLinkState extends State<_LegacyVolumeLink> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+      final item = widget.item;
+      final series = item.seriesId;
+      if (series == null || series.isEmpty) {
+        context.goNamed(
+          'reader',
+          pathParameters: {'id': item.id},
+          extra: InkoraRouteMotion.slide,
+        );
+      } else {
+        context.goNamed(
+          'series-reader',
+          pathParameters: {'kind': 'series', 'id': series, 'bookId': item.id},
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold();
 }
 
 class BookDetailHero extends ConsumerWidget {

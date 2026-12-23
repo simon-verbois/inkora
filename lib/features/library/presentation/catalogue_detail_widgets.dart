@@ -52,10 +52,15 @@ class DetailHeroLayout extends StatelessWidget {
 /// Fixed detail toolbar shared by series, volumes and ebooks.
 class CatalogueDetailToolbar extends StatelessWidget
     implements PreferredSizeWidget {
-  const CatalogueDetailToolbar({super.key, this.item, this.download});
+  const CatalogueDetailToolbar({
+    super.key,
+    this.item,
+    this.download,
+    this.menu,
+  });
 
   final CatalogueItem? item;
-  final Widget? download;
+  final Widget? download, menu;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -78,12 +83,13 @@ class CatalogueDetailToolbar extends StatelessWidget
     actions: [
       if (item?.canOpen == true) _CatalogueFavoriteButton(item: item!),
       ?download,
-      IconButton(
-        key: const Key('detail-menu'),
-        tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
-        onPressed: () => InkoraShell.openNavigation(context),
-        icon: const Icon(InkIcons.list),
-      ),
+      menu ??
+          IconButton(
+            key: const Key('detail-menu'),
+            tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+            onPressed: () => InkoraShell.openNavigation(context),
+            icon: const Icon(InkIcons.list),
+          ),
     ],
   );
 }

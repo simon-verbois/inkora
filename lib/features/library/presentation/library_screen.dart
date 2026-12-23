@@ -15,6 +15,7 @@ import '../../settings/domain/ui_preferences.dart';
 import '../application/catalogue_providers.dart';
 import '../application/cover_providers.dart';
 import '../domain/catalogue.dart';
+import '../domain/home_shelf.dart';
 import '../domain/resume_entry.dart';
 import 'catalogue_card.dart';
 import 'catalogue_grid.dart';
@@ -23,7 +24,7 @@ import 'catalogue_widgets.dart';
 import 'resume_carousel.dart';
 import 'volume_actions.dart';
 
-/// The library catalogue is the home destination, with saved reading above it.
+/// Home lists Komga's dashboard sections; a library shows its catalogue alone.
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key, this.libraryId});
 
@@ -65,6 +66,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     try {
       final repository = await ref.read(resumeRepositoryProvider.future);
       if (!mounted) return;
+      unawaited(
+        ref
+            .read(homeShelfRepositoryProvider.future)
+            .then((shelves) => shelves?.refresh(force: force)),
+      );
       await repository?.refresh(force: force);
       if (!mounted) return;
       final covers = await ref.read(coverRepositoryProvider.future);
@@ -107,8 +113,95 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       kind: CatalogueKind.series,
       libraryId: widget.libraryId,
       embedded: true,
-      readingSliver: (onDeck) =>
-          _ResumeSection(libraryId: widget.libraryId, onDeck: onDeck),
+      homeSliver: widget.libraryId == null
+          ? (shelf) => _HomeSections(shelf: shelf)
+          : null,
+    );
+  }
+}
+
+/// The sections of Home: all of them in order, or the one chosen with a chip.
+class _HomeSections extends ConsumerWidget {
+  const _HomeSections({required this.shelf});
+  final HomeShelf? shelf;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final single = shelf != null;
+    final reading = ref.watch(resumeEntriesProvider);
+    final lists = ref.watch(homeShelvesProvider);
+    final empty =
+        !single &&
+        reading.hasValue &&
+        lists.hasValue &&
+        reading.requireValue.every((entry) => resumeShelfItem(entry) == null) &&
+        lists.requireValue.values.every((items) => items.isEmpty);
+    return SliverMainAxisGroup(
+      slivers: [
+        for (final section in single ? [shelf!] : HomeShelf.values)
+          switch (section) {
+            HomeShelf.keepReading || HomeShelf.onDeck => _ResumeSection(
+              libraryId: null,
+              onDeck: section == HomeShelf.onDeck,
+              showEmpty: single,
+            ),
+            _ => _ServerShelfSection(shelf: section, showEmpty: single),
+          },
+        if (empty)
+          const SliverToBoxAdapter(
+            child: InkEmptyState(
+              icon: InkIcons.magnifyingGlassMinus,
+              title: 'Nothing here yet',
+              message: 'Connect and refresh to browse your catalogue offline.',
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One of Komga's dashboard lists (recently added, released, updated or read).
+class _ServerShelfSection extends ConsumerWidget {
+  const _ServerShelfSection({required this.shelf, required this.showEmpty});
+  final HomeShelf shelf;
+  final bool showEmpty;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(homeShelvesProvider).asData?.value[shelf];
+    if (items == null || items.isEmpty) {
+      return SliverToBoxAdapter(
+        child: showEmpty && items != null
+            ? const InkEmptyState(
+                icon: InkIcons.bookOpen,
+                title: 'Nothing here yet',
+              )
+            : null,
+      );
+    }
+    final window = MediaQuery.sizeOf(context);
+    final columns = ref.watch(
+      uiPreferencesProvider.select(
+        (p) => (p.asData?.value ?? const UiPreferences()).homeColumnsFor(
+          window.width,
+          window.height,
+        ),
+      ),
+    );
+    return SliverMainAxisGroup(
+      key: Key('home-shelf-${shelf.name}'),
+      slivers: [
+        SliverToBoxAdapter(child: CatalogueSectionHeading(title: shelf.label)),
+        CatalogueGrid(
+          artwork: items,
+          columns: columns,
+          coverOnly: true,
+          topPadding: InkSpace.sm,
+          itemCount: items.length,
+          itemBuilder: (_, index) =>
+              InkCoverTile(item: items[index], overlay: true),
+        ),
+      ],
     );
   }
 }
@@ -117,9 +210,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 /// Continue reading shows in-progress positions from the existing account-scoped,
 /// library-visibility-filtered snapshot; On Deck is reserved for series actions.
 class _ResumeSection extends ConsumerWidget {
-  const _ResumeSection({required this.libraryId, required this.onDeck});
+  const _ResumeSection({
+    required this.libraryId,
+    required this.onDeck,
+    this.showEmpty = false,
+  });
   final String? libraryId;
   final bool onDeck;
+
+  /// Show the section and its empty state even without entries (its chip).
+  final bool showEmpty;
 
   Future<void> _mark(
     BuildContext context,
@@ -184,7 +284,7 @@ class _ResumeSection extends ConsumerWidget {
         }
         if (reading.isEmpty) {
           return SliverToBoxAdapter(
-            child: onDeck
+            child: showEmpty
                 ? const InkEmptyState(
                     icon: InkIcons.bookOpen,
                     title: 'Nothing here yet',
@@ -203,11 +303,12 @@ class _ResumeSection extends ConsumerWidget {
           ),
         );
         return SliverMainAxisGroup(
-          key: const Key('home-reading-grid'),
+          key: Key(onDeck ? 'home-on-deck-grid' : 'home-reading-grid'),
           slivers: [
             SliverToBoxAdapter(
               child: CatalogueSectionHeading(
-                title: onDeck ? 'Up next' : 'Continue reading',
+                title:
+                    (onDeck ? HomeShelf.onDeck : HomeShelf.keepReading).label,
               ),
             ),
             CatalogueGrid(

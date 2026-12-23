@@ -73,12 +73,12 @@ void main() {
     tester,
   ) async {
     final harness = await _mount(tester, const Size(320, 240));
-    // The dock and the catalogue toolbar remain usable in a short window.
+    // The dock and the section chips remain usable in a short window.
     for (final key in const [
       Key('open-downloads'),
       Key('open-home'),
       Key('open-search'),
-      Key('catalogue-floating-filters'),
+      Key('home-filter-all'),
     ]) {
       expect(find.byKey(key).hitTestable(), findsOneWidget, reason: '$key');
     }
@@ -246,9 +246,10 @@ void main() {
         }
       }
 
-      // Both carry Home's toolbar: Back at the top left, no outlined header.
+      // Both carry Home's toolbar, no outlined header. History has Back at the
+      // top left; Offline is a bar destination and has none.
       await check('/history', back: true);
-      await check('/downloads', back: true);
+      await check('/downloads');
       await check(
         '/catalogue/series?library=library-a',
         title: 'Books',

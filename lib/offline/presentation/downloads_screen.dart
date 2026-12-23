@@ -222,11 +222,14 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               key: const Key('downloads-header'),
               scrolledUnderElevation: 0,
               automaticallyImplyLeading: false,
-              leading: BackButton(
-                key: const Key('downloads-back'),
-                onPressed: () =>
-                    context.canPop() ? context.pop() : context.go('/'),
-              ),
+              // A bar destination needs no Back; a series' downloads keep it.
+              leading: _root
+                  ? null
+                  : BackButton(
+                      key: const Key('downloads-back'),
+                      onPressed: () =>
+                          context.canPop() ? context.pop() : context.go('/'),
+                    ),
               title: const InkToolbarTitle(LText('Offline')),
               actions: [
                 IconButton(

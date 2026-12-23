@@ -39,6 +39,10 @@ void main() {
       expect(find.byKey(const Key('open-favorites')), findsNothing);
       await openHomeDestination(tester, 'libraries');
       await tester.pumpAndSettle();
+      // Series are listed in a library; Home shows sections only.
+      await openLibraryChoice(tester);
+      await tester.tap(find.byKey(const Key('library-choice-library-a')));
+      await tester.pumpAndSettle();
       final series = find.byWidgetPredicate(
         (widget) => widget is InkCoverTile && widget.item.id == 'series-a',
       );

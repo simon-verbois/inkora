@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../connection/application/session_controller.dart';
 import '../data/catalogue_repository.dart';
 import '../data/catalogue_store.dart';
+import '../data/home_shelf_repository.dart';
 import '../data/komga_catalogue_remote.dart';
 import '../data/resume_repository.dart';
 import '../domain/catalogue.dart';
+import '../domain/home_shelf.dart';
 import '../domain/resume_entry.dart';
 import '../domain/volume_progress.dart';
 import 'catalogue_feed.dart';
@@ -138,6 +140,42 @@ final resumeEntriesProvider = StreamProvider.autoDispose<List<ResumeEntry>>((
   }
   yield* retainNavigationStream(ref, repository.watch());
 });
+
+final homeShelfRepositoryProvider =
+    FutureProvider.autoDispose<HomeShelfRepository?>((ref) async {
+      final transport = ref.watch(activeConnectionTransportProvider);
+      var alive = true;
+      HomeShelfRepository? repository;
+      ref.onDispose(() {
+        alive = false;
+        repository?.close();
+      });
+      final controller = ref.read(sessionProvider.notifier);
+      final catalogue = await ref.watch(catalogueRepositoryProvider.future);
+      if (!alive || catalogue == null) return null;
+      final client = transport;
+      if (client == null) return null;
+      repository = HomeShelfRepository(
+        catalogue.store,
+        client,
+        isCurrent: () => alive && controller.client == client,
+      );
+      unawaited(repository.refresh());
+      return repository;
+    });
+
+/// Home's server lists (added, released, updated and read), cached per account.
+final homeShelvesProvider =
+    StreamProvider.autoDispose<Map<HomeShelf, List<CatalogueItem>>>((
+      ref,
+    ) async* {
+      final repository = await ref.watch(homeShelfRepositoryProvider.future);
+      if (repository == null) {
+        yield const {};
+        return;
+      }
+      yield* retainNavigationStream(ref, repository.watch());
+    });
 
 /// Ordered lean volumes of one series (publication-driven, retained briefly
 /// for back navigation like other catalogue queries).

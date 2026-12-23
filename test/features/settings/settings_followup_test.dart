@@ -208,7 +208,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(router.routeInformationProvider.value.uri.path, '/');
-    expect(find.byType(CatalogueGrid), findsWidgets);
+    expect(find.byKey(const Key('home-filters')), findsOneWidget);
     expect(find.byType(SettingsScreen), findsNothing);
     expect(
       (await tester.runAsync(
@@ -251,9 +251,10 @@ void main() {
       ))!;
       expect(saved.catalogueListView, isTrue);
       expect(UiPreferences.fromJson(saved.toJson()).catalogueListView, isTrue);
-      router.go('/');
+      router.go('/library/library-a');
       await tester.pumpAndSettle();
       expect(find.byType(CatalogueGrid), findsNothing);
+      expect(find.byKey(const Key('catalogue-list')), findsOneWidget);
       await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Show grid'), findsNothing);

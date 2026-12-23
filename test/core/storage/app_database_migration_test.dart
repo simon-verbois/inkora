@@ -78,7 +78,7 @@ Future<void> _expectCurrent(
       final version = await database
           .customSelect('PRAGMA user_version')
           .getSingle();
-      expect(version.read<int>('user_version'), 12);
+      expect(version.read<int>('user_version'), 13);
       final position = await database
           .select(database.readerPositions)
           .getSingle();

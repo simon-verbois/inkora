@@ -63,7 +63,7 @@ double viewportOffset(WidgetTester tester) {
 
 void main() {
   group('Material bottom bar', () {
-    testWidgets('shows the three destinations, search and filters on Home', (
+    testWidgets('shows the destinations, search and section chips on Home', (
       tester,
     ) async {
       final harness = await mount(tester);
@@ -73,10 +73,11 @@ void main() {
       ];
       expect(positions, orderedEquals([...positions]..sort()));
       expect(find.byKey(const Key('open-search')), findsOneWidget);
-      expect(
-        find.byKey(const Key('catalogue-floating-filters')),
-        findsOneWidget,
-      );
+      // Home lists Komga's sections behind chips; the catalogue and its
+      // filters belong to each library page.
+      expect(find.byKey(const Key('home-filter-all')), findsOneWidget);
+      expect(find.byKey(const Key('home-filter-keepReading')), findsOneWidget);
+      expect(find.byKey(const Key('catalogue-floating-filters')), findsNothing);
       expect(find.byKey(const Key('home-menu')), findsNothing);
       expect(find.byType(InkoraWordmark), findsOneWidget);
       // History sits in the toolbar, not in the bottom bar.
@@ -107,10 +108,7 @@ void main() {
       await tester.tap(find.byKey(const Key('open-home')));
       await tester.pumpAndSettle();
       expect(routerOf(tester).routeInformationProvider.value.uri.path, '/');
-      expect(
-        find.byKey(const Key('catalogue-floating-filters')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('home-filter-all')), findsOneWidget);
       await harness.close(tester);
     });
 

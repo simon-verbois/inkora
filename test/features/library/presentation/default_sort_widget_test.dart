@@ -5,6 +5,7 @@ import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
+import '../../../support/home_navigation.dart';
 import '../../../support/ui_harness.dart';
 
 void main() {
@@ -46,6 +47,9 @@ void main() {
       ),
     );
     await harness.mount(tester);
+    await openLibraryChoice(tester);
+    await tester.tap(find.byKey(const Key('library-choice-library-a')));
+    await tester.pumpAndSettle();
     return harness;
   }
 
@@ -64,13 +68,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Home opens in A to Z unless a default is saved', (tester) async {
+  testWidgets('A library opens in A to Z unless a default is saved', (
+    tester,
+  ) async {
     final harness = await open(tester, CatalogueSort.title);
     expect(shown(tester), ['Alpha', 'Bravo', 'Charlie']);
     await harness.close(tester);
   });
 
-  testWidgets('Home opens in the saved default sort', (tester) async {
+  testWidgets('A library opens in the saved default sort', (tester) async {
     final harness = await open(tester, CatalogueSort.recentlyUpdated);
     expect(shown(tester), ['Bravo', 'Charlie', 'Alpha']);
     await harness.close(tester);

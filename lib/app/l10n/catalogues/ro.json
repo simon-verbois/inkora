@@ -855,6 +855,11 @@
   "See all ({0})": "Vezi tot ({0})",
   "Home": "Acasă",
   "Offline": "Fără conexiune",
-  "Catalogue": "Catalog",
-  "Recent": "Recente"
+  "Keep reading": "Continuare lectură",
+  "On deck": "În continuare",
+  "Recently released books": "Cărți lansate recent",
+  "Recently added books": "Cărți adăugate recent",
+  "Recently added series": "Serii adăugate recent",
+  "Recently updated series": "Serii actualizate recent",
+  "Recently read books": "Cărți citite recent"
 }

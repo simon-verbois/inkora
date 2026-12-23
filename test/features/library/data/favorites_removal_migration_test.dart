@@ -72,7 +72,7 @@ void main() {
         final version = await database
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.read<int>('user_version'), 12);
+        expect(version.read<int>('user_version'), 13);
         final legacy = await database
             .customSelect(
               "SELECT name FROM sqlite_master WHERE type='table' AND name='favorite_series'",

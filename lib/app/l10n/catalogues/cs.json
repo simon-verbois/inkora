@@ -855,6 +855,11 @@
   "See all ({0})": "Zobrazit vše ({0})",
   "Home": "Domů",
   "Offline": "Bez připojení",
-  "Catalogue": "Katalog",
-  "Recent": "Nedávné"
+  "Keep reading": "Pokračovat ve čtení",
+  "On deck": "Dále",
+  "Recently released books": "Nedávno vydané knihy",
+  "Recently added books": "Nedávno přidané knihy",
+  "Recently added series": "Nedávno přidané série",
+  "Recently updated series": "Nedávno aktualizované série",
+  "Recently read books": "Nedávno přečtené knihy"
 }

@@ -21,6 +21,7 @@ import '../application/catalogue_providers.dart';
 import '../application/saved_search_providers.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_filters.dart';
+import '../domain/home_shelf.dart';
 import '../domain/saved_catalogue_search.dart';
 import 'browse_floating_tools.dart';
 import 'catalogue_card.dart';
@@ -34,16 +35,6 @@ import 'volume_list_tile.dart';
 
 part 'library_selector.dart';
 
-enum _HomeShelf {
-  all('All'),
-  reading('In progress'),
-  next('Up next'),
-  recent('Recent');
-
-  const _HomeShelf(this.label);
-  final String label;
-}
-
 class CatalogueScreen extends ConsumerStatefulWidget {
   const CatalogueScreen({
     required this.kind,
@@ -55,7 +46,7 @@ class CatalogueScreen extends ConsumerStatefulWidget {
     this.embedded = false,
     this.initialSort,
     this.initialFilters = const MetadataFilters(),
-    this.readingSliver,
+    this.homeSliver,
     super.key,
   });
   final CatalogueKind kind;
@@ -67,7 +58,10 @@ class CatalogueScreen extends ConsumerStatefulWidget {
   /// Filters applied on open (a series page genre chip opens the catalogue
   /// filtered by that genre).
   final MetadataFilters initialFilters;
-  final Widget Function(bool onDeck)? readingSliver;
+
+  /// The sections of Home for the selected chip (null: all of them). Only the
+  /// global Home has them; a library shows its catalogue alone.
+  final Widget Function(HomeShelf? shelf)? homeSliver;
 
   @override
   ConsumerState<CatalogueScreen> createState() => _CatalogueScreenState();
@@ -89,7 +83,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   String? _seriesId, _groupId;
   CatalogueKind? _groupKind;
   String _searchQuery = '';
-  _HomeShelf _homeShelf = _HomeShelf.all;
+  HomeShelf? _homeShelf;
   int _initialWindowSize = 60;
   LocalCataloguePage? _sortingPage;
   String? _sortingAccount;
@@ -99,6 +93,9 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   Widget? _tailSliver;
   bool _showUnavailable = false;
   MetadataFilters _metadataFilters = const MetadataFilters();
+
+  /// The global Home: Komga's dashboard sections instead of a catalogue.
+  bool get _home => widget.embedded && widget.libraryId == null;
 
   CatalogueQuery get _query => CatalogueQuery(
     kind: _kind,
@@ -110,12 +107,11 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     groupKind: _groupKind,
     groupId: _groupId,
     search: _searchQuery,
-    sort: _homeShelf == _HomeShelf.recent && _searchQuery.isEmpty
-        ? CatalogueSort.recentlyUpdated
-        : _sort,
+    sort: _sort,
     showUnavailable: _showUnavailable,
     filters: _metadataFilters,
-    initialWindowSize: _initialWindowSize,
+    // Home lists its sections, not the catalogue: no window until a search.
+    initialWindowSize: _home && _searchQuery.isEmpty ? 1 : _initialWindowSize,
   );
 
   @override
@@ -128,7 +124,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
 
   void _reset() {
     _filterMinimumExtent = null;
-    _homeShelf = _HomeShelf.all;
+    _homeShelf = null;
     _metadataFilters = widget.initialFilters;
     _initialWindowSize = 60;
     _sortingPage = null;
@@ -182,7 +178,8 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   void _more() {
     if (!mounted ||
         !_scroll.hasClients ||
-        !TickerMode.valuesOf(context).enabled) {
+        !TickerMode.valuesOf(context).enabled ||
+        (_home && _searchQuery.isEmpty)) {
       return;
     }
     if (_scroll.position.extentAfter < _scroll.position.viewportDimension * 2) {
@@ -557,17 +554,11 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
               ?.value
               ?.title
         : null;
-    final showReading =
-        hosted &&
-        _searchQuery.isEmpty &&
-        (_homeShelf == _HomeShelf.next ||
-            _homeShelf == _HomeShelf.reading ||
-            (_homeShelf == _HomeShelf.all && _metadataFilters.isEmpty));
-    final showCatalogue =
-        !hosted ||
-        _searchQuery.isNotEmpty ||
-        _homeShelf == _HomeShelf.all ||
-        _homeShelf == _HomeShelf.recent;
+    // Home lists its sections; a library shows its catalogue alone. A search
+    // always shows the matching catalogue entries.
+    final showShelves =
+        _home && _searchQuery.isEmpty && widget.homeSliver != null;
+    final showCatalogue = !showShelves;
     return Scaffold(
       // Content scrolls beneath the header's fade, as in Settings.
       extendBodyBehindAppBar: !widget.embedded,
@@ -590,6 +581,16 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                       Text(libraryTitle ?? context.tr('Library')),
                     ),
               actions: [
+                if (!_home)
+                  IconButton(
+                    key: const Key('catalogue-floating-filters'),
+                    tooltip: context.tr('Filters'),
+                    icon: Badge(
+                      isLabelVisible: !_metadataFilters.isEmpty,
+                      child: const Icon(InkIcons.slidersHorizontal),
+                    ),
+                    onPressed: _filters,
+                  ),
                 IconButton(
                   key: const Key('reading-history-action'),
                   tooltip: context.tr('History'),
@@ -648,44 +649,28 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                         ),
                       ),
                       const SliverToBoxAdapter(child: CatalogueRefreshStatus()),
-                      if (hosted)
+                      if (_home)
                         PinnedHeaderSliver(
                           child: ColoredBox(
                             color: Theme.of(context).scaffoldBackgroundColor,
-                            child: Padding(
+                            child: SingleChildScrollView(
+                              key: const Key('home-filters'),
+                              scrollDirection: Axis.horizontal,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: InkSpace.lg,
                               ),
-                              child: Wrap(
+                              child: Row(
                                 spacing: InkSpace.xs,
-                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  IconButton.filledTonal(
-                                    key: const Key(
-                                      'catalogue-floating-filters',
-                                    ),
-                                    style: IconButton.styleFrom(
-                                      shape: const RoundedRectangleBorder(
-                                        borderRadius: InkRadius.medium,
-                                      ),
-                                      backgroundColor:
-                                          colors.surfaceContainerHigh,
-                                    ),
-                                    tooltip: context.tr('Filters'),
-                                    icon: Badge(
-                                      isLabelVisible: !_metadataFilters.isEmpty,
-                                      child: const Icon(
-                                        InkIcons.slidersHorizontal,
-                                      ),
-                                    ),
-                                    onPressed: _filters,
-                                  ),
-                                  for (final shelf in _HomeShelf.values)
+                                  for (final shelf in <HomeShelf?>[
+                                    null,
+                                    ...HomeShelf.values,
+                                  ])
                                     ChoiceChip(
                                       key: ValueKey(
-                                        'home-filter-${shelf.name}',
+                                        'home-filter-${shelf?.name ?? 'all'}',
                                       ),
-                                      label: LText(shelf.label),
+                                      label: LText(shelf?.label ?? 'All'),
                                       selected: _homeShelf == shelf,
                                       showCheckmark: false,
                                       shape: const RoundedRectangleBorder(
@@ -711,17 +696,8 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                             ),
                           ),
                         ),
-                      if (showReading && widget.readingSliver != null)
-                        widget.readingSliver!(_homeShelf == _HomeShelf.next),
+                      if (showShelves) widget.homeSliver!(_homeShelf),
                       if (showCatalogue) ...[
-                        if (hosted)
-                          SliverToBoxAdapter(
-                            child: CatalogueSectionHeading(
-                              title: _homeShelf == _HomeShelf.recent
-                                  ? 'Recently updated'
-                                  : 'Catalogue',
-                            ),
-                          ),
                         if (items.isNotEmpty)
                           if (listView ||
                               volumesOnly ||

@@ -23,7 +23,7 @@ void main() {
     (const Size(1280, 800), 1.0, 'fr', AppAppearance.forest),
   ]) {
     testWidgets(
-      'Home shortcuts remain visible without rebuilding the catalogue at $size/$scale/$locale/${appearance.name}',
+      'Library toolbar shortcuts remain visible without rebuilding the catalogue at $size/$scale/$locale/${appearance.name}',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -61,6 +61,10 @@ void main() {
         addTearDown(() => harness.close(tester));
         const capture = Key('home-actions-capture');
         await harness.mount(tester, textScale: scale, captureKey: capture);
+        // The catalogue lives on a library page; Home lists sections only.
+        final router = harness.container.read(routerProvider);
+        router.goNamed('library', pathParameters: {'id': 'library-a'});
+        await tester.pumpAndSettle();
         final scroll = tester
             .state<ScrollableState>(
               find
@@ -144,7 +148,7 @@ void main() {
               .value
               .uri
               .path,
-          '/',
+          '/library/library-a',
         );
         expect(scroll.pixels, closeTo(threshold + 20, 1));
         expect(library.hitTestable(), findsOneWidget);
@@ -163,7 +167,6 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('library-choice-library-b')));
         await tester.pumpAndSettle();
-        final router = harness.container.read(routerProvider);
         expect(router.state.uri.path, '/library/library-b');
         expect(overlay, findsOneWidget);
         expect(find.text('Series 001'), findsOneWidget);

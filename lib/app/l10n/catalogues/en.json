@@ -855,6 +855,11 @@
   "See all ({0})": "See all ({0})",
   "Home": "Home",
   "Offline": "Offline",
-  "Catalogue": "Catalogue",
-  "Recent": "Recent"
+  "Keep reading": "Keep reading",
+  "On deck": "On deck",
+  "Recently released books": "Recently released books",
+  "Recently added books": "Recently added books",
+  "Recently added series": "Recently added series",
+  "Recently updated series": "Recently updated series",
+  "Recently read books": "Recently read books"
 }

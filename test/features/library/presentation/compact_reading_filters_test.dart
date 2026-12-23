@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
 import '../../../support/filter_choice.dart';
+import '../../../support/home_navigation.dart';
 import '../../../support/localized_app.dart';
 import '../../../support/ui_harness.dart';
 
@@ -26,7 +27,7 @@ void main() {
     (800.0, 1.0, 'fr', false),
     (1280.0, 1.0, 'fr', false),
   ]) {
-    testWidgets('Home quick filters fit $width / $scale / $locale', (
+    testWidgets('Library reading filters fit $width / $scale / $locale', (
       tester,
     ) async {
       tester.view.physicalSize = Size(width, 844);
@@ -38,12 +39,18 @@ void main() {
         resumeEntries: const [],
         preferences: UiPreferences(locale: locale),
         catalogue: [
+          entry('library-a', kind: CatalogueKind.library),
           for (var i = 0; i < 80; i++)
             entry('series-$i', kind: CatalogueKind.series),
         ],
       );
       addTearDown(() => harness.close(tester));
       await harness.mount(tester, textScale: scale);
+      // Filters belong to the catalogue of a library, not to Home.
+      expect(find.byKey(const Key('catalogue-floating-filters')), findsNothing);
+      await openLibraryChoice(tester);
+      await tester.tap(find.byKey(const Key('library-choice-library-a')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('reading-filter-menu')), findsNothing);
       final floating = find.byKey(const Key('catalogue-floating-filters'));
       expect(floating.hitTestable(), findsOneWidget);
@@ -116,7 +123,7 @@ void main() {
             .value
             .uri
             .path,
-        '/',
+        '/library/library-a',
       );
       expect(tester.takeException(), isNull);
       await harness.close(tester);

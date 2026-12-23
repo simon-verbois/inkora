@@ -90,7 +90,16 @@ void main() {
           ]);
           expect(find.byKey(const Key('cover-progress')), findsWidgets);
           final firstCover = find.byKey(const ValueKey('resume-a'));
-          await tester.scrollUntilVisible(firstCover, 150);
+          await tester.scrollUntilVisible(
+            firstCover,
+            150,
+            scrollable: find
+                .descendant(
+                  of: find.byType(CustomScrollView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
           await Scrollable.ensureVisible(
             tester.element(firstCover),
             alignment: .5,
@@ -107,7 +116,8 @@ void main() {
           router.pop();
           await tester.pumpAndSettle();
           expect(router.routeInformationProvider.value.uri.path, '/');
-          router.go('/');
+          // The catalogue is on a library page; Home lists sections only.
+          router.goNamed('library', pathParameters: {'id': 'library-a'});
           await tester.pumpAndSettle();
           await tester.scrollUntilVisible(
             find.descendant(

@@ -1,0 +1,90 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/router.dart';
+import 'package:inkora/features/library/application/catalogue_providers.dart';
+import 'package:inkora/features/library/domain/catalogue.dart';
+import 'package:inkora/features/library/domain/home_shelf.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../support/catalogue_fakes.dart';
+import '../../../support/ui_harness.dart';
+
+Future<UiHarness> _mount(
+  WidgetTester tester, {
+  required Map<HomeShelf, List<CatalogueItem>> shelves,
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final harness = await UiHarness.create(
+    tester,
+    resumeEntries: const [],
+    overrides: [
+      homeShelvesProvider.overrideWith((ref) => Stream.value(shelves)),
+    ],
+  );
+  await harness.mount(tester);
+  return harness;
+}
+
+void main() {
+  testWidgets('All stacks the filled sections; each chip shows one', (
+    tester,
+  ) async {
+    final harness = await _mount(
+      tester,
+      shelves: {
+        HomeShelf.addedSeries: [
+          entry('series-new', kind: CatalogueKind.series, title: 'New series'),
+        ],
+        HomeShelf.readBooks: [entry('book-read', title: 'Read volume')],
+        HomeShelf.updatedSeries: const [],
+      },
+    );
+    // Every section has a chip, in Komga's order, after All.
+    for (final shelf in HomeShelf.values) {
+      expect(
+        find.byKey(ValueKey('home-filter-${shelf.name}'), skipOffstage: false),
+        findsOneWidget,
+      );
+    }
+    expect(find.byKey(const Key('home-filter-all')), findsOneWidget);
+    expect(find.text('Recently added series'), findsWidgets);
+    expect(find.byKey(const Key('home-shelf-addedSeries')), findsOneWidget);
+    expect(find.byKey(const Key('home-shelf-readBooks')), findsOneWidget);
+    // Empty and absent lists leave no section in All.
+    expect(find.byKey(const Key('home-shelf-updatedSeries')), findsNothing);
+    expect(find.byKey(const Key('home-shelf-addedBooks')), findsNothing);
+    // No catalogue on Home.
+    expect(find.byKey(const Key('catalogue-grid')), findsNothing);
+    expect(find.byKey(const Key('catalogue-floating-filters')), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('home-filter-readBooks')));
+    await tester.tap(find.byKey(const Key('home-filter-readBooks')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-shelf-readBooks')), findsOneWidget);
+    expect(find.byKey(const Key('home-shelf-addedSeries')), findsNothing);
+
+    // A chosen empty section says so instead of vanishing.
+    await tester.ensureVisible(
+      find.byKey(const Key('home-filter-updatedSeries')),
+    );
+    await tester.tap(find.byKey(const Key('home-filter-updatedSeries')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing here yet'), findsOneWidget);
+    await harness.close(tester);
+  });
+
+  testWidgets('a library page shows its catalogue alone', (tester) async {
+    final harness = await _mount(tester, shelves: const {});
+    harness.container.read(routerProvider).go('/library/library-a');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-filters')), findsNothing);
+    expect(find.byKey(const Key('home-filter-all')), findsNothing);
+    expect(find.text('Catalogue'), findsNothing);
+    expect(find.text('Keep reading'), findsNothing);
+    expect(find.byKey(const Key('catalogue-grid')), findsOneWidget);
+    expect(find.byKey(const Key('catalogue-floating-filters')), findsOneWidget);
+    await harness.close(tester);
+  });
+}

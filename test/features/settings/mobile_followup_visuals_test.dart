@@ -64,7 +64,11 @@ void main() {
         addTearDown(() => harness.close(tester));
         const boundary = Key('mobile-followup-capture');
         await harness.mount(tester, captureKey: boundary);
-        final divider = find.text('Catalogue');
+        // Home ends its sections where the catalogue used to start.
+        final divider = find.descendant(
+          of: find.byKey(const Key('home-reading-grid')),
+          matching: find.text('Continuer la lecture'),
+        );
         expect(
           find.byKey(const Key('home-reading-grid'), skipOffstage: false),
           findsOneWidget,
@@ -79,7 +83,16 @@ void main() {
           'surface-followup-home-$dimensions',
         );
         if (size.height < 500) {
-          await tester.scrollUntilVisible(divider, 180);
+          await tester.scrollUntilVisible(
+            divider,
+            180,
+            scrollable: find
+                .descendant(
+                  of: find.byType(CustomScrollView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
           await Scrollable.ensureVisible(
             tester.element(divider),
             alignment: .4,

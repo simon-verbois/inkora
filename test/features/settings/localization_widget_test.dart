@@ -35,7 +35,13 @@ void main() {
         final strings = AppStrings(language);
         expect(find.text(strings.text('Home')), findsOneWidget);
         expect(find.text(strings.text('Offline')), findsOneWidget);
+        // Server titles are data: a library page lists them untranslated.
+        final router = harness.container.read(routerProvider);
+        router.go('/library/library-a');
+        await tester.pumpAndSettle();
         expect(find.text('Moonlit District'), findsWidgets);
+        router.go('/');
+        await tester.pumpAndSettle();
         await openHomeDestination(tester, 'settings');
         await tester.pumpAndSettle();
         expect(find.text(strings.text('Settings')), findsWidgets);

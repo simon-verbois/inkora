@@ -259,6 +259,35 @@ final class KomgaClient {
     return result;
   }
 
+  /// One Home dashboard list (the first [size] entries). [resource] is
+  /// `series` or `books`; [path] selects Komga's own list (`new`, `updated`,
+  /// `latest`) and [sort]/[readStatus] a filtered, sorted listing. All are
+  /// verified GETs on 1.28.1 (2026-12-23).
+  Future<CataloguePage<T>> homeShelfPage<T>(
+    String resource,
+    T Function(Object?) parse, {
+    String? path,
+    String? sort,
+    String? readStatus,
+    int size = 20,
+    CancelToken? cancelToken,
+  }) async {
+    if (resource != 'series' && resource != 'books') {
+      throw ArgumentError('Unsupported shelf resource');
+    }
+    return _request<CataloguePage<T>>(
+      'api/v1/$resource${path == null ? '' : '/$path'}',
+      (json) => CataloguePage<T>.fromJson(json, parse),
+      query: {
+        'page': 0,
+        'size': size,
+        'sort': ?sort,
+        'read_status': ?readStatus,
+      },
+      cancelToken: cancelToken,
+    );
+  }
+
   static String _bookPath(String bookId) {
     if (bookId.isEmpty || bookId == '.' || bookId == '..') {
       throw ArgumentError('Invalid book ID');

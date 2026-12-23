@@ -69,6 +69,9 @@ void main() {
       final harness = await UiHarness.create(tester);
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
+      // Home lists sections; the catalogue grid lives in a library page.
+      harness.container.read(routerProvider).go('/library/library-b');
+      await tester.pumpAndSettle();
       final search = find.byType(CatalogueScreen);
       final field = find.byKey(const Key('expanded-search'));
       final grid = find.descendant(

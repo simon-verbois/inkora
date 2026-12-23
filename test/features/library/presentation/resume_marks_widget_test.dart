@@ -369,7 +369,17 @@ void main() {
         addTearDown(() => harness.close(tester));
         await harness.mount(tester, textScale: 2);
         final cover = find.byKey(const ValueKey('resume-$_book'));
-        await tester.scrollUntilVisible(cover, 120);
+        // The chip row is a second, horizontal Scrollable: scroll the page.
+        await tester.scrollUntilVisible(
+          cover,
+          120,
+          scrollable: find
+              .descendant(
+                of: find.byType(CustomScrollView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         await tester.ensureVisible(cover);
         await tester.pumpAndSettle();
         final actions =

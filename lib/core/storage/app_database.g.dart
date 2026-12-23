@@ -7983,6 +7983,320 @@ class ResumeShelfBooksCompanion extends UpdateCompanion<ResumeShelfBook> {
   }
 }
 
+class $HomeShelfSnapshotsTable extends HomeShelfSnapshots
+    with TableInfo<$HomeShelfSnapshotsTable, HomeShelfSnapshot> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HomeShelfSnapshotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _shelfMeta = const VerificationMeta('shelf');
+  @override
+  late final GeneratedColumn<String> shelf = GeneratedColumn<String>(
+    'shelf',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [accountId, shelf, payload, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'home_shelf_snapshots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HomeShelfSnapshot> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('shelf')) {
+      context.handle(
+        _shelfMeta,
+        shelf.isAcceptableOrUnknown(data['shelf']!, _shelfMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shelfMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {accountId, shelf};
+  @override
+  HomeShelfSnapshot map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HomeShelfSnapshot(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      shelf: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shelf'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $HomeShelfSnapshotsTable createAlias(String alias) {
+    return $HomeShelfSnapshotsTable(attachedDatabase, alias);
+  }
+}
+
+class HomeShelfSnapshot extends DataClass
+    implements Insertable<HomeShelfSnapshot> {
+  final String accountId;
+  final String shelf;
+  final String payload;
+  final DateTime updatedAt;
+  const HomeShelfSnapshot({
+    required this.accountId,
+    required this.shelf,
+    required this.payload,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['shelf'] = Variable<String>(shelf);
+    map['payload'] = Variable<String>(payload);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  HomeShelfSnapshotsCompanion toCompanion(bool nullToAbsent) {
+    return HomeShelfSnapshotsCompanion(
+      accountId: Value(accountId),
+      shelf: Value(shelf),
+      payload: Value(payload),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory HomeShelfSnapshot.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HomeShelfSnapshot(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      shelf: serializer.fromJson<String>(json['shelf']),
+      payload: serializer.fromJson<String>(json['payload']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'shelf': serializer.toJson<String>(shelf),
+      'payload': serializer.toJson<String>(payload),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  HomeShelfSnapshot copyWith({
+    String? accountId,
+    String? shelf,
+    String? payload,
+    DateTime? updatedAt,
+  }) => HomeShelfSnapshot(
+    accountId: accountId ?? this.accountId,
+    shelf: shelf ?? this.shelf,
+    payload: payload ?? this.payload,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  HomeShelfSnapshot copyWithCompanion(HomeShelfSnapshotsCompanion data) {
+    return HomeShelfSnapshot(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      shelf: data.shelf.present ? data.shelf.value : this.shelf,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HomeShelfSnapshot(')
+          ..write('accountId: $accountId, ')
+          ..write('shelf: $shelf, ')
+          ..write('payload: $payload, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(accountId, shelf, payload, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HomeShelfSnapshot &&
+          other.accountId == this.accountId &&
+          other.shelf == this.shelf &&
+          other.payload == this.payload &&
+          other.updatedAt == this.updatedAt);
+}
+
+class HomeShelfSnapshotsCompanion extends UpdateCompanion<HomeShelfSnapshot> {
+  final Value<String> accountId;
+  final Value<String> shelf;
+  final Value<String> payload;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const HomeShelfSnapshotsCompanion({
+    this.accountId = const Value.absent(),
+    this.shelf = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HomeShelfSnapshotsCompanion.insert({
+    required String accountId,
+    required String shelf,
+    required String payload,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       shelf = Value(shelf),
+       payload = Value(payload),
+       updatedAt = Value(updatedAt);
+  static Insertable<HomeShelfSnapshot> custom({
+    Expression<String>? accountId,
+    Expression<String>? shelf,
+    Expression<String>? payload,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (shelf != null) 'shelf': shelf,
+      if (payload != null) 'payload': payload,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HomeShelfSnapshotsCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? shelf,
+    Value<String>? payload,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return HomeShelfSnapshotsCompanion(
+      accountId: accountId ?? this.accountId,
+      shelf: shelf ?? this.shelf,
+      payload: payload ?? this.payload,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (shelf.present) {
+      map['shelf'] = Variable<String>(shelf.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HomeShelfSnapshotsCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('shelf: $shelf, ')
+          ..write('payload: $payload, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8025,6 +8339,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ResumeShelfBooksTable resumeShelfBooks = $ResumeShelfBooksTable(
     this,
   );
+  late final $HomeShelfSnapshotsTable homeShelfSnapshots =
+      $HomeShelfSnapshotsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8050,6 +8366,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bookReadingStates,
     progressHeadCounters,
     resumeShelfBooks,
+    homeShelfSnapshots,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -12650,6 +12967,211 @@ typedef $$ResumeShelfBooksTableProcessedTableManager =
       ResumeShelfBook,
       PrefetchHooks Function()
     >;
+typedef $$HomeShelfSnapshotsTableCreateCompanionBuilder =
+    HomeShelfSnapshotsCompanion Function({
+      required String accountId,
+      required String shelf,
+      required String payload,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$HomeShelfSnapshotsTableUpdateCompanionBuilder =
+    HomeShelfSnapshotsCompanion Function({
+      Value<String> accountId,
+      Value<String> shelf,
+      Value<String> payload,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$HomeShelfSnapshotsTableFilterComposer
+    extends Composer<_$AppDatabase, $HomeShelfSnapshotsTable> {
+  $$HomeShelfSnapshotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shelf => $composableBuilder(
+    column: $table.shelf,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HomeShelfSnapshotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HomeShelfSnapshotsTable> {
+  $$HomeShelfSnapshotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shelf => $composableBuilder(
+    column: $table.shelf,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HomeShelfSnapshotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HomeShelfSnapshotsTable> {
+  $$HomeShelfSnapshotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get shelf =>
+      $composableBuilder(column: $table.shelf, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$HomeShelfSnapshotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HomeShelfSnapshotsTable,
+          HomeShelfSnapshot,
+          $$HomeShelfSnapshotsTableFilterComposer,
+          $$HomeShelfSnapshotsTableOrderingComposer,
+          $$HomeShelfSnapshotsTableAnnotationComposer,
+          $$HomeShelfSnapshotsTableCreateCompanionBuilder,
+          $$HomeShelfSnapshotsTableUpdateCompanionBuilder,
+          (
+            HomeShelfSnapshot,
+            BaseReferences<
+              _$AppDatabase,
+              $HomeShelfSnapshotsTable,
+              HomeShelfSnapshot
+            >,
+          ),
+          HomeShelfSnapshot,
+          PrefetchHooks Function()
+        > {
+  $$HomeShelfSnapshotsTableTableManager(
+    _$AppDatabase db,
+    $HomeShelfSnapshotsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HomeShelfSnapshotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HomeShelfSnapshotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HomeShelfSnapshotsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> accountId = const Value.absent(),
+                Value<String> shelf = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HomeShelfSnapshotsCompanion(
+                accountId: accountId,
+                shelf: shelf,
+                payload: payload,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String accountId,
+                required String shelf,
+                required String payload,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => HomeShelfSnapshotsCompanion.insert(
+                accountId: accountId,
+                shelf: shelf,
+                payload: payload,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HomeShelfSnapshotsTable, HomeShelfSnapshot>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $HomeShelfSnapshotsTable,
+                    HomeShelfSnapshot
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HomeShelfSnapshotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HomeShelfSnapshotsTable,
+      HomeShelfSnapshot,
+      $$HomeShelfSnapshotsTableFilterComposer,
+      $$HomeShelfSnapshotsTableOrderingComposer,
+      $$HomeShelfSnapshotsTableAnnotationComposer,
+      $$HomeShelfSnapshotsTableCreateCompanionBuilder,
+      $$HomeShelfSnapshotsTableUpdateCompanionBuilder,
+      (
+        HomeShelfSnapshot,
+        BaseReferences<
+          _$AppDatabase,
+          $HomeShelfSnapshotsTable,
+          HomeShelfSnapshot
+        >,
+      ),
+      HomeShelfSnapshot,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12694,4 +13216,6 @@ class $AppDatabaseManager {
       $$ProgressHeadCountersTableTableManager(_db, _db.progressHeadCounters);
   $$ResumeShelfBooksTableTableManager get resumeShelfBooks =>
       $$ResumeShelfBooksTableTableManager(_db, _db.resumeShelfBooks);
+  $$HomeShelfSnapshotsTableTableManager get homeShelfSnapshots =>
+      $$HomeShelfSnapshotsTableTableManager(_db, _db.homeShelfSnapshots);
 }

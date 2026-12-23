@@ -855,6 +855,11 @@
   "See all ({0})": "Összes megjelenítése ({0})",
   "Home": "Kezdőlap",
   "Offline": "Kapcsolat nélkül",
-  "Catalogue": "Katalógus",
-  "Recent": "Legutóbbi"
+  "Keep reading": "Olvasás folytatása",
+  "On deck": "Következő",
+  "Recently released books": "Nemrég megjelent könyvek",
+  "Recently added books": "Nemrég hozzáadott könyvek",
+  "Recently added series": "Nemrég hozzáadott sorozatok",
+  "Recently updated series": "Nemrég frissített sorozatok",
+  "Recently read books": "Nemrég olvasott könyvek"
 }

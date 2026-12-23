@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_snap_sheet.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
@@ -27,6 +28,9 @@ void main() {
           addTearDown(() => harness.close(tester));
           await harness.mount(tester);
           if (region == 'filters') {
+            // The catalogue and its Filters belong to a library page.
+            harness.container.read(routerProvider).go('/library/library-a');
+            await tester.pumpAndSettle();
             await tester.tap(
               find.byKey(const Key('catalogue-floating-filters')),
             );

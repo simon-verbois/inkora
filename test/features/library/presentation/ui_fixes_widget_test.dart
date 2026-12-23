@@ -219,7 +219,7 @@ void main() {
   }
 
   testWidgets(
-    'compact Home keeps bar destinations and catalogue tools accessible',
+    'compact Home and library keep bar destinations and tools accessible',
     (tester) async {
       final harness = await openSeries(
         tester,
@@ -229,9 +229,17 @@ void main() {
       final router = harness.container.read(routerProvider);
       router.go('/');
       await tester.pumpAndSettle();
+      // Home: the chip bar scrolls sideways and its chips stay tappable.
+      final chip = find.byKey(const Key('home-filter-all'));
+      expect(tester.getSize(chip).height, greaterThanOrEqualTo(48));
+      expect(find.byKey(const Key('catalogue-floating-filters')), findsNothing);
+      expect(find.byKey(const Key('home-menu')), findsNothing);
+      // A library keeps its filters in the toolbar.
+      router.go('/library/library-a');
+      await tester.pumpAndSettle();
       final selector = find.byKey(const Key('catalogue-floating-filters'));
       expect(tester.getSize(selector).shortestSide, greaterThanOrEqualTo(48));
-      expect(find.byKey(const Key('home-menu')), findsNothing);
+      expect(find.byKey(const Key('home-filter-all')), findsNothing);
       await tester.tap(find.byKey(const Key('open-downloads')));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/downloads');

@@ -103,6 +103,9 @@ void main() {
       final harness = await UiHarness.create(tester);
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
+      // A library page lists its catalogue as covers.
+      harness.container.read(routerProvider).go('/library/library-a');
+      await tester.pumpAndSettle();
       final card = find
           .byWidgetPredicate(
             (widget) => widget is InkCoverTile && widget.item.id == 'series-a',

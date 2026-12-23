@@ -855,6 +855,11 @@
   "See all ({0})": "Προβολή όλων ({0})",
   "Home": "Αρχική",
   "Offline": "Εκτός σύνδεσης",
-  "Catalogue": "Κατάλογος",
-  "Recent": "Πρόσφατα"
+  "Keep reading": "Συνέχεια ανάγνωσης",
+  "On deck": "Επόμενο",
+  "Recently released books": "Βιβλία που κυκλοφόρησαν πρόσφατα",
+  "Recently added books": "Βιβλία που προστέθηκαν πρόσφατα",
+  "Recently added series": "Σειρές που προστέθηκαν πρόσφατα",
+  "Recently updated series": "Σειρές που ενημερώθηκαν πρόσφατα",
+  "Recently read books": "Πρόσφατα διαβασμένα βιβλία"
 }

@@ -19,7 +19,7 @@ void main() {
     const Size(1280, 900),
   ]) {
     testWidgets(
-      'Home grid and resume share the selected cover count at $size',
+      'Library grid and Home shelf share the selected cover count at $size',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -79,11 +79,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final grid = find.byKey(const Key('catalogue-grid'));
-          final covers = find.descendant(
-            of: grid,
-            matching: find.byType(BookCover),
-          );
+          final router = harness.container.read(routerProvider);
           final shelfCover = find
               .descendant(
                 of: find.byKey(const Key('home-reading-grid')),
@@ -92,6 +88,14 @@ void main() {
               .first;
           final shelfWidth = tester.getSize(shelfCover).width;
           expectFrameless(shelfCover);
+          // The library page shows the catalogue with the same cover count.
+          router.goNamed('library', pathParameters: {'id': 'library-a'});
+          await tester.pumpAndSettle();
+          final grid = find.byKey(const Key('catalogue-grid'));
+          final covers = find.descendant(
+            of: grid,
+            matching: find.byType(BookCover),
+          );
           final firstCatalogueCover = find.descendant(
             of: grid,
             matching: find.byWidgetPredicate(
@@ -130,6 +134,7 @@ void main() {
               )
               .position;
           position.jumpTo(0);
+          router.go('/');
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
         }

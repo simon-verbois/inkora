@@ -403,13 +403,14 @@ void main() {
     await harness.close(tester);
   });
 
-  testWidgets('Libraries root stays on series, with volumes inside a series', (
+  testWidgets('Library pages stay on series, with volumes inside a series', (
     tester,
   ) async {
     final harness = await UiHarness.create(tester);
     addTearDown(() => harness.close(tester));
     await harness.mount(tester);
-    harness.container.read(routerProvider).go('/');
+    // A library page lists its series; Home lists dashboard sections.
+    harness.container.read(routerProvider).go('/library/library-a');
     await tester.pumpAndSettle();
     expect(find.text('Books'), findsNothing);
     expect(

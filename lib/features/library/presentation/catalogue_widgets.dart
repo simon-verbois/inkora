@@ -21,6 +21,9 @@ Future<void> refreshCatalogue(WidgetRef ref) async {
     ref.read(resumeRepositoryProvider.future).then((repository) async {
       await repository?.refresh(force: true);
     }),
+    ref.read(homeShelfRepositoryProvider.future).then((repository) async {
+      await repository?.refresh(force: true);
+    }),
     ref
         .read(coverRepositoryProvider.future)
         .then((repository) async {

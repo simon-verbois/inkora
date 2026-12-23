@@ -855,6 +855,11 @@
   "See all ({0})": "Alles tonen ({0})",
   "Home": "Start",
   "Offline": "Offline",
-  "Catalogue": "Catalogus",
-  "Recent": "Recentste"
+  "Keep reading": "Lees verder",
+  "On deck": "Volgende",
+  "Recently released books": "Onlangs verschenen boeken",
+  "Recently added books": "Onlangs toegevoegde boeken",
+  "Recently added series": "Onlangs toegevoegde series",
+  "Recently updated series": "Onlangs bijgewerkte series",
+  "Recently read books": "Onlangs gelezen boeken"
 }

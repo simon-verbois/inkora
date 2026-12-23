@@ -215,6 +215,18 @@ class ResumeSnapshots extends Table {
   Set<Column<Object>> get primaryKey => {accountId};
 }
 
+/// Account-scoped server Home shelves (recently added, released, updated or
+/// read), one row per shelf. Written only by a complete successful fetch so the
+/// last good shelf stays available offline.
+class HomeShelfSnapshots extends Table {
+  TextColumn get accountId => text()();
+  TextColumn get shelf => text()();
+  TextColumn get payload => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  @override
+  Set<Column<Object>> get primaryKey => {accountId, shelf};
+}
+
 /// Book IDs of each account's server in-progress shelf (`\$.books` of
 /// [ResumeSnapshots]), derived by triggers whenever a snapshot is written so
 /// reading-state lookups use the primary key instead of scanning the payload.
@@ -265,13 +277,14 @@ class ReadingHistory extends Table {
     BookReadingStates,
     ProgressHeadCounters,
     ResumeShelfBooks,
+    HomeShelfSnapshots,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -280,6 +293,7 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(readingHistory);
         await migrator.createTable(bookReadingStates);
       }
+      if (from < 13) await migrator.createTable(homeShelfSnapshots);
       if (from < 12) {
         await migrator.createTable(progressHeadCounters);
         await migrator.createTable(resumeShelfBooks);

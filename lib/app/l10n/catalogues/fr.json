@@ -855,6 +855,11 @@
   "See all ({0})": "Tout afficher ({0})",
   "Home": "Accueil",
   "Offline": "Hors ligne",
-  "Catalogue": "Catalogue",
-  "Recent": "Récents"
+  "Keep reading": "Continuer la lecture",
+  "On deck": "À suivre",
+  "Recently released books": "Livres récemment sortis",
+  "Recently added books": "Livres récemment ajoutés",
+  "Recently added series": "Séries récemment ajoutées",
+  "Recently updated series": "Séries récemment mises à jour",
+  "Recently read books": "Livres lus récemment"
 }

@@ -4,13 +4,14 @@ import 'package:inkora/features/library/presentation/catalogue_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../support/catalogue_fakes.dart';
+import '../../../support/home_navigation.dart';
 import '../../../support/polling.dart';
 import '../../../support/ui_harness.dart';
 
 void main() {
   for (final status in ['unread', 'completed', 'downloaded']) {
     testWidgets(
-      'Home preserves scroll through the $status filter and empty results',
+      'A library preserves scroll through the $status filter and empty results',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1;
@@ -20,6 +21,7 @@ void main() {
           tester,
           resumeEntries: const [],
           catalogue: [
+            entry('library-a', kind: CatalogueKind.library),
             for (var i = 0; i < 180; i++)
               entry(
                 'series-$i',
@@ -30,6 +32,9 @@ void main() {
         );
         addTearDown(() => harness.close(tester));
         await harness.mount(tester);
+        await openLibraryChoice(tester);
+        await tester.tap(find.byKey(const Key('library-choice-library-a')));
+        await tester.pumpAndSettle();
         final scroll = find.descendant(
           of: find.byType(CatalogueScreen),
           matching: find.byType(CustomScrollView),

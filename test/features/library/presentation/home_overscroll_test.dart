@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/presentation/catalogue_grid.dart';
 import 'package:inkora/features/library/presentation/catalogue_screen.dart';
@@ -18,7 +19,7 @@ void main() {
   ]) {
     for (final reduceMotion in [false, true]) {
       testWidgets(
-        'Home stretches at both edges with fixed chrome at $size (reduce motion $reduceMotion)',
+        'A library stretches at both edges with fixed chrome at $size (reduce motion $reduceMotion)',
         (tester) async {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
@@ -29,6 +30,7 @@ void main() {
             resumeEntries: const [],
             preferences: UiPreferences(reduceMotion: reduceMotion),
             catalogue: [
+              entry('library-a', kind: CatalogueKind.library),
               for (var i = 0; i < 40; i++)
                 entry(
                   'series-$i',
@@ -39,6 +41,11 @@ void main() {
           );
           addTearDown(() => harness.close(tester));
           await harness.mount(tester);
+          // The catalogue grid lives on a library page; Home lists sections.
+          harness.container
+              .read(routerProvider)
+              .goNamed('library', pathParameters: {'id': 'library-a'});
+          await tester.pumpAndSettle();
           final scroll = find.descendant(
             of: find.byType(CatalogueScreen),
             matching: find.byType(CustomScrollView),

@@ -42,7 +42,8 @@ void main() {
           expect(filtered!.items.map((item) => item.id), ['series-a']);
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
-          harness.container.read(routerProvider).go('/');
+          // Home lists dashboard sections; the catalogue is on library pages.
+          harness.container.read(routerProvider).go('/library/library-a');
           await tester.pumpAndSettle();
           expect(find.text('Atlas Nine'), findsNothing);
           expect(find.text('Moonlit District'), findsWidgets);

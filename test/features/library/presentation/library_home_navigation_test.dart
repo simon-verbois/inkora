@@ -12,7 +12,7 @@ import '../../../support/ui_harness.dart';
 
 void main() {
   testWidgets(
-    'a dedicated library scopes both reading positions and catalogue',
+    'a dedicated library scopes the catalogue and Home keeps the reading positions',
     (tester) async {
       final books = [
         entry('a', seriesId: 'series-a', libraryId: 'library-a'),
@@ -35,8 +35,10 @@ void main() {
       await openLibraryChoice(tester);
       await tester.tap(find.byKey(const Key('library-choice-library-b')));
       await tester.pumpAndSettle();
+      // A library shows its catalogue alone: no reading sections.
       expect(first, findsNothing);
-      expect(second, findsOneWidget);
+      expect(second, findsNothing);
+      expect(find.byKey(const Key('home-filter-all')), findsNothing);
       expect(find.text('Atlas Nine'), findsOneWidget);
       expect(find.text('Moonlit District'), findsNothing);
 

@@ -19,7 +19,7 @@ void main() {
     (const Size(320, 640), 2.0),
   ]) {
     testWidgets(
-      'single library scroll keeps a lazy resume grid above catalogue at $size/$scale',
+      'Home keeps a lazy Keep reading grid without a catalogue at $size/$scale',
       (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -56,7 +56,7 @@ void main() {
         await harness.mount(tester, textScale: scale);
         expect(find.byType(CustomScrollView), findsOneWidget);
         expect(find.byKey(const Key('home-reading-grid')), findsOneWidget);
-        expect(find.text('Continue reading'), findsOneWidget);
+        expect(find.text('Keep reading'), findsWidgets);
         final reading = find.byKey(
           const Key('home-reading-grid'),
           skipOffstage: false,
@@ -81,7 +81,17 @@ void main() {
         expect(find.byKey(const Key('home-reading-grid')), findsOneWidget);
         final router = harness.container.read(routerProvider);
         final firstCover = find.byKey(const ValueKey('resume-book-0'));
-        await tester.scrollUntilVisible(firstCover, 150);
+        final scrollable = find
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(
+          firstCover,
+          150,
+          scrollable: scrollable,
+        );
         await Scrollable.ensureVisible(
           tester.element(firstCover),
           alignment: .5,
@@ -96,18 +106,9 @@ void main() {
         router.pop();
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
-        final scrollable = find
-            .descendant(
-              of: find.byType(CustomScrollView),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-        final catalogue = find.byKey(
-          Key(scale > 1.5 ? 'catalogue-list' : 'catalogue-grid'),
-        );
-        await tester.scrollUntilVisible(catalogue, 250, scrollable: scrollable);
-        await tester.pumpAndSettle();
-        expect(catalogue, findsOneWidget);
+        // Home lists sections only: no catalogue grid below them.
+        expect(find.byKey(const Key('catalogue-grid')), findsNothing);
+        expect(find.byKey(const Key('catalogue-list')), findsNothing);
         expect(
           tester.widgetList<InkCoverTile>(find.byType(InkCoverTile)).length,
           lessThan(40),

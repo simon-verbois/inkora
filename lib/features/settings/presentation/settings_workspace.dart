@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_divider.dart';
 import '../../../app/widgets/ink_nested_back_scope.dart';
 import '../../../app/widgets/ink_search_field.dart';
@@ -35,7 +34,6 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
   String _query = '';
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
-  final _searchHandle = InkSearchHandle();
 
   @override
   void dispose() {
@@ -60,13 +58,11 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
-            // Opened from the bottom bar; the field has no visible part.
             InkSearchField(
               controller: _searchController,
               hint: 'Search settings',
               fieldKey: const Key('settings-sidebar-search'),
-              handle: _searchHandle,
-              showTrigger: false,
+              triggerKey: const Key('settings-search-toggle'),
               centered: true,
               resultsBuilder: (context) => settingsSearchResults(
                 context,
@@ -91,10 +87,8 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
         width: 248,
         child: Padding(
           key: const Key('settings-sidebar'),
-          padding: const EdgeInsetsDirectional.only(
-            start: InkSpace.lg,
-            top: InkSpace.lg,
-          ),
+          // No top padding: the heading shares the pane toolbar's 56 dp row.
+          padding: const EdgeInsetsDirectional.only(start: InkSpace.lg),
           child: Stack(
             children: [
               ListView(
@@ -193,20 +187,9 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
           ),
         );
         // Paint both panes on one surface so Back reveals Home around Settings.
-        return InkBottomBarSlot(
-          // The sidebar's search belongs to the bottom bar in the wide layout;
-          // the compact index registers its own.
-          enabled: wide,
-          actions: InkBottomBarActions(
-            onSearch: _searchHandle.open,
-            searchFocus: _searchHandle.focusNode,
-            searchLabel: 'Search settings',
-            searchKey: const Key('settings-search-toggle'),
-          ),
-          child: ColoredBox(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: layout,
-          ),
+        return ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: layout,
         );
       },
     ),

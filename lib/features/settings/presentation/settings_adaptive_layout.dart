@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/ink_settings_section.dart';
+import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 
 /// Two useful panes need a 248px menu and at least 736px of form space.
@@ -44,57 +44,40 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = SettingsPaneScope.wideOf(context);
     final titleHeading = Semantics(
       key: const Key('settings-pane-title'),
       header: true,
-      child: DefaultTextStyle.merge(
-        style: InkSettingsHeading.titleStyleOf(context),
-        child: title,
-      ),
+      child: InkToolbarTitle(title),
     );
     return Scaffold(
+      // The same toolbar as Home, Downloads and History: Back at the top left
+      // beside the title. Setup embeds the form without it.
+      appBar: embedded
+          ? null
+          : AppBar(
+              key: const Key('settings-page-header'),
+              scrolledUnderElevation: 0,
+              automaticallyImplyLeading: false,
+              leading: showBack
+                  ? BackButton(
+                      key: const Key('settings-page-back'),
+                      onPressed: () {
+                        if (Navigator.of(context).canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(backLocation);
+                        }
+                      },
+                    )
+                  : null,
+              title: titleHeading,
+            ),
       body: SafeArea(
         top: false,
-        child: Padding(
-          padding: EdgeInsets.only(top: wide && !embedded ? InkSpace.md : 0),
-          child: InkContent(
-            key: const Key('settings-page-content'),
-            maxWidth: maxWidth,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!embedded)
-                  Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      showBack ? InkSpace.md : InkoraLayout.settingsPageInset,
-                      showBack ? InkSpace.sm : InkoraLayout.settingsPageInset,
-                      InkoraLayout.settingsPageInset,
-                      0,
-                    ),
-                    child: showBack
-                        ? Row(
-                            children: [
-                              BackButton(
-                                key: const Key('settings-page-back'),
-                                onPressed: () {
-                                  if (Navigator.of(context).canPop()) {
-                                    context.pop();
-                                  } else {
-                                    context.go(backLocation);
-                                  }
-                                },
-                              ),
-                              const SizedBox(width: InkSpace.xs),
-                              Expanded(child: titleHeading),
-                            ],
-                          )
-                        : titleHeading,
-                  ),
-                Expanded(child: child),
-              ],
-            ),
-          ),
+        child: InkContent(
+          key: const Key('settings-page-content'),
+          maxWidth: maxWidth,
+          child: child,
         ),
       ),
     );

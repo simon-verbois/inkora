@@ -103,9 +103,9 @@ void main() {
       (tester) async {
         final harness = await _mount(tester, size);
         final downloads = find.byKey(const Key('open-downloads'));
-        // The new toolbar uses the page title and a drawer button.
+        // Home's toolbar shows the wordmark beside its search button.
         expect(find.byType(InkScreenHeader), findsNothing);
-        expect(find.byType(InkoraWordmark), findsNothing);
+        expect(find.byType(InkoraWordmark), findsOneWidget);
         expect(downloads.hitTestable(), findsOneWidget);
         await tester.tap(find.byKey(const Key('open-search')));
         await tester.pumpAndSettle();
@@ -195,8 +195,8 @@ void main() {
       final headers = find.byType(InkScreenHeader);
       final floating = find.byType(InkFloatingHeader);
 
-      // Home: no header and no brand band; the bottom bar navigates.
-      expect(wordmarks, findsNothing);
+      // Home: the toolbar carries the wordmark; the bottom bar navigates.
+      expect(wordmarks, findsOneWidget);
       expect(headers, findsNothing);
 
       Future<void> check(
@@ -204,6 +204,7 @@ void main() {
         String? title,
         bool push = false,
         bool header = false,
+        bool back = false,
       }) async {
         if (push) {
           unawaited(router.push<void>(location));
@@ -239,14 +240,15 @@ void main() {
         } else {
           expect(
             find.byType(BackButton),
-            title != null ? findsOneWidget : findsNothing,
+            title != null || back ? findsOneWidget : findsNothing,
             reason: location,
           );
         }
       }
 
-      await check('/history');
-      await check('/downloads');
+      // Both carry Home's toolbar: Back at the top left, no outlined header.
+      await check('/history', back: true);
+      await check('/downloads', back: true);
       await check(
         '/catalogue/series?library=library-a',
         title: 'Books',

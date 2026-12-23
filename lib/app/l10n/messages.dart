@@ -384,6 +384,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage unavailable or full. Free space and retry.":
         "Storage unavailable or full. Free space and retry.",
     "Swipe and zoom area": "Swipe and zoom area",
+    "Screen, orientation and page turning":
+        "Screen, orientation and page turning",
     "Swipe areas and system back edges": "Swipe areas and system back edges",
     "Synopsis": "Synopsis",
     "System": "System",
@@ -1393,6 +1395,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage unavailable or full. Free space and retry.":
         "Stockage indisponible ou plein. Libérez de l’espace et réessayez.",
     "Swipe and zoom area": "Zone de balayage et de zoom",
+    "Screen, orientation and page turning":
+        "Écran, orientation et changement de page",
     "Swipe areas and system back edges":
         "Zones de balayage et bords réservés au retour système",
     "Synopsis": "Synopsis",
@@ -2390,6 +2394,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage and network": "Speicher und Netzwerk",
     "Storage unavailable or full. Free space and retry.": "Speicher nicht verfügbar oder voll. Geben Sie Speicherplatz frei und versuchen Sie es erneut.",
     "Swipe and zoom area": "Wisch- und Zoom-Bereich",
+    "Screen, orientation and page turning":
+        "Bildschirm, Ausrichtung und Umblättern",
     "Swipe areas and system back edges":
         "Wischbereiche und Ränder für die System-Zurück-Geste",
     "Synopsis": "Zusammenfassung",
@@ -3382,6 +3388,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage and network": "Almacenamiento y red",
     "Storage unavailable or full. Free space and retry.": "Almacenamiento no disponible o lleno. Libere espacio y vuelva a intentarlo.",
     "Swipe and zoom area": "Área de deslizamiento y zoom",
+    "Screen, orientation and page turning":
+        "Pantalla, orientación y paso de página",
     "Swipe areas and system back edges":
         "Áreas de deslizamiento y bordes para el gesto de retroceso",
     "Synopsis": "Sinopsis",
@@ -4384,6 +4392,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage and network": "Archiviazione e rete",
     "Storage unavailable or full. Free space and retry.": "Spazio di archiviazione non disponibile o pieno. Liberi spazio e riprovi.",
     "Swipe and zoom area": "Area di scorrimento e zoom",
+    "Screen, orientation and page turning":
+        "Schermo, orientamento e cambio pagina",
     "Swipe areas and system back edges":
         "Aree di scorrimento e bordi per il gesto Indietro di sistema",
     "Synopsis": "Sinossi",
@@ -5386,6 +5396,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage unavailable or full. Free space and retry.":
         "Pamięć niedostępna lub pełna. Zwolnij miejsce i spróbuj ponownie.",
     "Swipe and zoom area": "Obszar przesuwania i powiększania",
+    "Screen, orientation and page turning":
+        "Ekran, orientacja i przewracanie stron",
     "Swipe areas and system back edges":
         "Obszary przesuwania i krawędzie systemowego gestu cofania",
     "Synopsis": "Streszczenie",
@@ -6387,6 +6399,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage and network": "Opslag en netwerk",
     "Storage unavailable or full. Free space and retry.": "Opslag niet beschikbaar of vol. Maak ruimte vrij en probeer het opnieuw.",
     "Swipe and zoom area": "Veeg- en zoomgebied",
+    "Screen, orientation and page turning":
+        "Scherm, oriëntatie en pagina omslaan",
     "Swipe areas and system back edges":
         "Veeggebieden en randen voor het systeemgebaar om terug te gaan",
     "Synopsis": "Samenvatting",
@@ -7391,6 +7405,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage and network": "Armazenamento e rede",
     "Storage unavailable or full. Free space and retry.": "Armazenamento indisponível ou cheio. Liberte espaço e tente novamente.",
     "Swipe and zoom area": "Área para deslizar e ampliar",
+    "Screen, orientation and page turning":
+        "Ecrã, orientação e mudança de página",
     "Swipe areas and system back edges":
         "Áreas de deslizar e margens para o gesto de voltar do sistema",
     "Synopsis": "Sinopse",
@@ -8388,6 +8404,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage and network": "Stocare și rețea",
     "Storage unavailable or full. Free space and retry.": "Spațiu de stocare indisponibil sau plin. Eliberați spațiu și încercați din nou.",
     "Swipe and zoom area": "Zona de glisare și zoom",
+    "Screen, orientation and page turning":
+        "Ecran, orientare și întoarcerea paginilor",
     "Swipe areas and system back edges":
         "Zone de glisare și margini pentru gestul Înapoi al sistemului",
     "Synopsis": "Sinopsis",
@@ -9395,6 +9413,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage and network": "Αποθήκευση και δίκτυο",
     "Storage unavailable or full. Free space and retry.": "Ο χώρος αποθήκευσης δεν είναι διαθέσιμος ή είναι γεμάτος. Ελευθερώστε χώρο και δοκιμάστε ξανά.",
     "Swipe and zoom area": "Περιοχή σάρωσης και ζουμ",
+    "Screen, orientation and page turning":
+        "Οθόνη, προσανατολισμός και αλλαγή σελίδας",
     "Swipe areas and system back edges":
         "Περιοχές σάρωσης και άκρα για την επιστροφή του συστήματος",
     "Synopsis": "Σύνοψη",
@@ -10402,6 +10422,7 @@ const Map<String, Map<String, String>> messages = {
     "Storage and network": "Tárolás és hálózat",
     "Storage unavailable or full. Free space and retry.": "A tárhely nem elérhető vagy megtelt. Szabadítson fel helyet, és próbálja meg újra.",
     "Swipe and zoom area": "Csúsztatási és nagyítási terület",
+    "Screen, orientation and page turning": "Képernyő, tájolás és lapozás",
     "Swipe areas and system back edges": "Csúsztatási területek és a rendszer visszalépő gesztusának fenntartott szélek",
     "Synopsis": "Összefoglaló",
     "System": "Rendszer",
@@ -11396,6 +11417,8 @@ const Map<String, Map<String, String>> messages = {
     "Storage and network": "Úložiště a síť",
     "Storage unavailable or full. Free space and retry.": "Úložiště není dostupné nebo je plné. Uvolněte místo a zkuste to znovu.",
     "Swipe and zoom area": "Oblast pro posouvání a přiblížení",
+    "Screen, orientation and page turning":
+        "Obrazovka, orientace a listování stránkami",
     "Swipe areas and system back edges":
         "Oblasti pro přejetí a okraje pro systémové gesto Zpět",
     "Synopsis": "Synopse",

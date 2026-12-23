@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_bottom_bar.dart' show InkNavDestination;
 import '../../../app/widgets/ink_filter_bar.dart';
 import '../../../app/widgets/ink_filter_group.dart';
 import '../../../app/widgets/ink_screen_header.dart';
@@ -581,18 +583,21 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
           ? AppBar(
               key: const Key('home-header'),
               scrolledUnderElevation: 0,
-              title: Text(
-                widget.libraryId == null
-                    ? 'Inkora'
-                    : libraryTitle ?? context.tr('Library'),
-              ),
-              leading: IconButton(
-                key: const Key('home-menu'),
-                tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
-                icon: const Icon(InkIcons.list),
-                onPressed: () => InkoraShell.openNavigation(context),
-              ),
-              actions: [search],
+              automaticallyImplyLeading: false,
+              title: widget.libraryId == null
+                  ? const InkoraWordmark()
+                  : InkToolbarTitle(
+                      Text(libraryTitle ?? context.tr('Library')),
+                    ),
+              actions: [
+                IconButton(
+                  key: const Key('reading-history-action'),
+                  tooltip: context.tr('History'),
+                  icon: const Icon(InkIcons.clockCounterClockwise),
+                  onPressed: () => context.go(InkNavDestination.history.path),
+                ),
+                search,
+              ],
             )
           : InkScreenHeader(
               fadeBehind: true,

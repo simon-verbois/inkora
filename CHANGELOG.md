@@ -10,6 +10,33 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.5] - 2026-12-23
+
+### Changed
+
+- Give the Settings pages, About and Servers the same toolbar as Home (Back at
+  the top left, then the title). Toolbar titles shrink instead of being cut off
+  with long translations or large text, and the bottom bar labels share one
+  size. The Downloads page is titled like its bar entry (Offline).
+- Give Downloads and History the same toolbar as Home, with Back at the top
+  left. Filters and Search move to the top right of Downloads and Clear history
+  to the top right of History, replacing the floating buttons.
+- Show the Inkora wordmark logo in the Home toolbar, with a History button at
+  the top right beside Search, and put Settings at the far right of the bottom
+  bar.
+
+### Fixed
+
+- Translate the Reader description in the Settings index, which showed in
+  English in every language.
+
+### Removed
+
+- Remove the floating search button on Settings. The index now has Home's
+  toolbar with the title and the search at the top right.
+- Remove the left navigation panel and the menu button at the top left of Home
+  and of the detail pages. The bottom bar is the only navigation.
+
 ## [2026.52.4] - 2026-12-23
 
 ### Removed

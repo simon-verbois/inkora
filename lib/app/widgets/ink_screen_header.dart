@@ -37,8 +37,6 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
   /// False hides the implied route Back (setup, wide settings panes).
   final bool automaticallyImplyLeading;
 
-  static const double _titleOpticalNudge = 2;
-
   /// Toolbar plus the vertical bar margins, excluding the top safe area.
   static const double extent = kToolbarHeight + 2 * InkSpace.sm;
 
@@ -64,14 +62,8 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
         outlined: outlined,
         child: AppBar(
           primary: false,
-          // Text caps sit ~1 dp above the centre of the line box, so a text
-          // title reads higher than the 24 dp icons beside it. Nudge it down
-          // to centre optically (the Home wordmark is already sized to fit).
           title: title is Text || title is LText
-              ? Padding(
-                  padding: const EdgeInsets.only(top: _titleOpticalNudge),
-                  child: title,
-                )
+              ? InkToolbarTitle(title)
               : title,
           actions: actions,
           automaticallyImplyLeading: automaticallyImplyLeading,
@@ -128,6 +120,30 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
             ],
           );
   }
+}
+
+/// A text title of a toolbar. Text caps sit ~1 dp above the centre of the line
+/// box, so a plain title reads higher than the 24 dp icons beside it: nudge it
+/// down to centre it optically (the Home wordmark is already sized to fit).
+class InkToolbarTitle extends StatelessWidget {
+  const InkToolbarTitle(this.title, {super.key});
+
+  /// Use `LText` for application copy and `Text` for server-owned names.
+  final Widget title;
+
+  static const double _opticalNudge = 3;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: _opticalNudge),
+    // A long translation or a large text size shrinks the title instead of
+    // cutting it off.
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: title,
+    ),
+  );
 }
 
 /// Chooses which scroll view drives a header state.

@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_divider.dart';
+import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/ink_search_field.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/ink_slider.dart';
@@ -79,79 +79,67 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       return ServersScreen(showBack: widget.section != null);
     }
     if (section == null) {
-      return InkBottomBarSlot(
-        actions: InkBottomBarActions(
-          onSearch: _searchHandle.open,
-          searchFocus: _searchHandle.focusNode,
-          searchLabel: 'Search settings',
-          searchKey: const Key('settings-search-toggle'),
+      return Scaffold(
+        // The same toolbar as Home: the title and the search at the top right.
+        appBar: AppBar(
+          key: const Key('settings-header'),
+          scrolledUnderElevation: 0,
+          automaticallyImplyLeading: false,
+          title: const InkToolbarTitle(LText('Settings')),
+          actions: [
+            InkHeaderSearch(
+              controller: _search,
+              hint: 'Search settings',
+              fieldKey: const Key('settings-search'),
+              triggerKey: const Key('settings-search-toggle'),
+              handle: _searchHandle,
+              centered: true,
+              resultsBuilder: (context) => settingsSearchResults(
+                context,
+                query: _query,
+                onSelected: (entry) => context.push('/settings/${entry.id}'),
+              ),
+              onChanged: _searchChanged,
+              onClear: _searchCleared,
+            ),
+          ],
         ),
-        child: Scaffold(
-          body: Stack(
-            fit: StackFit.expand,
-            children: [
-              InkContent(
-                maxWidth: InkoraLayout.maxSettingsWidth,
-                child: CustomScrollView(
-                  key: const Key('settings-index-scroll'),
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        InkoraLayout.settingsPageInset,
-                        InkSpace.xs,
-                        InkoraLayout.settingsPageInset,
-                        MediaQuery.paddingOf(context).bottom,
-                      ),
-                      sliver: SliverList.list(
-                        children: [
-                          ...settingsMenu(
-                            context,
-                            query: _query,
-                            groupInset: 0,
-                            entry: (entry, path) => InkSettingsRow(
-                              key: ValueKey('settings-entry-${entry.id}'),
-                              icon: entry.icon,
-                              title: context.tr(entry.title),
-                              subtitle: path ?? entry.description,
-                              onTap: () =>
-                                  context.push('/settings/${entry.id}'),
-                            ),
-                          ),
-                          if (_query.isEmpty) ...[
-                            const InkDivider(height: InkSpace.sm),
-                            InkSettingsRow(
-                              key: const Key('settings-entry-about'),
-                              icon: InkIcons.info,
-                              title: context.tr('About Inkora'),
-                              onTap: () => context.push('/about'),
-                            ),
-                          ],
-                        ],
+        body: InkContent(
+          maxWidth: InkoraLayout.maxSettingsWidth,
+          child: CustomScrollView(
+            key: const Key('settings-index-scroll'),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  InkoraLayout.settingsPageInset,
+                  InkSpace.xs,
+                  InkoraLayout.settingsPageInset,
+                  MediaQuery.paddingOf(context).bottom,
+                ),
+                sliver: SliverList.list(
+                  children: [
+                    ...settingsMenu(
+                      context,
+                      query: _query,
+                      groupInset: 0,
+                      entry: (entry, path) => InkSettingsRow(
+                        key: ValueKey('settings-entry-${entry.id}'),
+                        icon: entry.icon,
+                        title: context.tr(entry.title),
+                        subtitle: path ?? entry.description,
+                        onTap: () => context.push('/settings/${entry.id}'),
                       ),
                     ),
+                    if (_query.isEmpty) ...[
+                      const InkDivider(height: InkSpace.sm),
+                      InkSettingsRow(
+                        key: const Key('settings-entry-about'),
+                        icon: InkIcons.info,
+                        title: context.tr('About Inkora'),
+                        onTap: () => context.push('/about'),
+                      ),
+                    ],
                   ],
-                ),
-              ),
-              // The search bar opens from the bottom bar; its field has no
-              // visible part of its own.
-              Positioned(
-                left: 0,
-                top: 0,
-                child: InkHeaderSearch(
-                  controller: _search,
-                  hint: 'Search settings',
-                  fieldKey: const Key('settings-search'),
-                  handle: _searchHandle,
-                  showTrigger: false,
-                  centered: true,
-                  resultsBuilder: (context) => settingsSearchResults(
-                    context,
-                    query: _query,
-                    onSelected: (entry) =>
-                        context.push('/settings/${entry.id}'),
-                  ),
-                  onChanged: _searchChanged,
-                  onClear: _searchCleared,
                 ),
               ),
             ],

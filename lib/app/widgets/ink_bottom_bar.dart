@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../icons/inkora_icons.dart';
@@ -34,7 +36,13 @@ enum InkNavDestination {
   final String label;
   final Key key;
 
+  /// The destinations that slide the viewport sideways when selected. History
+  /// and Settings open as pages over Home instead.
   static const tabs = [libraries, home, downloads];
+
+  /// Every destination of the bottom bar, in order; Settings is last. History
+  /// opens from Home's toolbar.
+  static const bar = [...tabs, settings];
 
   /// The destination a location belongs to. Readers and standalone catalogue
   /// pages have their own navigation.
@@ -256,7 +264,7 @@ abstract final class InkBottomBarMetrics {
       InkoraLayout.touchTargetOf(context) + 2;
 
   /// Room the attached bar's floating actions take above the content bottom.
-  static double attachedActionsReserve(BuildContext context) =>
+  static double actionsReserve(BuildContext context) =>
       heightOf(context) + 2 * InkSpace.lg;
 }
 
@@ -388,8 +396,8 @@ class InkBottomBarActionsRow extends StatelessWidget {
 
 /// The fixed Material-style navigation bar. Each active indicator grows from
 /// the size of its icon to a pill as the icon and label change color.
-class InkAttachedBar extends StatelessWidget {
-  const InkAttachedBar({
+class InkNavigationBar extends StatelessWidget {
+  const InkNavigationBar({
     super.key,
     required this.selected,
     required this.onSelect,
@@ -399,6 +407,32 @@ class InkAttachedBar extends StatelessWidget {
 
   /// Smallest height above the system inset.
   static const double minHeight = 64;
+
+  /// One font size for every label, so a long translation or a large system
+  /// text size shrinks all of them together instead of only its own label.
+  static double _sharedLabelSize(BuildContext context, TextStyle style) {
+    final width = math.min(
+      MediaQuery.sizeOf(context).width,
+      InkBottomBarMetrics.maxWidth,
+    );
+    // Each item keeps 2 dp of padding on both sides.
+    final available = width / InkNavDestination.bar.length - 4;
+    final direction = Directionality.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    var widest = 0.0;
+    for (final destination in InkNavDestination.bar) {
+      final painter = TextPainter(
+        text: TextSpan(text: context.tr(destination.label), style: style),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    final size = style.fontSize ?? 12;
+    return widest > available ? size * available / widest : size;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -412,6 +446,13 @@ class InkAttachedBar extends StatelessWidget {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : InkoraMotion.navigationIndicator;
+    final labelStyle =
+        (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(
+          fontSize: 12,
+          height: 16 / 12,
+          fontWeight: FontWeight.w500,
+        );
+    final labelSize = _sharedLabelSize(context, labelStyle);
     return Material(
       color: background,
       surfaceTintColor: Colors.transparent,
@@ -428,7 +469,7 @@ class InkAttachedBar extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final destination in InkNavDestination.tabs)
+                  for (final destination in InkNavDestination.bar)
                     Expanded(
                       child: Semantics(
                         button: true,
@@ -497,19 +538,12 @@ class InkAttachedBar extends StatelessWidget {
                                   fit: BoxFit.scaleDown,
                                   child: AnimatedDefaultTextStyle(
                                     duration: duration,
-                                    style:
-                                        (Theme.of(context)
-                                                    .textTheme
-                                                    .labelSmall ??
-                                                const TextStyle())
-                                            .copyWith(
-                                              fontSize: 12,
-                                              height: 16 / 12,
-                                              fontWeight: FontWeight.w500,
-                                              color: destination == selected
-                                                  ? brand
-                                                  : scheme.onSurfaceVariant,
-                                            ),
+                                    style: labelStyle.copyWith(
+                                      fontSize: labelSize,
+                                      color: destination == selected
+                                          ? brand
+                                          : scheme.onSurfaceVariant,
+                                    ),
                                     child: Text(
                                       context.tr(destination.label),
                                       maxLines: 1,

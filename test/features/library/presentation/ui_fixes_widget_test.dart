@@ -231,7 +231,7 @@ void main() {
       await tester.pumpAndSettle();
       final selector = find.byKey(const Key('catalogue-floating-filters'));
       expect(tester.getSize(selector).shortestSide, greaterThanOrEqualTo(48));
-      expect(find.byKey(const Key('home-menu')), findsOneWidget);
+      expect(find.byKey(const Key('home-menu')), findsNothing);
       await tester.tap(find.byKey(const Key('open-downloads')));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/downloads');

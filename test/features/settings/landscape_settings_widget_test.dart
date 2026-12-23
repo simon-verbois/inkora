@@ -5,7 +5,6 @@ import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/ink_bottom_bar.dart';
 import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
-import 'package:inkora/app/widgets/ink_settings_section.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
@@ -188,22 +187,20 @@ void main() {
           );
           expect(label, findsOneWidget, reason: path);
           expect(tester.widget<Semantics>(title).properties.header, isTrue);
-          expect(
-            DefaultTextStyle.of(tester.element(label)).style.color,
-            InkSettingsHeading.titleStyleOf(tester.element(label))?.color,
-          );
           final back = tester.getRect(
             find.byKey(const Key('settings-page-back')),
           );
-          expect(back.left, rect.left + InkSpace.md);
-          expect(back.top, rect.top + InkSpace.sm);
-          expect(tester.getTopLeft(title).dx, back.right + InkSpace.xs);
-          expect(tester.getCenter(title).dy, back.center.dy);
+          // Back and the title share the toolbar, centred on one line.
+          expect(tester.getTopLeft(title).dx, greaterThan(back.right));
+          expect(
+            (tester.getCenter(title).dy - back.center.dy).abs(),
+            lessThan(3),
+          );
         }
         expect(
           rect.top,
-          // Every page starts its column at the same place.
-          InkSpace.md,
+          // Every page starts its column under the toolbar.
+          kToolbarHeight,
           reason: path,
         );
         reference ??= rect;
@@ -243,11 +240,8 @@ void main() {
         const PageStorageKey('settings-sidebar-scroll'),
       );
       final fade = find.byKey(const Key('settings-sidebar-bottom-fade'));
-      final navigation = tester.getRect(find.byType(InkAttachedBar));
-      final actionReserve = InkBottomBarMetrics.attachedActionsReserve(
-        tester.element(fade),
-      );
-      expect(tester.getRect(fade).bottom, navigation.top - actionReserve);
+      final navigation = tester.getRect(find.byType(InkNavigationBar));
+      expect(tester.getRect(fade).bottom, navigation.top);
       expect(tester.getRect(sidebar).bottom, tester.getRect(fade).bottom);
       final scroll = find
           .descendant(of: sidebar, matching: find.byType(Scrollable))

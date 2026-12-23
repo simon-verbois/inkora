@@ -168,7 +168,7 @@ void main({bool checkOpeningFrames = true}) {
   );
 
   for (final reduced in [false, true]) {
-    testWidgets('compact Home opens Settings from the drawer ($reduced)', (
+    testWidgets('compact Home opens Settings from the bottom bar ($reduced)', (
       tester,
     ) async {
       _window(tester, const Size(320, 760));
@@ -182,7 +182,7 @@ void main({bool checkOpeningFrames = true}) {
       final router = harness.container.read(routerProvider);
       final workspace = find.byType(SettingsWorkspace);
 
-      expect(find.byKey(const Key('home-menu')), findsOneWidget);
+      expect(find.byKey(const Key('open-settings')), findsOneWidget);
       await openSettings(tester, settle: false);
       await tester.pump();
       await tester.pump();

@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/inkora_shell.dart';
 import '../application/catalogue_providers.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
@@ -79,16 +78,7 @@ class CatalogueDetailToolbar extends StatelessWidget
     title: item == null
         ? null
         : Text(item!.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-    actions: [
-      ?download,
-      menu ??
-          IconButton(
-            key: const Key('detail-menu'),
-            tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
-            onPressed: () => InkoraShell.openNavigation(context),
-            icon: const Icon(InkIcons.list),
-          ),
-    ],
+    actions: [?download, ?menu],
   );
 }
 

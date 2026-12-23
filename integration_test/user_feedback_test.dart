@@ -67,7 +67,7 @@ void main() {
         greaterThanOrEqualTo(48),
       );
     }
-    expect(find.byKey(const Key('home-menu')), findsOneWidget);
+    expect(find.byKey(const Key('home-menu')), findsNothing);
     expect(find.text('Historique de lecture'), findsNothing);
     expect(find.byKey(const Key('floating-navigation-panel')), findsNothing);
 

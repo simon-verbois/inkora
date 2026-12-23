@@ -74,9 +74,14 @@ void main() {
           final harness = await mount(tester, size, scale: scale);
           final router = harness.container.read(routerProvider);
           final home = tester.state(find.byType(CatalogueScreen));
-          // The drawer and toolbar complement the bottom bar.
-          expect(find.byKey(const Key('home-menu')), findsOneWidget);
-          final keys = ['open-libraries', 'open-home', 'open-downloads'];
+          // The bottom bar is the only navigation: no menu button.
+          expect(find.byKey(const Key('home-menu')), findsNothing);
+          final keys = [
+            'open-libraries',
+            'open-home',
+            'open-downloads',
+            'open-settings',
+          ];
           double last = -1;
           for (final key in keys) {
             final control = find.byKey(ValueKey(key));

@@ -68,10 +68,10 @@ void main() {
       );
       expect(field, findsNothing);
       expect(find.byTooltip(strings.text('Search settings')), findsOneWidget);
-      // The search button belongs to the bottom bar, below the sidebar.
+      // The search button sits in the sidebar heading, beside the title.
       expect(
-        tester.getCenter(toggle).dy,
-        greaterThan(tester.getRect(heading).bottom),
+        tester.getRect(heading).contains(tester.getCenter(toggle)),
+        isTrue,
       );
       await tester.tap(toggle);
       await tester.pumpAndSettle();

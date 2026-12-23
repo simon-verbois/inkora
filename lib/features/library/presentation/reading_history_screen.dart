@@ -7,8 +7,8 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/ink_bottom_bar.dart';
 import '../../../app/widgets/ink_divider.dart';
+import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../application/catalogue_providers.dart';
 import '../application/reading_history_providers.dart';
@@ -69,43 +69,56 @@ class _ReadingHistoryScreenState extends ConsumerState<ReadingHistoryScreen> {
   Widget build(BuildContext context) {
     final history = ref.watch(readingHistoryProvider);
     final deviceCount = history.asData?.value.deviceCount ?? 0;
-    return InkBottomBarSlot(
-      actions: InkBottomBarActions(
-        onClear: deviceCount > 0 ? _clear : null,
-        clearKey: const Key('history-clear'),
+    return Scaffold(
+      // The same toolbar as Home: the title, and Clear at the top right.
+      appBar: AppBar(
+        key: const Key('history-header'),
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+        leading: BackButton(
+          key: const Key('history-back'),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
+        ),
+        title: const InkToolbarTitle(LText('History')),
+        actions: [
+          if (deviceCount > 0)
+            IconButton(
+              key: const Key('history-clear'),
+              tooltip: context.tr('Clear history'),
+              icon: const Icon(InkIcons.trash),
+              onPressed: _clear,
+            ),
+        ],
       ),
-      child: Scaffold(
-        body: InkContent(
-          child: history.when(
-            loading: () =>
-                const SingleChildScrollView(child: InkSkeletonList()),
-            error: (_, _) => Center(
-              child: SingleChildScrollView(
-                child: const InkEmptyState(
-                  icon: InkIcons.cloudSlash,
-                  title: 'Reading history unavailable',
-                ),
+      body: InkContent(
+        child: history.when(
+          loading: () => const SingleChildScrollView(child: InkSkeletonList()),
+          error: (_, _) => Center(
+            child: SingleChildScrollView(
+              child: const InkEmptyState(
+                icon: InkIcons.cloudSlash,
+                title: 'Reading history unavailable',
               ),
             ),
-            data: (view) => view.entries.isEmpty
-                ? Center(
-                    child: SingleChildScrollView(
-                      child: InkEmptyState(
-                        key: const Key('history-empty'),
-                        icon: InkIcons.clockCounterClockwise,
-                        title: 'No reading history yet.',
-                        message: 'Books you open on this device and books with reading progress on Komga appear here.',
-                        label: 'Browse catalogue',
-                        action: () => context.go('/'),
-                      ),
-                    ),
-                  )
-                : _HistoryList(
-                    view: view,
-                    loadingMore: _loadingMore,
-                    onLoadMore: _loadMore,
-                  ),
           ),
+          data: (view) => view.entries.isEmpty
+              ? Center(
+                  child: SingleChildScrollView(
+                    child: InkEmptyState(
+                      key: const Key('history-empty'),
+                      icon: InkIcons.clockCounterClockwise,
+                      title: 'No reading history yet.',
+                      message: 'Books you open on this device and books with reading progress on Komga appear here.',
+                      label: 'Browse catalogue',
+                      action: () => context.go('/'),
+                    ),
+                  ),
+                )
+              : _HistoryList(
+                  view: view,
+                  loadingMore: _loadingMore,
+                  onLoadMore: _loadMore,
+                ),
         ),
       ),
     );

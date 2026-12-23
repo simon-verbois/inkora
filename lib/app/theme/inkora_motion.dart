@@ -6,7 +6,6 @@ abstract final class InkoraMotion {
   static const routeReverse = route;
   static const navigationIndicator = Duration(milliseconds: 200);
   static const navigationViewport = Duration(milliseconds: 310);
-  static const navigationDrawer = Duration(milliseconds: 246);
   static const tab = Duration(milliseconds: 120);
   static const scroll = Duration(milliseconds: 180);
   static const sheet = Duration(milliseconds: 250);

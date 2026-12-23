@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/app/theme/inkora_motion.dart';
 import 'package:inkora/app/widgets/ink_bottom_bar.dart';
+import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,6 +49,7 @@ const _destinationKeys = [
   Key('open-libraries'),
   Key('open-home'),
   ValueKey('open-downloads'),
+  Key('open-settings'),
 ];
 
 double viewportOffset(WidgetTester tester) {
@@ -74,10 +76,19 @@ void main() {
         find.byKey(const Key('catalogue-floating-filters')),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('home-menu')), findsOneWidget);
+      expect(find.byKey(const Key('home-menu')), findsNothing);
+      expect(find.byType(InkoraWordmark), findsOneWidget);
+      // History sits in the toolbar, not in the bottom bar.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home-header')),
+          matching: find.byKey(const Key('reading-history-action')),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('catalogue-floating-library')), findsNothing);
       expect(find.text('Offline'), findsOneWidget);
-      expect(find.byType(InkAttachedBar), findsOneWidget);
+      expect(find.byType(InkNavigationBar), findsOneWidget);
       await harness.close(tester);
     });
 
@@ -160,23 +171,15 @@ void main() {
       }
       expect(find.byKey(const Key('catalogue-floating-filters')), findsNothing);
       expect(find.byType(BackButton), findsNothing);
+      // Search sits at the top right of the toolbar, as on Home: there is no
+      // floating button above the bar.
       final search = tester.getRect(
         find.byKey(const Key('settings-search-toggle')),
       );
-      final size = tester.view.physicalSize;
-      expect(search.bottom, lessThanOrEqualTo(size.height - 16));
-      // Alone, search is the page's main action: the rounded square at the
-      // end, not the round secondary button.
-      expect(search.right, closeTo(size.width - 16, .5));
-      final material = tester.widget<Material>(
-        find
-            .ancestor(
-              of: find.byKey(const Key('settings-search-toggle')),
-              matching: find.byType(Material),
-            )
-            .first,
-      );
-      expect(material.shape, isA<RoundedRectangleBorder>());
+      final header = tester.getRect(find.byKey(const Key('settings-header')));
+      expect(search.right, lessThanOrEqualTo(header.right));
+      expect(search.bottom, lessThanOrEqualTo(header.bottom));
+      expect(find.byKey(const Key('catalogue-floating-actions')), findsNothing);
       // A section has no search but keeps the bar; Back returns to Home.
       unawaited(routerOf(tester).push<void>('/settings/appearance'));
       await tester.pumpAndSettle();
@@ -241,7 +244,7 @@ void main() {
       'indicator animates without moving the bar (reduced=$reduced)',
       (tester) async {
         final harness = await mount(tester, reduceMotion: reduced);
-        final bar = find.byType(InkAttachedBar);
+        final bar = find.byType(InkNavigationBar);
         final bounds = tester.getRect(bar);
         final element = tester.element(bar);
         Finder indicator(String name) =>
@@ -321,7 +324,7 @@ void main() {
     final harness = await mount(tester);
     routerOf(tester).go('/settings/appearance');
     await tester.pumpAndSettle();
-    expect(find.byType(InkAttachedBar), findsOneWidget);
+    expect(find.byType(InkNavigationBar), findsOneWidget);
     expect(find.byKey(const Key('navigation-bar-style')), findsNothing);
     await harness.close(tester);
   });

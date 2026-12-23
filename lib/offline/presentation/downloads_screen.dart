@@ -40,7 +40,6 @@ class DownloadsScreen extends ConsumerStatefulWidget {
 
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   final _search = TextEditingController();
-  final _searchHandle = InkSearchHandle();
   final _scroll = ScrollController();
   final _browser = VolumeBrowserController();
   late final _actions = VolumeActions(
@@ -56,9 +55,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
   bool get _root => widget.seriesId == null;
 
-  /// The Downloads destination inside the shell: no header, its search and
-  /// filters live in the bottom bar. A series' volumes, or a page hosted
-  /// without the bar, keep their titled header and floating tools.
+  /// The Downloads destination inside the shell: Home's toolbar, with the
+  /// title, filters and search at the top right. A series' volumes, or a page
+  /// hosted without the bar, keep their outlined header and floating tools.
   bool _hosted(BuildContext context) =>
       _root && InkBottomBarScope.maybeOf(context) != null;
 
@@ -219,7 +218,40 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               filtersActive: !_metadataFilters.isEmpty,
             ),
       appBar: hosted
-          ? null
+          ? AppBar(
+              key: const Key('downloads-header'),
+              scrolledUnderElevation: 0,
+              automaticallyImplyLeading: false,
+              leading: BackButton(
+                key: const Key('downloads-back'),
+                onPressed: () =>
+                    context.canPop() ? context.pop() : context.go('/'),
+              ),
+              title: const InkToolbarTitle(LText('Offline')),
+              actions: [
+                IconButton(
+                  key: const Key('downloads-filters'),
+                  tooltip: context.tr('Filters'),
+                  icon: Badge(
+                    isLabelVisible: !_metadataFilters.isEmpty,
+                    child: const Icon(InkIcons.slidersHorizontal),
+                  ),
+                  onPressed: _filters,
+                ),
+                InkHeaderSearch(
+                  key: const Key('downloads-search'),
+                  controller: _search,
+                  hint: 'Search',
+                  centered: true,
+                  resultsBuilder: (context) => series.maybeWhen(
+                    data: (all) => _searchResults(context, all, queue.books),
+                    orElse: () => const SizedBox.shrink(),
+                  ),
+                  onChanged: _searchChanged,
+                  onClear: _clearSearch,
+                ),
+              ],
+            )
           : InkScreenHeader(
               fadeBehind: true,
               title: LText(_root ? 'Downloads' : 'Downloaded volumes'),
@@ -267,44 +299,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         },
       ),
     );
-    return hosted
-        ? InkBottomBarSlot(
-            actions: InkBottomBarActions(
-              onSearch: _searchHandle.open,
-              searchFocus: _searchHandle.focusNode,
-              searchKey: const Key('open-search'),
-              onFilters: _filters,
-              filtersKey: const Key('downloads-filters'),
-              filtersActive: !_metadataFilters.isEmpty,
-            ),
-            // The search bar opens from the bottom bar; its field has no
-            // visible part of its own.
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                page,
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  child: InkHeaderSearch(
-                    key: const Key('downloads-search'),
-                    controller: _search,
-                    hint: 'Search',
-                    handle: _searchHandle,
-                    showTrigger: false,
-                    centered: true,
-                    resultsBuilder: (context) => series.maybeWhen(
-                      data: (all) => _searchResults(context, all, queue.books),
-                      orElse: () => const SizedBox.shrink(),
-                    ),
-                    onChanged: _searchChanged,
-                    onClear: _clearSearch,
-                  ),
-                ),
-              ],
-            ),
-          )
-        : page;
+    return page;
   }
 
   /// The rows matching the search, filters and sort: running transfers, then
@@ -420,17 +415,21 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             ),
           ),
         if (count == 0)
-          SliverToBoxAdapter(
-            child: InkEmptyState(
-              icon: InkIcons.downloadSimple,
-              title: empty
-                  ? 'Your offline shelf is empty'
-                  : 'No matching books',
-              message: empty
-                  ? 'Download a volume using the button beside its name.'
-                  : 'Try another title.',
-              label: empty ? 'Browse libraries' : null,
-              action: empty ? () => context.go('/libraries') : null,
+          // Centred in the space under the toolbar, as on History.
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: InkEmptyState(
+                icon: InkIcons.downloadSimple,
+                title: empty
+                    ? 'Your offline shelf is empty'
+                    : 'No matching books',
+                message: empty
+                    ? 'Download a volume using the button beside its name.'
+                    : 'Try another title.',
+                label: empty ? 'Browse libraries' : null,
+                action: empty ? () => context.go('/libraries') : null,
+              ),
             ),
           )
         else
@@ -467,9 +466,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               },
             ),
           ),
-        SliverToBoxAdapter(
-          child: BrowseToolsClearance(hosted: _hosted(context)),
-        ),
+        if (count > 0)
+          SliverToBoxAdapter(
+            child: BrowseToolsClearance(hosted: _hosted(context)),
+          ),
       ],
     );
   }

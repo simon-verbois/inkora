@@ -94,7 +94,6 @@ void main() {
   test('navigation and sheets match the reference timings', () {
     expect(InkoraMotion.navigationIndicator, const Duration(milliseconds: 200));
     expect(InkoraMotion.navigationViewport, const Duration(milliseconds: 310));
-    expect(InkoraMotion.navigationDrawer, const Duration(milliseconds: 246));
     expect(InkoraMotion.sheet, const Duration(milliseconds: 250));
     expect(InkoraMotion.sheetReverse, const Duration(milliseconds: 200));
   });

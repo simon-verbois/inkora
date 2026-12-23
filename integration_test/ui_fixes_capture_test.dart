@@ -257,14 +257,7 @@ void main() {
     await tester.pumpAndSettle();
     await harness.mount(tester, textScale: 1.5);
     await tester.pumpAndSettle();
-    if (find.byKey(const Key('home-menu')).evaluate().isNotEmpty) {
-      await tap('home-menu');
-      await capture('10-home-overflow-menu');
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-    } else {
-      await capture('10-home-large-text-header');
-    }
+    await capture('10-home-large-text-header');
     await harness.mount(tester);
     await SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,

@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/l10n/app_strings.dart';
 import '../../features/connection/application/session_controller.dart';
-import '../../features/connection/domain/session.dart';
 import '../../features/library/presentation/library_drawer.dart';
 import '../../features/updates/presentation/update_prompt.dart';
 import '../icons/inkora_icons.dart';
@@ -25,11 +24,6 @@ class InkoraShell extends ConsumerStatefulWidget {
   const InkoraShell({super.key, required this.child, this.currentPath = '/'});
   final Widget child;
   final String currentPath;
-
-  static void openNavigation(BuildContext context) {
-    final shell = context.findAncestorStateOfType<_InkoraShellState>();
-    if (shell != null) unawaited(shell._openNavigation());
-  }
 
   /// Move the content of a primary destination beneath its fixed toolbar.
   static Widget destinationBody(
@@ -48,7 +42,6 @@ class InkoraShell extends ConsumerStatefulWidget {
 class _InkoraShellState extends ConsumerState<InkoraShell>
     with SingleTickerProviderStateMixin {
   final _bar = InkBottomBarController();
-  bool _drawerOpen = false;
   final _viewportKey = GlobalKey();
   ui.Image? _outgoing;
   double _outgoingTop = 0;
@@ -103,9 +96,9 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
     _outgoing = boundary.toImageSync(
       pixelRatio: math.min(MediaQuery.devicePixelRatioOf(context), 2),
     );
-    _outgoingTop = current == InkNavDestination.downloads
-        ? 0
-        : Theme.of(context).appBarTheme.toolbarHeight ?? kToolbarHeight;
+    // Every sliding destination carries a toolbar above the viewport.
+    _outgoingTop =
+        Theme.of(context).appBarTheme.toolbarHeight ?? kToolbarHeight;
     final tabs = InkNavDestination.tabs;
     _slideDirection = tabs.indexOf(destination) < tabs.indexOf(current!)
         ? -1
@@ -198,7 +191,7 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
         final showActions = show && actions != null && !actions.isEmpty;
         final media = MediaQuery.of(context);
         final bottom = showActions
-            ? InkBottomBarMetrics.attachedActionsReserve(context)
+            ? InkBottomBarMetrics.actionsReserve(context)
             : 0.0;
         final content = InkBottomBarScope(controller: _bar, child: child!);
         final viewport = RepaintBoundary(
@@ -236,7 +229,8 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
                 ),
               ),
             ),
-            if (show) InkAttachedBar(selected: destination, onSelect: _select),
+            if (show)
+              InkNavigationBar(selected: destination, onSelect: _select),
           ],
         );
       },
@@ -287,135 +281,6 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
         ),
       ),
     );
-  }
-
-  Future<void> _openNavigation() async {
-    if (_drawerOpen) return;
-    _drawerOpen = true;
-    final destination = InkNavDestination.of(widget.currentPath);
-    final session = ref.read(sessionProvider).session;
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    final direction = Directionality.of(context);
-    final route = _NavigationDrawerRoute(
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: const Color(0x99000000),
-      transitionDuration: reduced
-          ? Duration.zero
-          : InkoraMotion.navigationDrawer,
-      pageBuilder: (context, _, _) => Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: _navigationDrawer(context, destination, session),
-      ),
-      transitionBuilder: (context, animation, _, child) => SlideTransition(
-        position: animation.drive(
-          Tween(
-            begin: Offset(direction == TextDirection.ltr ? -1 : 1, 0),
-            end: Offset.zero,
-          ),
-        ),
-        child: child,
-      ),
-    );
-    final path = await Navigator.of(context, rootNavigator: true).push(route);
-    await route.completed;
-    _drawerOpen = false;
-    if (!mounted || path == null) return;
-    if (path == InkNavDestination.libraries.path) {
-      await _openLibraries();
-    } else {
-      final item = InkNavDestination.of(path);
-      if (item != null && item.path == path) {
-        _select(item);
-      } else {
-        context.go(path);
-      }
-    }
-  }
-
-  Widget _navigationDrawer(
-    BuildContext context,
-    InkNavDestination? selected,
-    SavedSession? session,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-    return Drawer(
-      key: const Key('home-navigation-drawer'),
-      width: (MediaQuery.sizeOf(context).width * .85).clamp(0, 330),
-      shape: const RoundedRectangleBorder(),
-      backgroundColor: colors.surface,
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(InkSpace.sm),
-          children: [
-            Card(
-              color: colors.surfaceContainerHigh,
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(InkIcons.user)),
-                title: Text(session?.user.email ?? 'Inkora'),
-                subtitle: session == null
-                    ? null
-                    : Text(session.endpoint.uri.host),
-                onTap: () => Navigator.pop(context, '/settings/servers'),
-              ),
-            ),
-            const SizedBox(height: InkSpace.sm),
-            for (final destination in [
-              InkNavDestination.home,
-              InkNavDestination.libraries,
-              InkNavDestination.downloads,
-              InkNavDestination.history,
-              InkNavDestination.settings,
-            ]) ...[
-              if (destination == InkNavDestination.settings) const Divider(),
-              ListTile(
-                key: ValueKey('home-menu-${destination.name}'),
-                selected: destination == selected,
-                leading: Icon(destination.icon),
-                title: LText(destination.label),
-                onTap: () => Navigator.pop(context, destination.path),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The native Drawer flings its controller on open and close. Keep the same
-/// spring while the shell presents it as a dismissible root route.
-class _NavigationDrawerRoute extends RawDialogRoute<String> {
-  _NavigationDrawerRoute({
-    required super.pageBuilder,
-    required super.barrierLabel,
-    required super.barrierColor,
-    required super.transitionDuration,
-    required super.transitionBuilder,
-  });
-
-  @override
-  AnimationController createAnimationController() =>
-      transitionDuration == Duration.zero
-      ? super.createAnimationController()
-      : _DrawerAnimationController(
-          vsync: navigator!,
-          duration: transitionDuration,
-        );
-}
-
-class _DrawerAnimationController extends AnimationController {
-  _DrawerAnimationController({required super.vsync, required super.duration});
-
-  @override
-  TickerFuture forward({double? from}) {
-    if (from != null) value = from;
-    return fling();
-  }
-
-  @override
-  TickerFuture reverse({double? from}) {
-    if (from != null) value = from;
-    return fling(velocity: -1);
   }
 }
 

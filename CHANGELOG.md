@@ -10,6 +10,14 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.6] - 2026-12-23
+
+### Fixed
+
+- Slide between the bottom bar destinations in bar order, Settings included
+  (it now slides in from the right and out to the left), and fade between two
+  libraries instead of sliding.
+
 ## [2026.52.5] - 2026-12-23
 
 ### Changed

@@ -44,6 +44,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     bool primary = false,
     bool canPop = true,
     bool allowSnapshotting = true,
+    bool slide = false,
   }) =>
       (primary ||
           ref.read(uiPreferencesProvider).asData?.value.reduceMotion == true)
@@ -54,6 +55,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           canPop: canPop,
           viewport: state.extra == InkoraRouteMotion.viewport,
           slide:
+              slide ||
               state.name == 'series-reader' ||
               state.extra == InkoraRouteMotion.slide,
           allowSnapshotting: allowSnapshotting,
@@ -315,6 +317,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 pageBuilder: (_, state, child) => page(
                   state,
                   SettingsWorkspace(path: state.uri.path, child: child),
+                  slide: true,
                 ),
                 routes: [
                   // Categories are siblings of the index/default page. The

@@ -36,13 +36,14 @@ enum InkNavDestination {
   final String label;
   final Key key;
 
-  /// The destinations that slide the viewport sideways when selected. History
-  /// and Settings open as pages over Home instead.
-  static const tabs = [libraries, home, downloads];
+  /// The destinations that slide the viewport sideways when selected, in bar
+  /// order: moving between two of them slides toward the later one. Moving
+  /// within one destination (library to library) fades instead. History opens
+  /// as a page over Home from its toolbar.
+  static const tabs = [libraries, home, downloads, settings];
 
-  /// Every destination of the bottom bar, in order; Settings is last. History
-  /// opens from Home's toolbar.
-  static const bar = [...tabs, settings];
+  /// Every destination of the bar, in order; Settings is last.
+  static const bar = tabs;
 
   /// The destination a location belongs to. Readers and standalone catalogue
   /// pages have their own navigation.

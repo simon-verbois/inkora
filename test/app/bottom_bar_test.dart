@@ -30,6 +30,7 @@ Future<UiHarness> mount(
     resumeEntries: const [],
     catalogue: [
       entry('library-a', kind: CatalogueKind.library, title: 'Manga shelf'),
+      entry('library-b', kind: CatalogueKind.library, title: 'Comic shelf'),
       for (var i = 0; i < 40; i++)
         entry(
           'series-$i',
@@ -140,6 +141,43 @@ void main() {
       expect(viewportOffset(tester), inExclusiveRange(0, 1));
       await tester.pumpAndSettle();
       expect(routerOf(tester).state.uri.path, '/');
+      await harness.close(tester);
+    });
+
+    testWidgets('moving between two libraries fades instead of sliding', (
+      tester,
+    ) async {
+      final harness = await mount(tester);
+      await openLibraryChoice(tester);
+      await tester.tap(find.byKey(const Key('library-choice-library-a')));
+      await tester.pumpAndSettle();
+      await openLibraryChoice(tester);
+      await tester.tap(find.byKey(const Key('library-choice-library-b')));
+      await tester.pump();
+      await tester.pump(InkoraMotion.fast ~/ 2);
+      expect(viewportOffset(tester), 0);
+      await tester.pumpAndSettle();
+      expect(routerOf(tester).state.uri.path, '/library/library-b');
+      expect(find.text('Comic shelf'), findsOneWidget);
+      await harness.close(tester);
+    });
+
+    testWidgets('Settings slides in from the right and out to the left', (
+      tester,
+    ) async {
+      final harness = await mount(tester);
+      await tester.tap(find.byKey(const Key('open-settings')));
+      await tester.pump();
+      await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
+      expect(viewportOffset(tester), inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(routerOf(tester).state.uri.path, '/settings');
+      await tester.tap(find.byKey(const ValueKey('open-downloads')));
+      await tester.pump();
+      await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
+      expect(viewportOffset(tester), inExclusiveRange(-1, 0));
+      await tester.pumpAndSettle();
+      expect(routerOf(tester).state.uri.path, '/downloads');
       await harness.close(tester);
     });
 

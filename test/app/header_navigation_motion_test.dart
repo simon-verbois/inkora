@@ -53,8 +53,9 @@ void main() {
       final homeState = tester.state(home);
       final homeRect = tester.getRect(home);
       for (final destination in destinations) {
-        if (destination.path == 'downloads') {
-          unawaited(router.push<void>('/downloads'));
+        if (destination.path == 'downloads' || destination.path == 'settings') {
+          // The bar slides the viewport; a pushed route plays its own motion.
+          unawaited(router.push<void>('/${destination.path}'));
         } else {
           await tapDestinationKey(tester, destination.key);
         }

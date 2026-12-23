@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/inkora_page.dart';
 import 'package:inkora/app/router.dart';
@@ -39,7 +37,7 @@ void _window(WidgetTester tester, Size size) {
 
 void main({bool checkOpeningFrames = true}) {
   testWidgets(
-    'wide Settings paints both panes during the same transition',
+    'wide Settings slides both panes together during the same transition',
     (tester) async {
       _window(tester, const Size(1280, 800));
       final harness = await UiHarness.create(
@@ -48,8 +46,7 @@ void main({bool checkOpeningFrames = true}) {
         resumeEntries: const [],
       );
       addTearDown(() => harness.close(tester));
-      const capture = Key('wide-settings-transition');
-      await harness.mount(tester, captureKey: capture);
+      await harness.mount(tester);
       await openSettings(tester, settle: false);
       await tester.pump();
       await tester.pump();
@@ -60,56 +57,23 @@ void main({bool checkOpeningFrames = true}) {
       for (final pane in [sidebar, card]) {
         expect(find.ancestor(of: pane, matching: workspace), findsOneWidget);
       }
-      final route = ModalRoute.of(tester.element(workspace))!;
-      Future<(int, int)> panePixels() async {
-        final boundary = tester.renderObject<RenderRepaintBoundary>(
-          find.byKey(capture),
-        );
-        final sidebarBounds = tester.getRect(sidebar);
-        final cardBounds = tester.getRect(card);
-        final left = Offset(sidebarBounds.right - 12, sidebarBounds.center.dy);
-        final right = cardBounds.center.translate(50, 0);
-        final backgroundY = tester.getTopLeft(workspace).dy + 4;
-        return (await tester.runAsync(() async {
-          final image = await boundary.toImage();
-          try {
-            final bytes = (await image.toByteData(
-              format: ui.ImageByteFormat.rawRgba,
-            ))!;
-            int brightness(Offset point) {
-              final offset =
-                  4 * (point.dy.floor() * image.width + point.dx.floor());
-              return bytes.getUint8(offset) +
-                  bytes.getUint8(offset + 1) +
-                  bytes.getUint8(offset + 2);
-            }
-
-            int contrast(Offset point) =>
-                (brightness(point) - brightness(Offset(point.dx, backgroundY)))
-                    .abs();
-
-            return (contrast(left), contrast(right));
-          } finally {
-            image.dispose();
-          }
-        }))!;
-      }
-
-      final opening = <(int, int)>[];
+      final opening = <(double, double)>[];
       for (final delta in [120, 30, 30]) {
         await tester.pump(Duration(milliseconds: delta));
-        expect(route.animation!.status, AnimationStatus.forward);
-        opening.add(await panePixels());
+        opening.add((
+          tester.getTopLeft(sidebar).dx,
+          tester.getTopLeft(card).dx,
+        ));
       }
       await tester.pumpAndSettle();
-      final settled = await panePixels();
-      expect(settled.$1, greaterThan(0));
-      expect(settled.$2, greaterThan(0));
+      final settled = (
+        tester.getTopLeft(sidebar).dx,
+        tester.getTopLeft(card).dx,
+      );
       for (final frame in opening) {
-        final left = frame.$1 / settled.$1;
-        final right = frame.$2 / settled.$2;
-        expect(left, greaterThan(.33));
-        expect(right, greaterThan(.33));
+        final shift = frame.$1 - settled.$1;
+        expect(shift, greaterThan(0));
+        expect(frame.$2 - settled.$2, closeTo(shift, 1));
       }
       await harness.close(tester);
     },
@@ -187,11 +151,11 @@ void main({bool checkOpeningFrames = true}) {
       await tester.pump();
       await tester.pump();
       await tester.pump();
+      // The shell slides the whole workspace; its route has no motion of its own.
       final route = ModalRoute.of(tester.element(workspace))!;
-      expect(
-        route.animation!.status,
-        reduced ? AnimationStatus.completed : AnimationStatus.forward,
-      );
+      expect(route.animation!.status, AnimationStatus.completed);
+      final pane = find.byKey(const ValueKey('settings-category-pane'));
+      expect(tester.getTopLeft(pane).dx, reduced ? 0 : greaterThan(0));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/settings');
       await tester.binding.handlePopRoute();
@@ -209,7 +173,7 @@ void main({bool checkOpeningFrames = true}) {
       final harness = await UiHarness.create(tester, resumeEntries: const []);
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
-      await openSettings(tester);
+      unawaited(harness.container.read(routerProvider).push<void>('/settings'));
       await tester.pumpAndSettle();
       final context = tester.element(find.byType(SettingsWorkspace));
       final route = ModalRoute.of(context)! as TransitionRoute<void>;

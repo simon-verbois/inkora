@@ -44,7 +44,6 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
   final _bar = InkBottomBarController();
   final _viewportKey = GlobalKey();
   ui.Image? _outgoing;
-  double _outgoingTop = 0;
   int _slideDirection = 1;
   late final _slide =
       AnimationController(
@@ -80,7 +79,9 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
     final current = InkNavDestination.of(widget.currentPath);
     _slide.stop();
     _clearOutgoing();
+    // Moving inside one destination (library to library) fades instead.
     if (MediaQuery.disableAnimationsOf(context) ||
+        current == destination ||
         !InkNavDestination.tabs.contains(current) ||
         !InkNavDestination.tabs.contains(destination) ||
         widget.currentPath.startsWith('/catalogue/')) {
@@ -96,9 +97,6 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
     _outgoing = boundary.toImageSync(
       pixelRatio: math.min(MediaQuery.devicePixelRatioOf(context), 2),
     );
-    // Every sliding destination carries a toolbar above the viewport.
-    _outgoingTop =
-        Theme.of(context).appBarTheme.toolbarHeight ?? kToolbarHeight;
     final tabs = InkNavDestination.tabs;
     _slideDirection = tabs.indexOf(destination) < tabs.indexOf(current!)
         ? -1
@@ -161,7 +159,7 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
                       translation: Offset(-_direction(context) * _progress, 0),
                       child: IgnorePointer(
                         child: ClipRect(
-                          clipper: _ToolbarClip(_outgoingTop),
+                          clipper: _ToolbarClip(top),
                           child: RawImage(image: outgoing, fit: BoxFit.fill),
                         ),
                       ),

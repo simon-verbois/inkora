@@ -7,6 +7,7 @@ import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_divider.dart';
 import '../../../app/widgets/ink_nested_back_scope.dart';
 import '../../../app/widgets/ink_search_field.dart';
+import '../../../app/widgets/inkora_shell.dart';
 import 'settings_adaptive_layout.dart';
 import 'settings_navigation.dart';
 
@@ -187,9 +188,13 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace> {
           ),
         );
         // Paint both panes on one surface so Back reveals Home around Settings.
-        return ColoredBox(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          child: layout,
+        // The whole workspace, header included, slides between destinations.
+        return InkoraShell.destinationBody(
+          context,
+          ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: layout,
+          ),
         );
       },
     ),

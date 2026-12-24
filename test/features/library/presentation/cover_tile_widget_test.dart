@@ -110,6 +110,17 @@ void main() {
     expect(read.left, barRect.left);
     expect(remaining.right, barRect.right);
     expect(remaining.left - read.right, 4);
+    // The bar is clipped by the card's rounded corners instead of poking out.
+    expect(
+      find.ancestor(
+        of: bar,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is ClipRRect && widget.borderRadius == InkRadius.medium,
+        ),
+      ),
+      findsOneWidget,
+    );
     for (final segment in tester.widgetList<DecoratedBox>(segments)) {
       expect(
         (segment.decoration as BoxDecoration).borderRadius,

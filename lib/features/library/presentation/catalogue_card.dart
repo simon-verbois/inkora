@@ -287,13 +287,16 @@ class InkCoverTile extends ConsumerWidget {
                         ),
                       ),
                       if (ratio != null)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: CoverReadingProgress(
-                            key: const Key('cover-progress'),
-                            value: ratio,
+                        Positioned.fill(
+                          child: ClipRRect(
+                            borderRadius: InkRadius.medium,
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: CoverReadingProgress(
+                                key: const Key('cover-progress'),
+                                value: ratio,
+                              ),
+                            ),
                           ),
                         ),
                     ],

@@ -10,6 +10,13 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.12] - 2026-12-24
+
+### Fixed
+
+- The reading progress bar on the Keep reading cards is clipped by the card's
+  rounded corners instead of poking out below them.
+
 ## [2026.52.11] - 2026-12-24
 
 ### Changed

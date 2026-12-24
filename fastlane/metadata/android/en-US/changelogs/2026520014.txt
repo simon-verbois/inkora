@@ -1,0 +1,1 @@
+A series page no longer lists or counts books that are gone from the server, such as chapters merged into volumes. Reading history keeps them.

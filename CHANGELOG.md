@@ -10,6 +10,13 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.14] - 2026-12-24
+
+### Fixed
+
+- A series page no longer lists or counts books that are gone from the server,
+  such as chapters merged into volumes. Reading history keeps them.
+
 ## [2026.52.13] - 2026-12-24
 
 ### Changed

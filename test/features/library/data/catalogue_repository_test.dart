@@ -233,6 +233,35 @@ void main() {
     );
   });
 
+  test('chapters merged into volumes leave the series volume list', () async {
+    remote.items[CatalogueKind.book] = [
+      entry('chapter-1', number: 1),
+      entry('chapter-2', number: 2),
+      entry('trashed', number: 3),
+    ];
+    await repository.refresh();
+    remote.items[CatalogueKind.book] = [
+      entry('volume-1', number: 1),
+      entry('trashed', number: 3, deleted: true),
+    ];
+    await repository.refresh();
+    expect((await store.readSeriesVolumes('series-a')).map((v) => v.id), [
+      'volume-1',
+    ]);
+    // The old rows are only hidden: history still knows them.
+    expect(
+      (await store.read(const CatalogueQuery(kind: CatalogueKind.book))).total,
+      4,
+    );
+    // A book that comes back on the server is listed again.
+    remote.items[CatalogueKind.book]!.add(entry('chapter-2', number: 2));
+    await repository.refresh();
+    expect((await store.readSeriesVolumes('series-a')).map((v) => v.id), [
+      'volume-1',
+      'chapter-2',
+    ]);
+  });
+
   test(
     'search is title-only and ignores case, accents and punctuation',
     () async {

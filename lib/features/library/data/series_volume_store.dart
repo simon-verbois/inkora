@@ -5,6 +5,8 @@ extension CatalogueSeriesVolumes on CatalogueStore {
   /// Lean, ordered volume rows of one series. Re-read only when a catalogue
   /// generation or library selection is published; descriptive JSON fields
   /// are extracted by SQLite on the database isolate, never decoded here.
+  /// Books gone from the server (deleted, or merged into other files) are
+  /// left out; their rows stay in the snapshot for history.
   Stream<List<SeriesVolume>> watchSeriesVolumes(String seriesId) =>
       watchPublications().asyncMap((_) => readSeriesVolumes(seriesId));
 
@@ -19,7 +21,8 @@ extension CatalogueSeriesVolumes on CatalogueStore {
             json_extract(e.descriptive_metadata, '\$.readModified') AS server_modified
           FROM catalogue_snapshots s
           JOIN catalogue_entries e ON e.account_id=s.account_id AND e.generation=s.generation
-          WHERE s.account_id=? AND e.kind='book' AND e.series_id=? AND ${_visible('e')}
+          WHERE s.account_id=? AND e.kind='book' AND e.series_id=?
+            AND e.available=1 AND e.deleted=0 AND ${_visible('e')}
           ORDER BY e.number, e.sort_title, e.remote_id''',
           variables: [Variable(accountId), Variable(seriesId)],
         )

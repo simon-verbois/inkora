@@ -10,6 +10,17 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.10] - 2026-12-24
+
+### Changed
+
+- The unread mark on covers is now a solid corner flag in the app colour (smaller on thumbnails) instead of a grey disc. A finished book is simply darkened, with no badge, wherever its cover is shown. The in-progress disc is removed: progress shows as the split bar on the cover.
+- In a series' volume grid the in-progress bar is now the same two-segment bar as Continue reading, and phones show two columns of larger covers by default.
+
+### Fixed
+
+- Typing in the search card no longer filters the page behind it: Home or the library keeps its content and only the card lists the matches.
+
 ## [2026.52.9] - 2026-12-24
 
 ### Changed

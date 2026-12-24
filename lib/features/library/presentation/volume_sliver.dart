@@ -111,8 +111,9 @@ class VolumeSliverState extends State<VolumeSliver> {
   Widget _build(double extent, _Metrics metrics) {
     final volumes = widget.volumes;
     if (widget.grid) {
+      // Two larger covers on a phone; more as the window widens.
       final columns = extent < 560
-          ? 3
+          ? 2
           : (extent / 175).floor().clamp(3, 6).toInt();
       final gap = extent < 560 ? 10.0 : 12.0;
       final width = (extent - gap * (columns - 1)) / columns;

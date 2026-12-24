@@ -141,6 +141,32 @@ void main() {
     );
   }
 
+  testWidgets('typing a search leaves the page behind the card untouched', (
+    tester,
+  ) async {
+    final harness = await _mount(tester, _phone);
+    final grid = find.byKey(const Key('catalogue-grid'));
+    final shelves = find.byWidgetPredicate(
+      (w) => w.key.toString().contains('home-shelf-'),
+      skipOffstage: false,
+    );
+    final before = shelves.evaluate().length;
+    await tester.tap(find.byKey(const Key('open-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('expanded-search')), 'Moon');
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('search-overlay')),
+        matching: find.byKey(const Key('search-results')),
+      ),
+      findsOneWidget,
+    );
+    expect(grid, findsNothing);
+    expect(shelves.evaluate().length, before);
+    await harness.close(tester);
+  });
+
   testWidgets('results list inside the search card over the dimmed veil', (
     tester,
   ) async {

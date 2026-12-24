@@ -82,7 +82,12 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   String? _libraryId;
   String? _seriesId, _groupId;
   CatalogueKind? _groupKind;
+  // What the search field holds (debounced). On a hosted page it only feeds
+  // the overlay card; the page behind stays as it is.
   String _searchQuery = '';
+  // The search a hosted page applies to its own list (a recalled saved
+  // search); typing alone never changes the page behind the overlay.
+  String _appliedSearch = '';
   HomeShelf? _homeShelf;
   int _initialWindowSize = 60;
   LocalCataloguePage? _sortingPage;
@@ -102,7 +107,14 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   /// The global Home: Komga's dashboard sections instead of a catalogue.
   bool get _home => widget.embedded && widget.libraryId == null;
 
-  CatalogueQuery get _query => CatalogueQuery(
+  String get _pageSearch => widget.embedded ? _appliedSearch : _searchQuery;
+
+  CatalogueQuery get _query => _queryFor(_pageSearch);
+
+  /// The matches listed in the hosted search card.
+  CatalogueQuery get _overlayQuery => _queryFor(_searchQuery);
+
+  CatalogueQuery _queryFor(String search) => CatalogueQuery(
     kind: _kind,
     readingUnits: _kind == CatalogueKind.series,
     libraryId: _kind == CatalogueKind.book || _kind == CatalogueKind.series
@@ -111,12 +123,12 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     seriesId: _seriesId,
     groupKind: _groupKind,
     groupId: _groupId,
-    search: _searchQuery,
+    search: search,
     sort: _sort,
     showUnavailable: _showUnavailable,
     filters: _metadataFilters,
     // Home lists its sections, not the catalogue: no window until a search.
-    initialWindowSize: _home && _searchQuery.isEmpty ? 1 : _initialWindowSize,
+    initialWindowSize: _home && search.isEmpty ? 1 : _initialWindowSize,
   );
 
   @override
@@ -147,6 +159,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
             ? _defaultSort(ref.read(uiPreferencesProvider).asData?.value)
             : CatalogueSort.title);
     _searchQuery = '';
+    _appliedSearch = '';
     _search.clear();
     _showUnavailable = false;
   }
@@ -184,7 +197,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     if (!mounted ||
         !_scroll.hasClients ||
         !TickerMode.valuesOf(context).enabled ||
-        (_home && _searchQuery.isEmpty)) {
+        (_home && _pageSearch.isEmpty)) {
       return;
     }
     if (_scroll.position.extentAfter < _scroll.position.viewportDimension * 2) {
@@ -251,7 +264,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     if (!_resultsScroll.hasClients) return;
     final position = _resultsScroll.position;
     if (position.extentAfter < position.viewportDimension * 2) {
-      ref.read(catalogueFeedProvider(_query)).asData?.value?.loadMore();
+      ref.read(catalogueFeedProvider(_overlayQuery)).asData?.value?.loadMore();
     }
   }
 
@@ -286,7 +299,13 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 180), () {
       final query = value.trim();
-      if (mounted && query != _searchQuery) _change(() => _searchQuery = query);
+      if (!mounted || query == _searchQuery) return;
+      // A hosted page keeps its list: only the overlay card follows the text.
+      if (widget.embedded) {
+        setState(() => _searchQuery = query);
+      } else {
+        _change(() => _searchQuery = query);
+      }
     });
   }
 
@@ -304,14 +323,24 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   void _clearSearch() {
     _debounce?.cancel();
     _search.clear();
-    if (_searchQuery.isNotEmpty) _change(() => _searchQuery = '');
+    if (_pageSearch.isNotEmpty) {
+      _change(() {
+        _searchQuery = '';
+        _appliedSearch = '';
+      });
+    } else if (_searchQuery.isNotEmpty) {
+      setState(() => _searchQuery = '');
+    }
   }
 
   Future<void> _savedSearches() async {
     _debounce?.cancel();
     // Include the last typed characters even before the search debounce fires.
-    if (_searchQuery != _search.text.trim()) {
-      _change(() => _searchQuery = _search.text.trim());
+    if (_pageSearch != _search.text.trim()) {
+      _change(() {
+        _searchQuery = _search.text.trim();
+        if (widget.embedded) _appliedSearch = _searchQuery;
+      });
     }
     final store = await ref.read(savedSearchStoreProvider.future);
     if (store == null) return;
@@ -342,6 +371,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       _showUnavailable = query.showUnavailable;
       _metadataFilters = query.filters;
       _searchQuery = query.search;
+      _appliedSearch = query.search;
       _search.text = query.search;
     });
   }
@@ -491,6 +521,11 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     if (state != null && !state.loading && !state.error) _sortingPage = null;
     final page = _sortingPage ?? state?.page;
     final items = page?.items ?? const <CatalogueItem>[];
+    // The overlay card lists its own matches, so typing never touches `items`.
+    final overlay = widget.embedded && _searchQuery.isNotEmpty
+        ? ref.watch(catalogueFeedStateProvider(_overlayQuery))
+        : null;
+    final overlayState = overlay?.asData?.value;
     final libraries = ref.watch(
       cataloguePageProvider(
         const CatalogueQuery(
@@ -539,9 +574,12 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
       resultsBuilder: hosted
           ? (context) => _searchResults(
               context,
-              items,
-              loading: data.isLoading || state?.loading == true,
-              hasMore: state?.hasMore == true,
+              overlayState?.page.items ?? const <CatalogueItem>[],
+              loading:
+                  overlay == null ||
+                  overlay.isLoading ||
+                  overlayState?.loading == true,
+              hasMore: overlayState?.hasMore == true,
             )
           : null,
       onChanged: _searchChanged,
@@ -562,7 +600,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     // Home lists its sections; a library shows its catalogue alone. A search
     // always shows the matching catalogue entries.
     final showShelves =
-        _home && _searchQuery.isEmpty && widget.homeSliver != null;
+        _home && _pageSearch.isEmpty && widget.homeSliver != null;
     final showCatalogue = !showShelves;
     final screen = Scaffold(
       // Content scrolls beneath the header's fade, as in Settings.

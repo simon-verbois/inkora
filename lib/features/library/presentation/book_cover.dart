@@ -38,10 +38,17 @@ class BookCover extends ConsumerWidget {
   /// cards already show their progress bar).
   final bool showReadingStatus;
 
-  /// A page-colored veil for completed volumes; keeps the image identity.
+  /// Forces the page-colored veil (completed covers get it by themselves);
+  /// keeps the image identity.
   final bool muted;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // A finished book is only darkened: no badge, the veil says it is done.
+    final veiled =
+        muted ||
+        (showReadingStatus &&
+            (available ?? item.canOpen) &&
+            (readingStatus ?? item.readingStatus) == ReadingStatus.completed);
     final supported =
         item.kind == CatalogueKind.book || item.kind == CatalogueKind.series;
     final key = (kind: item.kind.name, id: item.id, modified: item.modified);
@@ -121,7 +128,7 @@ class BookCover extends ConsumerWidget {
               aspectRatio: InkoraLayout.coverRatio,
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
-                decoration: muted
+                decoration: veiled
                     ? BoxDecoration(
                         color: Theme.of(context).scaffoldBackgroundColor
                             .withValues(alpha: .56),
@@ -137,9 +144,19 @@ class BookCover extends ConsumerWidget {
               constraints.maxWidth <
               72 * MediaQuery.textScalerOf(context).scale(11) / 11;
           final inset = compact ? 3.0 : InkSpace.xs;
+          final unread =
+              showReadingStatus &&
+              (available ?? item.canOpen) &&
+              (readingStatus ?? item.readingStatus) == ReadingStatus.unread;
           return Stack(
             children: [
               artwork,
+              if (unread)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: _UnreadFlag(compact: compact),
+                ),
               PositionedDirectional(
                 top: inset,
                 start: inset,
@@ -147,8 +164,6 @@ class BookCover extends ConsumerWidget {
                 child: _CoverStatus(
                   identity: item.identity,
                   available: available ?? item.canOpen,
-                  status: readingStatus ?? item.readingStatus,
-                  showReading: showReadingStatus,
                   downloaded: downloaded,
                   compact: compact,
                 ),
@@ -161,6 +176,48 @@ class BookCover extends ConsumerWidget {
   }
 }
 
+/// The unread mark: a solid corner flag in the app colour, flush with the
+/// cover's top-right corner. Not text, so it needs no translation; its meaning
+/// stays available to assistive technology.
+class _UnreadFlag extends StatelessWidget {
+  const _UnreadFlag({required this.compact});
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = compact ? 20.0 : 32.0;
+    return Semantics(
+      label: context.tr('Unread'),
+      excludeSemantics: true,
+      child: ClipPath(
+        key: const ValueKey('cover-unread'),
+        clipper: _CornerClipper(InkRadius.small.topRight.x),
+        child: SizedBox.square(
+          dimension: size,
+          child: const ColoredBox(color: InkoraTheme.action),
+        ),
+      ),
+    );
+  }
+}
+
+/// The triangle, with its right angle following the cover's rounded corner.
+class _CornerClipper extends CustomClipper<Path> {
+  const _CornerClipper(this.radius);
+  final double radius;
+
+  @override
+  Path getClip(Size size) => Path()
+    ..moveTo(0, 0)
+    ..lineTo(size.width - radius, 0)
+    ..arcToPoint(Offset(size.width, radius), radius: Radius.circular(radius))
+    ..lineTo(size.width, size.height)
+    ..close();
+
+  @override
+  bool shouldReclip(_CornerClipper oldClipper) => oldClipper.radius != radius;
+}
+
 /// Paint status above the artwork and the completed-volume veil. Most callers
 /// already know the download state. Other covers select just their own bit.
 ///
@@ -171,16 +228,12 @@ class _CoverStatus extends ConsumerWidget {
   const _CoverStatus({
     required this.identity,
     required this.available,
-    required this.status,
-    required this.showReading,
     required this.downloaded,
     required this.compact,
   });
 
   final String identity;
   final bool available;
-  final ReadingStatus status;
-  final bool showReading;
   final bool? downloaded;
   final bool compact;
 
@@ -221,17 +274,6 @@ class _CoverStatus extends ConsumerWidget {
           )
         else
           const Spacer(),
-        if (showReading && status == ReadingStatus.unread)
-          _mark(context, 'unread', InkIcons.circle, label: 'Unread'),
-        if (showReading && status == ReadingStatus.inProgress)
-          _mark(
-            context,
-            'in-progress',
-            InkIcons.circleHalf,
-            label: 'In progress',
-          ),
-        if (showReading && status == ReadingStatus.completed)
-          _mark(context, 'completed', InkIcons.checkCircle, label: 'Completed'),
       ],
     );
   }

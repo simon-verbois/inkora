@@ -15,6 +15,7 @@ import '../domain/catalogue_filters.dart';
 import '../domain/volume_progress.dart';
 import 'book_cover.dart';
 import 'cover_context_menu.dart';
+import 'cover_reading_progress.dart';
 import 'cover_tap_target.dart';
 import 'progress_format.dart';
 import 'series_header.dart';
@@ -451,7 +452,6 @@ class VolumeTile extends ConsumerWidget with _VolumeState {
     final downloaded = watchDownloaded(ref);
     final strings = AppStrings.of(context);
     final theme = Theme.of(context);
-    final colors = InkoraColors.of(context);
     final label = volumeName(strings, volume);
     final status = volumeStatusLine(
       strings,
@@ -505,15 +505,16 @@ class VolumeTile extends ConsumerWidget with _VolumeState {
                   downloaded: downloaded,
                 ),
                 if (progress.reading && progress.ratio != null)
-                  Positioned(
-                    left: InkSpace.sm,
-                    right: InkSpace.sm,
-                    bottom: InkSpace.sm,
-                    child: LinearProgressIndicator(
-                      value: progress.ratio,
-                      minHeight: 4,
-                      backgroundColor: colors.scrim,
+                  Positioned.fill(
+                    child: ClipRRect(
                       borderRadius: InkRadius.small,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: CoverReadingProgress(
+                          key: ValueKey('volume-grid-progress-${volume.id}'),
+                          value: progress.ratio!,
+                        ),
+                      ),
                     ),
                   ),
               ],

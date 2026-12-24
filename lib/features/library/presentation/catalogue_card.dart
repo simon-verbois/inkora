@@ -15,6 +15,7 @@ import '../domain/resume_entry.dart';
 import 'book_cover.dart';
 import 'catalogue_presentation.dart';
 import 'cover_context_menu.dart';
+import 'cover_reading_progress.dart';
 import 'cover_tap_target.dart';
 import 'progress_format.dart';
 
@@ -290,7 +291,7 @@ class InkCoverTile extends ConsumerWidget {
                           left: 0,
                           right: 0,
                           bottom: 0,
-                          child: _CoverReadingProgress(
+                          child: CoverReadingProgress(
                             key: const Key('cover-progress'),
                             value: ratio,
                           ),
@@ -343,51 +344,6 @@ class InkCoverTile extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// The two segments sit over the bottom edge of the artwork, with round ends
-/// and a visible dot even when a saved position is still on the first page.
-class _CoverReadingProgress extends StatelessWidget {
-  const _CoverReadingProgress({super.key, required this.value});
-
-  final double value;
-  static const _height = 6.0;
-  static const _gap = 4.0;
-  static const _read = Color(0xffffad2f);
-  static const _remaining = Color(0xff805320);
-
-  Widget _segment(Color color, {double? width}) => SizedBox(
-    width: width,
-    child: DecoratedBox(
-      decoration: BoxDecoration(color: color, borderRadius: InkRadius.round),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: _height,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        if (value >= 1) return _segment(_read);
-
-        final gap = _gap.clamp(0, constraints.maxWidth / 3).toDouble();
-        final available = constraints.maxWidth - gap;
-        final minimum = _height.clamp(0, available / 2).toDouble();
-        final readWidth = (available * value).clamp(
-          minimum,
-          available - minimum,
-        );
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _segment(_read, width: readWidth),
-            SizedBox(width: gap),
-            Expanded(child: _segment(_remaining)),
-          ],
-        );
-      },
-    ),
-  );
 }
 
 /// Grid item builder for first loads; the first tile announces loading once.

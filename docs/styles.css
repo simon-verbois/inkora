@@ -7,12 +7,12 @@
 
 :root {
   color-scheme:dark;
-  --page:#071b2b;
-  --panel:#102b3e;
-  --ink:#f5efe4;
-  --muted:#bcc7cf;
-  --amber:#ffad45;
-  --line:#38505e;
+  --page:#150a0e;
+  --panel:#241218;
+  --ink:#f7e6d4;
+  --muted:#cdb8a8;
+  --amber:#e9b774;
+  --line:#4a2b30;
   --display:"Libre Baskerville",Georgia,serif;
 }
 
@@ -463,7 +463,7 @@ section {
 
 .start {
   border-block:1px solid var(--line);
-  background:#0c2334;
+  background:#1b0d12;
   padding-block:4.5rem;
 }
 

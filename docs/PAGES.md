@@ -1,6 +1,6 @@
 # Inkora presentation website
 
-The website uses Inkora's Ocean blue, amber and bundled Libre Baskerville.
+The website uses the launcher icon's wine-black and gold foil, with the bundled Libre Baskerville.
 It includes current phone/tablet demonstration screens and introduces the
 independent [Komga Meta Manager](https://simon-verbois.github.io/komga-meta-manager/)
 metadata companion. There are no runtime packages, analytics, remote fonts or

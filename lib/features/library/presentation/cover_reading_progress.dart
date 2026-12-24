@@ -10,8 +10,8 @@ class CoverReadingProgress extends StatelessWidget {
   final double value;
   static const _height = 6.0;
   static const _gap = 4.0;
-  static const _read = Color(0xffffad2f);
-  static const _remaining = Color(0xff805320);
+  static const _read = Color(0xffe9b774);
+  static const _remaining = Color(0xff745b3a);
 
   Widget _segment(Color color, {double? width}) => SizedBox(
     width: width,

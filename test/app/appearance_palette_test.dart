@@ -76,12 +76,21 @@ void main() {
           .brand,
       const Color(0xFF74481C),
     );
-    expect(
-      InkoraTheme.forAppearance(AppAppearance.dark)
-          .extension<InkoraColors>()!
-          .brandGradient,
-      isNull,
-    );
+    // The other dark themes share the icon's gold foil for the wordmark.
+    for (final appearance in [
+      AppAppearance.dark,
+      AppAppearance.amoled,
+      AppAppearance.ocean,
+      AppAppearance.forest,
+    ]) {
+      expect(
+        InkoraTheme.forAppearance(appearance)
+            .extension<InkoraColors>()!
+            .brandGradient,
+        hasLength(3),
+        reason: appearance.name,
+      );
+    }
   });
 
   test('artwork overlays do not depend on the appearance', () {

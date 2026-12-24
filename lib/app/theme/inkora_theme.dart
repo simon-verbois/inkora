@@ -203,7 +203,7 @@ abstract final class InkoraTheme {
             : theme.colorScheme.primary);
   }
 
-  static const action = Color(0xFFFF9A2F);
+  static const action = Color(0xFFE9B774);
   static const onAction = Color(0xFF21180E);
   static ThemeData light() => forAppearance(AppAppearance.light);
   static ThemeData dark({bool amoled = false}) =>
@@ -302,7 +302,7 @@ abstract final class InkoraTheme {
           border: border,
           heading:
               palette.heading ??
-              (dark ? const Color(0xFFFFD98E) : const Color(0xFF613B14)),
+              (dark ? const Color(0xFFFBE3B0) : const Color(0xFF613B14)),
           success: palette.success(dark),
           danger: danger,
           scrim: AppearancePalette.scrim,

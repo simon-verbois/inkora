@@ -10,6 +10,17 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.11] - 2026-12-24
+
+### Changed
+
+- The accent colour of the dark appearances is now the gold of the app icon
+  (`#E9B774`), and the in-app wordmark uses the icon's gold foil gradient on
+  dark appearances.
+- The README follows the shared README template, and the website and its
+  screenshots are refreshed with the wine-black and gold identity and the new
+  cover badges.
+
 ## [2026.52.10] - 2026-12-24
 
 ### Changed

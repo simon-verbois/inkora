@@ -190,7 +190,7 @@ void main() {
               : Platform.environment['INKORA_REVIEW_LOCALE'] ?? 'en',
           // INKORA_CAPTURE_APPEARANCE previews another palette in review captures.
           appearance: AppAppearance.values.byName(
-            Platform.environment['INKORA_CAPTURE_APPEARANCE'] ?? 'ocean',
+            Platform.environment['INKORA_CAPTURE_APPEARANCE'] ?? 'inkora',
           ),
           reduceMotion: true,
         ),
@@ -310,13 +310,15 @@ void main() {
         return;
       }
 
-      expect(find.text('Continue reading'), findsOneWidget);
+      expect(find.text('Keep reading'), findsWidgets);
       await capture('phone-home');
       final router = harness.container.read(routerProvider);
       await tester.tap(find.byKey(const Key('open-libraries')));
       await tester.pumpAndSettle();
       await capture('phone-library-picker');
       router.pop();
+      await tester.pumpAndSettle();
+      router.go('/library/library-a');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
       await tester.pumpAndSettle();
@@ -332,7 +334,9 @@ void main() {
       router.go('/settings/appearance');
       await tester.pumpAndSettle();
       await capture('phone-appearance');
-      final metadataHeading = find.text('Visible metadata');
+      router.go('/settings/library-display');
+      await tester.pumpAndSettle();
+      final metadataHeading = find.text('Series page');
       await tester.scrollUntilVisible(metadataHeading, 300);
       await tester.ensureVisible(metadataHeading);
       final phoneMetadataScroll = Scrollable.of(tester.element(metadataHeading))
@@ -425,6 +429,8 @@ void main() {
       expect(find.text('Download selected ({0})'), findsNothing);
       expect(find.byTooltip('Close'), findsNothing);
       await capture('tablet-home');
+      router.go('/library/library-a');
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('catalogue-floating-filters')));
       await tester.pumpAndSettle();
       await capture('tablet-filters');
@@ -433,7 +439,7 @@ void main() {
       router.go('/settings');
       await tester.pumpAndSettle();
       await capture('tablet-settings');
-      router.go('/settings/appearance');
+      router.go('/settings/library-display');
       await tester.pumpAndSettle();
       // The category is one mounted group; ensureVisible uses its own pane.
       await tester.ensureVisible(metadataHeading);
@@ -453,14 +459,20 @@ void main() {
       await capture('tablet-series');
       await tapVolumeOption(tester, 'volume-select');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('volume-tile-demo-volume-3')));
-      await tester.tap(find.byKey(const Key('volume-tile-demo-volume-4')));
+      for (final number in [3, 4]) {
+        final tile = find.byKey(Key('volume-tile-demo-volume-$number'));
+        await tester.tap(
+          tile.evaluate().isNotEmpty
+              ? tile
+              : find.byKey(Key('volume-demo-volume-$number')),
+        );
+      }
       await tester.pumpAndSettle();
       await capture('tablet-selection');
       router.go('/settings/quality');
       await tester.pumpAndSettle();
       await capture('tablet-quality');
-      router.go('/');
+      router.go('/library/library-a');
       await tester.pumpAndSettle();
       await tester.drag(
         find.byType(CustomScrollView).first,

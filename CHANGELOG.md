@@ -10,6 +10,13 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.13] - 2026-12-24
+
+### Changed
+
+- On a series page, the series title fades into the top bar once the title in
+  the page header has scrolled out of view.
+
 ## [2026.52.12] - 2026-12-24
 
 ### Fixed

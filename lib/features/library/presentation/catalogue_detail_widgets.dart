@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
@@ -45,6 +46,42 @@ class DetailHeroLayout extends StatelessWidget {
   );
 }
 
+/// Tells whether the title in a detail page's own header has scrolled under
+/// the toolbar, so the toolbar can take the title over.
+class DetailTitleReveal extends ValueNotifier<bool> {
+  DetailTitleReveal() : super(false);
+
+  /// Key of the header title this tracks.
+  final titleKey = GlobalKey();
+
+  bool _scheduled = false;
+
+  /// Re-reads the title position after the next layout; call it when the page
+  /// scrolls. [context] is the page's, whose top padding and the toolbar
+  /// height bound the toolbar.
+  void sync(BuildContext context, ScrollController scroll) {
+    if (_scheduled) return;
+    _scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      if (context.mounted) _measure(context, scroll);
+    });
+  }
+
+  void _measure(BuildContext context, ScrollController scroll) {
+    final render = titleKey.currentContext?.findRenderObject();
+    if (render is RenderBox && render.attached && render.hasSize) {
+      final toolbarBottom = MediaQuery.paddingOf(context).top + kToolbarHeight;
+      value =
+          render.localToGlobal(Offset.zero).dy + render.size.height <=
+          toolbarBottom;
+    } else {
+      // Scrolled so far that the header is no longer built.
+      value = scroll.hasClients && scroll.offset > 0;
+    }
+  }
+}
+
 /// Fixed detail toolbar shared by series, volumes and ebooks.
 class CatalogueDetailToolbar extends StatelessWidget
     implements PreferredSizeWidget {
@@ -54,6 +91,7 @@ class CatalogueDetailToolbar extends StatelessWidget
     this.download,
     this.menu,
     this.showTitle = true,
+    this.titleReveal,
   });
 
   final CatalogueItem? item;
@@ -61,6 +99,10 @@ class CatalogueDetailToolbar extends StatelessWidget
 
   /// False when the page's own header already shows the title.
   final bool showTitle;
+
+  /// When set, the title fades in once the page's own header title has
+  /// scrolled out of view.
+  final DetailTitleReveal? titleReveal;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -77,9 +119,36 @@ class CatalogueDetailToolbar extends StatelessWidget
         }
       },
     ),
-    title: item == null || !showTitle
+    title: item == null
         ? null
-        : Text(item!.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        : titleReveal != null
+        ? ValueListenableBuilder<bool>(
+            valueListenable: titleReveal!,
+            builder: (context, revealed, child) => ExcludeSemantics(
+              excluding: !revealed,
+              child: AnimatedOpacity(
+                key: const Key('detail-toolbar-title'),
+                opacity: revealed ? 1 : 0,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : InkoraMotion.fast,
+                child: child,
+              ),
+            ),
+            // Text sits slightly high in its line box; this lines the capitals
+            // up with the back arrow and menu glyphs.
+            child: Transform.translate(
+              offset: const Offset(0, 1.5),
+              child: Text(
+                item!.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          )
+        : showTitle
+        ? Text(item!.title, maxLines: 1, overflow: TextOverflow.ellipsis)
+        : null,
     actions: [?download, ?menu],
   );
 }

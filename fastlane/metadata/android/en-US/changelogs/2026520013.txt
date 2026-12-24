@@ -1,0 +1,1 @@
+On a series page, the series title fades into the top bar once the title in the page header has scrolled out of view.

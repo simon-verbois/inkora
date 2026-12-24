@@ -41,6 +41,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     with TickerProviderStateMixin, RouteVisibilityMixin {
   final _scroll = ScrollController();
   final _volumesScroll = ScrollController();
+  final _titleReveal = DetailTitleReveal();
   late final VolumeBrowserController _browser;
   bool _browserInitialized = false;
   final _sliverKey = GlobalKey<VolumeSliverState>();
@@ -101,7 +102,13 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_syncTitle);
     _observeVisibility();
+  }
+
+  /// The toolbar shows the series title once the header's has scrolled away.
+  void _syncTitle() {
+    if (mounted) _titleReveal.sync(context, _scroll);
   }
 
   /// While the reader (or another page) covers this page, its device
@@ -164,6 +171,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     _clearPreviousTab();
     _scroll.dispose();
     _volumesScroll.dispose();
+    _titleReveal.dispose();
     super.dispose();
   }
 
@@ -587,7 +595,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
         extendBody: true,
         appBar: CatalogueDetailToolbar(
           item: item,
-          showTitle: false,
+          titleReveal: _titleReveal,
           menu: item?.canOpen == true
               ? VolumeOptionsButton(
                   controller: _browser,

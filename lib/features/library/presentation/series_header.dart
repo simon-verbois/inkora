@@ -45,9 +45,17 @@ String volumeName(AppStrings strings, SeriesVolume volume) =>
 /// Cover, title, creators, book count, publication status and overall
 /// reading progress.
 class SeriesHero extends ConsumerWidget {
-  const SeriesHero({super.key, required this.item, required this.volumeCount});
+  const SeriesHero({
+    super.key,
+    required this.item,
+    required this.volumeCount,
+    this.titleKey,
+  });
   final CatalogueItem item;
   final int volumeCount;
+
+  /// Lets the page know where the title is, to move it to the toolbar.
+  final Key? titleKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,14 +92,17 @@ class SeriesHero extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            item.title,
-            key: const Key('series-title'),
-            style: theme.textTheme.screenTitle?.copyWith(
-              fontWeight: FontWeight.w700,
-              height: 1.2,
+        KeyedSubtree(
+          key: titleKey,
+          child: Semantics(
+            header: true,
+            child: Text(
+              item.title,
+              key: const Key('series-title'),
+              style: theme.textTheme.screenTitle?.copyWith(
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+              ),
             ),
           ),
         ),

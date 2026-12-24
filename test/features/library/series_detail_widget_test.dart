@@ -493,6 +493,33 @@ void main() {
     await harness.close(tester);
   });
 
+  testWidgets('the toolbar takes the series title over once the hero scrolls '
+      'away', (tester) async {
+    final harness = await openSeries(tester, volumes: 40, read: 0);
+    double opacity() => tester
+        .widget<AnimatedOpacity>(find.byKey(const Key('detail-toolbar-title')))
+        .opacity;
+    expect(opacity(), 0);
+    await tester.drag(mainScroll(), const Offset(0, -40));
+    await tester.pumpAndSettle();
+    // The hero title is still partly below the toolbar.
+    expect(opacity(), 0);
+    await tester.drag(mainScroll(), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(opacity(), 1);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('catalogue-detail-toolbar')),
+        matching: find.text('Moonlit District'),
+      ),
+      findsOneWidget,
+    );
+    await tester.drag(mainScroll(), const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    expect(opacity(), 0);
+    await harness.close(tester);
+  });
+
   testWidgets('hero has no overall reading progress bar', (tester) async {
     final harness = await openSeries(tester, volumes: 6, read: 2);
     expect(find.byKey(const Key('series-reading-progress')), findsNothing);

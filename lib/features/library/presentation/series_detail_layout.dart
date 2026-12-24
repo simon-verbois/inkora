@@ -67,7 +67,11 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const CatalogueRefreshStatus(),
-                SeriesHero(item: item, volumeCount: count),
+                SeriesHero(
+                  item: item,
+                  volumeCount: count,
+                  titleKey: _titleReveal.titleKey,
+                ),
                 _readingBlock(item),
                 const SizedBox(height: InkSpace.lg),
               ],
@@ -186,7 +190,11 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const CatalogueRefreshStatus(),
-                      SeriesHero(item: item, volumeCount: count),
+                      SeriesHero(
+                        item: item,
+                        volumeCount: count,
+                        titleKey: _titleReveal.titleKey,
+                      ),
                       _readingBlock(item),
                     ],
                   ),

@@ -5,6 +5,7 @@ import '../../../core/network/komga/komga_models.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_filters.dart';
 import '../domain/catalogue_metadata.dart';
+import '../domain/search_text.dart';
 
 CatalogueItem parseCatalogueItem(Object? value, CatalogueKind kind) {
   final json = jsonObject(value);
@@ -79,15 +80,9 @@ CatalogueItem parseCatalogueItem(Object? value, CatalogueKind kind) {
   if (number != null && number is! num) {
     throw const FormatException('Invalid book number');
   }
-  final searchable = <String>[
-    title,
-    name,
-    ...descriptive.tags,
-    ...descriptive.genres,
-    ...descriptive.authors.map((author) => author.name),
-    summary,
-    text(metadata, 'publisher'),
-  ];
+  // Search is title-only: summaries, tags and authors made short queries match
+  // unrelated books.
+  final searchable = <String>[title, name];
   final alternateTitles = metadata['alternateTitles'];
   if (alternateTitles is List) {
     for (final value in alternateTitles) {
@@ -114,7 +109,7 @@ CatalogueItem parseCatalogueItem(Object? value, CatalogueKind kind) {
     sortTitle: sortTitle,
     summary: summary,
     metadata: descriptive,
-    searchText: searchable.join(' ').toLowerCase(),
+    searchText: foldSearchText(searchable.join(' ')),
     libraryId: libraryId,
     seriesId: seriesId,
     number: (number as num?)?.toDouble() ?? 0,

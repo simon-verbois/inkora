@@ -6,7 +6,11 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
   Widget _readingBlock(CatalogueItem item) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: InkSpace.lg),
     child: item.canOpen
-        ? SeriesReadAction(seriesId: _id, onMark: _markSeries)
+        ? SeriesReadAction(
+            seriesId: _id,
+            onMark: _markSeries,
+            onDownload: _downloadSeries,
+          )
         : const LText('Unavailable or removed. Saved metadata is retained.'),
   );
 
@@ -35,78 +39,91 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
     ),
   ];
 
+  /// A thumb that can be grabbed and dragged: reaching volume 400 of a long
+  /// series takes one drag instead of minutes of flicking.
+  Widget _fastScrollbar(ScrollController controller, Widget child) => Scrollbar(
+    controller: controller,
+    interactive: true,
+    thickness: 8,
+    radius: const Radius.circular(4),
+    child: child,
+  );
+
   Widget _single(BuildContext context, CatalogueItem item, int count) {
     final extent = _SeriesDetailScreenState._pinnedExtent(context);
     final bottom =
         MediaQuery.paddingOf(context).bottom +
         InkSpace.xl +
         _volumeToolsClearance(item, wide: false);
-    final scroll = CustomScrollView(
-      key: ValueKey('series-$_id'),
-      controller: _scroll,
-      scrollCacheExtent: const ScrollCacheExtent.viewport(1),
-      slivers: [
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const CatalogueRefreshStatus(),
-              SeriesHero(item: item, volumeCount: count),
-              _readingBlock(item),
-              const SizedBox(height: InkSpace.lg),
-            ],
-          ),
-        ),
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: _PinnedDelegate(
-            extent: extent,
-            child: _TabStrip(
-              key: _tabsKey,
-              controller: _tabs,
-              volumes: count,
-              onTap: _selectTab,
-              height: extent - 2,
+    final scroll = _fastScrollbar(
+      _scroll,
+      CustomScrollView(
+        key: ValueKey('series-$_id'),
+        controller: _scroll,
+        scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const CatalogueRefreshStatus(),
+                SeriesHero(item: item, volumeCount: count),
+                _readingBlock(item),
+                const SizedBox(height: InkSpace.lg),
+              ],
             ),
           ),
-        ),
-        for (final sliver in <Widget>[
-          if (_shownTab == 1)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                InkSpace.lg,
-                InkSpace.lg,
-                InkSpace.lg,
-                0,
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _PinnedDelegate(
+              extent: extent,
+              child: _TabStrip(
+                key: _tabsKey,
+                controller: _tabs,
+                volumes: count,
+                onTap: _selectTab,
+                height: extent - 2,
               ),
-              sliver: SliverToBoxAdapter(
-                key: const Key('series-about'),
-                child: SeriesAbout(item: item),
-              ),
-            )
-          else if (item.canOpen)
-            ..._volumeSlivers(item, wide: false),
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: SizedBox(height: bottom),
-          ),
-        ])
-          AnimatedBuilder(
-            animation: _tabSlide,
-            builder: (context, child) => _SlidingSeriesSliver(
-              fraction:
-                  _tabDirection(context) *
-                  (1 - Curves.easeInOut.transform(_tabSlide.value)),
-              sliver: child!,
-            ),
-            child: DecoratedSliver(
-              decoration: BoxDecoration(
-                color: Theme.of(context).scaffoldBackgroundColor,
-              ),
-              sliver: sliver,
             ),
           ),
-      ],
+          for (final sliver in <Widget>[
+            if (_shownTab == 1)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  InkSpace.lg,
+                  InkSpace.lg,
+                  InkSpace.lg,
+                  0,
+                ),
+                sliver: SliverToBoxAdapter(
+                  key: const Key('series-about'),
+                  child: SeriesAbout(item: item),
+                ),
+              )
+            else if (item.canOpen)
+              ..._volumeSlivers(item, wide: false),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: SizedBox(height: bottom),
+            ),
+          ])
+            AnimatedBuilder(
+              animation: _tabSlide,
+              builder: (context, child) => _SlidingSeriesSliver(
+                fraction:
+                    _tabDirection(context) *
+                    (1 - Curves.easeInOut.transform(_tabSlide.value)),
+                sliver: child!,
+              ),
+              child: DecoratedSliver(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                ),
+                sliver: sliver,
+              ),
+            ),
+        ],
+      ),
     );
     return InkContent(
       child: AnimatedBuilder(
@@ -193,16 +210,19 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
           child: SafeArea(
             bottom: false,
             child: _ScrollIsolation(
-              child: CustomScrollView(
-                key: const Key('series-volumes-pane'),
-                controller: _volumesScroll,
-                scrollCacheExtent: const ScrollCacheExtent.viewport(1),
-                slivers: [
-                  if (item.canOpen) ..._volumeSlivers(item, wide: true),
-                  SliverToBoxAdapter(
-                    child: SizedBox(height: bottom + _volumeEndClearance),
-                  ),
-                ],
+              child: _fastScrollbar(
+                _volumesScroll,
+                CustomScrollView(
+                  key: const Key('series-volumes-pane'),
+                  controller: _volumesScroll,
+                  scrollCacheExtent: const ScrollCacheExtent.viewport(1),
+                  slivers: [
+                    if (item.canOpen) ..._volumeSlivers(item, wide: true),
+                    SliverToBoxAdapter(
+                      child: SizedBox(height: bottom + _volumeEndClearance),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

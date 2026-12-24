@@ -233,6 +233,28 @@ void main() {
     );
   });
 
+  test(
+    'search is title-only and ignores case, accents and punctuation',
+    () async {
+      remote.items[CatalogueKind.book] = [
+        entry('a', title: 'One Piece'),
+        entry('b', title: 'Pièces à conviction'),
+        entry('c', title: 'Les Quatre'),
+        entry('d', title: 'Spider-Man'),
+      ];
+      await repository.refresh();
+      Future<List<String>> ids(String search) async => (await store.read(
+        CatalogueQuery(kind: CatalogueKind.book, search: search),
+      )).items.map((item) => item.id).toList();
+      expect(await ids('one piece'), ['a']);
+      expect(await ids('PIECE'), ['a', 'b']);
+      expect(await ids('pièce'), ['a', 'b']);
+      expect(await ids('spiderman'), ['d']);
+      expect(await ids('spider man'), ['d']);
+      expect(await ids('quatr'), ['c']);
+    },
+  );
+
   test('search is local, literal, stable and scoped; sorting resets no remote state', () async {
     remote.items[CatalogueKind.book] = [
       entry('a', title: 'Zebra 100%_special', number: 3, modified: 10),
@@ -256,7 +278,7 @@ void main() {
     );
     expect(
       (await store.read(
-        const CatalogueQuery(kind: CatalogueKind.book, search: '%_'),
+        const CatalogueQuery(kind: CatalogueKind.book, search: '100%_'),
       )).items.single.id,
       'a',
     );

@@ -14,6 +14,7 @@ import 'router.dart';
 import 'theme/inkora_motion.dart';
 import 'theme/inkora_theme.dart';
 import 'widgets/image_enhancement.dart';
+import 'widgets/stale_keyboard_guard.dart';
 
 class InkoraApp extends ConsumerWidget {
   const InkoraApp({super.key});
@@ -89,7 +90,7 @@ class InkoraApp extends ConsumerWidget {
               preferences.textScale,
             ),
           ),
-          child: ImageEnhancementHost(child: child!),
+          child: StaleKeyboardGuard(child: ImageEnhancementHost(child: child!)),
         );
       },
       routerConfig: ref.watch(routerProvider),

@@ -500,6 +500,48 @@ void main() {
     await harness.close(tester);
   });
 
+  testWidgets(
+    'the scroll thumb can be dragged to cross a long series quickly',
+    (tester) async {
+      final harness = await openSeries(
+        tester,
+        volumes: 300,
+        read: 0,
+        current: null,
+      );
+      final position = tester.state<ScrollableState>(mainScroll()).position;
+      await tester.drag(mainScroll(), const Offset(0, -400));
+      final scrollbar = tester.state(
+        find.byWidgetPredicate((w) => w is RawScrollbar).first,
+      ) as RawScrollbarState;
+      // Wait for the thumb to fade in and the fling to end.
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        // ignore: invalid_use_of_protected_member
+        final opacity = scrollbar.scrollbarPainter.fadeoutOpacityAnimation;
+        if (opacity.value == 1) {
+          break;
+        }
+      }
+      final before = position.pixels;
+      final track = tester.getRect(find.byType(Scrollbar).first);
+      final viewport = position.viewportDimension;
+      final thumbTop =
+          before / (position.maxScrollExtent + viewport) * viewport;
+      final gesture = await tester.startGesture(
+        Offset(track.right - 4, track.top + thumbTop + 8),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await gesture.moveBy(const Offset(0, 200));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(position.pixels - before, greaterThan(200 * 10));
+      expect(tester.takeException(), isNull);
+      await harness.close(tester);
+    },
+  );
+
   testWidgets('a long series has no jump-to-current-volume button', (
     tester,
   ) async {

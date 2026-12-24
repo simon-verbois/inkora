@@ -36,6 +36,7 @@ class BookDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: CatalogueDetailToolbar(
         item: ebook,
+        showTitle: false,
         download: ebook?.canOpen == true
             ? DownloadBookAction(
                 bookId: id,

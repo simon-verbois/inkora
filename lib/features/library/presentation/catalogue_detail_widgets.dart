@@ -53,10 +53,14 @@ class CatalogueDetailToolbar extends StatelessWidget
     this.item,
     this.download,
     this.menu,
+    this.showTitle = true,
   });
 
   final CatalogueItem? item;
   final Widget? download, menu;
+
+  /// False when the page's own header already shows the title.
+  final bool showTitle;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -73,7 +77,7 @@ class CatalogueDetailToolbar extends StatelessWidget
         }
       },
     ),
-    title: item == null
+    title: item == null || !showTitle
         ? null
         : Text(item!.title, maxLines: 1, overflow: TextOverflow.ellipsis),
     actions: [?download, ?menu],

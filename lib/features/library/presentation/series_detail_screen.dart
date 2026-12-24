@@ -587,6 +587,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
         extendBody: true,
         appBar: CatalogueDetailToolbar(
           item: item,
+          showTitle: false,
           menu: item?.canOpen == true
               ? VolumeOptionsButton(
                   controller: _browser,
@@ -597,14 +598,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
                     }
                     _browser.startSelection();
                   },
-                )
-              : null,
-          download: item?.canOpen == true
-              ? IconButton(
-                  key: const Key('detail-download'),
-                  tooltip: context.tr('Download volumes'),
-                  onPressed: _downloadSeries,
-                  icon: const Icon(InkIcons.downloadSimple),
                 )
               : null,
         ),

@@ -28,7 +28,7 @@ void main() {
       'penciller',
     });
     expect(item.metadata.links, hasLength(3));
-    expect(item.searchText, contains('author 5'));
+    expect(item.searchText, isNot(contains('author 5')));
     final book = parseCatalogueItem(dto('metadata-book'), CatalogueKind.book);
     expect(book.metadata.authors, hasLength(5));
   });
@@ -48,7 +48,7 @@ void main() {
       },
     }, CatalogueKind.series);
     expect(item.metadata.tags, ['Webtoon', 'Fantasy', 'Other']);
-    expect(item.searchText, contains('other'));
+    expect(item.searchText, isNot(contains('other')));
     expect(
       CatalogueMetadata.fromJson(item.metadata.toJson()).toJson(),
       item.metadata.toJson(),

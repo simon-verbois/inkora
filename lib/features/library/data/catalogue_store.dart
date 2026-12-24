@@ -8,6 +8,7 @@ import '../domain/catalogue.dart';
 import '../domain/catalogue_filters.dart';
 import '../domain/catalogue_metadata.dart';
 import '../domain/resume_entry.dart';
+import '../domain/search_text.dart';
 import '../domain/volume_progress.dart';
 import 'catalogue_sql.dart' as sql;
 import 'library_visibility_store.dart';
@@ -204,7 +205,7 @@ final class CatalogueStore {
                     : item.sortTitle,
                 summary: item.summary,
                 searchText: item.searchText.isEmpty
-                    ? item.title.toLowerCase()
+                    ? foldSearchText(item.title)
                     : item.searchText,
                 libraryId: Value(item.libraryId),
                 seriesId: Value(item.seriesId),
@@ -499,13 +500,10 @@ final class CatalogueStore {
       where += ' AND e.available = 1 AND e.deleted = 0';
       if (query.groupId != null) where += ' AND m.removed = 0';
     }
-    // Bound variables and literal substring matching keep SQL/wildcard input harmless.
-    for (final term
-        in query.search
-            .toLowerCase()
-            .trim()
-            .split(RegExp(r'\s+'))
-            .where((term) => term.isNotEmpty)) {
+    // Titles only, as folded substrings: partial words and typos near the end
+    // of a term still match. Bound variables and instr() keep wildcards literal.
+    for (final term in foldSearchText(query.search).split(' ')) {
+      if (term.isEmpty) continue;
       where += ' AND instr(e.search_text, ?) > 0';
       args.add(Variable(term));
     }

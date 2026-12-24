@@ -10,6 +10,19 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.9] - 2026-12-24
+
+### Changed
+
+- Search now matches titles only (title, name and alternate titles), ignoring case, accents and punctuation ("piece" finds "Pièce", "spiderman" finds "Spider-Man"). Summaries, tags, genres, authors and publishers are no longer searched, so short queries stop matching unrelated books. The catalogue refreshes its search index on the next sync.
+- On series pages the scroll bar is thicker and its thumb can be dragged, so a series with hundreds of volumes is crossed in one gesture.
+- On a series page, Download volumes moves from the top bar to the right of the reading-progress button, in the same round style.
+- Series and ebook pages no longer repeat the title in the top bar; the page header already shows it.
+
+### Fixed
+
+- A keyboard height left over after returning to the app (for example from another app with the search open) no longer leaves the page cut off and hides the bottom bar.
+
 ## [2026.52.8] - 2026-12-24
 
 ### Removed

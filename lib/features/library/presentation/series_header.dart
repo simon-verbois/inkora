@@ -150,9 +150,18 @@ class SeriesHero extends ConsumerWidget {
 
 /// Primary reading action and series progress controls.
 class SeriesReadAction extends ConsumerWidget {
-  const SeriesReadAction({super.key, required this.seriesId, this.onMark});
+  const SeriesReadAction({
+    super.key,
+    required this.seriesId,
+    this.onMark,
+    this.onDownload,
+  });
   final String seriesId;
   final VoidCallback? onMark;
+
+  /// Adds the download button after the reading-progress one, in the same
+  /// round style.
+  final VoidCallback? onDownload;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -228,6 +237,15 @@ class SeriesReadAction extends ConsumerWidget {
           onPressed: onMark,
           icon: const Icon(InkIcons.check),
         ),
+        if (onDownload != null) ...[
+          const SizedBox(width: InkSpace.sm),
+          IconButton.outlined(
+            key: const Key('detail-download'),
+            tooltip: strings.text('Download volumes'),
+            onPressed: onDownload,
+            icon: const Icon(InkIcons.downloadSimple),
+          ),
+        ],
       ],
     );
   }

@@ -206,19 +206,20 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             if (!didPop) _back(step);
           },
           child: Scaffold(
-            appBar: InkScreenHeader(
-              automaticallyImplyLeading: false,
-              leading: _libraryId == null
-                  ? null
-                  : IgnorePointer(
+            // The step list and progress bar already name the flow; only the
+            // per-library editor needs a header, for its back button.
+            appBar: _libraryId == null
+                ? null
+                : InkScreenHeader(
+                    automaticallyImplyLeading: false,
+                    leading: IgnorePointer(
                       ignoring: _saving,
                       child: BackButton(
                         key: const Key('setup-library-back'),
                         onPressed: _leaveLibrary,
                       ),
                     ),
-              title: _libraryId != null
-                  ? Align(
+                    title: Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Tooltip(
                         message:
@@ -231,9 +232,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    )
-                  : LText(wide ? stepTitle : 'Make Inkora yours'),
-            ),
+                    ),
+                  ),
             body: SafeArea(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

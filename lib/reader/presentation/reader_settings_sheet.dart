@@ -443,23 +443,9 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
     ],
   );
 
-  Widget _animationControl() => SwitchListTile.adaptive(
-    contentPadding: EdgeInsets.zero,
-    title: const LText('Page turn animation'),
-    subtitle: const LText(
-      'Ignored while Reduce motion is on (Settings, Accessibility).',
-    ),
-    value: _effective.pageAnimation,
-    onChanged: _loading ? null : (value) => _change('pageAnimation', value),
-  );
-
   Widget _navigationControls() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _ebookControls(EbookControlsSection.navigation),
-      if (!_effective.ebook.scroll && EbookPresentation.supported)
-        _animationControl(),
-    ],
+    children: [_ebookControls(EbookControlsSection.navigation)],
   );
 
   Widget _layoutControls() {
@@ -548,13 +534,6 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
             onChanged: (key, value) =>
                 _change('ebook', {...?_overrides.ebook, key: value}),
           ),
-        ],
-        if (mode != ReadingMode.webtoon &&
-            (mode != ReadingMode.ebook || !_effective.ebook.scroll) &&
-            (widget.manifest?.documentType != 'application/epub+zip' ||
-                EbookPresentation.supported)) ...[
-          _sectionHeading('Navigation'),
-          _animationControl(),
         ],
       ],
     );

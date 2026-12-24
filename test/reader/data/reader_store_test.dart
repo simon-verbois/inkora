@@ -67,11 +67,7 @@ void main() {
       await store.saveOverrides(
         SettingsScope.book,
         manifest.bookId,
-        const ReadingOverrides(
-          spacing: 12,
-          pageAnimation: false,
-          libraryDefaults: true,
-        ),
+        const ReadingOverrides(spacing: 12, libraryDefaults: true),
       );
       expect((await store.settings(manifest).first).spreadOffset, false);
       await store.toggleSpreadOffset(manifest);
@@ -83,7 +79,6 @@ void main() {
       final book = await store.overrides(SettingsScope.book, manifest.bookId);
       expect(book.spreadOffset, true);
       expect(book.spacing, 12);
-      expect(book.pageAnimation, false);
       expect(book.libraryDefaults, true);
       final other = ReaderStore(database, 'other-account');
       expect(

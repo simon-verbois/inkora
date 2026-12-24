@@ -10,6 +10,30 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.8] - 2026-12-24
+
+### Removed
+
+- The page-curl page-turn animation is removed from the manga/comic reader and the EPUB reader, together with the **Page turn animation** reading setting. Page turns now use the standard slide (immediate with Reduce motion).
+- The library and series breadcrumb is removed from the book page.
+
+### Changed
+
+- New launcher icon: three gold-foiled book spines on a dark wine tile replace the book-and-quill artwork. The Android (adaptive and legacy), iOS, F-Droid and website icons are regenerated from the new master.
+- The Inkora and Light appearances follow the new icon: wine-black surfaces with gold accents and buttons, and paper surfaces with bronze accents. The header wordmark is now tracked serif capitals instead of the script lettering, and the README wordmark images are redrawn to match.
+- Full-screen reading now hides the Android status bar as well as the navigation bar; an edge swipe reveals them briefly. Show system navigation in the reader gestures keeps both visible.
+- Home shows at most 10 entries in each server section (recently added, released, updated and read) instead of 20. Continue reading and Up next are not limited by this.
+- The attached bottom bar is slimmer: about 58 dp instead of 73 dp, with a smaller selection pill and icons.
+- The Home filters no longer scroll with the list: they hide when you scroll down, come back when you scroll up and always show at the top. Pull-to-refresh starts below them. They also sit slightly higher under the header.
+- The guided setup no longer shows the "Make Inkora yours" title frame. The step counter and progress bar open the screen, which leaves room for the Back and Next buttons on the welcome step.
+- Toolchain and dependencies updated to the latest stable: Flutter 3.50.4 / Dart 3.14.4, Android Gradle Plugin 9.3.1, Gradle 9.5.0, Kotlin 2.4.20, compile SDK 37, and every pub dependency including major releases (`flutter_readium` 0.10, `pdfrx` 3.8, Riverpod 3.5, Drift 2.36, `go_router` 18, `material_ui` 1.14). The PDF reader moves to pdfrx's `SequentialPagesLayout`.
+
+### Fixed
+
+- Fixed the page transition between Home, Offline and Settings: the top bar now slides together with its page, like the rest of the screen, instead of staying in place while the old page's bar slid out beneath it.
+- Home's "Recently added books" now lists books by creation date, as Komga's web UI does, instead of by last modification, which put every book of a series whose metadata was refreshed ahead of newly added ones.
+- Fix tapping the EPUB reader (Android) no longer showing or hiding the reading controls when tap-to-turn is off.
+
 ## [2026.52.7] - 2026-12-23
 
 ### Changed

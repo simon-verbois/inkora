@@ -47,9 +47,6 @@ final class ReaderDevicePreferences {
   /// Double-tap a raster page to zoom in, and again to fit it back.
   final bool doubleTapZoom;
 
-  /// True when the reader must change the window outside the Flutter surface.
-  bool get customizesDisplay => brightness != null;
-
   ReaderDevicePreferences copyWith({
     bool? keepScreenOn,
     ReaderOrientation? orientation,

@@ -87,4 +87,45 @@ void main() {
     expect(find.byKey(const Key('catalogue-floating-filters')), findsOneWidget);
     await harness.close(tester);
   });
+
+  testWidgets(
+    'The Home filters hide on scrolling down and return on scrolling up',
+    (tester) async {
+      final harness = await _mount(
+        tester,
+        shelves: {
+          HomeShelf.addedSeries: [
+            for (var i = 0; i < 30; i++)
+              entry(
+                'series-$i',
+                kind: CatalogueKind.series,
+                title: 'Series $i',
+              ),
+          ],
+        },
+      );
+      final filters = find.byKey(const Key('home-filters'));
+      final rest = tester.getTopLeft(filters);
+      final list = find.byType(CustomScrollView).first;
+      // At the top they stay put, even when pulling past the top to refresh.
+      await tester.drag(list, const Offset(0, 2000));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.getTopLeft(filters), rest);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(filters), rest);
+      // Scrolling down slides them out of view.
+      await tester.drag(list, const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(filters).dy, lessThanOrEqualTo(rest.dy));
+      // Scrolling back up brings them straight back.
+      await tester.drag(list, const Offset(0, 120));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(filters), rest);
+      // And they are always there again at the very top.
+      await tester.drag(list, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(filters), rest);
+      await harness.close(tester);
+    },
+  );
 }

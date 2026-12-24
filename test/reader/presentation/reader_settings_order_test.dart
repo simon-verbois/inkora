@@ -99,7 +99,7 @@ void registerSettingsDensityTest() {
     expect(find.byType(TabBar), findsNothing);
     expect(find.byKey(const Key('reader-settings-menu')), findsNothing);
     // Every navigation action remains reachable in the shared scroll form.
-    for (final label in ['Tap to turn pages', 'Page turn animation']) {
+    for (final label in ['Tap to turn pages']) {
       await tester.ensureVisible(find.text(label));
       await tester.pumpAndSettle();
       expect(find.text(label).hitTestable(), findsOneWidget);

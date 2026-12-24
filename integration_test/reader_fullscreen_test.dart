@@ -41,16 +41,16 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        Future<void> expectBars({bool? navigation}) async {
+        Future<void> expectBars({bool? visible}) async {
           expect(
             await ReaderSystemUi.channel.invokeMethod<bool>('statusBarVisible'),
-            true,
+            visible ?? showSystemBars,
           );
           expect(
             await ReaderSystemUi.channel.invokeMethod<bool>(
               'navigationBarVisible',
             ),
-            navigation ?? showSystemBars,
+            visible ?? showSystemBars,
           );
         }
 
@@ -90,7 +90,7 @@ void main() {
           const MaterialApp(home: Scaffold(body: Text('Reader closed'))),
         );
         await settleBars();
-        await expectBars(navigation: true);
+        await expectBars(visible: true);
         container.dispose();
         expect(tester.takeException(), isNull);
       },

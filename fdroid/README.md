@@ -36,6 +36,13 @@ The repository's existing personal-repository uploader is a separate binary
 distribution path and remains disabled. Adding these files does not submit to
 F-Droid or activate any repository or publication service.
 
+Pending review (2026-12-24): the application moved to `flutter_readium` 0.10.2,
+`pdfium_dart` 0.4.5 and `sqlite3` 3.9.4 (SQLite 3.55.0). Only the Flutter pin
+follows. The PDFium, Readium and SQLite pins in `native-sources.json` still
+describe the previously reviewed versions, so `prepare.py` refuses to run rather
+than patch unreviewed sources. Review and re-pin them, including the new PDFium
+archive integrity check in the package hook, before any F-Droid build.
+
 ## Store and version maintenance
 
 ```bash

@@ -49,16 +49,17 @@ class EbookPageNumbersController extends ValueNotifier<EbookPagination?> {
       _nativeOwner = this;
       EbookPresentation.channel.setMethodCallHandler((call) async {
         if (call.method == 'paginationChanged' && _active) refresh();
-        if (call.method == 'curlPaperVisible') {
-          curlVisible.value = call.arguments == true;
-        }
+        if (call.method == 'tap') onTap?.call();
       });
     }
   }
 
   static EbookPageNumbersController? _nativeOwner;
 
-  final curlVisible = ValueNotifier<bool>(false);
+  /// A tap the native adapter consumed because page turning by tap is off.
+  /// The reader toggles its controls with it.
+  VoidCallback? onTap;
+
   final Future<String?> Function() _snapshot;
   var _pending = false;
   var _generation = 0;
@@ -123,7 +124,6 @@ class EbookPageNumbersController extends ValueNotifier<EbookPagination?> {
       EbookPresentation.channel.setMethodCallHandler(null);
     }
     _pending = false;
-    curlVisible.dispose();
     super.dispose();
   }
 }

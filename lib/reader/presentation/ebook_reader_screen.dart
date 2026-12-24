@@ -150,6 +150,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _pageNumbers.onTap = () => _controls.value = !_controls.value;
     _progressWriter = ReaderProgressWriter(
       save: (entry) =>
           ProgressStore(
@@ -416,7 +417,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   Future<void> _configurePresentation({bool force = false}) async {
     if (!mounted || !_epub) return;
     final value = (
-      animations: widget.settings.pageAnimation && !_disableAnimations,
+      animations: !_disableAnimations,
       separator:
           widget.settings.ebook.columnSeparator &&
           !widget.settings.ebook.scroll,
@@ -460,7 +461,6 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
   void didUpdateWidget(EbookReaderScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.active != widget.active) {
-      if (_epub) unawaited(EbookPresentation.setReaderActive(widget.active));
       if (widget.active) {
         _refreshPageNumbers();
       } else {
@@ -544,7 +544,6 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
       _flush();
       _rewind = true;
       if (_epub) {
-        await EbookPresentation.cancelTurn();
         if (!await _engine.goToLocator(locator)) _rewind = false;
       } else if (_pdfController.isReady) {
         final page = (locator.locations?.position ?? 1).clamp(
@@ -634,14 +633,14 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
       if (_epub) {
         final handled = await EbookPresentation.turn(
           delta,
-          animated: widget.settings.pageAnimation && !_disableAnimations,
+          animated: !_disableAnimations,
         );
         if (!handled) {
           await (delta < 0 ? _engine.goBackward() : _engine.goForward());
         }
       } else if (_pdfController.isReady) {
         await _pdfController.goToPage(
-          duration: widget.settings.pageAnimation && !_disableAnimations
+          duration: !_disableAnimations
               ? const Duration(milliseconds: 220)
               : Duration.zero,
           pageNumber: (_position.value.$1 + delta + 1).clamp(
@@ -770,7 +769,6 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen>
                           settings: widget.settings.ebook,
                           paper: widget.settings.ebookPaperColor,
                           numbers: _pageNumbers,
-                          curlVisible: _pageNumbers.curlVisible,
                           onNativeInsets: EbookPresentation.supported
                               ? (pixels) => unawaited(
                                   EbookPresentation.setPageInsets(pixels),

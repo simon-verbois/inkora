@@ -358,10 +358,6 @@ void main() {
       await settleAsync(tester, delay: const Duration(milliseconds: 30));
       await tester.ensureVisible(find.text('Navigation'));
 
-      await tester.ensureVisible(find.text('Page turn animation'));
-      await tester.tap(find.text('Page turn animation'));
-      await settleAsync(tester, delay: const Duration(milliseconds: 30));
-
       expect(
         tester
             .widget<Slider>(find.byKey(const ValueKey('ebook-lineHeight')))
@@ -374,7 +370,6 @@ void main() {
       expect(saved!.ebook!['lineHeight'], 1.8);
       expect(saved.ebook!['tapToTurnPages'], isTrue);
       expect(saved.ebook!['columnSeparator'], isTrue);
-      expect(saved.pageAnimation, isFalse);
       expect(saved.background, ReadingBackground.black);
       await tester.pumpWidget(const SizedBox.shrink());
     },

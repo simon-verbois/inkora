@@ -9,7 +9,8 @@ final class ReaderSystemUiOwner {
   ReaderSystemUiOwner._();
 }
 
-/// Keep the status bar visible; immersive reading hides only navigation.
+/// Immersive reading hides the status and navigation bars; an edge swipe
+/// reveals them briefly.
 /// Reader-only system bars; never changes the application's SDK or theme.
 abstract final class ReaderSystemUi {
   static const channel = MethodChannel('inkora/reader_system_ui');
@@ -63,9 +64,7 @@ abstract final class ReaderSystemUi {
       }
       await SystemChrome.setEnabledSystemUIMode(
         immersive ? SystemUiMode.manual : SystemUiMode.edgeToEdge,
-        overlays: immersive
-            ? const [SystemUiOverlay.top]
-            : SystemUiOverlay.values,
+        overlays: immersive ? const [] : SystemUiOverlay.values,
       );
     } on PlatformException {
       // Application controls remain usable if the OS refuses system-bar changes.

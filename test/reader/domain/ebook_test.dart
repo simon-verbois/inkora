@@ -135,12 +135,10 @@ void main() {
     'ebook presentation preferences preserve explicit scoped false values',
     () {
       final defaults = ReadingSettings.resolve(const []);
-      expect(defaults.pageAnimation, isTrue);
       expect(defaults.ebook.columnSeparator, isFalse);
       expect(defaults.ebook.tapToTurnPages, isFalse);
       final parent = ReadingOverrides.fromJson({
         'mode': 'ebook',
-        'pageAnimation': false,
         'ebook': {
           'columnSeparator': true,
           'fontSize': 1.4,
@@ -148,18 +146,15 @@ void main() {
         },
       });
       final inherited = ReadingSettings.resolve([parent]);
-      expect(inherited.pageAnimation, isFalse);
       expect(inherited.ebook.columnSeparator, isTrue);
       expect(inherited.ebook.tapToTurnPages, isTrue);
       final child = ReadingOverrides.fromJson({
-        'pageAnimation': true,
         'ebook': {'columnSeparator': false, 'tapToTurnPages': false},
       });
       final resolved = ReadingSettings.resolve([
         ReadingOverrides.fromJson(parent.toJson()),
         ReadingOverrides.fromJson(child.toJson()),
       ]);
-      expect(resolved.pageAnimation, isTrue);
       expect(resolved.ebook.columnSeparator, isFalse);
       expect(resolved.ebook.tapToTurnPages, isFalse);
       expect(resolved.ebook.textScale, 1.0);

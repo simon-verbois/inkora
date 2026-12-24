@@ -38,7 +38,7 @@ if (inkoraRequireSigning) {
 
 android {
     namespace = "dev.inkora.inkora"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -125,8 +125,8 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     // Compile against the exact navigator already supplied by flutter_readium.
     // The app's typed presentation bridge does not add a second engine/version.
-    implementation("org.readium.kotlin-toolkit:readium-navigator:3.3.0")
-    implementation("org.readium.kotlin-toolkit:readium-shared:3.3.0")
+    implementation("org.readium.kotlin-toolkit:readium-navigator:3.4.0")
+    implementation("org.readium.kotlin-toolkit:readium-shared:3.4.0")
     // Readium's runtime dependencies are not exported on the compile classpath.
     testImplementation("org.jsoup:jsoup:1.23.2")
     testImplementation("com.google.guava:guava:33.7.2-android")

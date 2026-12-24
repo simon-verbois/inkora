@@ -105,7 +105,7 @@ void main() {
             expect(next, findsNothing);
             return;
           }
-          expect(find.text(strings.text('Make Inkora yours')), findsOneWidget);
+          expect(find.byType(InkScreenHeader), findsNothing);
           expect(find.byKey(const Key('open-settings')), findsNothing);
           expect(tester.widget(back), isA<OutlinedButton>());
           expect(tester.widget(next), isA<FilledButton>());

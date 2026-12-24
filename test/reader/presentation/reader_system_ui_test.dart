@@ -22,7 +22,7 @@ void main() {
     });
     await ReaderSystemUi.setImmersive(true);
     expect(calls.last.method, 'SystemChrome.setEnabledSystemUIOverlays');
-    expect(calls.last.arguments, ['SystemUiOverlay.top']);
+    expect(calls.last.arguments, <String>[]);
     await ReaderSystemUi.setImmersive(false);
     expect(calls.last.method, 'SystemChrome.setEnabledSystemUIMode');
     expect(calls.last.arguments, 'SystemUiMode.edgeToEdge');

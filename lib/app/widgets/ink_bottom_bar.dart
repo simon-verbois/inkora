@@ -407,7 +407,7 @@ class InkNavigationBar extends StatelessWidget {
   final ValueChanged<InkNavDestination> onSelect;
 
   /// Smallest height above the system inset.
-  static const double minHeight = 64;
+  static const double minHeight = 56;
 
   /// One font size for every label, so a long translation or a large system
   /// text size shrinks all of them together instead of only its own label.
@@ -490,13 +490,13 @@ class InkNavigationBar extends StatelessWidget {
                           highlightColor: Colors.transparent,
                           splashFactory: NoSplash.splashFactory,
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(2, 12, 2, 9),
+                            padding: const EdgeInsets.fromLTRB(2, 10, 2, 4),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 SizedBox(
-                                  width: 73,
-                                  height: 32,
+                                  width: 64,
+                                  height: 28,
                                   child: TweenAnimationBuilder<double>(
                                     duration: duration,
                                     curve: Curves.easeInOut,
@@ -507,8 +507,8 @@ class InkNavigationBar extends StatelessWidget {
                                       alignment: Alignment.center,
                                       children: [
                                         SizedBox(
-                                          width: 32 + 41 * progress,
-                                          height: 32,
+                                          width: 28 + 36 * progress,
+                                          height: 28,
                                           child: DecoratedBox(
                                             key: ValueKey(
                                               'nav-indicator-${destination.name}',
@@ -523,7 +523,7 @@ class InkNavigationBar extends StatelessWidget {
                                         ),
                                         Icon(
                                           destination.icon,
-                                          size: 24,
+                                          size: 22,
                                           color: Color.lerp(
                                             scheme.onSurfaceVariant,
                                             brand,
@@ -534,7 +534,7 @@ class InkNavigationBar extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: InkSpace.xs),
+                                const SizedBox(height: 2),
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: AnimatedDefaultTextStyle(

@@ -64,7 +64,6 @@ final class ReadingOverrides {
     this.spreadOffset,
     this.spreadPairing,
     this.spreadAnalysis,
-    this.pageAnimation,
     this.imageQuality,
     this.deepenBlacks,
     this.ebook,
@@ -92,7 +91,6 @@ final class ReadingOverrides {
 
   /// Derived book/revision evidence; never overrides an explicit user choice.
   final SpreadPairingAnalysis? spreadAnalysis;
-  final bool? pageAnimation;
   final Map<RasterFormat, RasterQuality>? imageQuality;
   final bool? deepenBlacks;
   ReadingLayout? get effectiveLayout =>
@@ -119,7 +117,6 @@ final class ReadingOverrides {
     'spreadOffset': spreadOffset,
     'spreadPairing': spreadPairing?.name,
     if (spreadAnalysis != null) 'spreadAnalysis': spreadAnalysis!.toJson(),
-    'pageAnimation': pageAnimation,
     if (deepenBlacks != null) 'deepenBlacks': deepenBlacks,
     'imageQuality': imageQuality == null
         ? null
@@ -168,7 +165,6 @@ final class ReadingOverrides {
       spreadOffset: json['spreadOffset'] as bool?,
       spreadPairing: parse(SpreadPairing.values, 'spreadPairing'),
       spreadAnalysis: SpreadPairingAnalysis.fromJson(json['spreadAnalysis']),
-      pageAnimation: json['pageAnimation'] as bool?,
       deepenBlacks: json['deepenBlacks'] as bool?,
       imageQuality: json['imageQuality'] is Map
           ? Map.unmodifiable({
@@ -199,7 +195,6 @@ final class ReadingSettings {
     bool? spreadOffset,
     SpreadPairing? spreadPairing,
     bool? automaticSpreadOffset,
-    this.pageAnimation = true,
     this.imageQuality = const {},
     this.deepenBlacks = false,
     this.ebook = const EbookSettings(),
@@ -259,7 +254,6 @@ final class ReadingSettings {
   final WebtoonQuality webtoonQuality;
   final bool spreadOffset;
   final SpreadPairing spreadPairing;
-  final bool pageAnimation;
   final Map<RasterFormat, RasterQuality> imageQuality;
   final bool deepenBlacks;
 
@@ -303,7 +297,6 @@ final class ReadingSettings {
       customWebtoon == other.customWebtoon &&
       spreadOffset == other.spreadOffset &&
       spreadPairing == other.spreadPairing &&
-      pageAnimation == other.pageAnimation &&
       deepenBlacks == other.deepenBlacks &&
       RasterFormat.values.every(
         (format) =>
@@ -323,7 +316,6 @@ final class ReadingSettings {
     customWebtoon,
     spreadOffset,
     spreadPairing,
-    pageAnimation,
     deepenBlacks,
     Object.hashAll(
       RasterFormat.values.map(
@@ -359,7 +351,6 @@ final class ReadingSettings {
     int? memory;
     bool? offset;
     SpreadPairing? pairing;
-    bool? animation;
     var deepenBlacks = false;
     final ebook = <String, dynamic>{};
     final images = <RasterFormat, RasterQuality>{};
@@ -395,7 +386,6 @@ final class ReadingSettings {
         offset = layer.spreadOffset;
         pairing = null;
       }
-      animation = layer.pageAnimation ?? animation;
       deepenBlacks = layer.deepenBlacks ?? deepenBlacks;
       ebook.addAll(layer.ebook ?? const {});
       final rendering = layer.imageQuality;
@@ -420,7 +410,6 @@ final class ReadingSettings {
       spreadOffset: offset,
       spreadPairing: pairing,
       automaticSpreadOffset: automaticSpreadOffset,
-      pageAnimation: animation ?? true,
       customWebtoon: WebtoonQualityProfile(
         sharpness: sharpness ?? WebtoonQualityProfile.balanced.sharpness,
         preloadScreens:

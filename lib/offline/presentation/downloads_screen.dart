@@ -298,11 +298,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               ),
             ),
           );
-          return hosted ? InkoraShell.destinationBody(bodyContext, body) : body;
+          return body;
         },
       ),
     );
-    return page;
+    // The toolbar slides with the page between bottom bar destinations.
+    return hosted ? InkoraShell.destinationBody(context, page) : page;
   }
 
   /// The rows matching the search, filters and sort: running transfers, then

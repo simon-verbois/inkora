@@ -1,6 +1,6 @@
-Readium Kotlin 3.3.0 / Swift 3.11.0
-Sources: https://github.com/readium/kotlin-toolkit/tree/3.3.0
-https://github.com/readium/swift-toolkit/tree/3.11.0
+Readium Kotlin 3.4.0 / Swift 3.11.1
+Sources: https://github.com/readium/kotlin-toolkit/tree/3.4.0
+https://github.com/readium/swift-toolkit/tree/3.11.1
 
 BSD 3-Clause License
 

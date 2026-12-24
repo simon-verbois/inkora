@@ -36,9 +36,6 @@ class ZoomSpread extends StatefulWidget {
     required this.visible,
     required this.direction,
     required this.onSwipe,
-    required this.onCurlDrag,
-    required this.onCurlEnd,
-    required this.onCurlCancel,
     this.zoomHandle,
     super.key,
   });
@@ -53,9 +50,6 @@ class ZoomSpread extends StatefulWidget {
   final bool visible;
   final ReadingDirection direction;
   final ValueChanged<int> onSwipe;
-  final bool Function(Offset movement, Offset origin)? onCurlDrag;
-  final void Function(Offset movement, Offset velocity) onCurlEnd;
-  final VoidCallback onCurlCancel;
   final ZoomHandle? zoomHandle;
 
   /// Magnification of a double tap; pinch still reaches 4x.
@@ -301,12 +295,7 @@ class _ZoomSpreadState extends State<ZoomSpread>
       );
       return Listener(
         onPointerDown: (event) => _pointerOrigin = event.localPosition,
-        onPointerCancel: (_) {
-          _dragCancelled = true;
-          if (widget.visible && widget.onCurlDrag != null) {
-            widget.onCurlCancel();
-          }
-        },
+        onPointerCancel: (_) => _dragCancelled = true,
         child: InteractiveViewer(
           transformationController: _transform,
           minScale: 1,
@@ -322,23 +311,9 @@ class _ZoomSpreadState extends State<ZoomSpread>
           onInteractionUpdate: (details) {
             _pointers = math.max(_pointers, details.pointerCount);
             _pan = details.localFocalPoint - _panOrigin;
-            if (!widget.visible || _startedZoomed || _dragCancelled) return;
-            if (_pointers == 1) {
-              _dragCancelled =
-                  widget.onCurlDrag?.call(_pan, _panOrigin) == false;
-            } else if (widget.onCurlDrag != null && _pointers > 1) {
-              _dragCancelled = true;
-              widget.onCurlCancel();
-            }
           },
           onInteractionEnd: (details) {
             _settleZoom();
-            if (widget.visible &&
-                widget.onCurlDrag != null &&
-                details.pointerCount > 0) {
-              _dragCancelled = true;
-              widget.onCurlCancel();
-            }
             // InteractiveViewer can win the gesture arena before PageView. Route
             // its unzoomed one-finger drag as a page turn; pinch/pan stays local.
             if (!widget.visible ||
@@ -346,10 +321,6 @@ class _ZoomSpreadState extends State<ZoomSpread>
                 _startedZoomed ||
                 _pointers != 1 ||
                 _transform.value.getMaxScaleOnAxis() > 1.01) {
-              return;
-            }
-            if (widget.onCurlDrag != null) {
-              widget.onCurlEnd(_pan, details.velocity.pixelsPerSecond);
               return;
             }
             final vertical = widget.direction == ReadingDirection.vertical;

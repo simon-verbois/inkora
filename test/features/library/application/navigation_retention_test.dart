@@ -84,6 +84,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 150));
     await container.pump();
     await cancelled.future;
+    // ignore: deprecated_member_use, riverpod 3.5.0 deprecates `exists` before shipping `provider.exist`.
     expect(container.exists(query), isFalse);
     expect(cancellations, 1);
   });

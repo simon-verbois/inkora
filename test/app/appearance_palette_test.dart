@@ -66,15 +66,15 @@ void main() {
     expect(const UiPreferences().darkTheme, AppAppearance.inkora);
     final theme = InkoraTheme.forAppearance(AppAppearance.inkora);
     final colors = theme.extension<InkoraColors>()!;
-    expect(colors.brand, const Color(0xFFEDB17A));
+    expect(colors.brand, const Color(0xFFE9B774));
     expect(colors.brandGradient, hasLength(3));
-    expect(theme.colorScheme.primary, const Color(0xFFEDB17A));
-    // Light uses the icon's wine red for its logo; other themes keep theirs.
+    expect(theme.colorScheme.primary, const Color(0xFFE9B774));
+    // Light uses the icon's bronzed gold for its logo; other themes keep theirs.
     expect(
       InkoraTheme.forAppearance(AppAppearance.light)
           .extension<InkoraColors>()!
           .brand,
-      const Color(0xFF80213A),
+      const Color(0xFF74481C),
     );
     expect(
       InkoraTheme.forAppearance(AppAppearance.dark)

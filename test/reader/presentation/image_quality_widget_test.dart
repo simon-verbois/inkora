@@ -116,10 +116,10 @@ void main() {
                 child: RepaintBoundary(
                   key: key,
                   child: ReaderFilteredImage(
-                    filter: visualColorFilter(
+                    filter: visualColorTransform(
                       filter,
                       deepenBlacks: deepenBlacks,
-                    )!,
+                    )!.filter,
                     raw: RawImage(
                       image: pixels,
                       width: 100,

@@ -42,6 +42,7 @@ void main() {
       expect(find.byKey(const Key('catalogue-grid')), findsNothing);
       expect(find.byKey(const Key('home-discovery')), findsNothing);
       expect(
+        // ignore: deprecated_member_use, riverpod 3.5.0 deprecates `exists` before shipping `provider.exist`.
         harness.container.exists(
           cataloguePageProvider(
             const CatalogueQuery(

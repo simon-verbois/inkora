@@ -69,7 +69,6 @@ class BookDetailScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      CatalogueBreadcrumb(item: item),
                       Padding(
                         padding: const EdgeInsets.all(InkSpace.lg),
                         child: BookDetailHero(item: item),

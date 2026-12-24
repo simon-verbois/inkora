@@ -1,11 +1,9 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../application/catalogue_providers.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
 import '../domain/resume_entry.dart';
@@ -80,59 +78,6 @@ class CatalogueDetailToolbar extends StatelessWidget
         : Text(item!.title, maxLines: 1, overflow: TextOverflow.ellipsis),
     actions: [?download, ?menu],
   );
-}
-
-/// The library and, for a volume, its parent series.
-class CatalogueBreadcrumb extends ConsumerWidget {
-  const CatalogueBreadcrumb({super.key, required this.item});
-
-  final CatalogueItem item;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final libraryId = item.libraryId;
-    final seriesId = item.seriesId;
-    final library = libraryId == null
-        ? null
-        : ref
-              .watch(catalogueItemProvider((CatalogueKind.library, libraryId)))
-              .asData
-              ?.value;
-    final series = seriesId == null
-        ? null
-        : ref
-              .watch(catalogueItemProvider((CatalogueKind.series, seriesId)))
-              .asData
-              ?.value;
-    if (library == null && series == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: InkSpace.lg),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (library != null)
-            TextButton(
-              key: const Key('detail-library-link'),
-              onPressed: () => context.goNamed(
-                'library',
-                pathParameters: {'id': library.id},
-              ),
-              child: Text(library.title),
-            ),
-          if (series != null) ...[
-            if (library != null) const Icon(InkIcons.caretRight, size: 14),
-            TextButton(
-              key: const Key('detail-series-link'),
-              onPressed: series.canOpen
-                  ? () => openCatalogueDetails(context, series)
-                  : null,
-              child: Text(series.title),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 class DetailReadProgress extends StatelessWidget {

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' hide SwitchListTile;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
@@ -6,7 +5,7 @@ import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/info_card.dart';
 import 'package:inkora/features/settings/application/ui_preferences_provider.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
-import 'package:material_ui/material_ui.dart' show SwitchListTile;
+import 'package:material_ui/material_ui.dart';
 
 import '../../support/ui_harness.dart';
 

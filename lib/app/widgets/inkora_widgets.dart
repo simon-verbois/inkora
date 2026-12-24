@@ -9,17 +9,21 @@ export 'ink_dialogs.dart';
 export 'ink_feedback.dart';
 export 'ink_settings_section.dart' show InkSettingsRow;
 
+/// Width over height of `assets/branding/inkora-wordmark.svg`.
+const _wordmarkAspect = 737.959 / 112.974;
+
 class InkoraWordmark extends StatelessWidget {
   const InkoraWordmark({super.key, this.size = 29});
   final double size;
   @override
   Widget build(BuildContext context) {
-    // Size follows the former font size so the artwork fits the same headers.
-    final height = MediaQuery.textScalerOf(context).scale(size) * .8;
+    // Size follows the former font size so the artwork fits the same headers;
+    // the lettering is wider than the previous script, so it is drawn shorter.
+    final height = MediaQuery.textScalerOf(context).scale(size) * .5;
     final gradient = Theme.of(context).extension<InkoraColors>()?.brandGradient;
     final logo = SvgPicture.asset(
       'assets/branding/inkora-wordmark.svg',
-      width: height * (802 / 197),
+      width: height * _wordmarkAspect,
       height: height,
       semanticsLabel: 'Inkora',
       colorFilter: gradient == null

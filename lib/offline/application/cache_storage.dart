@@ -41,6 +41,7 @@ Future<int> clearAppCaches(ProviderContainer container) async {
   var freed = await assets.clearCache();
   // The cover repository serializes its own writes; without one (no active
   // account) the shared directory is cleared directly.
+  // ignore: deprecated_member_use, riverpod 3.5.0 deprecates `exists` before shipping `provider.exist`.
   final repository = container.exists(coverRepositoryProvider)
       ? await container.read(coverRepositoryProvider.future)
       : null;
@@ -60,6 +61,7 @@ Future<int> clearAppCaches(ProviderContainer container) async {
     ..invalidate(websiteIconRepositoryProvider);
   // Memory copies refill from the network or the disk tier.
   ReaderContentBounds.cache.clear();
+  // ignore: deprecated_member_use, riverpod 3.5.0 deprecates `exists` before shipping `provider.exist`.
   if (container.exists(readerRepositoryProvider)) {
     container.read(readerRepositoryProvider).asData?.value?.memory.clear();
   }

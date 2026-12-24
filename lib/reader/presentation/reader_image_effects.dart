@@ -134,12 +134,6 @@ ImageColorTransform? visualColorTransform(
   bool deepenBlacks = false,
 }) => deepenBlacks ? _deepBlackTransforms[filter] : _visualTransforms[filter];
 
-/// Paint-time filter equivalent of [visualColorTransform].
-ColorFilter? visualColorFilter(
-  VisualFilter filter, {
-  bool deepenBlacks = false,
-}) => visualColorTransform(filter, deepenBlacks: deepenBlacks)?.filter;
-
 class ReaderFilteredImage extends StatelessWidget {
   const ReaderFilteredImage({
     required this.raw,

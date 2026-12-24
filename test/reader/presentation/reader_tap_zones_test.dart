@@ -24,7 +24,6 @@ void main() {
     required ReaderDevicePreferences device,
     ReadingSettings settings = const ReadingSettings(
       layout: ReadingLayout.single,
-      pageAnimation: false,
     ),
     int start = 2,
     VoidCallback? onStart,
@@ -109,7 +108,6 @@ void main() {
       settings: const ReadingSettings(
         direction: ReadingDirection.rightToLeft,
         layout: ReadingLayout.single,
-        pageAnimation: false,
       ),
     );
     await tapAt(tester, 100, 600);
@@ -127,22 +125,13 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('an edge tap runs the page curl and lands on the next page', (
-    tester,
-  ) async {
+  testWidgets('an edge tap lands on the next page', (tester) async {
     final m = await mount(
       tester,
       device: turnPages,
       settings: const ReadingSettings(layout: ReadingLayout.single),
     );
     await tester.tapAt(const Offset(700, 600));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(
-      find.byKey(const Key('reader-page-curl')),
-      findsOneWidget,
-      reason: 'the curl layer is part of the paged reader',
-    );
     await settleReaderImages(tester);
     expect(m.saved.last.pageIndex, 3);
     expect(m.toggles, isEmpty);
@@ -168,10 +157,7 @@ void main() {
                 FixturePageSource(),
                 ReaderLocator(2),
               ),
-              settings: const ReadingSettings(
-                layout: ReadingLayout.single,
-                pageAnimation: false,
-              ),
+              settings: const ReadingSettings(layout: ReadingLayout.single),
               device: turnPages,
               saveLocator: (locator) async => saved.add(locator),
             ),

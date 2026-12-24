@@ -50,31 +50,32 @@ class AppearancePalette {
       dark ? const Color(0xFFFFB4AB) : const Color(0xFFA4221A);
 
   static AppearancePalette of(AppAppearance appearance) => switch (appearance) {
-    // Paper surfaces and the launcher icon's wine red as the accent.
+    // Paper surfaces and the launcher icon's gold foil darkened to bronze.
     AppAppearance.system || AppAppearance.light => const AppearancePalette(
       Color(0xFFFBF6ED),
       Color(0xFFFFFAF2),
       Color(0xFFF1EADF),
-      Color(0xFF80213A),
-      button: Color(0xFF80213A),
+      Color(0xFF74481C),
+      button: Color(0xFF74481C),
       onButton: Colors.white,
-      heading: Color(0xFF5C1627),
-      brand: Color(0xFF80213A),
+      heading: Color(0xFF3B1D14),
+      brand: Color(0xFF74481C),
+      brandGradient: [Color(0xFFA06F3A), Color(0xFF74481C), Color(0xFF5E3813)],
     ),
-    // The launcher icon's wine red surfaces with its gold and copper accents.
+    // The launcher icon's dark wine-black tile with its gold-foiled spines.
     AppAppearance.inkora => const AppearancePalette(
-      Color(0xFF1C0A10),
-      Color(0xFF2A1018),
-      Color(0xFF3A1822),
-      Color(0xFFEDB17A),
-      button: Color(0xFFDC6633),
-      onButton: Color(0xFF2A0F08),
-      heading: Color(0xFFF6D09E),
+      Color(0xFF150A0E),
+      Color(0xFF241218),
+      Color(0xFF33191F),
+      Color(0xFFE9B774),
+      button: Color(0xFFE9B774),
+      onButton: Color(0xFF2A1118),
+      heading: Color(0xFFFBE3B0),
       text: Color(0xFFF7E6D4),
-      secondary: Color(0xFFCDB3A8),
-      border: Color(0xFF5A2A36),
-      brand: Color(0xFFEDB17A),
-      brandGradient: [Color(0xFFD49456), Color(0xFFEDB17A), Color(0xFFF6D09E)],
+      secondary: Color(0xFFCDB8A8),
+      border: Color(0xFF4A2B30),
+      brand: Color(0xFFE9B774),
+      brandGradient: [Color(0xFFFBE3B0), Color(0xFFE9B774), Color(0xFFC78D4A)],
     ),
     AppAppearance.dark => const AppearancePalette(
       Color(0xFF0D1115),

@@ -27,8 +27,8 @@ import org.readium.r2.shared.publication.Layout
 @OptIn(ExperimentalReadiumApi::class)
 internal class EbookBookPagination(
     private val navigator: EpubNavigatorFragment,
-    val auxiliarySlot: Mutex = Mutex(),
 ) {
+    private val auxiliarySlot = Mutex()
     private val publication = ReadiumReader.currentPublication
     private data class Key(val width: Int, val height: Int, val settings: List<Any?>)
     private data class Resource(val offset: Int, val count: Int, val columns: Int)

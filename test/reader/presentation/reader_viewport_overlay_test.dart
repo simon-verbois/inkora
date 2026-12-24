@@ -23,10 +23,7 @@ void main() {
               FixturePageSource(),
               ReaderLocator(0),
             ),
-            settings: const ReadingSettings(
-              layout: ReadingLayout.single,
-              pageAnimation: false,
-            ),
+            settings: const ReadingSettings(layout: ReadingLayout.single),
             saveLocator: (locator) async {
               if (failures-- > 0) throw StateError('disk full');
               saved.add(locator);
@@ -64,7 +61,7 @@ void main() {
                 FixturePageSource(),
                 ReaderLocator(2, .25),
               ),
-              settings: ReadingSettings(mode: mode, pageAnimation: false),
+              settings: ReadingSettings(mode: mode),
               controls: controls,
               onToggleControls: () => controls.value = !controls.value,
               saveLocator: (locator) async => saved.add(locator),

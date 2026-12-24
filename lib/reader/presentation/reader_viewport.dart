@@ -354,7 +354,6 @@ class _ReaderViewportState extends State<ReaderViewport>
                           key: _pagedKey,
                           turns: _pagedTurns,
                           reader: widget.reader,
-                          background: background,
                           settings: settings,
                           locator: _locator,
                           layout: _pagedLayout!,

@@ -19,9 +19,11 @@ final memoryPressureProvider = Provider<void>((ref) {
     DiagnosticLog.shared.warning('app', 'memory_pressure');
     ReaderContentBounds.cache.clear();
     unawaited(EbookPresentation.trimMemory());
+    // ignore: deprecated_member_use, riverpod 3.5.0 deprecates `exists` before shipping `provider.exist`.
     if (ref.exists(coverRepositoryProvider)) {
       ref.read(coverRepositoryProvider).asData?.value?.trimMemory();
     }
+    // ignore: deprecated_member_use, riverpod 3.5.0 deprecates `exists` before shipping `provider.exist`.
     if (ref.exists(offlineCoordinatorProvider)) {
       final remote = ref
           .read(offlineCoordinatorProvider)
@@ -32,6 +34,7 @@ final memoryPressureProvider = Provider<void>((ref) {
       if (remote is KomgaProgressRemote) remote.trimMemory();
     }
     // Never instantiate an inactive reader repository just to trim it.
+    // ignore: deprecated_member_use, riverpod 3.5.0 deprecates `exists` before shipping `provider.exist`.
     if (ref.exists(readerRepositoryProvider)) {
       ref.read(readerRepositoryProvider).asData?.value?.memory.clear();
     }

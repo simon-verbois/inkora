@@ -14,6 +14,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/localized_app.dart';
 
 void main() {
+  testWidgets('a tap consumed by the native EPUB adapter reaches the reader', (
+    tester,
+  ) async {
+    var taps = 0;
+    final controller = EbookPageNumbersController()..onTap = () => taps++;
+    addTearDown(controller.dispose);
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      EbookPresentation.channel.name,
+      const StandardMethodCodec().encodeMethodCall(const MethodCall('tap')),
+      (_) {},
+    );
+    expect(taps, 1);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets(
     'native reflow refreshes only an active footer and releases its handler',
     (tester) async {

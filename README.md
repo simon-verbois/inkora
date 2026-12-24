@@ -124,7 +124,7 @@ positions and pending progress updates remain scoped to their server account.
 <summary>Build from source</summary>
 
 The pinned toolchain is recorded in [toolchain.lock.json](toolchain.lock.json):
-Flutter 3.47.7 / Dart 3.13.5, JDK 21 and Android SDK 36. Install those tools and
+Flutter 3.50.4 / Dart 3.14.4, JDK 21 and Android SDK 37. Install those tools and
 accept the Android SDK licenses before building. Python 3 is required for the
 version-aware build wrapper.
 

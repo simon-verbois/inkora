@@ -12,8 +12,9 @@ import '../domain/home_shelf.dart';
 import 'catalogue_store.dart';
 import 'komga_catalogue_remote.dart';
 
-/// Number of entries kept per Home list, like Komga's own dashboard.
-const homeShelfSize = 20;
+/// Number of entries kept per Home server list (Keep reading and On deck are
+/// not limited by it).
+const homeShelfSize = 10;
 
 /// The server lists of Home (recently added, released, updated and read).
 /// Each is an independent durable snapshot: a failed or partial fetch never
@@ -68,7 +69,10 @@ final class HomeShelfRepository {
         HomeShelf.addedBooks => client.homeShelfPage<Map<String, dynamic>>(
           'books',
           jsonObject,
-          path: 'latest',
+          // Komga's web UI sorts by creation date. The `latest`
+          // endpoint sorts by last modification, so a metadata refresh of one
+          // series would push all its books ahead of the newly added ones.
+          sort: 'createdDate,desc',
           size: homeShelfSize,
           cancelToken: token,
         ),

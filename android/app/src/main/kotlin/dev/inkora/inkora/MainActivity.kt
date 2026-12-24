@@ -2,7 +2,6 @@ package dev.inkora.inkora
 
 import android.content.pm.PackageManager
 import android.os.Build
-import android.view.ActionMode
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import androidx.lifecycle.lifecycleScope
@@ -16,7 +15,6 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private var immersiveReading = false
     private var ebookPresentation: EbookPresentation? = null
-    private var selectionActionMode: ActionMode? = null
 
     /**
      * Asks once for the notification permission the update download shows its
@@ -31,23 +29,11 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    override fun onActionModeStarted(mode: ActionMode) {
-        super.onActionModeStarted(mode)
-        if (mode.type == ActionMode.TYPE_FLOATING) selectionActionMode = mode
-    }
-
-    override fun onActionModeFinished(mode: ActionMode) {
-        if (selectionActionMode === mode) selectionActionMode = null
-        super.onActionModeFinished(mode)
-    }
-
     private var stopObservingUpdate: (() -> Unit)? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        ebookPresentation = EbookPresentation(this, flutterEngine.dartExecutor.binaryMessenger) {
-            selectionActionMode != null
-        }
+        ebookPresentation = EbookPresentation(this, flutterEngine.dartExecutor.binaryMessenger)
         // Fixed, read-only scalar probe for real input-device lifecycle tests.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "inkora/input_configuration")
             .setMethodCallHandler { call, result ->
@@ -260,8 +246,9 @@ class MainActivity : FlutterFragmentActivity() {
                 controller.systemBarsBehavior =
                     WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 if (immersiveReading) {
-                    controller.show(WindowInsets.Type.statusBars())
-                    controller.hide(WindowInsets.Type.navigationBars())
+                    // Full screen hides both bars; a swipe from an edge reveals
+                    // them briefly.
+                    controller.hide(WindowInsets.Type.systemBars())
                 } else {
                     controller.show(WindowInsets.Type.systemBars())
                 }

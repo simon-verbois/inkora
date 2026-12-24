@@ -38,14 +38,6 @@ abstract final class InkIcons {
   );
   static const cloudSlash = IconData(0xe1b6, fontFamily: 'PhosphorRegular');
   static const compass = IconData(0xe1c8, fontFamily: 'PhosphorRegular');
-  static const crosshairSimple = IconData(
-    0xe1d8,
-    fontFamily: 'PhosphorRegular',
-  );
-  static const dotsThreeVertical = IconData(
-    0xe208,
-    fontFamily: 'PhosphorRegular',
-  );
   static const downloadSimple = IconData(0xe20c, fontFamily: 'PhosphorRegular');
   static const eye = IconData(0xe220, fontFamily: 'PhosphorRegular');
   static const eyeSlash = IconData(0xe224, fontFamily: 'PhosphorRegular');
@@ -75,8 +67,6 @@ abstract final class InkIcons {
   static const prohibit = IconData(0xe3de, fontFamily: 'PhosphorRegular');
   static const selectionAll = IconData(0xe746, fontFamily: 'PhosphorRegular');
   static const shieldCheck = IconData(0xe40c, fontFamily: 'PhosphorRegular');
-  static const signOut = IconData(0xe42a, fontFamily: 'PhosphorRegular');
-  static const skipForward = IconData(0xe5a6, fontFamily: 'PhosphorRegular');
   static const slidersHorizontal = IconData(
     0xe434,
     fontFamily: 'PhosphorRegular',

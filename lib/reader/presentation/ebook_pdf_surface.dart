@@ -116,27 +116,6 @@ class _EbookPdfSurfaceState extends State<EbookPdfSurface>
     if (mounted) setState(() => _trimmed = true);
   }
 
-  PdfPageLayout _horizontal(List<PdfPage> pages, PdfViewerParams params) {
-    final height = pages.fold<double>(1, (h, p) => math.max(h, p.height));
-    final width = pages.fold<double>(1, (w, p) => math.max(w, p.width));
-    final rects = <Rect>[];
-    for (var i = 0; i < pages.length; i++) {
-      final page = pages[i];
-      rects.add(
-        Rect.fromLTWH(
-          i * (width + params.margin) + (width - page.width) / 2,
-          (height - page.height) / 2,
-          page.width,
-          page.height,
-        ),
-      );
-    }
-    return PdfPageLayout(
-      pageLayouts: rects,
-      documentSize: Size(pages.length * (width + params.margin), height),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => EnhancedDocumentSurface(
     child: PdfViewer.file(
@@ -145,9 +124,14 @@ class _EbookPdfSurfaceState extends State<EbookPdfSurface>
       initialPageNumber: widget.initialPage,
       params: PdfViewerParams(
         backgroundColor: widget.settings.background.paperColor,
-        layoutPages: widget.settings.ebook.scroll ? null : _horizontal,
+        layoutStrategy: SequentialPagesLayout(
+          scrollDirection: widget.settings.ebook.scroll
+              ? Axis.vertical
+              : Axis.horizontal,
+          spacing: 12,
+          margin: 12,
+        ),
         pageDropShadow: null,
-        margin: 12,
         limitRenderingCache: true,
         maxImageBytesCachedOnMemory: _trimmed
             ? 16 * 1024 * 1024

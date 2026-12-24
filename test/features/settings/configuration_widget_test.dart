@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_dropdown.dart';
+import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/features/library/presentation/catalogue_detail_screen.dart';
 import 'package:inkora/features/library/presentation/library_screen.dart';
 import 'package:inkora/features/settings/application/ui_preferences_provider.dart';
@@ -71,7 +72,7 @@ void main({bool includeLifecycle = true}) {
             .path,
         '/setup',
       );
-      expect(find.text('Make Inkora yours'), findsOneWidget);
+      expect(find.byType(InkScreenHeader), findsNothing);
       for (var step = 0; step < 7; step++) {
         if (step == 0) {
           await tester.scrollUntilVisible(

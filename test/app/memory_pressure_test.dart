@@ -66,6 +66,7 @@ void main() {
       tester.binding.handleMemoryPressure();
       await tester.pump();
       expect(initializations, 0);
+      // ignore: deprecated_member_use, riverpod 3.5.0 deprecates `exists` before shipping `provider.exist`.
       expect(container.exists(coverRepositoryProvider), isFalse);
       observer.close();
       container.dispose();

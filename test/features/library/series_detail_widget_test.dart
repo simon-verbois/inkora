@@ -804,7 +804,7 @@ void main() {
       expect(find.byType(BookDetailScreen), findsOneWidget);
       expect(find.byType(ReaderScreen), findsNothing);
       expect(find.byKey(const Key('open-libraries')), findsOneWidget);
-      expect(find.byKey(const Key('detail-series-link')), findsOneWidget);
+      expect(find.byKey(const Key('detail-series-link')), findsNothing);
       expect(find.byKey(const Key('volume-download-v3')), findsOneWidget);
       expect(find.text('EPUB'), findsOneWidget);
       final read = find.byKey(const Key('book-detail-read'));

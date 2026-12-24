@@ -293,8 +293,8 @@ void main() {
                 .a;
         final header = find.byKey(const Key('home-header'));
         final headerBounds = tester.getRect(header);
-        expect(width('home'), 73);
-        expect(width('downloads'), 32);
+        expect(width('home'), 64);
+        expect(width('downloads'), 28);
         expect(opacity('home'), 1);
         expect(opacity('downloads'), 0);
         await tester.tap(find.byKey(const ValueKey('open-downloads')));
@@ -303,27 +303,51 @@ void main() {
         expect(tester.element(bar), same(element));
         expect(tester.getRect(bar), bounds);
         if (reduced) {
-          expect(width('home'), 32);
-          expect(width('downloads'), 73);
+          expect(width('home'), 28);
+          expect(width('downloads'), 64);
           expect(viewportOffset(tester), 0);
         } else {
-          expect(width('home'), closeTo(52.5, .1));
-          expect(width('downloads'), closeTo(52.5, .1));
+          expect(width('home'), closeTo(46, .1));
+          // The incoming toolbar slides in with its page instead of sitting
+          // still above the moving body.
+          expect(
+            tester.getTopLeft(find.byKey(const Key('downloads-header'))).dx,
+            greaterThan(0),
+          );
+          // The outgoing page keeps its full height under the fixed toolbar:
+          // its snapshot is neither squeezed nor shifted below the new header.
+          final snapshot = find.byType(RawImage);
+          expect(snapshot, findsOneWidget);
+          expect(
+            tester.getSize(snapshot).height,
+            closeTo(
+              tester.getSize(find.byKey(const ValueKey('shell-pages'))).height -
+                  tester.getSize(bar).height,
+              1,
+            ),
+          );
+          expect(width('downloads'), closeTo(46, .1));
           expect(opacity('home'), closeTo(.5, .01));
           expect(opacity('downloads'), closeTo(.5, .01));
           expect(viewportOffset(tester), inExclusiveRange(0, 1));
         }
         await tester.pumpAndSettle();
         expect(viewportOffset(tester), 0);
-        expect(width('downloads'), 73);
+        expect(width('downloads'), 64);
         await tester.tap(find.byKey(const Key('open-home')));
         await tester.pump();
         await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
         expect(viewportOffset(tester), reduced ? 0 : inExclusiveRange(-1, 0));
-        expect(tester.getRect(header), headerBounds);
+        // The toolbar travels with its page; reduced motion keeps it in place.
+        if (reduced) {
+          expect(tester.getRect(header), headerBounds);
+        } else {
+          expect(tester.getRect(header).left, lessThan(0));
+        }
         await tester.pumpAndSettle();
+        expect(tester.getRect(header), headerBounds);
         expect(tester.getRect(bar), bounds);
-        expect(width('home'), 73);
+        expect(width('home'), 64);
         await harness.close(tester);
       },
     );

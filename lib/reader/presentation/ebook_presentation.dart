@@ -46,28 +46,6 @@ abstract final class EbookPresentation {
     }
   }
 
-  static Future<void> cancelTurn() async {
-    if (!supported) return;
-    try {
-      await channel.invokeMethod<void>('cancelTurn');
-    } on MissingPluginException {
-      // The native reader may already be closing.
-    } on PlatformException {
-      // Navigation continues if the transient overlay has already detached.
-    }
-  }
-
-  static Future<void> setReaderActive(bool active) async {
-    if (!supported) return;
-    try {
-      await channel.invokeMethod<void>('readerActive', active);
-    } on MissingPluginException {
-      // An unsupported native reader does not warm turn previews.
-    } on PlatformException {
-      // Activity changes can outlive the native publication surface.
-    }
-  }
-
   static Future<bool> configure({
     required bool animations,
     required bool separator,

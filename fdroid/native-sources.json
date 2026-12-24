@@ -1,7 +1,7 @@
 {
   "flutter": {
-    "version": "3.47.7",
-    "revision": "abaf9c523780a608bd46686fd5e53740a07077f8"
+    "version": "3.50.4",
+    "revision": "fd84ba6db81a704a5cc59ea539c3ecc244c930b3"
   },
   "pdfium": {
     "version": "149.0.7811.0",

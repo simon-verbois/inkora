@@ -65,7 +65,7 @@ const settingsSections = [
     'Screen, orientation and page turning',
     InkIcons.slidersHorizontal,
     SettingsGroup.reading,
-    keywords: 'orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen',
+    keywords: 'orientation, rotation, keep screen on, brightness, volume keys, fullscreen',
   ),
   SettingsSection(
     'gestures',

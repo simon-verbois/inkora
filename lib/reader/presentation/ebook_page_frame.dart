@@ -24,7 +24,7 @@ Color ebookPageNumberInk(Color paper) {
 }
 
 /// Reserves the inset text area and positions the noninteractive folio.
-/// Page and curl updates rebuild only the folio, retaining the publication child.
+/// Page updates rebuild only the folio, retaining the publication child.
 class EbookPageFrame extends StatefulWidget {
   const EbookPageFrame({
     super.key,
@@ -34,7 +34,6 @@ class EbookPageFrame extends StatefulWidget {
     required this.onGeometryChanged,
     required this.child,
     this.onNativeInsets,
-    this.curlVisible,
   });
   final EbookSettings settings;
   final Color paper;
@@ -42,7 +41,6 @@ class EbookPageFrame extends StatefulWidget {
   final VoidCallback onGeometryChanged;
   final Widget child;
   final ValueChanged<EdgeInsets>? onNativeInsets;
-  final ValueListenable<bool>? curlVisible;
 
   @override
   State<EbookPageFrame> createState() => _EbookPageFrameState();
@@ -101,33 +99,30 @@ class _EbookPageFrameState extends State<EbookPageFrame> {
                     safe.bottom +
                     math.max(0, (insets.bottom - safe.bottom - height) / 2),
                 height: height,
-                child: _CurlFolio(
-                  visible: widget.curlVisible,
-                  child: IgnorePointer(
-                    child: ValueListenableBuilder<EbookPagination?>(
-                      valueListenable: widget.numbers,
-                      builder: (context, numbers, _) => Row(
-                        key: const Key('ebook-page-numbers'),
-                        textDirection: TextDirection.ltr,
-                        children: [
-                          for (var i = 0; i < (numbers?.pages.length ?? 0); i++)
-                            Expanded(
-                              child: Center(
-                                child: Text(
-                                  '${strings.number(numbers!.pages[i])} / ${strings.number(numbers.total)}',
-                                  key: ValueKey('ebook-page-number-$i'),
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    color: ink,
-                                    fontSize: 12,
-                                    height: 1,
-                                    fontWeight: FontWeight.w300,
-                                  ),
+                child: IgnorePointer(
+                  child: ValueListenableBuilder<EbookPagination?>(
+                    valueListenable: widget.numbers,
+                    builder: (context, numbers, _) => Row(
+                      key: const Key('ebook-page-numbers'),
+                      textDirection: TextDirection.ltr,
+                      children: [
+                        for (var i = 0; i < (numbers?.pages.length ?? 0); i++)
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                '${strings.number(numbers!.pages[i])} / ${strings.number(numbers.total)}',
+                                key: ValueKey('ebook-page-number-$i'),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: ink,
+                                  fontSize: 12,
+                                  height: 1,
+                                  fontWeight: FontWeight.w300,
                                 ),
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -135,25 +130,6 @@ class _EbookPageFrameState extends State<EbookPageFrame> {
           ],
         );
       },
-    );
-  }
-}
-
-class _CurlFolio extends StatelessWidget {
-  const _CurlFolio({required this.visible, required this.child});
-
-  final ValueListenable<bool>? visible;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final curl = visible;
-    if (curl == null) return child;
-    return ValueListenableBuilder<bool>(
-      valueListenable: curl,
-      child: child,
-      builder: (context, turning, child) =>
-          turning ? const SizedBox.shrink() : child!,
     );
   }
 }

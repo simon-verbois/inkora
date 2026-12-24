@@ -623,7 +623,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Connect your Komga server to start reading.",
     "Book details": "Book details",
-    "Page turn animation": "Page turn animation",
     "Center page divider": "Center page divider",
     "Upscaling and sharpening": "Upscaling and sharpening",
     "Strength": "Strength",
@@ -883,8 +882,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Grid or list, covers per row and information cards",
     "High contrast": "High contrast",
-    "Ignored while Reduce motion is on (Settings, Accessibility).":
-        "Ignored while Reduce motion is on (Settings, Accessibility).",
     "Keep screen on while reading": "Keep screen on while reading",
     "Larger touch targets": "Larger touch targets",
     "Libraries open in this order. You can still sort a list from its filters.": "Libraries open in this order. You can still sort a list from its filters.",
@@ -952,7 +949,7 @@ const Map<String, Map<String, String>> messages = {
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata",
     "log, debug, troubleshooting, errors, support, share log, clear log":
         "log, debug, troubleshooting, errors, support, share log, clear log",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "orientation, rotation, keep screen on, brightness, volume keys, fullscreen",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display",
@@ -1638,7 +1635,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Connectez-vous à votre serveur Komga pour commencer à lire.",
     "Book details": "Détails du livre",
-    "Page turn animation": "Animation de changement de page",
     "Center page divider": "Séparateur de page central",
     "Upscaling and sharpening": "Agrandissement et netteté",
     "Strength": "Intensité",
@@ -1898,7 +1894,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Grille ou liste, couvertures par ligne et fiches d’informations",
     "High contrast": "Contraste élevé",
-    "Ignored while Reduce motion is on (Settings, Accessibility).": "Ignorée lorsque « Réduire les animations » est activé (Paramètres, Accessibilité).",
     "Keep screen on while reading": "Garder l’écran allumé pendant la lecture",
     "Larger touch targets": "Zones tactiles plus grandes",
     "Libraries open in this order. You can still sort a list from its filters.": "Les bibliothèques s’ouvrent dans cet ordre. Vous pouvez toujours trier une liste depuis ses filtres.",
@@ -1963,7 +1958,7 @@ const Map<String, Map<String, String>> messages = {
         "langue, paramètres régionaux, traduction, langue du système",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "bibliothèques, disposition, grille, liste, couvertures, colonnes, accueil, page de série, page du livre, fiche d’informations, genres, scénariste, dessinateur, éditeur, étiquettes, sites web, métadonnées",
     "log, debug, troubleshooting, errors, support, share log, clear log": "journal, débogage, dépannage, erreurs, assistance, partager le journal, effacer le journal",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "orientation, rotation, écran allumé, luminosité, animation de page, touches de volume, plein écran",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "orientation, rotation, écran allumé, luminosité, touches de volume, plein écran",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "profil, manga, bande dessinée, webtoon, ebook, sens de lecture, de droite à gauche, mise en page, valeurs par défaut, ajustement, zoom, bibliothèque",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "mise à l’échelle, agrandissement, netteté, filtre, niveaux de gris, sépia, inversion, noirs profonds, préchargement, webtoon, cache, mémoire, résolution",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "serveur, connexion, identifiant, clé API, mot de passe, e-mail, utilisateur, Komga, URL, bibliothèques à afficher",
@@ -2636,7 +2631,6 @@ const Map<String, Map<String, String>> messages = {
         "Lesezeichen können nicht angezeigt werden.",
     "Connect your Komga server to start reading.": "Stellen Sie eine Verbindung zu Ihrem Komga-Server her, um mit dem Lesen zu beginnen.",
     "Book details": "Buchdetails",
-    "Page turn animation": "Animation beim Umblättern",
     "Center page divider": "Mittlere Seitentrennlinie",
     "Upscaling and sharpening": "Hochskalierung und Schärfung",
     "Strength": "Stärke",
@@ -2895,7 +2889,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Raster oder Liste, Cover pro Reihe und Infokarten",
     "High contrast": "Hoher Kontrast",
-    "Ignored while Reduce motion is on (Settings, Accessibility).": "Wird ignoriert, solange „Bewegung reduzieren“ aktiv ist (Einstellungen, Barrierefreiheit).",
     "Keep screen on while reading":
         "Bildschirm beim Lesen eingeschaltet lassen",
     "Larger touch targets": "Größere Touch-Ziele",
@@ -2960,7 +2953,7 @@ const Map<String, Map<String, String>> messages = {
         "Sprache, Gebietsschema, Übersetzung, Systemsprache",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "Bibliotheken, Layout, Raster, Liste, Cover, Spalten, Startseite, Serienseite, Buchseite, Infokarte, Genres, Autor, Zeichner, Verlag, Tags, Websites, Metadaten",
     "log, debug, troubleshooting, errors, support, share log, clear log": "Protokoll, Debug, Fehlerbehebung, Fehler, Support, Protokoll teilen, Protokoll löschen",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "Ausrichtung, Drehung, Bildschirm eingeschaltet lassen, Helligkeit, Umblätteranimation, Lautstärketasten, Vollbild",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "Ausrichtung, Drehung, Bildschirm eingeschaltet lassen, Helligkeit, Lautstärketasten, Vollbild",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "Profil, Manga, Comics, Webtoon, E-Book, Leserichtung, von rechts nach links, Seitenlayout, Standardwerte, Anpassen, Zoom, Bibliothek",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "Skalierung, Hochskalierung, Schärfung, Filter, Graustufen, Sepia, Invertieren, Schwarz vertiefen, Vorladen, Webtoon, Cache, Speicher, Auflösung",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "Server, Anmeldung, Login, API-Schlüssel, Passwort, E-Mail, Benutzer, Komga, URL, Verbindung, anzuzeigende Bibliotheken",
@@ -3645,7 +3638,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Conéctese a su servidor Komga para empezar a leer.",
     "Book details": "Detalles del libro",
-    "Page turn animation": "Animación al pasar página",
     "Center page divider": "Separador de página central",
     "Upscaling and sharpening": "Aumento de resolución y nitidez",
     "Strength": "Intensidad",
@@ -3905,7 +3897,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Cuadrícula o lista, portadas por fila y fichas de información",
     "High contrast": "Contraste alto",
-    "Ignored while Reduce motion is on (Settings, Accessibility).": "Se ignora mientras «Reducir el movimiento» está activado (Ajustes, Accesibilidad).",
     "Keep screen on while reading": "Mantener la pantalla encendida al leer",
     "Larger touch targets": "Zonas táctiles más grandes",
     "Libraries open in this order. You can still sort a list from its filters.": "Las bibliotecas se abren en este orden. Aun así, puede ordenar una lista desde sus filtros.",
@@ -3969,7 +3960,7 @@ const Map<String, Map<String, String>> messages = {
         "idioma, configuración regional, traducción, idioma del sistema",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "bibliotecas, diseño, cuadrícula, lista, portadas, columnas, inicio, página de la serie, página del libro, ficha de información, géneros, guionista, dibujante, editorial, etiquetas, sitios web, metadatos",
     "log, debug, troubleshooting, errors, support, share log, clear log": "registro, depuración, solución de problemas, errores, soporte, compartir registro, borrar registro",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "orientación, rotación, pantalla encendida, brillo, animación de página, teclas de volumen, pantalla completa",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "orientación, rotación, pantalla encendida, brillo, teclas de volumen, pantalla completa",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "perfil, manga, cómics, webtoon, ebook, dirección, de derecha a izquierda, diseño de página, valores predeterminados, ajustar, zoom, biblioteca",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "escalado, ampliación, nitidez, filtro, escala de grises, sepia, invertir, negros intensos, precarga, webtoon, caché, memoria, resolución",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "servidor, iniciar sesión, acceso, clave API, contraseña, correo, usuario, Komga, URL, conexión, bibliotecas que se van a mostrar",
@@ -4650,7 +4641,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Collega il tuo server Komga per iniziare a leggere.",
     "Book details": "Dettagli del libro",
-    "Page turn animation": "Animazione di cambio pagina",
     "Center page divider": "Divisore centrale della pagina",
     "Upscaling and sharpening": "Upscaling e nitidezza",
     "Strength": "Intensità",
@@ -4911,7 +4901,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Griglia o elenco, copertine per riga e schede informative",
     "High contrast": "Contrasto elevato",
-    "Ignored while Reduce motion is on (Settings, Accessibility).": "Ignorata mentre «Riduci movimento» è attivo (Impostazioni, Accessibilità).",
     "Keep screen on while reading":
         "Mantieni lo schermo acceso durante la lettura",
     "Larger touch targets": "Aree di tocco più grandi",
@@ -4977,7 +4966,7 @@ const Map<String, Map<String, String>> messages = {
         "lingua, impostazioni locali, traduzione, lingua di sistema",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "librerie, layout, griglia, elenco, copertine, colonne, home, pagina della serie, pagina del libro, scheda informativa, generi, sceneggiatore, disegnatore, editore, tag, siti web, metadati",
     "log, debug, troubleshooting, errors, support, share log, clear log": "registro, debug, risoluzione dei problemi, errori, assistenza, condividi registro, cancella registro",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "orientamento, rotazione, schermo acceso, luminosità, animazione pagina, tasti del volume, schermo intero",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "orientamento, rotazione, schermo acceso, luminosità, tasti del volume, schermo intero",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "profilo, manga, fumetti, webtoon, ebook, direzione, da destra a sinistra, layout pagina, valori predefiniti, adatta, zoom, libreria",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "scala, ingrandimento, nitidezza, filtro, scala di grigi, seppia, inverti, neri profondi, precaricamento, webtoon, cache, memoria, risoluzione",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "server, accesso, login, chiave API, password, e-mail, utente, Komga, URL, connessione, librerie da visualizzare",
@@ -5655,7 +5644,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Połącz się ze swoim serwerem Komga, aby zacząć czytać.",
     "Book details": "Szczegóły książki",
-    "Page turn animation": "Animacja przewracania stron",
     "Center page divider": "Środkowy separator stron",
     "Upscaling and sharpening": "Skalowanie w górę i wyostrzanie",
     "Strength": "Siła",
@@ -5915,7 +5903,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Siatka lub lista, okładki w rzędzie i karty informacyjne",
     "High contrast": "Wysoki kontrast",
-    "Ignored while Reduce motion is on (Settings, Accessibility).": "Ignorowana, gdy włączone jest „Ogranicz ruch” (Ustawienia, Dostępność).",
     "Keep screen on while reading": "Nie wygaszaj ekranu podczas czytania",
     "Larger touch targets": "Większe obszary dotykowe",
     "Libraries open in this order. You can still sort a list from its filters.": "Biblioteki otwierają się w tej kolejności. Nadal możesz posortować listę za pomocą filtrów.",
@@ -5979,7 +5966,7 @@ const Map<String, Map<String, String>> messages = {
         "język, ustawienia regionalne, tłumaczenie, język systemu",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "biblioteki, układ, siatka, lista, okładki, kolumny, ekran główny, strona serii, strona książki, karta informacyjna, gatunki, scenarzysta, rysownik, wydawca, tagi, strony internetowe, metadane",
     "log, debug, troubleshooting, errors, support, share log, clear log": "dziennik, debugowanie, rozwiązywanie problemów, błędy, pomoc techniczna, udostępnij dziennik, wyczyść dziennik",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "orientacja, obrót, ekran włączony, jasność, animacja przewracania stron, przyciski głośności, pełny ekran",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "orientacja, obrót, ekran włączony, jasność, przyciski głośności, pełny ekran",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "profil, manga, komiksy, webtoon, ebook, kierunek, od prawej do lewej, układ strony, ustawienia domyślne, dopasowanie, powiększenie, biblioteka",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "skalowanie, powiększanie, wyostrzanie, filtr, skala szarości, sepia, odwrócenie, głębsza czerń, wstępne ładowanie, webtoon, pamięć podręczna, pamięć, rozdzielczość",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "serwer, logowanie, login, klucz API, hasło, e-mail, użytkownik, Komga, URL, połączenie, biblioteki do wyświetlenia",
@@ -6671,7 +6658,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Maak verbinding met uw Komga-server om te beginnen met lezen.",
     "Book details": "Boekgegevens",
-    "Page turn animation": "Animatie bij het omslaan van een pagina",
     "Center page divider": "Middenlijn tussen pagina’s",
     "Upscaling and sharpening": "Opschalen en verscherpen",
     "Strength": "Sterkte",
@@ -6932,7 +6918,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Raster of lijst, omslagen per rij en infokaarten",
     "High contrast": "Hoog contrast",
-    "Ignored while Reduce motion is on (Settings, Accessibility).": "Wordt genegeerd zolang ‘Beweging verminderen’ aan staat (Instellingen, Toegankelijkheid).",
     "Keep screen on while reading": "Scherm aan houden tijdens het lezen",
     "Larger touch targets": "Grotere tikdoelen",
     "Libraries open in this order. You can still sort a list from its filters.": "Bibliotheken openen in deze volgorde. Je kunt een lijst nog steeds sorteren via de filters.",
@@ -6997,7 +6982,7 @@ const Map<String, Map<String, String>> messages = {
         "taal, landinstelling, vertaling, systeemtaal",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "bibliotheken, lay-out, raster, lijst, omslagen, kolommen, start, seriepagina, boekpagina, infokaart, genres, schrijver, tekenaar, uitgever, tags, websites, metadata",
     "log, debug, troubleshooting, errors, support, share log, clear log": "logboek, debug, probleemoplossing, fouten, ondersteuning, logboek delen, logboek wissen",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "oriëntatie, rotatie, scherm aan houden, helderheid, bladeranimatie, volumetoetsen, volledig scherm",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "oriëntatie, rotatie, scherm aan houden, helderheid, volumetoetsen, volledig scherm",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "profiel, manga, strips, webtoon, e-boek, richting, van rechts naar links, paginalay-out, standaardwaarden, passend, zoom, bibliotheek",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "schaling, opschalen, verscherping, filter, grijstinten, sepia, omkeren, diepere zwarttinten, voorladen, webtoon, cache, geheugen, resolutie",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "server, inloggen, login, API-sleutel, wachtwoord, e-mail, gebruiker, Komga, URL, verbinding, te tonen bibliotheken",
@@ -7679,7 +7664,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Ligue-se ao seu servidor Komga para começar a ler.",
     "Book details": "Detalhes do livro",
-    "Page turn animation": "Animação de virar de página",
     "Center page divider": "Divisória central da página",
     "Upscaling and sharpening": "Aumento de resolução e nitidez",
     "Strength": "Intensidade",
@@ -7939,7 +7923,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Grelha ou lista, capas por linha e fichas de informação",
     "High contrast": "Contraste elevado",
-    "Ignored while Reduce motion is on (Settings, Accessibility).": "Ignorada enquanto «Reduzir movimento» estiver ativado (Definições, Acessibilidade).",
     "Keep screen on while reading": "Manter o ecrã ligado durante a leitura",
     "Larger touch targets": "Áreas de toque maiores",
     "Libraries open in this order. You can still sort a list from its filters.": "As bibliotecas abrem nesta ordem. Pode, ainda assim, ordenar uma lista a partir dos seus filtros.",
@@ -8004,7 +7987,7 @@ const Map<String, Map<String, String>> messages = {
         "idioma, região, tradução, idioma do sistema",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "bibliotecas, disposição, grelha, lista, capas, colunas, início, página da série, página do livro, ficha de informação, géneros, argumentista, desenhador, editora, etiquetas, sites, metadados",
     "log, debug, troubleshooting, errors, support, share log, clear log": "registo, depuração, resolução de problemas, erros, suporte, partilhar registo, limpar registo",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "orientação, rotação, ecrã ligado, brilho, animação de página, teclas de volume, ecrã inteiro",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "orientação, rotação, ecrã ligado, brilho, teclas de volume, ecrã inteiro",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "perfil, manga, banda desenhada, webtoon, ebook, direção, da direita para a esquerda, disposição da página, valores predefinidos, ajustar, zoom, biblioteca",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "escala, ampliação, nitidez, filtro, escala de cinzentos, sépia, inverter, pretos intensos, pré-carregamento, webtoon, cache, memória, resolução",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "servidor, iniciar sessão, início de sessão, chave API, palavra-passe, e-mail, utilizador, Komga, URL, ligação, bibliotecas a apresentar",
@@ -8684,7 +8667,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Conectați-vă la serverul Komga pentru a începe lectura.",
     "Book details": "Detalii despre carte",
-    "Page turn animation": "Animația de răsfoire a paginilor",
     "Center page divider": "Separator central de pagină",
     "Upscaling and sharpening":
         "Mărirea rezoluției și accentuarea contururilor",
@@ -8944,7 +8926,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Grilă sau listă, coperți pe rând și fișe de informații",
     "High contrast": "Contrast ridicat",
-    "Ignored while Reduce motion is on (Settings, Accessibility).": "Ignorată cât timp „Reducere animații” este activată (Setări, Accesibilitate).",
     "Keep screen on while reading":
         "Păstrează ecranul aprins în timpul lecturii",
     "Larger touch targets": "Zone de atingere mai mari",
@@ -9009,7 +8990,7 @@ const Map<String, Map<String, String>> messages = {
         "limbă, setări regionale, traducere, limba sistemului",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "biblioteci, aspect, grilă, listă, coperți, coloane, pagina principală, pagina seriei, pagina cărții, fișă de informații, genuri, scenarist, desenator, editor, etichete, site-uri web, metadate",
     "log, debug, troubleshooting, errors, support, share log, clear log": "jurnal, depanare, rezolvarea problemelor, erori, asistență, distribuie jurnalul, șterge jurnalul",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "orientare, rotire, ecran aprins, luminozitate, animația paginii, taste de volum, ecran complet",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "orientare, rotire, ecran aprins, luminozitate, taste de volum, ecran complet",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "profil, manga, benzi desenate, webtoon, ebook, direcție, de la dreapta la stânga, aspectul paginii, valori implicite, potrivire, zoom, bibliotecă",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "scalare, mărire, claritate, filtru, tonuri de gri, sepia, inversare, negru profund, preîncărcare, webtoon, cache, memorie, rezoluție",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "server, autentificare, login, cheie API, parolă, e-mail, utilizator, Komga, URL, conexiune, biblioteci de afișat",
@@ -9702,7 +9683,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Συνδεθείτε στον διακομιστή Komga για να ξεκινήσετε την ανάγνωση.",
     "Book details": "Λεπτομέρειες βιβλίου",
-    "Page turn animation": "Κινούμενη εικόνα αλλαγής σελίδας",
     "Center page divider": "Κεντρικός διαχωριστής σελίδων",
     "Upscaling and sharpening": "Αναβάθμιση ανάλυσης και ενίσχυση ευκρίνειας",
     "Strength": "Ένταση",
@@ -9966,7 +9946,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Πλέγμα ή λίστα, εξώφυλλα ανά σειρά και κάρτες πληροφοριών",
     "High contrast": "Υψηλή αντίθεση",
-    "Ignored while Reduce motion is on (Settings, Accessibility).": "Αγνοείται όταν είναι ενεργή η «Μείωση κίνησης» (Ρυθμίσεις, Προσβασιμότητα).",
     "Keep screen on while reading":
         "Διατήρηση της οθόνης αναμμένης κατά την ανάγνωση",
     "Larger touch targets": "Μεγαλύτερες περιοχές αφής",
@@ -10031,7 +10010,7 @@ const Map<String, Map<String, String>> messages = {
         "γλώσσα, τοπικές ρυθμίσεις, μετάφραση, γλώσσα συστήματος",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "βιβλιοθήκες, διάταξη, πλέγμα, λίστα, εξώφυλλα, στήλες, αρχική, σελίδα σειράς, σελίδα βιβλίου, κάρτα πληροφοριών, είδη, συγγραφέας, σχεδιαστής, εκδότης, ετικέτες, ιστοσελίδες, μεταδεδομένα",
     "log, debug, troubleshooting, errors, support, share log, clear log": "αρχείο καταγραφής, εντοπισμός σφαλμάτων, αντιμετώπιση προβλημάτων, σφάλματα, υποστήριξη, κοινοποίηση καταγραφής, εκκαθάριση καταγραφής",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "προσανατολισμός, περιστροφή, αναμμένη οθόνη, φωτεινότητα, κίνηση σελίδας, πλήκτρα έντασης, πλήρης οθόνη",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "προσανατολισμός, περιστροφή, αναμμένη οθόνη, φωτεινότητα, πλήκτρα έντασης, πλήρης οθόνη",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "προφίλ, manga, κόμικς, webtoon, ebook, κατεύθυνση, από δεξιά προς αριστερά, διάταξη σελίδας, προεπιλογές, προσαρμογή, ζουμ, βιβλιοθήκη",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "κλιμάκωση, μεγέθυνση, όξυνση, φίλτρο, αποχρώσεις του γκρι, σέπια, αντιστροφή, βαθύτερα μαύρα, προφόρτωση, webtoon, cache, μνήμη, ανάλυση",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "διακομιστής, σύνδεση, είσοδος, κλειδί API, κωδικός πρόσβασης, email, χρήστης, Komga, URL, βιβλιοθήκες προς εμφάνιση",
@@ -10707,7 +10686,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Csatlakozzon a Komga-kiszolgálójához az olvasás megkezdéséhez.",
     "Book details": "A könyv adatai",
-    "Page turn animation": "Oldalfordítási animáció",
     "Center page divider": "Oldalelválasztó középen",
     "Upscaling and sharpening": "Felskálázás és élesítés",
     "Strength": "Erősség",
@@ -10967,7 +10945,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Rács vagy lista, soronkénti borítók és információs kártyák",
     "High contrast": "Magas kontraszt",
-    "Ignored while Reduce motion is on (Settings, Accessibility).": "Figyelmen kívül marad, amíg a „Mozgáscsökkentés” be van kapcsolva (Beállítások, Kisegítő lehetőségek).",
     "Keep screen on while reading":
         "Képernyő bekapcsolva tartása olvasás közben",
     "Larger touch targets": "Nagyobb érintési felületek",
@@ -11031,7 +11008,7 @@ const Map<String, Map<String, String>> messages = {
         "nyelv, területi beállítás, fordítás, rendszernyelv",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "könyvtárak, elrendezés, rács, lista, borítók, oszlopok, kezdőlap, sorozatoldal, könyvoldal, információs kártya, műfajok, író, rajzoló, kiadó, címkék, weboldalak, metaadatok",
     "log, debug, troubleshooting, errors, support, share log, clear log": "napló, hibakeresés, hibaelhárítás, hibák, támogatás, napló megosztása, napló törlése",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "tájolás, forgatás, képernyő bekapcsolva, fényerő, lapozási animáció, hangerőgombok, teljes képernyő",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "tájolás, forgatás, képernyő bekapcsolva, fényerő, hangerőgombok, teljes képernyő",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "profil, manga, képregények, webtoon, e-könyv, irány, jobbról balra, oldalelrendezés, alapértelmezések, illesztés, nagyítás, könyvtár",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "skálázás, felskálázás, élesítés, szűrő, szürkeárnyalat, szépia, invertálás, mélyebb feketék, előtöltés, webtoon, gyorsítótár, memória, felbontás",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "szerver, bejelentkezés, belépés, API-kulcs, jelszó, e-mail, felhasználó, Komga, URL, kapcsolat, megjelenítendő könyvtárak",
@@ -11700,7 +11677,6 @@ const Map<String, Map<String, String>> messages = {
     "Connect your Komga server to start reading.":
         "Připojte se ke svému serveru Komga a začněte číst.",
     "Book details": "Podrobnosti o knize",
-    "Page turn animation": "Animace otáčení stránky",
     "Center page divider": "Středový oddělovač stránek",
     "Upscaling and sharpening": "Zvětšení a zaostření",
     "Strength": "Síla",
@@ -11958,8 +11934,6 @@ const Map<String, Map<String, String>> messages = {
     "Grid or list, covers per row and information cards":
         "Mřížka nebo seznam, obálky na řádek a informační karty",
     "High contrast": "Vysoký kontrast",
-    "Ignored while Reduce motion is on (Settings, Accessibility).":
-        "Ignorováno, dokud je zapnuto „Omezit pohyb“ (Nastavení, Přístupnost).",
     "Keep screen on while reading": "Nechat obrazovku při čtení zapnutou",
     "Larger touch targets": "Větší dotykové plochy",
     "Libraries open in this order. You can still sort a list from its filters.": "Knihovny se otevírají v tomto pořadí. Seznam můžete stále seřadit z jeho filtrů.",
@@ -12026,7 +12000,7 @@ const Map<String, Map<String, String>> messages = {
         "jazyk, místní nastavení, překlad, systémový jazyk",
     "libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata": "knihovny, rozvržení, mřížka, seznam, obálky, sloupce, domů, stránka série, stránka knihy, informační karta, žánry, scenárista, kreslíř, nakladatel, štítky, webové stránky, metadata",
     "log, debug, troubleshooting, errors, support, share log, clear log": "protokol, ladění, řešení potíží, chyby, podpora, sdílet protokol, vymazat protokol",
-    "orientation, rotation, keep screen on, brightness, page turn animation, volume keys, fullscreen": "orientace, otáčení, zapnutá obrazovka, jas, animace stránky, tlačítka hlasitosti, celá obrazovka",
+    "orientation, rotation, keep screen on, brightness, volume keys, fullscreen": "orientace, otáčení, zapnutá obrazovka, jas, tlačítka hlasitosti, celá obrazovka",
     "profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library": "profil, manga, komiksy, webtoon, e-kniha, směr, zprava doleva, rozvržení stránky, výchozí hodnoty, přizpůsobení, zoom, knihovna",
     "scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution": "škálování, zvětšení, zostření, filtr, odstíny šedi, sépie, inverze, sytější černá, přednačítání, webtoon, mezipaměť, paměť, rozlišení",
     "server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display": "server, přihlášení, login, klíč API, heslo, e-mail, uživatel, Komga, URL, připojení, knihovny k zobrazení",

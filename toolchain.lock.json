@@ -1,9 +1,9 @@
 {
   "flutter": {
-    "version": "3.47.7",
-    "dart": "3.13.5",
-    "url": "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.7-stable.tar.xz",
-    "sha256": "af7455f540df951184c7953fbe3cf884766e7541dacf8571f9f582db03dd6230"
+    "version": "3.50.4",
+    "dart": "3.14.4",
+    "url": "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.4-stable.tar.xz",
+    "sha256": "42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468"
   },
   "jdk": {
     "version": "21.0.12.1+1",
@@ -18,6 +18,7 @@
   },
   "androidPackages": [
     "platform-tools@37.0.1",
+    "platforms;android-37.0@2",
     "platforms;android-36@2",
     "platforms;android-35@2",
     "build-tools;36.0.0@36.0.0",

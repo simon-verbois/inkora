@@ -22,11 +22,6 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(EbookPresentation.channel, null);
   });
-  test('cancelling a native turn sends no publication data', () async {
-    await EbookPresentation.cancelTurn();
-    expect(calls.single.method, 'cancelTurn');
-    expect(calls.single.arguments, isNull);
-  });
   test('page insets use rounded physical pixels in edge order', () async {
     await EbookPresentation.setPageInsets(
       const EdgeInsets.fromLTRB(10.2, 20.8, 30, 40),

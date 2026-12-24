@@ -16,10 +16,6 @@ enum HomeShelf {
   /// Source message: the chip and the section title.
   final String label;
 
-  /// Whether the shelf is a server list cached by the Home shelf repository
-  /// (the reading shelves have their own, progress-aware repository).
-  bool get isServerList => index >= releasedBooks.index;
-
   /// What the shelf lists.
   CatalogueKind get kind => this == addedSeries || this == updatedSeries
       ? CatalogueKind.series

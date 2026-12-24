@@ -146,7 +146,6 @@ void main() {
         const ReadingOverrides(
           spreadPairing: SpreadPairing.unshifted,
           spacing: 12,
-          pageAnimation: false,
         ),
       );
       await repository.store.saveSpreadAnalysis(
@@ -160,7 +159,6 @@ void main() {
       final value = await repository.store.settings(manifest).first;
       expect(value.spreadOffset, false);
       expect(value.spacing, 12);
-      expect(value.pageAnimation, false);
     },
   );
   test('cancelled opening does not persist a fallback decision', () async {

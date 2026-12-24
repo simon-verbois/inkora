@@ -54,13 +54,8 @@ void main() {
         for (final request in adapter.requests)
           request.uri.path.split('/api/v1/').last: request.uri.queryParameters,
       };
-      expect(requests.keys, {
-        'books',
-        'books/latest',
-        'series/new',
-        'series/updated',
-      });
-      expect(requests['books/latest']!['size'], '$homeShelfSize');
+      expect(requests.keys, {'books', 'series/new', 'series/updated'});
+      expect(requests['series/new']!['size'], '$homeShelfSize');
       final books = adapter.requests
           .where((request) => request.uri.path.endsWith('/books'))
           .map((request) => request.uri.queryParameters)
@@ -69,6 +64,9 @@ void main() {
         books.map((query) => query['sort']),
         unorderedEquals([
           'metadata.releaseDate,desc',
+          // Recently added follows creation, not the `latest` endpoint's
+          // last-modified order.
+          'createdDate,desc',
           'readProgress.readDate,desc',
         ]),
       );

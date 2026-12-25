@@ -10,6 +10,24 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.16] - 2026-12-25
+
+### Changed
+
+- **Deepen blacks** is now on by default for pages without a saved choice.
+  Anything you already switched on or off keeps its value.
+- Creating a reading profile and confirming its deletion now use a dialog
+  instead of a bottom sheet, so the name field is no longer hidden by the
+  keyboard.
+
+### Fixed
+
+- The new upscaling "Method" labels and description showed in English in every
+  other language. They are now translated, and the build checks that the
+  generated translations are up to date.
+- Several French settings descriptions were awkward or mistranslated (Deepen
+  blacks, double-tap, image scaling, Webtoon memory, recommended preset).
+
 ## [2026.52.15] - 2026-12-25
 
 ### Added

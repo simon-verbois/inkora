@@ -96,7 +96,10 @@ void main() {
           home: Scaffold(
             body: ReaderViewport(
               reader: OpenReader(manifest, source, layout.locate(offset)),
-              settings: const ReadingSettings(mode: ReadingMode.webtoon),
+              settings: const ReadingSettings(
+                mode: ReadingMode.webtoon,
+                deepenBlacks: false,
+              ),
               saveLocator: (_) async {},
             ),
           ),
@@ -139,9 +142,10 @@ void main() {
             )
             .fold<int>(0, (sum, image) => sum + image.decodeBudget!),
         lessThanOrEqualTo(
-          const ReadingSettings(mode: ReadingMode.webtoon)
-                  .webtoonProfile
-                  .memoryMiB *
+          const ReadingSettings(
+                mode: ReadingMode.webtoon,
+                deepenBlacks: false,
+              ).webtoonProfile.memoryMiB *
               1024 *
               1024,
         ),
@@ -171,7 +175,10 @@ void main() {
         MaterialApp(
           home: ReaderViewport(
             reader: OpenReader(manifest, source, ReaderLocator(0)),
-            settings: const ReadingSettings(mode: ReadingMode.webtoon),
+            settings: const ReadingSettings(
+              mode: ReadingMode.webtoon,
+              deepenBlacks: false,
+            ),
             saveLocator: (_) async {},
           ),
         ),
@@ -189,9 +196,10 @@ void main() {
         expect(
           allowance,
           lessThanOrEqualTo(
-            const ReadingSettings(mode: ReadingMode.webtoon)
-                    .webtoonProfile
-                    .memoryMiB *
+            const ReadingSettings(
+                  mode: ReadingMode.webtoon,
+                  deepenBlacks: false,
+                ).webtoonProfile.memoryMiB *
                 1024 *
                 1024,
           ),
@@ -219,7 +227,10 @@ void main() {
         MaterialApp(
           home: ReaderViewport(
             reader: reader,
-            settings: const ReadingSettings(mode: ReadingMode.webtoon),
+            settings: const ReadingSettings(
+              mode: ReadingMode.webtoon,
+              deepenBlacks: false,
+            ),
             saveLocator: (locator) async => saved.add(locator),
           ),
         ),
@@ -309,7 +320,10 @@ void main() {
               source,
               ReaderLocator(0),
             ),
-            settings: const ReadingSettings(mode: ReadingMode.webtoon),
+            settings: const ReadingSettings(
+              mode: ReadingMode.webtoon,
+              deepenBlacks: false,
+            ),
             saveLocator: (_) async {},
           ),
         ),
@@ -441,7 +455,7 @@ void main() {
       await mount(
         tester,
         OpenReader(readerManifest(count: 30), source, ReaderLocator(0)),
-        const ReadingSettings(mode: ReadingMode.webtoon),
+        const ReadingSettings(mode: ReadingMode.webtoon, deepenBlacks: false),
         [],
       );
       await settleReaderImages(tester);
@@ -482,7 +496,7 @@ void main() {
       await mount(
         tester,
         OpenReader(manifest, FixturePageSource(), ReaderLocator(0)),
-        const ReadingSettings(mode: ReadingMode.webtoon),
+        const ReadingSettings(mode: ReadingMode.webtoon, deepenBlacks: false),
         [],
       );
       await settleReaderImages(tester);
@@ -525,7 +539,7 @@ void main() {
       await mount(
         tester,
         OpenReader(readerManifest(count: 30), source, ReaderLocator(0)),
-        const ReadingSettings(mode: ReadingMode.webtoon),
+        const ReadingSettings(mode: ReadingMode.webtoon, deepenBlacks: false),
         [],
       );
       await tester.pump();

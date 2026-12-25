@@ -219,7 +219,7 @@ final class ReadingSettings {
     SpreadPairing? spreadPairing,
     bool? automaticSpreadOffset,
     this.imageQuality = const {},
-    this.deepenBlacks = false,
+    this.deepenBlacks = true,
     this.ebook = const EbookSettings(),
   }) : background =
            background ??
@@ -374,7 +374,7 @@ final class ReadingSettings {
     int? memory;
     bool? offset;
     SpreadPairing? pairing;
-    var deepenBlacks = false;
+    var deepenBlacks = true;
     final ebook = <String, dynamic>{};
     final images = <RasterFormat, RasterQuality>{};
     for (final layer in layers) {

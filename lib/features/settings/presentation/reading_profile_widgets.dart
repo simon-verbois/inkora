@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
+import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_dropdown.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../reader/data/reader_store.dart';
@@ -132,10 +134,10 @@ Future<NewReadingProfile?> showNewReadingProfileSheet(
   BuildContext context, {
   required List<ReadingProfile> custom,
   String? suggestedBase,
-}) => showInkPopup<NewReadingProfile>(
+}) => showDialog<NewReadingProfile>(
   context: context,
-  title: 'New profile',
-  child: _NewReadingProfileForm(custom: custom, base: suggestedBase),
+  animationStyle: InkoraMotion.fastStyle(context),
+  builder: (_) => _NewReadingProfileForm(custom: custom, base: suggestedBase),
 );
 
 class _NewReadingProfileForm extends StatefulWidget {
@@ -161,64 +163,59 @@ class _NewReadingProfileFormState extends State<_NewReadingProfileForm> {
   Widget build(BuildContext context) {
     final choices = readingProfileChoices(widget.custom);
     final valid = _name.text.trim().isNotEmpty;
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        0,
-        24,
-        24 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            key: const Key('reading-profile-name'),
-            controller: _name,
-            autofocus: true,
-            maxLength: ReadingProfile.maxNameLength,
-            textInputAction: TextInputAction.done,
-            decoration: InputDecoration(labelText: context.tr('Profile name')),
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => valid ? _submit() : null,
-          ),
-          const SizedBox(height: 12),
-          InkDropdown<String>(
-            key: const Key('reading-profile-base'),
-            value: _base,
-            decoration: InputDecoration(labelText: context.tr('Start from')),
-            items: [
-              for (final profile in choices)
-                InkDropdownOption(
-                  key: ValueKey('reading-profile-base-${profile.id}'),
-                  value: profile.id,
-                  child: profile.builtIn
-                      ? LText(profile.name)
-                      : Text(profile.name),
-                ),
-            ],
-            onChanged: (value) => setState(() => _base = value),
-          ),
-          const SizedBox(height: 24),
-          OverflowBar(
-            alignment: MainAxisAlignment.end,
-            spacing: 12,
-            overflowSpacing: 12,
-            children: [
-              OutlinedButton(
-                key: const Key('reading-profile-cancel'),
-                onPressed: () => Navigator.pop(context),
-                child: const LText('Cancel'),
+    return InkDialog(
+      title: 'New profile',
+      scrollable: true,
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('reading-profile-name'),
+              controller: _name,
+              autofocus: true,
+              maxLength: ReadingProfile.maxNameLength,
+              textInputAction: TextInputAction.done,
+              decoration: InputDecoration(
+                labelText: context.tr('Profile name'),
               ),
-              FilledButton(
-                key: const Key('reading-profile-create'),
-                onPressed: valid ? _submit : null,
-                child: const LText('Create'),
-              ),
-            ],
-          ),
-        ],
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => valid ? _submit() : null,
+            ),
+            const SizedBox(height: InkSpace.md),
+            InkDropdown<String>(
+              key: const Key('reading-profile-base'),
+              value: _base,
+              decoration: InputDecoration(labelText: context.tr('Start from')),
+              items: [
+                for (final profile in choices)
+                  InkDropdownOption(
+                    key: ValueKey('reading-profile-base-${profile.id}'),
+                    value: profile.id,
+                    child: profile.builtIn
+                        ? LText(profile.name)
+                        : Text(profile.name),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _base = value),
+            ),
+          ],
+        ),
       ),
+      actions: [
+        TextButton(
+          key: const Key('reading-profile-cancel'),
+          onPressed: () => Navigator.pop(context),
+          child: const LText('Cancel'),
+        ),
+        FilledButton(
+          key: const Key('reading-profile-create'),
+          onPressed: valid ? _submit : null,
+          child: const LText('Create'),
+        ),
+      ],
     );
   }
 
@@ -235,49 +232,14 @@ Future<bool> confirmReadingProfileAction(
   required String message,
   List<Object?> arguments = const [],
   required String action,
-}) async =>
-    await showInkPopup<bool>(
-      context: context,
-      heightFactor: .45,
-      child: Builder(
-        builder: (sheetContext) => SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              InkSheetHeader(title: title),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    LText(message, arguments: arguments),
-                    const SizedBox(height: 24),
-                    OverflowBar(
-                      alignment: MainAxisAlignment.end,
-                      spacing: 12,
-                      overflowSpacing: 12,
-                      children: [
-                        OutlinedButton(
-                          key: const Key('reading-profile-confirm-cancel'),
-                          onPressed: () => Navigator.pop(sheetContext, false),
-                          child: const LText('Cancel'),
-                        ),
-                        FilledButton(
-                          key: const Key('reading-profile-confirm'),
-                          onPressed: () => Navigator.pop(sheetContext, true),
-                          child: LText(action),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ) ==
-    true;
+}) => confirmInk(
+  context,
+  title: title,
+  message: message,
+  messageArguments: arguments,
+  confirmLabel: action,
+  destructive: true,
+);
 
 /// Chooses the reading profile of one library above its own settings.
 class LibraryProfilePicker extends StatefulWidget {

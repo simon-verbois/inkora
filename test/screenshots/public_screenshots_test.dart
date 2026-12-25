@@ -347,6 +347,20 @@ void main() {
         await tester.drag(find.byType(ListView).last, const Offset(0, -700));
         await tester.pumpAndSettle();
         await capture('phone-reading-profiles', public: false);
+        // New profile is a popup that stays usable above the keyboard.
+        await tester.tap(find.byKey(const Key('reading-profile-new')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('reading-profile-name')),
+          'Night manga',
+        );
+        tester.view.viewInsets = const FakeViewPadding(bottom: 500);
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pumpAndSettle();
+        await capture('phone-reading-profile-new-dialog', public: false);
+        tester.view.resetViewInsets();
+        await tester.tap(find.byKey(const Key('reading-profile-cancel')));
+        await tester.pumpAndSettle();
         for (final (name, id) in [
           ('custom', customProfileId),
           ('builtin', 'builtin-manga'),

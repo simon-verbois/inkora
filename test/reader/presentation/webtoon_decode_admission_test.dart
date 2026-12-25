@@ -81,7 +81,10 @@ void main() {
                   source,
                   ReaderLocator(0, height == 4286 ? .5 : .8),
                 ),
-                settings: const ReadingSettings(mode: ReadingMode.webtoon),
+                settings: const ReadingSettings(
+                  mode: ReadingMode.webtoon,
+                  deepenBlacks: false,
+                ),
                 saveLocator: (_) async {},
               ),
             ),

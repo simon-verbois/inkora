@@ -28,7 +28,7 @@ void main() {
         'png': {'filter': 'sepia'},
       },
     });
-    expect(ReadingSettings.resolve([legacy]).deepenBlacks, isFalse);
+    expect(ReadingSettings.resolve([legacy]).deepenBlacks, isTrue);
     const enabled = ReadingOverrides(deepenBlacks: true);
     final inherited = ReadingSettings.resolve([enabled, legacy]);
     expect(inherited.deepenBlacks, isTrue);

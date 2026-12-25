@@ -105,6 +105,7 @@ void main() {
     await reveal(tester, find.byKey(const Key('reading-profile-new')));
     await tester.tap(find.byKey(const Key('reading-profile-new')));
     await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget, reason: 'a popup');
     expect(
       tester
           .widget<FilledButton>(find.byKey(const Key('reading-profile-create')))
@@ -158,7 +159,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('reading-profile-delete')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('reading-profile-confirm')));
+    await tester.tap(find.byKey(const Key('ink-confirm-accept')));
     await settleAsync(tester, delay: const Duration(milliseconds: 50));
     expect(await profiles(), isEmpty);
     expect(

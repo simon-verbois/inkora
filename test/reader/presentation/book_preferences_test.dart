@@ -51,7 +51,7 @@ void main() {
           locale: const Locale('fr'),
           bookOnly: true,
         );
-        final label = find.text('Renforcer les noirs');
+        final label = find.text('Noirs profonds');
         final tile = find.ancestor(
           of: label,
           matching: find.byType(SwitchListTile),

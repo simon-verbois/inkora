@@ -1025,6 +1025,10 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Profiles",
     "Built-in": "Built-in",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "A profile is a reading template. Libraries that use it follow every change you make to it.",
+    "Method": "Method",
+    "Standard": "Standard",
+    "Edge-adaptive (experimental)": "Edge-adaptive (experimental)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.",
   },
   "fr": {
     "Read your Komga libraries, even offline.":
@@ -1339,7 +1343,7 @@ const Map<String, Map<String, String>> messages = {
     "Ready to read": "Prêt à lire",
     "Recently updated": "Mises à jour récentes",
     "Recommended · sharp strips with smooth scrolling.":
-        "Recommandé · images nettes et défilement fluide.",
+        "Recommandé : images nettes et défilement fluide.",
     "Reduce motion": "Réduire les animations",
     "Reference": "Référence",
     "Refresh book": "Actualiser le livre",
@@ -1564,8 +1568,9 @@ const Map<String, Map<String, String>> messages = {
     "Translator": "Traducteur",
     "Artist": "Artiste",
     "Illustrator": "Illustrateur",
-    "On this screen: {0} % sharpness · preload: {1} · up to {2} MiB": "Sur cet écran : {0} % de netteté · préchargement : {1} · jusqu’à {2} MiB",
-    "On this screen: {0} % sharpness · preload: {1} · up to {2} MiB (limited by memory)": "Sur cet écran : {0} % de netteté · préchargement : {1} · jusqu’à {2} MiB (limité par la mémoire)",
+    "On this screen: {0} % sharpness · preload: {1} · up to {2} MiB":
+        "Pour cet écran : netteté {0} %, préchargement {1}, jusqu’à {2} MiB",
+    "On this screen: {0} % sharpness · preload: {1} · up to {2} MiB (limited by memory)": "Pour cet écran : netteté {0} %, préchargement {1}, jusqu’à {2} MiB (plafonné par la mémoire disponible)",
     "Saved locally; waiting to sync: {0}.":
         "Enregistrement local ; synchronisation en attente : {0}.",
     "Read your way": "Lisez à votre façon",
@@ -1583,7 +1588,7 @@ const Map<String, Map<String, String>> messages = {
     "Original colours": "Couleurs d’origine",
     "Grayscale": "Niveaux de gris",
     "Invert colours": "Inverser les couleurs",
-    "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "Le mode « Haute qualité » utilise le meilleur échantillonnage d’image du moteur de rendu. Le redimensionnement ne permet pas de restaurer les détails manquants dans la source.",
+    "High quality uses the rendering engine’s best image sampling. Scaling cannot restore details missing from the source.": "« Haute qualité » utilise le meilleur filtre de redimensionnement du moteur de rendu. Il ne peut pas recréer des détails absents de l’image d’origine.",
     "Ocean": "Océan",
     "Forest": "Forêt",
     "Download logs": "Journal du téléchargement",
@@ -1628,7 +1633,7 @@ const Map<String, Map<String, String>> messages = {
         "La fonction de recherche n’est pas disponible pour ce livre.",
     "Layout": "Disposition",
     "Rendering": "Rendu",
-    "Deepen blacks": "Renforcer les noirs",
+    "Deepen blacks": "Noirs profonds",
     "{0}×": "{0}×",
     "Libraries to display": "Bibliothèques à afficher",
     "Show all accessible libraries":
@@ -1908,7 +1913,7 @@ const Map<String, Map<String, String>> messages = {
     "Defaults for every series without its own rule. A series can change them from its download menu.": "Valeurs par défaut pour toutes les séries sans règle propre. Une série peut les modifier depuis son menu de téléchargement.",
     "Device setting: applies to every book and cover on this device. Sharpens enlarged images; missing detail cannot be reconstructed.": "Réglage de l’appareil : s’applique à tous les livres et couvertures de cet appareil. Accentue la netteté des images agrandies ; les détails manquants ne peuvent pas être reconstitués.",
     "Disable theme, navigation and page turn animations.": "Désactive les animations du thème, de la navigation et du changement de page.",
-    "Double-tap a comic page to zoom in, and again to fit it. Single taps wait a moment so the two can be told apart.": "Touchez deux fois une page de bande dessinée pour zoomer, puis de nouveau pour l’ajuster. Les touchers simples attendent un instant pour pouvoir être distingués.",
+    "Double-tap a comic page to zoom in, and again to fit it. Single taps wait a moment so the two can be told apart.": "Touchez deux fois une page pour zoomer, puis de nouveau pour l’ajuster. Un toucher simple est retardé de quelques instants afin de le distinguer du double toucher.",
     "Double-tap to zoom": "Double-toucher pour zoomer",
     "For this series only, once the removal delay chosen in Settings has passed after completion (24 hours by default), on the next app launch or resume. Reading progress is kept.": "Pour cette série uniquement, une fois écoulé le délai de suppression choisi dans les Paramètres après la fin de lecture (24 heures par défaut), au prochain lancement ou à la prochaine reprise de l’application. La progression de lecture est conservée.",
     "Four tiles": "Quatre cases",
@@ -1923,8 +1928,7 @@ const Map<String, Map<String, String>> messages = {
     "Limited": "Limitée",
     "Limited prepares only the next page while a connection is metered. Normal prepares pages as on Wi-Fi. The page you are reading always loads at once, and Android Data Saver still pauses preparation.": "« Limitée » ne prépare que la page suivante tant que la connexion est limitée. « Normale » prépare les pages comme en Wi-Fi. La page en cours de lecture se charge toujours immédiatement, et l’économiseur de données d’Android continue de suspendre la préparation.",
     "Make buttons and list rows bigger and easier to tap.": "Agrandit les boutons et les lignes de liste pour les toucher plus facilement.",
-    "Makes dark areas of pages darker and richer.":
-        "Rend les zones sombres des pages plus sombres et plus riches.",
+    "Makes dark areas of pages darker and richer.": "Approfondit les noirs : les zones sombres des pages gagnent en contraste.",
     "Narrow side bands: a good compromise between system back and page gestures.": "Bandes latérales étroites : un bon compromis entre le retour système et les gestes de page.",
     "No active server": "Aucun serveur actif",
     "No card": "Aucune carte",
@@ -2056,6 +2060,10 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Profils",
     "Built-in": "Intégré",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "Un profil est un modèle de lecture. Les bibliothèques qui l’utilisent suivent chaque modification que vous y apportez.",
+    "Method": "Méthode",
+    "Standard": "Standard",
+    "Edge-adaptive (experimental)": "Adaptatif aux contours (expérimental)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "Le mode adaptatif aux contours accentue la netteté des vrais contours et peut paraître artificiel sur certains dessins. Il s’applique aux pages et aux couvertures, pas aux PDF ni aux EPUB.",
   },
   "de": {
     "Read your Komga libraries, even offline.":
@@ -3073,6 +3081,10 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Profile",
     "Built-in": "Integriert",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "Ein Profil ist eine Lesevorlage. Bibliotheken, die es verwenden, übernehmen jede Änderung, die Sie daran vornehmen.",
+    "Method": "Methode",
+    "Standard": "Standard",
+    "Edge-adaptive (experimental)": "Kantenadaptiv (experimentell)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "Kantenadaptiv schärft echte Kanten nach und kann bei manchen Zeichnungen künstlich wirken. Gilt für Seiten und Cover, nicht für PDF oder EPUB.",
   },
   "es": {
     "Read your Komga libraries, even offline.":
@@ -4102,6 +4114,10 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Perfiles",
     "Built-in": "Integrado",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "Un perfil es una plantilla de lectura. Las bibliotecas que lo usan siguen todos los cambios que realice en él.",
+    "Method": "Método",
+    "Standard": "Estándar",
+    "Edge-adaptive (experimental)": "Adaptativo a los bordes (experimental)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "El modo adaptativo a los bordes endurece los bordes reales y puede verse artificial en algunas ilustraciones. Se aplica a páginas y portadas, no a PDF ni EPUB.",
   },
   "it": {
     "Read your Komga libraries, even offline.":
@@ -5130,6 +5146,10 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Profili",
     "Built-in": "Integrato",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "Un profilo è un modello di lettura. Le librerie che lo usano seguono ogni modifica apportata.",
+    "Method": "Metodo",
+    "Standard": "Standard",
+    "Edge-adaptive (experimental)": "Adattivo ai contorni (sperimentale)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "La modalità adattiva ai contorni accentua i contorni reali e può sembrare artificiale su alcune illustrazioni. Si applica a pagine e copertine, non a PDF o EPUB.",
   },
   "pl": {
     "Read your Komga libraries, even offline.":
@@ -6155,6 +6175,11 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Profile",
     "Built-in": "Wbudowany",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "Profil to szablon czytania. Biblioteki, które go używają, stosują każdą wprowadzoną w nim zmianę.",
+    "Method": "Metoda",
+    "Standard": "Standardowa",
+    "Edge-adaptive (experimental)":
+        "Adaptacyjna względem krawędzi (eksperymentalna)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "Metoda adaptacyjna wyostrza rzeczywiste krawędzie i na niektórych rysunkach może wyglądać sztucznie. Dotyczy stron i okładek, nie plików PDF ani EPUB.",
   },
   "nl": {
     "Read your Komga libraries, even offline.":
@@ -7190,6 +7215,10 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Profielen",
     "Built-in": "Ingebouwd",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "Een profiel is een leessjabloon. Bibliotheken die het gebruiken, volgen elke wijziging die u erin aanbrengt.",
+    "Method": "Methode",
+    "Standard": "Standaard",
+    "Edge-adaptive (experimental)": "Randadaptief (experimenteel)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "Randadaptief maakt echte randen scherper en kan bij sommige tekeningen kunstmatig ogen. Geldt voor pagina’s en omslagen, niet voor PDF of EPUB.",
   },
   "pt": {
     "Read your Komga libraries, even offline.":
@@ -8219,6 +8248,10 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Perfis",
     "Built-in": "Integrado",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "Um perfil é um modelo de leitura. As bibliotecas que o utilizam seguem todas as alterações que lhe fizer.",
+    "Method": "Método",
+    "Standard": "Padrão",
+    "Edge-adaptive (experimental)": "Adaptativo às arestas (experimental)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "O modo adaptativo às arestas torna as arestas reais mais nítidas e pode parecer artificial em algumas ilustrações. Aplica-se a páginas e capas, não a PDF nem a EPUB.",
   },
   "ro": {
     "Read your Komga libraries, even offline.":
@@ -9244,6 +9277,10 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Profiluri",
     "Built-in": "Integrat",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "Un profil este un șablon de lectură. Bibliotecile care îl folosesc urmează fiecare modificare pe care o faceți.",
+    "Method": "Metodă",
+    "Standard": "Standard",
+    "Edge-adaptive (experimental)": "Adaptivă la contururi (experimental)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "Metoda adaptivă la contururi accentuează conturile reale și poate părea artificială pe unele desene. Se aplică paginilor și copertelor, nu fișierelor PDF sau EPUB.",
   },
   "el": {
     "Read your Komga libraries, even offline.":
@@ -10287,6 +10324,10 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Προφίλ",
     "Built-in": "Ενσωματωμένο",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "Ένα προφίλ είναι ένα πρότυπο ανάγνωσης. Οι βιβλιοθήκες που το χρησιμοποιούν ακολουθούν κάθε αλλαγή που κάνετε σε αυτό.",
+    "Method": "Μέθοδος",
+    "Standard": "Τυπική",
+    "Edge-adaptive (experimental)": "Προσαρμογή στις ακμές (πειραματικό)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "Η προσαρμογή στις ακμές οξύνει τις πραγματικές ακμές και μπορεί να φαίνεται τεχνητή σε ορισμένα σχέδια. Ισχύει για σελίδες και εξώφυλλα, όχι για PDF ή EPUB.",
   },
   "hu": {
     "Read your Komga libraries, even offline.":
@@ -11307,6 +11348,10 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Profilok",
     "Built-in": "Beépített",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "A profil egy olvasási sablon. Az azt használó könyvtárak követik a profilon végzett összes módosítást.",
+    "Method": "Módszer",
+    "Standard": "Alapértelmezett",
+    "Edge-adaptive (experimental)": "Élekhez igazodó (kísérleti)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "Az élekhez igazodó mód élesíti a valódi éleket, és egyes rajzokon mesterségesnek tűnhet. Oldalakra és borítókra vonatkozik, PDF-re és EPUB-ra nem.",
   },
   "cs": {
     "Read your Komga libraries, even offline.":
@@ -12320,5 +12365,9 @@ const Map<String, Map<String, String>> messages = {
     "Profiles": "Profily",
     "Built-in": "Vestavěný",
     "A profile is a reading template. Libraries that use it follow every change you make to it.": "Profil je šablona čtení. Knihovny, které ho používají, se řídí každou změnou, kterou v něm provedete.",
+    "Method": "Metoda",
+    "Standard": "Standardní",
+    "Edge-adaptive (experimental)": "Adaptivní podle hran (experimentální)",
+    "Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.": "Adaptivní režim zostřuje skutečné hrany a u některých kreseb může působit umělě. Platí pro stránky a obálky, ne pro PDF ani EPUB.",
   },
 };

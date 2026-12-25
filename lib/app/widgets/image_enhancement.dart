@@ -31,11 +31,19 @@ class ImageEnhancementHost extends ConsumerWidget {
             state.asData?.value.imageEnhancement ?? ImageEnhancement.balanced,
       ),
     );
+    final method = ref.watch(
+      uiPreferencesProvider.select(
+        (state) =>
+            state.asData?.value.imageEnhancementMethod ??
+            ImageEnhancementMethod.standard,
+      ),
+    );
     final programs = level == ImageEnhancement.off
         ? null
         : ref.watch(imageEnhancementProgramsProvider).asData?.value;
     return ImageEnhancementScope(
       level: level,
+      method: method,
       program: programs?.$1,
       surfaceProgram: programs?.$2,
       child: child,
@@ -47,11 +55,13 @@ class ImageEnhancementScope extends InheritedWidget {
   const ImageEnhancementScope({
     required this.level,
     required super.child,
+    this.method = ImageEnhancementMethod.standard,
     this.program,
     this.surfaceProgram,
     super.key,
   });
   final ImageEnhancement level;
+  final ImageEnhancementMethod method;
   final ui.FragmentProgram? program, surfaceProgram;
 
   static ImageEnhancementScope? maybeOf(BuildContext context) =>
@@ -62,15 +72,24 @@ class ImageEnhancementScope extends InheritedWidget {
   @override
   bool updateShouldNotify(ImageEnhancementScope oldWidget) =>
       level != oldWidget.level ||
+      method != oldWidget.method ||
       program != oldWidget.program ||
       surfaceProgram != oldWidget.surfaceProgram;
 }
 
-/// Cap the sharpening mask's sampler at bilinear. It reads one tap per output
-/// pixel, so cubic filtering only adds repaint cost at the reader's decode
-/// sizes. An explicit [FilterQuality.none] is preserved.
+/// The hardware sampler stays at bilinear (or nearest): the shader evaluates
+/// the cubic kernel itself when [FilterQuality.high] is requested, so the
+/// reader's "Image scaling" choice is honoured instead of being capped.
 FilterQuality enhancementSamplingFor(FilterQuality requested) =>
     requested == FilterQuality.none ? FilterQuality.none : FilterQuality.low;
+
+/// Interpolation the shader applies for [requested]: 0 nearest, 1 bilinear,
+/// 2 cubic (Catmull-Rom).
+double enhancementSamplingMode(FilterQuality requested) => switch (requested) {
+  FilterQuality.none => 0,
+  FilterQuality.low || FilterQuality.medium => 1,
+  FilterQuality.high => 2,
+};
 
 /// A display colour transform in both forms the renderers need: the 4x5
 /// [matrix] fed to the sharpening shader, and the equivalent [filter] for plain
@@ -108,6 +127,7 @@ class _EnhancedRawImageState extends State<EnhancedRawImage> {
   ui.Image? _image;
   FilterQuality? _sampling;
   double _strength = 0;
+  ImageEnhancementMethod _method = ImageEnhancementMethod.standard;
 
   void _clear() {
     _shader?.dispose();
@@ -154,6 +174,10 @@ class _EnhancedRawImageState extends State<EnhancedRawImage> {
       _sampling = sampling;
     }
     _strength = strength;
+    // Edge steepening needs smooth interpolation; nearest keeps pixel edges.
+    _method = raw.filterQuality == FilterQuality.none
+        ? ImageEnhancementMethod.standard
+        : scope.method;
     return ConstrainedBox(
       constraints: BoxConstraints.tightFor(
         width: raw.width,
@@ -171,6 +195,7 @@ class _EnhancedRawImageState extends State<EnhancedRawImage> {
                 raw,
                 _shader!,
                 _strength,
+                _method,
                 widget.colorTransform,
                 raw.alignment.resolve(Directionality.of(context)),
               ),
@@ -187,12 +212,14 @@ class _EnhancedPainter extends CustomPainter {
     this.raw,
     this.shader,
     this.strength,
+    this.method,
     this.transform,
     this.alignment,
   );
   final RawImage raw;
   final ui.FragmentShader shader;
   final double strength;
+  final ImageEnhancementMethod method;
   final ImageColorTransform? transform;
   final Alignment alignment;
 
@@ -217,7 +244,9 @@ class _EnhancedPainter extends CustomPainter {
       actual,
       source,
       strength,
-      transform?.matrix,
+      colorMatrix: transform?.matrix,
+      sampling: raw.filterQuality,
+      method: method,
     );
     // The colour transform lives in the shader: a ColorFilter beside a runtime
     // effect makes Impeller render an offscreen texture on every repaint.
@@ -235,6 +264,7 @@ class _EnhancedPainter extends CustomPainter {
       oldDelegate.raw.image != raw.image ||
       oldDelegate.shader != shader ||
       oldDelegate.strength != strength ||
+      oldDelegate.method != method ||
       oldDelegate.transform != transform ||
       oldDelegate.raw.fit != raw.fit ||
       oldDelegate.raw.scale != raw.scale ||
@@ -249,9 +279,11 @@ void configureImageEnhancementShader(
   Size target,
   Size image,
   Rect source,
-  double strength, [
+  double strength, {
   List<double>? colorMatrix,
-]) {
+  FilterQuality sampling = FilterQuality.low,
+  ImageEnhancementMethod method = ImageEnhancementMethod.standard,
+}) {
   shader
     ..setFloat(0, target.width)
     ..setFloat(1, target.height)
@@ -274,6 +306,15 @@ void configureImageEnhancementShader(
     }
     shader.setFloat(18 + row, m == null ? 0 : m[row * 5 + 4] / 255);
   }
+  shader
+    ..setFloat(21, enhancementSamplingMode(sampling))
+    ..setFloat(
+      22,
+      method == ImageEnhancementMethod.edgeAdaptive &&
+              sampling != FilterQuality.none
+          ? 1
+          : 0,
+    );
 }
 
 /// A single bounded PDF viewport filter. Unsupported backends keep the original

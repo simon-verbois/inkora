@@ -5,7 +5,6 @@ import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/preference_labels.dart';
 import 'package:inkora/features/settings/presentation/settings_adaptive_layout.dart';
 import 'package:inkora/features/settings/presentation/settings_navigation.dart';
-import 'package:inkora/features/settings/presentation/settings_sections.dart';
 import 'package:inkora/reader/domain/gesture_zones.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,32 +51,8 @@ void main() {
     expect(await wide(1200, const Size(1200, 800), 1.4), isFalse);
   });
 
-  testWidgets('settings sidebar needs room for both panes', (tester) async {
-    Future<bool> sidebar(double width, double height, [double scale = 1]) =>
-        withMedia(
-          tester,
-          Size(width, height),
-          scale,
-          (c) => useSettingsSidebar(c, width),
-        );
-    expect(await sidebar(800, 700), isTrue, reason: '264 + 536 fits');
-    expect(await sidebar(799, 700), isFalse);
-    expect(await sidebar(800, 599), isFalse, reason: 'short split screen');
-    expect(await sidebar(1000, 500), isTrue, reason: 'wide landscape');
-    // The form pane scales with text: 264 + 536 * 1.2 = 907.2.
-    expect(await sidebar(907, 700, 1.2), isFalse);
-    expect(await sidebar(908, 700, 1.2), isTrue);
-    expect(await sidebar(1400, 900, 1.4), isFalse);
-  });
-
-  for (final (wide, width, split) in [
-    (true, 800.0, true),
-    (true, 700.0, false),
-    (false, 800.0, false),
-  ]) {
-    testWidgets('settings columns split=$split for wide=$wide at $width px', (
-      tester,
-    ) async {
+  for (final (width, split) in [(800.0, true), (720.0, true), (700.0, false)]) {
+    testWidgets('settings columns split=$split at $width px', (tester) async {
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
@@ -85,12 +60,9 @@ void main() {
             alignment: Alignment.topLeft,
             child: SizedBox(
               width: width,
-              child: SettingsPaneScope(
-                wide: wide,
-                child: const SettingsColumns(
-                  first: SizedBox(key: Key('first'), height: 40),
-                  second: SizedBox(key: Key('second'), height: 40),
-                ),
+              child: const SettingsColumns(
+                first: SizedBox(key: Key('first'), height: 40),
+                second: SizedBox(key: Key('second'), height: 40),
               ),
             ),
           ),
@@ -109,24 +81,18 @@ void main() {
     });
   }
 
-  testWidgets('settings menu groups entries or lists search results', (
+  testWidgets('settings search lists matches with their location', (
     tester,
   ) async {
-    final entries = <(String, String?)>[];
-    Future<void> menu(String query) async {
-      entries.clear();
+    final selected = <String>[];
+    Future<void> search(String query) async {
       await tester.pumpWidget(
         localized(
           Builder(
-            builder: (context) => ListView(
-              children: settingsMenu(
-                context,
-                query: query,
-                entry: (section, path) {
-                  entries.add((section.id, path));
-                  return Text(section.id);
-                },
-              ),
+            builder: (context) => settingsSearchResults(
+              context,
+              query: query,
+              onSelected: (section) => selected.add(section.id),
             ),
           ),
         ),
@@ -134,21 +100,19 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await menu('');
-    expect(entries.map((e) => e.$1), settingsSections.map((s) => s.id));
-    expect(entries.every((e) => e.$2 == null), isTrue);
-    for (final group in SettingsGroup.values) {
-      expect(
-        find.byKey(ValueKey('settings-group-${group.name}')),
-        findsOneWidget,
-      );
-    }
-    await menu('gest');
-    expect(entries, [('gestures', 'Reading › Gestures')]);
-    expect(find.byKey(const Key('settings-group-reading')), findsNothing);
-    await menu('no such setting');
-    expect(entries, isEmpty);
+    await search('gest');
+    expect(find.text('Reading › Gestures'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('settings-result-gestures')));
+    expect(selected, ['gestures']);
+    // Rows edited on the Settings page itself are found like any page.
+    await search('reduce motion');
+    expect(
+      find.text('Appearance and language › Accessibility'),
+      findsOneWidget,
+    );
+    await search('no such setting');
     expect(find.byKey(const Key('settings-no-results')), findsOneWidget);
+    expect(find.byKey(const Key('settings-result-gestures')), findsNothing);
   });
 
   test('preference labels are distinct and translated everywhere', () {

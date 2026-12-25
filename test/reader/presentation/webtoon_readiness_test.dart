@@ -137,7 +137,7 @@ void main() {
             .widgetList<ReaderPageImage>(
               find.byType(ReaderPageImage, skipOffstage: false),
             )
-            .fold<int>(0, (sum, image) => sum + image.decodeBudget),
+            .fold<int>(0, (sum, image) => sum + image.decodeBudget!),
         lessThanOrEqualTo(
           const ReadingSettings(mode: ReadingMode.webtoon)
                   .webtoonProfile
@@ -185,7 +185,7 @@ void main() {
             .widgetList<ReaderPageImage>(
               find.byType(ReaderPageImage, skipOffstage: false),
             )
-            .fold(0, (sum, page) => sum + page.decodeBudget);
+            .fold(0, (sum, page) => sum + page.decodeBudget!);
         expect(
           allowance,
           lessThanOrEqualTo(

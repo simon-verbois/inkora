@@ -19,11 +19,18 @@ class ImageEnhancementControl extends ConsumerStatefulWidget {
 class _ImageEnhancementControlState
     extends ConsumerState<ImageEnhancementControl> {
   bool _saving = false;
-  Future<void> _save(ImageEnhancement value) async {
+  Future<void> _save({
+    ImageEnhancement? level,
+    ImageEnhancementMethod? method,
+  }) async {
     setState(() => _saving = true);
     try {
-      await (await ref.read(uiPreferencesStoreProvider))
-          .update((current) => current.copyWith(imageEnhancement: value));
+      await (await ref.read(uiPreferencesStoreProvider)).update(
+        (current) => current.copyWith(
+          imageEnhancement: level,
+          imageEnhancementMethod: method,
+        ),
+      );
     } catch (_) {
       if (mounted) {
         notifyInk(context, 'Unable to save appearance settings. Try again.');
@@ -39,6 +46,13 @@ class _ImageEnhancementControlState
       uiPreferencesProvider.select(
         (state) =>
             state.asData?.value.imageEnhancement ?? ImageEnhancement.balanced,
+      ),
+    );
+    final method = ref.watch(
+      uiPreferencesProvider.select(
+        (state) =>
+            state.asData?.value.imageEnhancementMethod ??
+            ImageEnhancementMethod.standard,
       ),
     );
     return InkSettingsSection(
@@ -65,7 +79,29 @@ class _ImageEnhancementControlState
                   }),
                 ),
             ],
-            onChanged: _saving ? null : _save,
+            onChanged: _saving ? null : (level) => _save(level: level),
+          ),
+          const SizedBox(height: InkSpace.lg),
+          InkDropdown<ImageEnhancementMethod>(
+            value: method,
+            decoration: InputDecoration(labelText: context.tr('Method')),
+            items: const [
+              InkDropdownOption(
+                value: ImageEnhancementMethod.standard,
+                child: LText('Standard'),
+              ),
+              InkDropdownOption(
+                value: ImageEnhancementMethod.edgeAdaptive,
+                child: LText('Edge-adaptive (experimental)'),
+              ),
+            ],
+            onChanged: _saving || value == ImageEnhancement.off
+                ? null
+                : (method) => _save(method: method),
+          ),
+          const SizedBox(height: InkSpace.sm),
+          const LText(
+            'Edge-adaptive steepens real edges and may look artificial on some artwork. It applies to pages and covers, not to PDF or EPUB.',
           ),
         ],
       ),

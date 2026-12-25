@@ -52,7 +52,29 @@ Future<void> captureOnboarding(
   });
 }
 
+/// Chooses the reading profile of the library being edited.
+Future<void> chooseLibraryProfile(WidgetTester tester, String id) async {
+  final selector = find.byKey(const Key('library-profile'));
+  await Scrollable.ensureVisible(tester.element(selector), alignment: .5);
+  await tester.pumpAndSettle();
+  await tester.tap(selector);
+  await tester.pumpAndSettle();
+  final option = find.byKey(ValueKey('library-profile-option-$id'));
+  await tester.ensureVisible(option);
+  await tester.pumpAndSettle();
+  await tester.tap(option);
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 30)),
+  );
+  await tester.pumpAndSettle();
+}
+
 Future<void> chooseSetupMode(WidgetTester tester, String mode) async {
+  // A library takes its mode from its profile instead of a mode field.
+  if (find.byKey(const Key('library-profile')).evaluate().isNotEmpty &&
+      find.byKey(const Key('reader-mode-selector')).evaluate().isEmpty) {
+    return chooseLibraryProfile(tester, 'builtin-$mode');
+  }
   final selector = find.byKey(const Key('reader-mode-selector'));
   // Settings forms scroll beneath the floating header: centre the field.
   await Scrollable.ensureVisible(tester.element(selector), alignment: .5);

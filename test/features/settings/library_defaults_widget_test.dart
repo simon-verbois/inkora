@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reader_manifest.dart';
+import 'package:inkora/reader/domain/reading_profiles.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,7 +70,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Manga shelf'), findsOneWidget);
-        expect(find.text('Graphic novels'), findsOneWidget);
+        expect(
+          find.text('Graphic novels', skipOffstage: false),
+          findsOneWidget,
+        );
         await tester.scrollUntilVisible(
           find.text('Manga shelf'),
           200,
@@ -84,11 +88,13 @@ void main() {
         await tester.tap(find.text('Manga shelf'));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('reader-settings-scope')), findsNothing);
-        expect(find.text('Reading mode'), findsOneWidget);
+        // The mode comes from the library's profile, chosen above the controls.
+        expect(find.text('Reading mode'), findsNothing);
+        expect(find.byKey(const Key('library-profile')), findsOneWidget);
+        expect(find.text('App defaults'), findsOneWidget);
         expect(find.text('Inherit'), findsNothing);
         expect(find.text('Preference inheritance'), findsNothing);
-        expect(find.text('Comics'), findsOneWidget);
-        await chooseReaderPreference(tester, 'reader-choice-mode-manga');
+        await chooseLibraryProfile(tester, 'builtin-manga');
         await settleAsync(tester, delay: const Duration(milliseconds: 50));
         await chooseReaderPreference(tester, 'reader-choice-fit-content');
         await settleAsync(tester, delay: const Duration(milliseconds: 50));
@@ -110,14 +116,21 @@ void main() {
           isNull,
           reason: 'The selected default needs no redundant override',
         );
-        expect(ReadingSettings.resolve([manga]).fit, ReadingFit.content);
+        expect(manga.profileId, 'builtin-manga');
+        expect(
+          ReadingSettings.resolve([
+            ReadingProfile.forMode(ReadingMode.manga).overrides,
+            manga,
+          ]).fit,
+          ReadingFit.content,
+        );
         expect(
           (await tester.runAsync(
             () => offsetStore.overrides(SettingsScope.library, 'library-a'),
           ))!.spreadPairing,
           SpreadPairing.unshifted,
         );
-        await chooseReaderPreference(tester, 'reader-choice-mode-webtoon');
+        await chooseLibraryProfile(tester, 'builtin-webtoon');
         // Applied live: no Save; Back returns to the library list.
         await settleAsync(tester, delay: const Duration(milliseconds: 50));
         expect(find.text('Save'), findsNothing);
@@ -155,7 +168,7 @@ void main() {
           ))!.mode,
           isNull,
         );
-        expect(find.text('Webtoon'), findsOneWidget);
+        expect(find.text('Webtoon'), findsWidgets);
         await tester.scrollUntilVisible(
           find.text('Manga shelf'),
           200,

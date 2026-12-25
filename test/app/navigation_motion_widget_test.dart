@@ -37,7 +37,7 @@ void _window(WidgetTester tester, Size size) {
 
 void main({bool checkOpeningFrames = true}) {
   testWidgets(
-    'wide Settings slides both panes together during the same transition',
+    'Settings slides its header and rows together during the same transition',
     (tester) async {
       _window(tester, const Size(1280, 800));
       final harness = await UiHarness.create(
@@ -52,24 +52,18 @@ void main({bool checkOpeningFrames = true}) {
       await tester.pump();
 
       final workspace = find.byType(SettingsWorkspace);
-      final sidebar = find.byKey(const Key('settings-category-servers'));
-      final card = find.byKey(ValueKey(savedSession.accountId));
-      for (final pane in [sidebar, card]) {
-        expect(find.ancestor(of: pane, matching: workspace), findsOneWidget);
+      final header = find.byKey(const Key('settings-header'));
+      final row = find.byKey(const Key('settings-entry-servers'));
+      for (final part in [header, row]) {
+        expect(find.ancestor(of: part, matching: workspace), findsOneWidget);
       }
       final opening = <(double, double)>[];
       for (final delta in [120, 30, 30]) {
         await tester.pump(Duration(milliseconds: delta));
-        opening.add((
-          tester.getTopLeft(sidebar).dx,
-          tester.getTopLeft(card).dx,
-        ));
+        opening.add((tester.getTopLeft(header).dx, tester.getTopLeft(row).dx));
       }
       await tester.pumpAndSettle();
-      final settled = (
-        tester.getTopLeft(sidebar).dx,
-        tester.getTopLeft(card).dx,
-      );
+      final settled = (tester.getTopLeft(header).dx, tester.getTopLeft(row).dx);
       for (final frame in opening) {
         final shift = frame.$1 - settled.$1;
         expect(shift, greaterThan(0));
@@ -81,55 +75,56 @@ void main({bool checkOpeningFrames = true}) {
     skip: !checkOpeningFrames,
   );
 
-  testWidgets(
-    'wide Settings holds the restored server slot during a cold read',
-    (tester) async {
-      _window(tester, const Size(1280, 800));
-      final store = _DeferredSessionStore()..saved = savedSession;
-      final harness = await UiHarness.create(
-        tester,
-        sessionStore: store,
-        resumeEntries: const [],
-      );
-      addTearDown(() => harness.close(tester));
-      await harness.mount(tester);
-      expect(store.reads, 1);
-      await openSettings(tester, settle: false);
+  testWidgets('Servers holds the restored server slot during a cold read', (
+    tester,
+  ) async {
+    _window(tester, const Size(1280, 800));
+    final store = _DeferredSessionStore()..saved = savedSession;
+    final harness = await UiHarness.create(
+      tester,
+      sessionStore: store,
+      resumeEntries: const [],
+    );
+    addTearDown(() => harness.close(tester));
+    await harness.mount(tester);
+    expect(store.reads, 1);
+    final router = harness.container.read(routerProvider);
+    Future<void> openServers() async {
+      router.go('/settings/servers');
       await tester.pump();
       await tester.pump();
-      final active = find.byKey(ValueKey(savedSession.accountId));
-      expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
-      expect(active, findsOneWidget);
-      final card = tester.element(active);
-      await tester.pumpAndSettle();
-      final activeBounds = tester.getRect(active);
+    }
 
-      final other = SavedSession(
-        endpoint: savedSession.endpoint,
-        user: const KomgaUser(
-          id: 'other',
-          email: 'other@example.test',
-          roles: {},
-        ),
-        credentials: savedSession.credentials,
-      );
-      store.pending.complete([other, savedSession]);
-      await tester.pumpAndSettle();
-      expect(tester.element(active), same(card));
-      expect(tester.getRect(active), activeBounds);
-      expect(find.byKey(ValueKey(other.accountId)), findsOneWidget);
-      expect(store.reads, 1);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      await openSettings(tester, settle: false);
-      await tester.pump();
-      await tester.pump();
-      expect(active, findsOneWidget);
-      expect(find.byKey(ValueKey(other.accountId)), findsOneWidget);
-      expect(store.reads, 1);
-      await harness.close(tester);
-    },
-  );
+    await openServers();
+    final active = find.byKey(ValueKey(savedSession.accountId));
+    expect(active, findsOneWidget);
+    final card = tester.element(active);
+    await tester.pumpAndSettle();
+    final activeBounds = tester.getRect(active);
+
+    final other = SavedSession(
+      endpoint: savedSession.endpoint,
+      user: const KomgaUser(
+        id: 'other',
+        email: 'other@example.test',
+        roles: {},
+      ),
+      credentials: savedSession.credentials,
+    );
+    store.pending.complete([other, savedSession]);
+    await tester.pumpAndSettle();
+    expect(tester.element(active), same(card));
+    expect(tester.getRect(active), activeBounds);
+    expect(find.byKey(ValueKey(other.accountId)), findsOneWidget);
+    expect(store.reads, 1);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await openServers();
+    expect(active, findsOneWidget);
+    expect(find.byKey(ValueKey(other.accountId)), findsOneWidget);
+    expect(store.reads, 1);
+    await harness.close(tester);
+  });
 
   for (final reduced in [false, true]) {
     testWidgets('compact Home opens Settings from the bottom bar ($reduced)', (
@@ -154,8 +149,8 @@ void main({bool checkOpeningFrames = true}) {
       // The shell slides the whole workspace; its route has no motion of its own.
       final route = ModalRoute.of(tester.element(workspace))!;
       expect(route.animation!.status, AnimationStatus.completed);
-      final pane = find.byKey(const ValueKey('settings-category-pane'));
-      expect(tester.getTopLeft(pane).dx, reduced ? 0 : greaterThan(0));
+      final page = find.byKey(const Key('settings-header'));
+      expect(tester.getTopLeft(page).dx, reduced ? 0 : greaterThan(0));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/settings');
       await tester.binding.handlePopRoute();

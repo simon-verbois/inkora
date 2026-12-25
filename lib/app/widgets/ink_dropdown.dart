@@ -39,29 +39,13 @@ class _InkDropdownState<T extends Object> extends State<InkDropdown<T>> {
   bool _focused = false;
 
   Future<void> _open() async {
-    final trigger = context.findRenderObject()! as RenderBox;
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final overlay = navigator.overlay!.context.findRenderObject()! as RenderBox;
-    Rect anchorRect() => MatrixUtils.transformRect(
-      trigger.getTransformTo(overlay),
-      Offset.zero & trigger.size,
-    );
-
-    final initialAnchor = anchorRect();
-    final result = await navigator.push(
-      _InkDropdownRoute<T>(
-        anchor: () =>
-            trigger.attached && trigger.hasSize ? anchorRect() : initialAnchor,
-        items: widget.items,
-        selected: widget.value,
-        label:
-            widget.decoration.labelText ??
-            MaterialLocalizations.of(context).popupMenuLabel,
-        dismissLabel: MaterialLocalizations.of(context)
-            .modalBarrierDismissLabel,
-        themes: InheritedTheme.capture(from: context, to: navigator.context),
-        reduceMotion: MediaQuery.disableAnimationsOf(context),
-      ),
+    final result = await showInkMenu<T>(
+      context,
+      items: widget.items,
+      selected: widget.value,
+      label:
+          widget.decoration.labelText ??
+          MaterialLocalizations.of(context).popupMenuLabel,
     );
     if (mounted && result != null) widget.onChanged?.call(result);
   }
@@ -109,6 +93,95 @@ class _InkDropdownState<T extends Object> extends State<InkDropdown<T>> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Opens the compact menu anchored to [context]'s render box (a dropdown
+/// field or a settings row) and returns the chosen value, or null if dismissed.
+Future<T?> showInkMenu<T extends Object>(
+  BuildContext context, {
+  required List<InkDropdownOption<T>> items,
+  required T? selected,
+  required String label,
+}) {
+  final trigger = context.findRenderObject()! as RenderBox;
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final overlay = navigator.overlay!.context.findRenderObject()! as RenderBox;
+  Rect anchorRect() => MatrixUtils.transformRect(
+    trigger.getTransformTo(overlay),
+    Offset.zero & trigger.size,
+  );
+
+  final initialAnchor = anchorRect();
+  return navigator.push(
+    _InkDropdownRoute<T>(
+      anchor: () =>
+          trigger.attached && trigger.hasSize ? anchorRect() : initialAnchor,
+      items: items,
+      selected: selected,
+      label: label,
+      dismissLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+      reduceMotion: MediaQuery.disableAnimationsOf(context),
+    ),
+  );
+}
+
+/// A flat settings row for a single choice: the title, the chosen option
+/// beneath it, and the anchored menu of [items] on tap.
+class InkChoiceTile<T extends Object> extends StatelessWidget {
+  const InkChoiceTile({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    this.helper,
+  });
+
+  /// Localized row title; it also names the menu.
+  final String title;
+  final T? value;
+  final List<InkDropdownOption<T>> items;
+  final ValueChanged<T>? onChanged;
+
+  /// Localized note under the chosen option, such as a scope reminder.
+  final String? helper;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onChanged != null && items.isNotEmpty;
+    final selection = items.where((item) => item.value == value).firstOrNull;
+    final colors = Theme.of(context).colorScheme;
+    return ListTile(
+      enabled: enabled,
+      minTileHeight: InkoraLayout.touchTargetOf(context),
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (selection != null) selection.child,
+          if (helper != null)
+            Text(
+              helper!,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: colors.onSurfaceVariant),
+            ),
+        ],
+      ),
+      onTap: enabled
+          ? () async {
+              final result = await showInkMenu<T>(
+                context,
+                items: items,
+                selected: value,
+                label: title,
+              );
+              if (result != null) onChanged!(result);
+            }
+          : null,
     );
   }
 }

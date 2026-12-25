@@ -45,7 +45,9 @@ enum ReadingBackground {
   };
 }
 
-enum SettingsScope { global, library, series, book }
+/// Resolution layers from broadest to narrowest. A library's reading profile
+/// sits between the global defaults and the library's own overrides.
+enum SettingsScope { global, profile, library, series, book }
 
 final class ReadingOverrides {
   const ReadingOverrides({
@@ -57,6 +59,8 @@ final class ReadingOverrides {
     this.spreads,
     this.layout,
     this.libraryDefaults = false,
+    this.profileId,
+    this.profileName,
     this.webtoonQuality,
     this.webtoonSharpness,
     this.webtoonPreload,
@@ -77,6 +81,12 @@ final class ReadingOverrides {
   final bool? spreads;
   final ReadingLayout? layout;
   final bool libraryDefaults;
+
+  /// Library layer only: the reading profile applied under these overrides.
+  final String? profileId;
+
+  /// Profile layer only: the name the user gave a custom profile.
+  final String? profileName;
 
   /// Webtoon image quality: preset, plus the custom slider values. These are
   /// independent of the reading profile and survive mode changes.
@@ -110,6 +120,8 @@ final class ReadingOverrides {
     'spreads': spreads,
     'layout': layout?.name,
     'libraryDefaults': libraryDefaults,
+    if (profileId != null) 'profileId': profileId,
+    if (profileName != null) 'profileName': profileName,
     'webtoonQuality': webtoonQuality?.name,
     'webtoonSharpness': webtoonSharpness,
     'webtoonPreload': webtoonPreload,
@@ -143,6 +155,15 @@ final class ReadingOverrides {
     );
     final ebook = json['ebook'] as Map<String, dynamic>?;
     if (ebook != null) EbookSettings.fromJson(ebook);
+    final profileId = json['profileId'] as String?;
+    final profileName = json['profileName'] as String?;
+    if (profileId != null && (profileId.isEmpty || profileId.length > 64)) {
+      throw const FormatException('Invalid reading profile id');
+    }
+    if (profileName != null &&
+        (profileName.trim().isEmpty || profileName.length > 60)) {
+      throw const FormatException('Invalid reading profile name');
+    }
     return ReadingOverrides(
       ebook: ebook,
       mode: json['mode'] == 'paged'
@@ -158,6 +179,8 @@ final class ReadingOverrides {
       spreads: json['spreads'] as bool?,
       layout: parse(ReadingLayout.values, 'layout'),
       libraryDefaults: json['libraryDefaults'] as bool? ?? false,
+      profileId: profileId,
+      profileName: profileName,
       webtoonQuality: parse(WebtoonQuality.values, 'webtoonQuality'),
       webtoonSharpness: sharpness,
       webtoonPreload: preload,

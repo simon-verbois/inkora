@@ -33,10 +33,13 @@ class ReaderSettingsSheet extends StatefulWidget {
     required this.store,
     this.manifest,
     this.libraryId,
+    this.profileId,
+    this.header,
     this.onSaved,
     this.showTitle = true,
     this.showScope = true,
     this.showLibraryApply = true,
+    this.showMode = true,
     this.qualityOnly = false,
     this.upscalingControls,
     this.modal = false,
@@ -50,12 +53,23 @@ class ReaderSettingsSheet extends StatefulWidget {
   final bool showScope;
   final bool showLibraryApply;
 
+  /// Whether the reading mode is chosen here. A library takes its mode from
+  /// its profile instead, which the owner shows through [header].
+  final bool showMode;
+
   final bool qualityOnly;
   final Widget? upscalingControls;
   final bool modal;
   final ReaderStore store;
   final ReaderManifest? manifest;
   final String? libraryId;
+
+  /// Edits this custom profile's reading overrides instead of a library, series
+  /// or book.
+  final String? profileId;
+
+  /// Interactive content above the controls, such as a profile picker.
+  final Widget? header;
   @override
   ReaderSettingsSheetState createState() => ReaderSettingsSheetState();
 }
@@ -93,6 +107,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
       _effective.mode != ReadingMode.ebook;
   String _id(SettingsScope scope) => switch (scope) {
     SettingsScope.global => '',
+    SettingsScope.profile => widget.profileId!,
     SettingsScope.library => widget.libraryId ?? widget.manifest!.libraryId!,
     SettingsScope.series => widget.manifest!.seriesId!,
     SettingsScope.book => widget.manifest!.bookId,
@@ -108,7 +123,9 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
           (maximum, page) => math.max(maximum, 1 / page.aspectRatio),
         ) ??
         double.infinity;
-    _scope = widget.libraryId != null
+    _scope = widget.profileId != null
+        ? SettingsScope.profile
+        : widget.libraryId != null
         ? SettingsScope.library
         : widget.manifest == null
         ? SettingsScope.global
@@ -130,6 +147,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
         widget.store,
         scope,
         libraryId: widget.libraryId,
+        profileId: widget.profileId,
         manifest: widget.manifest,
       );
       if (mounted && generation == _generation) {
@@ -150,6 +168,10 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
       }
     }
   }
+
+  /// Rereads the stored layers after another control changed them, so the next
+  /// edit does not write back a stale copy.
+  Future<void> reload() => _load(_scope);
 
   /// Applies [next] to the selected scope at once and persists it.
   void _apply(ReadingOverrides next) {
@@ -546,7 +568,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (!widget.qualityOnly) ...[
-        if (widget.manifest?.isDocument != true) ...[
+        if (widget.manifest?.isDocument != true && widget.showMode) ...[
           _sectionHeading('Reading mode', first: true),
           InkDropdown<ReadingMode>(
             key: const Key('reader-mode-selector'),
@@ -594,7 +616,11 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
         ] else
           _layoutControls(),
       ],
-      if (widget.qualityOnly || widget.manifest?.isDocument == false) ...[
+      // A profile carries the image quality of its pages too (the Webtoon
+      // memory controls below follow its mode); ebooks have no raster pages.
+      if (widget.qualityOnly ||
+          widget.manifest?.isDocument == false ||
+          (widget.profileId != null && _rasterControls)) ...[
         _sectionHeading('Rendering', first: widget.qualityOnly),
         if (widget.qualityOnly) ...[
           const LText(
@@ -661,6 +687,7 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (widget.header != null) widget.header!,
                         AbsorbPointer(
                           absorbing: _loading,
                           child: _sectionedContent(),

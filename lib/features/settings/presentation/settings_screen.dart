@@ -9,7 +9,6 @@ import '../../../app/widgets/ink_divider.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/ink_search_field.dart';
 import '../../../app/widgets/ink_settings_section.dart';
-import '../../../app/widgets/ink_slider.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../offline/presentation/download_settings_panel.dart';
 import '../../../reader/data/reader_store.dart';
@@ -18,13 +17,14 @@ import '../../connection/application/session_controller.dart';
 import '../../diagnostics/diagnostics_panel.dart';
 import '../application/ui_preferences_provider.dart';
 import '../domain/ui_preferences.dart';
-import 'accessibility_extra_settings.dart';
+import 'accessibility_settings.dart';
 import 'appearance_picker.dart';
 import 'gesture_settings.dart';
 import 'image_enhancement_control.dart';
 import 'language_settings.dart';
 import 'library_defaults_screen.dart';
 import 'library_display_settings.dart';
+import 'preference_labels.dart';
 import 'reader_device_settings.dart';
 import 'servers_screen.dart';
 import 'settings_adaptive_layout.dart';
@@ -55,6 +55,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   final _search = TextEditingController();
   final _searchHandle = InkSearchHandle();
 
+  /// Where each block of rows that has no page of its own starts, so a search
+  /// result can scroll to it.
+  final _anchors = {
+    for (final section in settingsSections)
+      if (!section.page) section.id: GlobalKey(),
+  };
+
   @override
   void dispose() {
     _search.dispose();
@@ -71,82 +78,149 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     if (_query.isNotEmpty) setState(() => _query = '');
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final wide = SettingsPaneScope.wideOf(context);
-    final section = widget.section ?? (wide ? 'servers' : null);
-    if (section == 'servers') {
-      return ServersScreen(showBack: widget.section != null);
+  void _showSearchResult(SettingsSection entry) {
+    if (entry.page) {
+      context.push('/settings/${entry.id}');
+      return;
     }
-    if (section == null) {
-      return Scaffold(
-        // The same toolbar as Home: the title and the search at the top right.
-        appBar: AppBar(
-          key: const Key('settings-header'),
-          scrolledUnderElevation: 0,
-          automaticallyImplyLeading: false,
-          title: const InkToolbarTitle(LText('Settings')),
-          actions: [
-            InkHeaderSearch(
-              controller: _search,
-              hint: 'Search settings',
-              fieldKey: const Key('settings-search'),
-              triggerKey: const Key('settings-search-toggle'),
-              handle: _searchHandle,
-              centered: true,
-              resultsBuilder: (context) => settingsSearchResults(
-                context,
-                query: _query,
-                onSelected: (entry) => context.push('/settings/${entry.id}'),
-              ),
-              onChanged: _searchChanged,
-              onClear: _searchCleared,
+    // Rows with no page of their own are on this page: close the search and
+    // bring their block to the top.
+    _searchHandle.close();
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _anchors[entry.id]?.currentContext;
+      if (target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: .02,
+        duration: animate ? const Duration(milliseconds: 250) : Duration.zero,
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  /// A row that opens the page of settings section [id]; [subtitle] defaults
+  /// to the section's description.
+  Widget _pageRow(String id, {String? subtitle}) {
+    final section = settingsSections.firstWhere((value) => value.id == id);
+    return InkSettingTile(
+      key: ValueKey('settings-entry-$id'),
+      title: context.tr(section.title),
+      subtitle: subtitle ?? context.tr(section.description),
+      onTap: () => context.push('/settings/$id'),
+    );
+  }
+
+  /// The whole of Settings on one page: headings in the accent colour over
+  /// flat rows. Common switches and choices are edited in place; heavier
+  /// editors keep a page of their own.
+  Widget _index(BuildContext context) {
+    final preferences = ref.watch(uiPreferencesProvider).asData?.value;
+    String? current(String Function(UiPreferences) value) =>
+        preferences == null ? null : context.tr(value(preferences));
+    return Scaffold(
+      // The same toolbar as Home: the title and the search at the top right.
+      appBar: AppBar(
+        key: const Key('settings-header'),
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+        title: const InkToolbarTitle(LText('Settings')),
+        actions: [
+          InkHeaderSearch(
+            controller: _search,
+            hint: 'Search settings',
+            fieldKey: const Key('settings-search'),
+            triggerKey: const Key('settings-search-toggle'),
+            handle: _searchHandle,
+            centered: true,
+            resultsBuilder: (context) => settingsSearchResults(
+              context,
+              query: _query,
+              onSelected: _showSearchResult,
             ),
-          ],
-        ),
-        body: InkContent(
-          maxWidth: InkoraLayout.maxSettingsWidth,
-          child: CustomScrollView(
-            key: const Key('settings-index-scroll'),
-            slivers: [
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  InkoraLayout.settingsPageInset,
-                  InkSpace.xs,
-                  InkoraLayout.settingsPageInset,
-                  MediaQuery.paddingOf(context).bottom,
+            onChanged: _searchChanged,
+            onClear: _searchCleared,
+          ),
+        ],
+      ),
+      body: InkContent(
+        maxWidth: InkoraLayout.maxSettingsWidth,
+        child: SingleChildScrollView(
+          key: const Key('settings-index-scroll'),
+          padding: EdgeInsets.fromLTRB(
+            InkoraLayout.settingsPageInset,
+            0,
+            InkoraLayout.settingsPageInset,
+            InkSpace.xl + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SettingsHeading(
+                SettingsGroup.account.label,
+                key: const ValueKey('settings-group-account'),
+                first: true,
+              ),
+              _pageRow('servers'),
+              SettingsHeading(
+                SettingsGroup.reading.label,
+                key: const ValueKey('settings-group-reading'),
+              ),
+              _pageRow('reading'),
+              _pageRow('quality'),
+              _pageRow(
+                'gestures',
+                subtitle: current((p) => gesturePresetLabel(p.gestures.preset)),
+              ),
+              KeyedSubtree(
+                key: _anchors['reader'],
+                child: const ReaderDeviceSettings(),
+              ),
+              SettingsHeading(
+                SettingsGroup.appearance.label,
+                key: const ValueKey('settings-group-appearance'),
+              ),
+              _pageRow(
+                'appearance',
+                subtitle: current((p) => appearanceLabel(p.appearance)),
+              ),
+              _pageRow('library-display'),
+              KeyedSubtree(
+                key: _anchors['language'],
+                child: const LanguageSettings(
+                  showTitle: false,
+                  detailed: false,
                 ),
-                sliver: SliverList.list(
-                  children: [
-                    ...settingsMenu(
-                      context,
-                      query: _query,
-                      groupInset: 0,
-                      entry: (entry, path) => InkSettingsRow(
-                        key: ValueKey('settings-entry-${entry.id}'),
-                        icon: entry.icon,
-                        title: context.tr(entry.title),
-                        subtitle: path ?? entry.description,
-                        onTap: () => context.push('/settings/${entry.id}'),
-                      ),
-                    ),
-                    if (_query.isEmpty) ...[
-                      const InkDivider(height: InkSpace.sm),
-                      InkSettingsRow(
-                        key: const Key('settings-entry-about'),
-                        icon: InkIcons.info,
-                        title: context.tr('About Inkora'),
-                        onTap: () => context.push('/about'),
-                      ),
-                    ],
-                  ],
-                ),
+              ),
+              SettingsHeading('Accessibility', key: _anchors['accessibility']),
+              const AccessibilitySettings(),
+              SettingsHeading(
+                SettingsGroup.data.label,
+                key: const ValueKey('settings-group-data'),
+              ),
+              _pageRow('downloads'),
+              _pageRow('transfer'),
+              _pageRow('diagnostics'),
+              const SizedBox(height: InkSpace.sm),
+              const InkDivider(height: InkSpace.sm),
+              InkSettingTile(
+                key: const Key('settings-entry-about'),
+                title: context.tr('About Inkora'),
+                onTap: () => context.push('/about'),
               ),
             ],
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = SettingsPaneScope.wideOf(context);
+    final section = widget.section;
+    if (section == 'servers') return const ServersScreen();
+    if (section == null) return _index(context);
     final data = ref.watch(uiPreferencesProvider);
     final preferences = data.asData?.value ?? const UiPreferences();
     if (section == 'reading') {
@@ -256,49 +330,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               LanguageSettings(showTitle: widget.embedded && !wide),
             if (section == 'transfer') const SettingsTransferPanel(),
             if (section == 'downloads') const DownloadSettingsPanel(),
-            if (section == 'accessibility')
-              InkSettingsSection(
-                first: true,
-                title: "Reading comfort",
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    InkSlider(
-                      sliderKey: const Key('interface-text-scale'),
-                      label: context.tr('Interface text size'),
-                      value: preferences.textScale,
-                      min: UiPreferences.minTextScale,
-                      max: UiPreferences.maxTextScale,
-                      divisions: 9,
-                      enabled: !savingPreferences,
-                      formatValue: (value) =>
-                          context.tr('{0} %', [(value * 100).round()]),
-                      onCommitted: (value) => savePreferences(
-                        (current) => current.copyWith(textScale: value),
-                      ),
-                    ),
-                    const LText(
-                      'Applied in addition to your device text size.',
-                    ),
-                    const SizedBox(height: InkSpace.lg),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const LText('Reduce motion'),
-                      subtitle: const LText(
-                        'Disable theme, navigation and page turn animations.',
-                      ),
-                      value: preferences.reduceMotion,
-                      onChanged: savingPreferences
-                          ? null
-                          : (value) => savePreferences(
-                              (current) =>
-                                  current.copyWith(reduceMotion: value),
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            if (section == 'accessibility') const AccessibilityExtraSettings(),
+            if (section == 'accessibility') const AccessibilitySettings(),
             if (section == 'diagnostics') const DiagnosticsPanel(),
           ],
         ),

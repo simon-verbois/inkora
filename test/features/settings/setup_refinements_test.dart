@@ -223,7 +223,7 @@ void main() {
         findsOneWidget,
       );
       for (final mode in ['manga', 'comics', 'webtoon', 'ebook']) {
-        final choice = find.byKey(const Key('reader-mode-selector'));
+        final choice = find.byKey(const Key('library-profile'));
         await chooseSetupMode(tester, mode);
         expect(find.byType(TabBar), findsNothing);
         expect(find.byKey(const Key('reader-settings-scope')), findsNothing);

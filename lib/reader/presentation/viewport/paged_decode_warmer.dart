@@ -103,6 +103,10 @@ final class PagedDecodeWarmer {
         geometry.widths[groupPages.indexOf(pageIndex)] *
             pixelRatio /
             crops[groupPages.indexOf(pageIndex)].width,
+        budgetBytes: pagedDecodeBudget(
+          geometry.widths[groupPages.indexOf(pageIndex)] * pixelRatio,
+          geometry.height * pixelRatio,
+        ),
       );
       final provider = ReaderImageProvider(
         bytes,

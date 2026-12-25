@@ -14,6 +14,7 @@ import '../features/library/presentation/reading_history_screen.dart';
 import '../features/settings/application/ui_preferences_provider.dart';
 import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/library_defaults_screen.dart';
+import '../features/settings/presentation/reading_profile_screen.dart';
 import '../features/settings/presentation/servers_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/settings_workspace.dart';
@@ -311,18 +312,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ],
               ),
               ShellRoute(
-                // The entire settings workspace belongs to this page. Keeping
-                // its sidebar outside the settings route resizes Home before
-                // the transition and leaves the sidebar outside its animation.
-                pageBuilder: (_, state, child) => page(
-                  state,
-                  SettingsWorkspace(path: state.uri.path, child: child),
-                  slide: true,
-                ),
+                // Settings and the pages it opens belong to one destination,
+                // so the whole workspace slides in and out together.
+                pageBuilder: (_, state, child) =>
+                    page(state, SettingsWorkspace(child: child), slide: true),
                 routes: [
-                  // Categories are siblings of the index/default page. The
-                  // compact index pushes its selection; the wide sidebar uses
-                  // go(), leaving one category and no hidden Appearance parent.
+                  // The page of settings is the index; each section is a
+                  // sibling that the index pushes.
                   GoRoute(
                     path: 'settings',
                     pageBuilder: (_, state) =>
@@ -352,6 +348,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                         ),
                       ),
                     ],
+                  ),
+                  GoRoute(
+                    path: 'settings/reading-profile/:id',
+                    pageBuilder: (_, state) => page(
+                      state,
+                      ReadingProfileScreen(
+                        profileId: state.pathParameters['id']!,
+                      ),
+                    ),
                   ),
                   GoRoute(
                     path: 'settings/:section',

@@ -16,6 +16,37 @@ import 'komga_catalogue_remote.dart';
 /// not limited by it).
 const homeShelfSize = 10;
 
+/// What a shelf card shows. Comparing identities alone hid edited titles, new
+/// book counts and progress until the set of entries changed.
+String _shelfSignature(CatalogueItem item) => [
+  item.identity,
+  item.title,
+  item.modified,
+  item.itemCount,
+  item.pageCount,
+  item.readingStatus.name,
+  item.readPage,
+  item.readModified,
+  item.libraryId,
+  item.seriesId,
+  item.number,
+  item.available,
+].join('|');
+
+bool _sameShelves(
+  Map<HomeShelf, List<CatalogueItem>> a,
+  Map<HomeShelf, List<CatalogueItem>> b,
+) =>
+    a.length == b.length &&
+    a.keys.every(
+      (shelf) =>
+          b.containsKey(shelf) &&
+          listEquals(
+            [for (final item in a[shelf]!) _shelfSignature(item)],
+            [for (final item in b[shelf]!) _shelfSignature(item)],
+          ),
+    );
+
 /// The server lists of Home (recently added, released, updated and read).
 /// Each is an independent durable snapshot: a failed or partial fetch never
 /// replaces the last complete list, so Home keeps them offline.
@@ -135,31 +166,18 @@ final class HomeShelfRepository {
   /// fetched is absent.
   Stream<Map<HomeShelf, List<CatalogueItem>>> watch() =>
       Stream<void>.multi((controller) {
-            final publications = catalogue.watchPublications().listen(
-              controller.add,
-              onError: controller.addError,
-            );
-            final snapshots = watchTables(database, {
-              database.homeShelfSnapshots,
-            }).listen(controller.add, onError: controller.addError);
-            controller.onCancel = () async {
-              await publications.cancel();
-              await snapshots.cancel();
-            };
-          })
-          .asyncMap((_) => _read())
-          .distinct(
-            (a, b) =>
-                a.length == b.length &&
-                a.keys.every(
-                  (shelf) =>
-                      b.containsKey(shelf) &&
-                      listEquals(
-                        [for (final item in a[shelf]!) item.identity],
-                        [for (final item in b[shelf]!) item.identity],
-                      ),
-                ),
-          );
+        final publications = catalogue.watchPublications().listen(
+          controller.add,
+          onError: controller.addError,
+        );
+        final snapshots = watchTables(database, {
+          database.homeShelfSnapshots,
+        }).listen(controller.add, onError: controller.addError);
+        controller.onCancel = () async {
+          await publications.cancel();
+          await snapshots.cancel();
+        };
+      }).asyncMap((_) => _read()).distinct(_sameShelves);
 
   Future<Map<HomeShelf, List<CatalogueItem>>> _read() async {
     final rows = await (database.select(

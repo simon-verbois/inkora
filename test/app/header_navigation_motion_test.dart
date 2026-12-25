@@ -159,23 +159,31 @@ void main() {
     },
   );
 
-  testWidgets('settings sidebar keeps its search across category navigation', (
+  testWidgets('choosing a settings search result closes the search card', (
     tester,
   ) async {
     final harness = await mount(tester, const Size(1280, 800));
     await openSettings(tester);
     await tester.pumpAndSettle();
-    final workspace = tester.state(find.byType(SettingsWorkspace));
+    final workspace = tester.element(find.byType(SettingsWorkspace));
     await tester.tap(find.byKey(const Key('settings-search-toggle')));
     await tester.pumpAndSettle();
-    final search = find.byKey(const Key('settings-sidebar-search'));
+    final search = find.byKey(const Key('settings-search'));
     await tester.enterText(search, 'language');
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('settings-result-language')));
-    await tester.pumpAndSettle();
-    // Choosing a result opens its page and closes the search card.
-    expect(tester.state(find.byType(SettingsWorkspace)), same(workspace));
-    expect(search, findsNothing);
+    for (final id in ['language', 'gestures']) {
+      await tester.enterText(search, id == 'language' ? 'language' : 'gest');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('settings-result-$id')));
+      await tester.pumpAndSettle();
+      // A result closes the search card: the language row is on this page, the
+      // others open their own page above it.
+      expect(tester.element(find.byType(SettingsWorkspace)), same(workspace));
+      expect(search, findsNothing);
+      if (id == 'gestures') break;
+      await tester.tap(find.byKey(const Key('settings-search-toggle')));
+      await tester.pumpAndSettle();
+    }
     expect(tester.takeException(), isNull);
     await harness.close(tester);
   });

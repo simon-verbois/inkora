@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 
 import '../../core/storage/app_database.dart';
 import '../../offline/data/progress_store.dart';
 import '../domain/reader_manifest.dart';
+import '../domain/reading_profiles.dart';
 import '../domain/reading_settings.dart';
 import 'manifest_codec.dart';
 
@@ -100,12 +102,17 @@ final class ReaderStore {
       AND ((scope = 'global' AND scope_id = '')
         OR (scope = 'library' AND scope_id = ?)
         OR (scope = 'series' AND scope_id = ?)
-        OR (scope = 'book' AND scope_id = ?))''',
+        OR (scope = 'book' AND scope_id = ?)
+        OR (scope = 'profile' AND scope_id = (
+          SELECT json_extract(payload, '\$.profileId') FROM reading_preferences
+          WHERE account_id = ? AND scope = 'library' AND scope_id = ?)))''',
     variables: [
       Variable(accountId),
       Variable(libraryId),
       Variable(seriesId),
       Variable(bookId),
+      Variable(accountId),
+      Variable(libraryId),
     ],
     readsFrom: {database.readingPreferences},
   );
@@ -137,7 +144,29 @@ final class ReaderStore {
         );
       }
     }
+    final profileId = result[SettingsScope.library]?.profileId;
+    if (profileId != null) {
+      final profile =
+          ReadingProfile.builtInById(profileId)?.overrides ??
+          _profileLayer(rows, profileId);
+      if (profile != null) result[SettingsScope.profile] = profile;
+    }
     return result;
+  }
+
+  ReadingOverrides? _profileLayer(List<QueryRow> rows, String id) {
+    final row = rows
+        .where(
+          (row) =>
+              row.read<String>('scope') == SettingsScope.profile.name &&
+              row.read<String>('scope_id') == id,
+        )
+        .firstOrNull;
+    return row == null
+        ? null
+        : ReadingOverrides.fromJson(
+            jsonDecode(row.read<String>('payload')) as Map<String, dynamic>,
+          );
   }
 
   Future<Map<SettingsScope, ReadingOverrides>> preferenceLayers({
@@ -300,6 +329,17 @@ final class ReaderStore {
     if (scope != SettingsScope.global && scopeId.isEmpty) {
       throw ArgumentError('Missing settings scope');
     }
+    if (scope == SettingsScope.profile &&
+        (ReadingProfile.isBuiltInId(scopeId) ||
+            overrides.profileName == null)) {
+      throw ArgumentError('Only named custom profiles can be saved');
+    }
+    if (overrides.profileId != null && scope != SettingsScope.library) {
+      throw ArgumentError('Profile binding belongs to a library');
+    }
+    if (overrides.profileName != null && scope != SettingsScope.profile) {
+      throw ArgumentError('Profile name belongs to a profile');
+    }
     final changed = await database.customUpdate(
       '''INSERT INTO reading_preferences (account_id, scope, scope_id, payload) VALUES (?, ?, ?, ?)
       ON CONFLICT(account_id, scope, scope_id) DO UPDATE SET payload = excluded.payload
@@ -316,6 +356,111 @@ final class ReaderStore {
         TableUpdate.onTable(database.readingPreferences),
       });
     }
+  }
+
+  /// The account's custom reading profiles, ordered by name.
+  Stream<List<ReadingProfile>> customProfiles() => database
+      .customSelect(
+        "SELECT scope_id, payload FROM reading_preferences WHERE account_id = ? AND scope = 'profile'",
+        variables: [Variable(accountId)],
+        readsFrom: {database.readingPreferences},
+      )
+      .watch()
+      .map((rows) {
+        final profiles = [
+          for (final row in rows)
+            ReadingProfile.custom(
+              row.read<String>('scope_id'),
+              ReadingOverrides.fromJson(
+                jsonDecode(row.read<String>('payload')) as Map<String, dynamic>,
+              ),
+            ),
+        ];
+        profiles.sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
+        return profiles;
+      });
+
+  /// Creates a custom profile named [name], starting from [from] when given.
+  Future<ReadingProfile> createProfile(
+    String name, {
+    ReadingOverrides? from,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > ReadingProfile.maxNameLength) {
+      throw ArgumentError('Invalid profile name');
+    }
+    final id =
+        'p-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
+        '${math.Random.secure().nextInt(1 << 20).toRadixString(36)}';
+    final overrides = ReadingOverrides.fromJson({
+      ...?from?.toJson(),
+      'profileId': null,
+      'libraryDefaults': false,
+      'profileName': trimmed,
+    });
+    await saveOverrides(SettingsScope.profile, id, overrides);
+    return ReadingProfile(id: id, name: trimmed, overrides: overrides);
+  }
+
+  Future<void> renameProfile(String id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > ReadingProfile.maxNameLength) {
+      throw ArgumentError('Invalid profile name');
+    }
+    final current = await overrides(SettingsScope.profile, id);
+    if (current.profileName == null) throw ArgumentError('Unknown profile');
+    await saveOverrides(
+      SettingsScope.profile,
+      id,
+      ReadingOverrides.fromJson({...current.toJson(), 'profileName': trimmed}),
+    );
+  }
+
+  /// Deletes a custom profile. Libraries that used it fall back to the app
+  /// defaults; their own overrides stay.
+  Future<void> deleteProfile(String id) async {
+    if (ReadingProfile.isBuiltInId(id)) {
+      throw ArgumentError('Built-in profiles cannot be deleted');
+    }
+    await database.transaction(() async {
+      await database.customUpdate(
+        "UPDATE reading_preferences SET payload = json_remove(payload, '\$.profileId') WHERE account_id = ? AND scope = 'library' AND json_extract(payload, '\$.profileId') = ?",
+        variables: [Variable(accountId), Variable(id)],
+        updates: {database.readingPreferences},
+      );
+      await database.customUpdate(
+        "DELETE FROM reading_preferences WHERE account_id = ? AND scope = 'profile' AND scope_id = ?",
+        variables: [Variable(accountId), Variable(id)],
+        updates: {database.readingPreferences},
+      );
+    });
+  }
+
+  /// Makes [profileId] the template of [libraryId], replacing the library's
+  /// own overrides; null returns the library to the app defaults. Series and
+  /// book settings are untouched.
+  Future<void> assignProfile(String libraryId, String? profileId) async {
+    if (libraryId.isEmpty) throw ArgumentError('Missing library');
+    if (profileId == null) {
+      await database.customUpdate(
+        "DELETE FROM reading_preferences WHERE account_id = ? AND scope = 'library' AND scope_id = ?",
+        variables: [Variable(accountId), Variable(libraryId)],
+        updates: {database.readingPreferences},
+      );
+      return;
+    }
+    if (!ReadingProfile.isBuiltInId(profileId) &&
+        (await overrides(SettingsScope.profile, profileId)).profileName ==
+            null) {
+      throw ArgumentError('Unknown profile');
+    }
+    await saveOverrides(
+      SettingsScope.library,
+      libraryId,
+      ReadingOverrides(profileId: profileId),
+    );
   }
 
   /// Save the chosen library defaults and clear descendant tuning atomically.

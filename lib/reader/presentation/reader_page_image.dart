@@ -30,11 +30,26 @@ const zoomDecodeBudget = 16 * 1024 * 1024;
 double zoomDecodeStep(double scale) =>
     scale < 1.5 ? 1 : math.min(4, scale.roundToDouble());
 
+/// Default decoded-page allowance, also the floor of [pagedDecodeBudget].
+const defaultDecodeBudget = 8 * 1024 * 1024;
+
+/// The decoded allowance for a paged slot of [physicalWidth] x
+/// [physicalHeight] device pixels: one RGBA bitmap of the slot, between the
+/// default 8 MiB and 16 MiB. Large or dense screens (tablets) therefore keep a
+/// page at native slot resolution instead of decoding it smaller and letting
+/// the GPU enlarge it again, while three pages still fit the 48 MiB image
+/// cache that backs prefetch warming. The warmer must call this with the same
+/// slot so both request the same decode key.
+int pagedDecodeBudget(double physicalWidth, double physicalHeight) =>
+    (physicalWidth * physicalHeight * 4)
+        .clamp(defaultDecodeBudget, 2 * defaultDecodeBudget)
+        .floor();
+
 /// The codec receives bounded dimensions even for extremely tall source pages.
 ({int width, int height}) readerDecodeSize(
   PageDimensions page,
   double physicalWidth, {
-  int budgetBytes = 8 * 1024 * 1024,
+  int budgetBytes = defaultDecodeBudget,
   double maximumWidth = 2048,
 }) {
   final width = math.min(
@@ -58,7 +73,7 @@ class ReaderPageImage extends StatefulWidget {
     required this.index,
     required this.source,
     this.fit = ReadingFit.page,
-    this.decodeBudget = 8 * 1024 * 1024,
+    this.decodeBudget,
     this.visible = true,
     this.prefetch,
     this.telemetry,
@@ -74,7 +89,9 @@ class ReaderPageImage extends StatefulWidget {
   final int index;
   final PageSource source;
   final ReadingFit fit;
-  final int decodeBudget;
+
+  /// Decoded allowance; null derives it from the slot ([pagedDecodeBudget]).
+  final int? decodeBudget;
   final bool visible;
   final PrefetchSession? prefetch;
   final ReaderTelemetry? telemetry;
@@ -258,13 +275,22 @@ class _ReaderPageImageState extends State<ReaderPageImage> {
     builder: (context, constraints) {
       final page = widget.manifest.pages[widget.index];
       final zoomed = widget.zoom > 1;
+      final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+      final budget =
+          widget.decodeBudget ??
+          (constraints.hasBoundedWidth && constraints.hasBoundedHeight
+              ? pagedDecodeBudget(
+                  constraints.maxWidth * pixelRatio,
+                  constraints.maxHeight * pixelRatio,
+                )
+              : defaultDecodeBudget);
       final decode = readerDecodeSize(
         page,
         constraints.maxWidth /
             widget.contentBounds.width *
-            MediaQuery.devicePixelRatioOf(context) *
+            pixelRatio *
             widget.zoom,
-        budgetBytes: zoomed ? zoomDecodeBudget : widget.decodeBudget,
+        budgetBytes: zoomed ? zoomDecodeBudget : budget,
         maximumWidth: zoomed ? 4096 : 2048,
       );
       return FutureBuilder<EncodedPage>(

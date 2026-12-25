@@ -2,9 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/l10n/app_strings.dart';
-import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_dropdown.dart';
-import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/ink_slider.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../reader/domain/reader_device_preferences.dart';
@@ -46,142 +44,116 @@ class ReaderDeviceSettings extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkSettingsSection(
-          first: true,
-          title: 'Screen',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SwitchListTile(
-                key: const Key('reader-keep-screen-on'),
-                contentPadding: EdgeInsets.zero,
-                title: const LText('Keep screen on while reading'),
-                subtitle: const LText(
-                  'Stops the display from turning off while a book is open.',
-                ),
-                value: reader.keepScreenOn,
-                onChanged: (value) =>
-                    save((current) => current.copyWith(keepScreenOn: value)),
+        SwitchListTile(
+          key: const Key('reader-keep-screen-on'),
+          contentPadding: EdgeInsets.zero,
+          title: const LText('Keep screen on while reading'),
+          subtitle: const LText(
+            'Stops the display from turning off while a book is open.',
+          ),
+          value: reader.keepScreenOn,
+          onChanged: (value) =>
+              save((current) => current.copyWith(keepScreenOn: value)),
+        ),
+        InkChoiceTile<ReaderOrientation>(
+          key: const Key('reader-orientation'),
+          title: context.tr('Orientation'),
+          helper: context.tr('Applies only while a book is open.'),
+          value: reader.orientation,
+          items: [
+            for (final value in ReaderOrientation.values)
+              InkDropdownOption(
+                key: ValueKey('reader-orientation-${value.name}'),
+                value: value,
+                child: LText(readerOrientationLabel(value)),
               ),
-              const SizedBox(height: InkSpace.lg),
-              InkDropdown<ReaderOrientation>(
-                key: const Key('reader-orientation'),
-                value: reader.orientation,
-                decoration: InputDecoration(
-                  labelText: context.tr('Orientation'),
-                  helperText: context.tr('Applies only while a book is open.'),
-                ),
-                items: [
-                  for (final value in ReaderOrientation.values)
-                    InkDropdownOption(
-                      key: ValueKey('reader-orientation-${value.name}'),
-                      value: value,
-                      child: LText(readerOrientationLabel(value)),
-                    ),
-                ],
-                onChanged: (value) {
-                  if (value != reader.orientation) {
-                    save((current) => current.copyWith(orientation: value));
-                  }
-                },
-              ),
-              const SizedBox(height: InkSpace.lg),
-              SwitchListTile(
-                key: const Key('reader-custom-brightness'),
-                contentPadding: EdgeInsets.zero,
-                title: const LText('Custom brightness'),
-                subtitle: const LText(
-                  'Use your own brightness while reading instead of the system one.',
-                ),
-                value: customBrightness,
-                onChanged: (value) => save(
-                  (current) => value
-                      ? current.copyWith(brightness: initialBrightness)
-                      : current.copyWith(systemBrightness: true),
-                ),
-              ),
-              if (customBrightness)
-                InkSlider(
-                  sliderKey: const Key('reader-brightness'),
-                  label: context.tr('Brightness'),
-                  value: reader.brightness!.clamp(
-                    ReaderDevicePreferences.minBrightness,
-                    1.0,
-                  ),
-                  min: ReaderDevicePreferences.minBrightness,
-                  max: 1,
-                  divisions: 19,
-                  formatValue: (value) =>
-                      context.tr('{0} %', [(value * 100).round()]),
-                  onCommitted: (value) => save(
-                    (current) => current.copyWith(
-                      brightness: value.clamp(
-                        ReaderDevicePreferences.minBrightness,
-                        1.0,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+          ],
+          onChanged: (value) {
+            if (value != reader.orientation) {
+              save((current) => current.copyWith(orientation: value));
+            }
+          },
+        ),
+        SwitchListTile(
+          key: const Key('reader-custom-brightness'),
+          contentPadding: EdgeInsets.zero,
+          title: const LText('Custom brightness'),
+          subtitle: const LText(
+            'Use your own brightness while reading instead of the system one.',
+          ),
+          value: customBrightness,
+          onChanged: (value) => save(
+            (current) => value
+                ? current.copyWith(brightness: initialBrightness)
+                : current.copyWith(systemBrightness: true),
           ),
         ),
-        InkSettingsSection(
-          title: 'Page turning',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              InkDropdown<ReaderEdgeTap>(
-                key: const Key('reader-edge-tap'),
-                value: reader.edgeTap,
-                decoration: InputDecoration(
-                  labelText: context.tr('Tap on screen edges'),
-                  helperText: context.tr(
-                    'Applies to comics, manga and webtoons. The reserved back edges never react.',
-                  ),
-                  helperMaxLines: 3,
+        if (customBrightness)
+          InkSlider(
+            sliderKey: const Key('reader-brightness'),
+            label: context.tr('Brightness'),
+            value: reader.brightness!.clamp(
+              ReaderDevicePreferences.minBrightness,
+              1.0,
+            ),
+            min: ReaderDevicePreferences.minBrightness,
+            max: 1,
+            divisions: 19,
+            formatValue: (value) =>
+                context.tr('{0} %', [(value * 100).round()]),
+            onCommitted: (value) => save(
+              (current) => current.copyWith(
+                brightness: value.clamp(
+                  ReaderDevicePreferences.minBrightness,
+                  1.0,
                 ),
-                items: [
-                  for (final value in ReaderEdgeTap.values)
-                    InkDropdownOption(
-                      key: ValueKey('reader-edge-tap-${value.name}'),
-                      value: value,
-                      child: LText(readerEdgeTapLabel(value)),
-                    ),
-                ],
-                onChanged: (value) {
-                  if (value != reader.edgeTap) {
-                    save((current) => current.copyWith(edgeTap: value));
-                  }
-                },
               ),
-              const SizedBox(height: InkSpace.sm),
-              SwitchListTile(
-                key: const Key('reader-reverse-edge-taps'),
-                contentPadding: EdgeInsets.zero,
-                title: const LText('Reverse tap sides'),
-                subtitle: const LText(
-                  'Swap which edge goes forward and which goes back.',
-                ),
-                value: reader.reverseEdgeTaps,
-                onChanged: turnsPages
-                    ? (value) => save(
-                        (current) => current.copyWith(reverseEdgeTaps: value),
-                      )
-                    : null,
-              ),
-              SwitchListTile(
-                key: const Key('reader-double-tap-zoom'),
-                contentPadding: EdgeInsets.zero,
-                title: const LText('Double-tap to zoom'),
-                subtitle: const LText(
-                  'Double-tap a comic page to zoom in, and again to fit it. Single taps wait a moment so the two can be told apart.',
-                ),
-                value: reader.doubleTapZoom,
-                onChanged: (value) =>
-                    save((current) => current.copyWith(doubleTapZoom: value)),
-              ),
-            ],
+            ),
           ),
+        InkChoiceTile<ReaderEdgeTap>(
+          key: const Key('reader-edge-tap'),
+          title: context.tr('Tap on screen edges'),
+          helper: context.tr(
+            'Applies to comics, manga and webtoons. The reserved back edges never react.',
+          ),
+          value: reader.edgeTap,
+          items: [
+            for (final value in ReaderEdgeTap.values)
+              InkDropdownOption(
+                key: ValueKey('reader-edge-tap-${value.name}'),
+                value: value,
+                child: LText(readerEdgeTapLabel(value)),
+              ),
+          ],
+          onChanged: (value) {
+            if (value != reader.edgeTap) {
+              save((current) => current.copyWith(edgeTap: value));
+            }
+          },
+        ),
+        SwitchListTile(
+          key: const Key('reader-reverse-edge-taps'),
+          contentPadding: EdgeInsets.zero,
+          title: const LText('Reverse tap sides'),
+          subtitle: const LText(
+            'Swap which edge goes forward and which goes back.',
+          ),
+          value: reader.reverseEdgeTaps,
+          onChanged: turnsPages
+              ? (value) =>
+                    save((current) => current.copyWith(reverseEdgeTaps: value))
+              : null,
+        ),
+        SwitchListTile(
+          key: const Key('reader-double-tap-zoom'),
+          contentPadding: EdgeInsets.zero,
+          title: const LText('Double-tap to zoom'),
+          subtitle: const LText(
+            'Double-tap a comic page to zoom in, and again to fit it. Single taps wait a moment so the two can be told apart.',
+          ),
+          value: reader.doubleTapZoom,
+          onChanged: (value) =>
+              save((current) => current.copyWith(doubleTapZoom: value)),
         ),
       ],
     );

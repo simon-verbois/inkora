@@ -157,23 +157,13 @@ void main() {
 
     router.go('/settings');
     await capture('03-settings-default');
-    if (tablet) {
-      expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('settings-category-language')));
-    } else {
-      unawaited(router.push<void>('/settings/language'));
-    }
+    unawaited(router.push<void>('/settings/language'));
     await capture('04-settings-language');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      tablet ? '/' : '/settings',
-    );
-    if (!tablet) {
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-    }
+    expect(router.routeInformationProvider.value.uri.path, '/settings');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, '/');
 
     final manifest = ReaderManifest(

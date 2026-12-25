@@ -34,28 +34,12 @@ void main() {
         await tester.pumpAndSettle();
         final back = find.byKey(const Key('settings-page-back'));
         expect(back, findsNothing);
-        if (wide) {
-          // The bottom bar takes room below the category list.
-          await tester.scrollUntilVisible(
-            find.byKey(const Key('settings-category-language')),
-            120,
-            scrollable: find
-                .descendant(
-                  of: find.byKey(const Key('settings-sidebar')),
-                  matching: find.byType(Scrollable),
-                )
-                .first,
-          );
-          await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const Key('settings-category-language')));
-        } else {
-          unawaited(router.push<void>('/settings/language'));
-        }
+        unawaited(router.push<void>('/settings/language'));
         await tester.pumpAndSettle();
-        final workspace = tester.state(find.byType(SettingsWorkspace));
+        final workspace = tester.element(find.byType(SettingsWorkspace));
         expect(
           find.byType(SettingsScreen, skipOffstage: false),
-          findsNWidgets(wide ? 1 : 2),
+          findsNWidgets(2),
         );
         if (method == 'button') {
           expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
@@ -74,23 +58,23 @@ void main() {
             router.routerDelegate.currentConfiguration.last.matchedLocation,
             '/settings/language',
           );
-          expect(tester.state(find.byType(SettingsWorkspace)), same(workspace));
+          expect(
+            tester.element(find.byType(SettingsWorkspace)),
+            same(workspace),
+          );
           expect(await backEvent(tester, 'startBackGesture'), isTrue);
           await backEvent(tester, 'updateBackGestureProgress');
           await tester.pump();
           await backEvent(tester, 'commitBackGesture');
         }
         await tester.pumpAndSettle();
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          wide && method != 'button' ? '/' : '/settings',
-        );
+        expect(router.routeInformationProvider.value.uri.path, '/settings');
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       });
     }
 
-    testWidgets('About Back returns to the Settings menu (wide=$wide)', (
+    testWidgets('About Back returns to the Settings page (wide=$wide)', (
       tester,
     ) async {
       tester.view.physicalSize = wide
@@ -103,35 +87,18 @@ void main() {
       addTearDown(() => harness.close(tester));
       await harness.mount(tester);
       final router = harness.container.read(routerProvider);
-      if (wide) {
-        router.go('/settings');
-        await tester.pumpAndSettle();
-        final sidebar = find.descendant(
-          of: find.byKey(const Key('settings-sidebar')),
-          matching: find.byType(Scrollable),
-        );
-        final entry = find.byKey(const Key('settings-category-about'));
-        await tester.scrollUntilVisible(entry, 300, scrollable: sidebar);
-        await tester.drag(sidebar, const Offset(0, -2000));
-        await tester.pumpAndSettle();
-        await tester.tap(entry);
-        await tester.pumpAndSettle();
-      } else {
-        await openAbout(tester);
-      }
+      await openAbout(tester);
       final back = find.byKey(const Key('settings-page-back'));
       expect(back, findsOneWidget);
       await tester.tap(back);
       await tester.pumpAndSettle();
       expect(router.state.uri.path, '/settings');
-      if (!wide) {
-        final row = find.byKey(const Key('settings-entry-about'));
-        final navigation = find.byKey(const Key('open-home'));
-        expect(row.hitTestable(), findsOneWidget);
-        final gap =
-            tester.getTopLeft(navigation).dy - tester.getBottomLeft(row).dy;
-        expect(gap, greaterThanOrEqualTo(0));
-      }
+      final row = find.byKey(const Key('settings-entry-about'));
+      final navigation = find.byKey(const Key('open-home'));
+      expect(row.hitTestable(), findsOneWidget);
+      final gap =
+          tester.getTopLeft(navigation).dy - tester.getBottomLeft(row).dy;
+      expect(gap, greaterThanOrEqualTo(0));
       await harness.close(tester);
     });
   }
@@ -175,7 +142,7 @@ void main() {
     );
   }
 
-  testWidgets('wide Settings surface stays opaque during predictive Back', (
+  testWidgets('Settings surface stays opaque during predictive Back', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 800);
@@ -192,26 +159,22 @@ void main() {
     await harness.mount(tester, captureKey: captureKey);
     await openSettings(tester);
     await tester.pumpAndSettle();
-    final tile = find.byKey(const Key('settings-category-servers'));
-    final sidebar = find.byKey(const Key('settings-sidebar'));
+    final page = find.byKey(const Key('settings-index-scroll'));
     Future<void> checkSurface() async {
       final boundary = tester.renderObject<RenderRepaintBoundary>(
         find.byKey(captureKey),
       );
-      final sidebarBox = tester.renderObject<RenderBox>(sidebar);
-      final tileBox = tester.renderObject<RenderBox>(tile);
-      final theme = Theme.of(tester.element(sidebar));
+      final pageBox = tester.renderObject<RenderBox>(page);
+      final theme = Theme.of(tester.element(page));
       final probes = [
-        // The inner sidebar gutter crosses the Home header during the drag.
+        // Both gutters of the page cross the Home header during the drag.
         (
-          sidebarBox.localToGlobal(const Offset(8, 40)),
+          pageBox.localToGlobal(const Offset(8, 40)),
           theme.scaffoldBackgroundColor,
         ),
         (
-          tileBox.localToGlobal(
-            Offset(tileBox.size.width - 12, tileBox.size.height / 2),
-          ),
-          theme.colorScheme.secondaryContainer,
+          pageBox.localToGlobal(Offset(pageBox.size.width - 8, 40)),
+          theme.scaffoldBackgroundColor,
         ),
       ];
       final pixels = await tester.runAsync(() async {

@@ -205,6 +205,7 @@ void main() {
         textScale: 1.3,
         reduceMotion: true,
         imageEnhancement: ImageEnhancement.balanced,
+        imageEnhancementMethod: ImageEnhancementMethod.edgeAdaptive,
       ),
     );
     await database.close();
@@ -222,6 +223,10 @@ void main() {
       expect(
         restored.copyWith(locale: 'fr').imageEnhancement,
         ImageEnhancement.balanced,
+      );
+      expect(
+        restored.copyWith(locale: 'fr').imageEnhancementMethod,
+        ImageEnhancementMethod.edgeAdaptive,
       );
     } finally {
       await database.close();
@@ -242,13 +247,22 @@ void main() {
         'appearance': 'future-theme',
         'textScale': 20,
         'imageEnhancement': 'future-enhancement',
+        'imageEnhancementMethod': 'future-method',
       });
       expect(preferences.textScale, 1);
       expect(preferences.appearance, AppAppearance.system);
       expect(preferences.imageEnhancement, ImageEnhancement.balanced);
       expect(
+        preferences.imageEnhancementMethod,
+        ImageEnhancementMethod.standard,
+      );
+      expect(
         UiPreferences.fromJson({}).imageEnhancement,
         ImageEnhancement.balanced,
+      );
+      expect(
+        UiPreferences.fromJson({}).imageEnhancementMethod,
+        ImageEnhancementMethod.standard,
       );
     },
   );

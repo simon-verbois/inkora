@@ -11,7 +11,6 @@ import 'package:inkora/features/library/presentation/series_header.dart';
 import 'package:inkora/features/library/presentation/volume_browser.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
-import 'package:inkora/features/settings/presentation/servers_screen.dart';
 import 'package:inkora/features/settings/presentation/settings_screen.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
 import 'package:inkora/reader/domain/page_source.dart';
@@ -94,9 +93,8 @@ void main() {
     }
 
     router.go('/settings');
-    await capture('settings-servers-default');
-    expect(find.byType(ServersScreen), findsOneWidget);
-    expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
+    await capture('settings-default');
+    expect(find.byKey(const Key('settings-index-scroll')), findsOneWidget);
     router.go('/settings/gestures');
     await capture('settings-gestures-title');
     expect(

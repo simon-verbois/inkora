@@ -125,6 +125,64 @@ void main() {
     },
   );
 
+  group('reading profiles', () {
+    final profile = const ReadingOverrides(
+      mode: ReadingMode.manga,
+      profileName: 'Night manga',
+    ).toJson();
+    final library = const ReadingOverrides(profileId: 'p-night').toJson();
+
+    test('custom profiles and library bindings travel with the backup', () {
+      final value = SettingsTransfer.validate(
+        backup(
+          preferences: [
+            preference('profile', 'p-night', profile),
+            preference('library', 'library-a', library),
+          ],
+        ),
+      );
+      final preferences = value['preferences'] as List<Object?>;
+      expect(preferences, [
+        {'scope': 'profile', 'id': 'p-night', 'value': profile},
+        {'scope': 'library', 'id': 'library-a', 'value': library},
+      ]);
+      expect(SettingsTransfer.validate(value), value);
+    });
+
+    final invalid = <String, Object?>{
+      'a nameless profile': preference(
+        'profile',
+        'p-night',
+        const ReadingOverrides(mode: ReadingMode.manga).toJson(),
+      ),
+      'a profile without an id': preference('profile', '', profile),
+      'a built-in id': preference('profile', 'builtin-manga', profile),
+      'a name on a library': preference('library', 'library-a', profile),
+      'a binding on a series': preference('series', 'series-a', library),
+    };
+    for (final entry in invalid.entries) {
+      test('reject ${entry.key}', () {
+        expect(
+          () => SettingsTransfer.validate(backup(preferences: [entry.value])),
+          throwsFormatException,
+        );
+      });
+    }
+
+    test('portable files carry no profiles', () {
+      expect(
+        () => SettingsTransfer.validate(
+          backup(
+            portable: true,
+            account: null,
+            preferences: [preference('profile', 'p-night', profile)],
+          ),
+        ),
+        throwsFormatException,
+      );
+    });
+  });
+
   test('portable files drop the account and keep global preferences', () {
     final value = SettingsTransfer.validate(
       backup(portable: true, account: null, bookmarks: const <Object?>[]),

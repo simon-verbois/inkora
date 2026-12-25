@@ -7,7 +7,7 @@ import 'ink_surface.dart';
 
 export 'ink_dialogs.dart';
 export 'ink_feedback.dart';
-export 'ink_settings_section.dart' show InkSettingsRow;
+export 'ink_settings_section.dart' show InkSettingTile, InkSettingsRow;
 
 /// Width over height of `assets/branding/inkora-wordmark.svg`.
 const _wordmarkAspect = 737.959 / 112.974;

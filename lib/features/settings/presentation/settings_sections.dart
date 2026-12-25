@@ -1,6 +1,5 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart' show immutable;
 
-import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 
 /// The settings groups, in menu order.
@@ -16,8 +15,12 @@ enum SettingsGroup {
   final String label;
 }
 
-/// One settings page: its route [id], menu/page [title] (the page header uses
-/// the same message), search [description], distinct [icon] and [group].
+/// One settings entry: its route [id], [title] (a page header uses the same
+/// message), search [description] and [group].
+///
+/// A [page] entry opens its own page. Any other entry is a block of rows on
+/// the main Settings page, which the search scrolls to; its route stays valid
+/// for guided setup and old links.
 ///
 /// [keywords] is one source message listing extra search words (comma
 /// separated), so a query can find a setting by a word that is on its page but
@@ -28,26 +31,25 @@ final class SettingsSection {
     this.id,
     this.title,
     this.description,
-    this.icon,
     this.group, {
     this.keywords = '',
+    this.page = true,
   });
   final String id;
   final String title;
   final String description;
-  final IconData icon;
   final SettingsGroup group;
   final String keywords;
+  final bool page;
 }
 
-/// Shared navigation catalogue for the settings index, the wide sidebar and
-/// search. Grouped in [SettingsGroup] order.
+/// Navigation catalogue of the settings page and its search, in
+/// [SettingsGroup] order.
 const settingsSections = [
   SettingsSection(
     'servers',
     'Servers and account',
     'Manage connections and choose your active server',
-    InkIcons.hardDrives,
     SettingsGroup.account,
     keywords: 'server, sign in, login, API key, password, email, user, Komga, URL, connection, libraries to display',
   ),
@@ -55,7 +57,6 @@ const settingsSections = [
     'reading',
     'Reading profiles',
     'Profiles, direction and page layout',
-    InkIcons.bookOpen,
     SettingsGroup.reading,
     keywords: 'profile, manga, comics, webtoon, ebook, direction, right to left, page layout, defaults, fit, zoom, library',
   ),
@@ -63,15 +64,14 @@ const settingsSections = [
     'reader',
     'Reader',
     'Screen, orientation and page turning',
-    InkIcons.slidersHorizontal,
     SettingsGroup.reading,
     keywords: 'orientation, rotation, keep screen on, brightness, volume keys, fullscreen',
+    page: false,
   ),
   SettingsSection(
     'gestures',
     'Gestures',
     'Swipe areas and system back edges',
-    InkIcons.hand,
     SettingsGroup.reading,
     keywords: 'swipe, tap, tap zones, edges, back gesture, navigation, balanced, speed',
   ),
@@ -79,7 +79,6 @@ const settingsSections = [
     'quality',
     'Image quality',
     'Scaling, filters, sharpening, preloading',
-    InkIcons.image,
     SettingsGroup.reading,
     keywords: 'scaling, upscaling, sharpening, filter, grayscale, sepia, invert, deepen blacks, preload, webtoon, cache, memory, resolution',
   ),
@@ -87,7 +86,6 @@ const settingsSections = [
     'appearance',
     'Appearance',
     'Theme and colours',
-    InkIcons.palette,
     SettingsGroup.appearance,
     keywords: 'theme, dark, light, sepia, AMOLED, black, colours, palette, night, system',
   ),
@@ -95,7 +93,6 @@ const settingsSections = [
     'library-display',
     'Library display',
     'Grid or list, covers per row and information cards',
-    InkIcons.squaresFour,
     SettingsGroup.appearance,
     keywords: 'libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata',
   ),
@@ -103,23 +100,22 @@ const settingsSections = [
     'language',
     'Language',
     'App language',
-    InkIcons.globe,
     SettingsGroup.appearance,
     keywords: 'language, locale, translation, system default',
+    page: false,
   ),
   SettingsSection(
     'accessibility',
     'Accessibility',
     'Text size and reduced motion',
-    InkIcons.personArmsSpread,
     SettingsGroup.appearance,
     keywords: 'text size, font, scale, reduce motion, animations, contrast, screen reader',
+    page: false,
   ),
   SettingsSection(
     'downloads',
     'Downloads',
     'Storage and network',
-    InkIcons.downloadSimple,
     SettingsGroup.data,
     keywords: 'storage, quota, cache, space, Wi-Fi, WiFi, cellular, mobile data, network, offline, sort, order, delete downloads',
   ),
@@ -127,7 +123,6 @@ const settingsSections = [
     'transfer',
     'Import / export',
     'Transfer settings and bookmarks',
-    InkIcons.arrowsDownUp,
     SettingsGroup.data,
     keywords: 'import, export, backup, restore, file, bookmarks, JSON, migrate',
   ),
@@ -135,7 +130,6 @@ const settingsSections = [
     'diagnostics',
     'Diagnostics',
     'Private log for troubleshooting connections and downloads',
-    InkIcons.list,
     SettingsGroup.data,
     keywords:
         'log, debug, troubleshooting, errors, support, share log, clear log',

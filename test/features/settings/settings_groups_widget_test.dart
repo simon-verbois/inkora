@@ -7,18 +7,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/ui_harness.dart';
 
 void main() {
-  test('four groups, distinct icons and a path for every section', () {
+  test('four groups and a path for every section', () {
     expect(SettingsGroup.values.map((g) => g.label), [
       'Account',
       'Reading',
       'Appearance and language',
       'Storage and data',
     ]);
-    expect(
-      settingsSections.map((s) => s.icon).toSet(),
-      hasLength(settingsSections.length),
-      reason: 'one distinct icon per section',
-    );
+    expect(settingsSections.where((s) => !s.page).map((s) => s.id), [
+      'reader',
+      'language',
+      'accessibility',
+    ], reason: 'blocks of rows that the Settings page edits in place');
     expect(settingsSections.map((s) => s.id).toSet(), {
       'servers',
       'reading',
@@ -132,12 +132,6 @@ void main() {
           ),
           findsOneWidget,
         );
-        // Current values belong inside their editor.
-        expect(find.text('Balanced'), findsNothing);
-        expect(
-          find.byKey(const ValueKey('settings-group-account')),
-          findsNothing,
-        );
         await tester.enterText(find.byType(TextField), 'zzzz');
         await tester.pumpAndSettle();
         expect(
@@ -171,7 +165,7 @@ void main() {
     );
   }
 
-  testWidgets('wide settings sidebar uses the same groups and search paths', (
+  testWidgets('wide settings keep the single page, centred, with search', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 800);
@@ -181,40 +175,16 @@ void main() {
     final harness = await UiHarness.create(tester);
     addTearDown(() => harness.close(tester));
     await harness.mount(tester);
-    harness.container.read(routerProvider).go('/settings/downloads');
+    harness.container.read(routerProvider).go('/settings');
     await tester.pumpAndSettle();
-    final sidebar = find.byKey(const Key('settings-sidebar'));
-    expect(sidebar, findsOneWidget);
-    for (final group in SettingsGroup.values) {
-      final heading = find.descendant(
-        of: sidebar,
-        matching: find.byKey(ValueKey('settings-group-${group.name}')),
-      );
-      // The sidebar is a lazy list: later groups are built once scrolled to.
-      await tester.scrollUntilVisible(
-        heading,
-        120,
-        scrollable: find
-            .descendant(of: sidebar, matching: find.byType(Scrollable))
-            .first,
-      );
-      expect(heading, findsOneWidget);
-    }
-    final sidebarScroll = tester.state<ScrollableState>(
-      find.descendant(of: sidebar, matching: find.byType(Scrollable)).first,
-    );
-    sidebarScroll.position.jumpTo(0);
-    await tester.pumpAndSettle();
-    // The downloads page shows no second "Download settings" title.
-    expect(find.text('Download settings'), findsNothing);
-    await tester.tap(find.byKey(const Key('settings-search-toggle')));
-    await tester.pumpAndSettle();
-    final field = find.byKey(const Key('settings-sidebar-search'));
+    expect(find.byKey(const Key('settings-sidebar')), findsNothing);
     expect(
-      find.descendant(of: field, matching: find.text('Search settings')),
+      find.byKey(const ValueKey('settings-group-account')),
       findsOneWidget,
     );
-    await tester.enterText(field, 'image');
+    await tester.tap(find.byKey(const Key('settings-search-toggle')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'image');
     await tester.pumpAndSettle();
     expect(
       find.descendant(

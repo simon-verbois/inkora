@@ -45,6 +45,7 @@ final class UiPreferences {
     this.setupStep = 0,
     this.gestures = const GestureZones(),
     this.imageEnhancement = ImageEnhancement.balanced,
+    this.imageEnhancementMethod = ImageEnhancementMethod.standard,
     this.seriesInfoCard = InfoCardConfig.series,
     this.bookInfoCard = InfoCardConfig.book,
     this.defaultCatalogueSort = CatalogueSort.title,
@@ -73,6 +74,7 @@ final class UiPreferences {
   final int setupStep;
   final GestureZones gestures;
   final ImageEnhancement imageEnhancement;
+  final ImageEnhancementMethod imageEnhancementMethod;
 
   /// What the information card of a series page and of a book page shows.
   final InfoCardConfig seriesInfoCard, bookInfoCard;
@@ -110,6 +112,7 @@ final class UiPreferences {
     int? setupStep,
     GestureZones? gestures,
     ImageEnhancement? imageEnhancement,
+    ImageEnhancementMethod? imageEnhancementMethod,
     InfoCardConfig? seriesInfoCard,
     InfoCardConfig? bookInfoCard,
     CatalogueSort? defaultCatalogueSort,
@@ -130,6 +133,8 @@ final class UiPreferences {
     setupStep: setupStep ?? this.setupStep,
     gestures: gestures ?? this.gestures,
     imageEnhancement: imageEnhancement ?? this.imageEnhancement,
+    imageEnhancementMethod:
+        imageEnhancementMethod ?? this.imageEnhancementMethod,
     seriesInfoCard: seriesInfoCard ?? this.seriesInfoCard,
     bookInfoCard: bookInfoCard ?? this.bookInfoCard,
     defaultCatalogueSort: defaultCatalogueSort ?? this.defaultCatalogueSort,
@@ -153,6 +158,7 @@ final class UiPreferences {
     'setupVersion': setupVersion,
     'gestures': gestures.toJson(),
     'imageEnhancement': imageEnhancement.name,
+    'imageEnhancementMethod': imageEnhancementMethod.name,
     'seriesInfoCard': seriesInfoCard.toJson(),
     'bookInfoCard': bookInfoCard.toJson(),
     'defaultCatalogueSort': defaultCatalogueSort.name,
@@ -230,6 +236,9 @@ final class UiPreferences {
       catalogueListView: json['catalogueListView'] == true,
       reduceMotion: json['reduceMotion'] == true,
       imageEnhancement: ImageEnhancement.parse(json['imageEnhancement']),
+      imageEnhancementMethod: ImageEnhancementMethod.parse(
+        json['imageEnhancementMethod'],
+      ),
       seriesInfoCard: InfoCardConfig.fromJson(
         json['seriesInfoCard'],
         InfoCardConfig.series,

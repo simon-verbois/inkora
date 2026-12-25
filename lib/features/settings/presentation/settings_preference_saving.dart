@@ -11,6 +11,10 @@ mixin SettingsPreferenceSaving<T extends ConsumerStatefulWidget>
 
   bool get savingPreferences => _savingPreferences;
 
+  /// Source message shown when a write fails.
+  String get saveFailureMessage =>
+      'Unable to save appearance settings. Try again.';
+
   Future<void> savePreferences(
     UiPreferences Function(UiPreferences) change,
   ) async {
@@ -20,7 +24,7 @@ mixin SettingsPreferenceSaving<T extends ConsumerStatefulWidget>
       await (await ref.read(uiPreferencesStoreProvider)).update(change);
     } catch (_) {
       if (mounted) {
-        notifyInk(context, 'Unable to save appearance settings. Try again.');
+        notifyInk(context, saveFailureMessage);
       }
     } finally {
       if (mounted) setState(() => _savingPreferences = false);

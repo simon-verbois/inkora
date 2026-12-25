@@ -23,6 +23,7 @@ Future<ReaderSettingsLoad> loadReaderSettings(
   ReaderStore store,
   SettingsScope scope, {
   String? libraryId,
+  String? profileId,
   ReaderManifest? manifest,
 }) async {
   final layers = await store.preferenceLayers(
@@ -30,6 +31,15 @@ Future<ReaderSettingsLoad> loadReaderSettings(
     seriesId: manifest?.seriesId,
     bookId: manifest?.bookId,
   );
+  if (scope == SettingsScope.profile) {
+    // A profile is edited on top of the global defaults only.
+    final profile = await store.overrides(scope, profileId!);
+    return (
+      layers: layers,
+      overrides: profile,
+      stored: profile.profileName == null ? null : profile,
+    );
+  }
   final ebookConfigured = layers.values.any(
     (layer) => layer.mode == ReadingMode.ebook,
   );

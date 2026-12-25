@@ -46,7 +46,7 @@ void main() {
     );
     expect(
       tester
-          .widget<InkDropdown<ReaderOrientation>>(
+          .widget<InkChoiceTile<ReaderOrientation>>(
             find.byKey(const Key('reader-orientation')),
           )
           .value,
@@ -63,7 +63,7 @@ void main() {
     expect(find.byKey(const Key('reader-brightness')), findsNothing);
     expect(
       tester
-          .widget<InkDropdown<ReaderEdgeTap>>(
+          .widget<InkChoiceTile<ReaderEdgeTap>>(
             find.byKey(const Key('reader-edge-tap')),
           )
           .value,
@@ -102,7 +102,7 @@ void main() {
     await pumpUntil(tester, () => !preferences(harness).reader.keepScreenOn);
 
     tester
-        .widget<InkDropdown<ReaderOrientation>>(
+        .widget<InkChoiceTile<ReaderOrientation>>(
           find.byKey(const Key('reader-orientation')),
         )
         .onChanged!(ReaderOrientation.landscape);
@@ -131,7 +131,7 @@ void main() {
     expect(find.byKey(const Key('reader-brightness')), findsNothing);
 
     tester
-        .widget<InkDropdown<ReaderEdgeTap>>(
+        .widget<InkChoiceTile<ReaderEdgeTap>>(
           find.byKey(const Key('reader-edge-tap')),
         )
         .onChanged!(ReaderEdgeTap.turnPage);

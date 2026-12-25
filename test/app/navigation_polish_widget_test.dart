@@ -92,7 +92,7 @@ void main() {
   });
 
   testWidgets(
-    'wide Settings search overlay is keyboard reachable and restores trigger focus',
+    'Settings search overlay is keyboard reachable and restores trigger focus',
     (tester) async {
       _window(tester, const Size(1280, 800));
       final harness = await UiHarness.create(tester, resumeEntries: const []);
@@ -107,7 +107,7 @@ void main() {
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      final field = find.byKey(const Key('settings-sidebar-search'));
+      final field = find.byKey(const Key('settings-search'));
       expect(
         tester.widget<TextField>(field).focusNode!.hasPrimaryFocus,
         isTrue,
@@ -130,47 +130,40 @@ void main() {
     },
   );
 
-  testWidgets(
-    'compact Settings skips the wide menu and retains the editor across resize',
-    (tester) async {
-      _window(tester, const Size(390, 844));
-      final harness = await UiHarness.create(tester, resumeEntries: const []);
-      addTearDown(() => harness.close(tester));
-      await harness.mount(tester);
-      harness.container.read(routerProvider).go('/settings');
+  testWidgets('Settings keeps the editor and the search across resize', (
+    tester,
+  ) async {
+    _window(tester, const Size(390, 844));
+    final harness = await UiHarness.create(tester, resumeEntries: const []);
+    addTearDown(() => harness.close(tester));
+    await harness.mount(tester);
+    final router = harness.container.read(routerProvider);
+    router.go('/settings');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settings-sidebar')), findsNothing);
+    final search = find.byKey(const Key('settings-search'));
+    await tester.tap(find.byTooltip('Search settings'));
+    await tester.pumpAndSettle();
+    await tester.enterText(search, 'Quality');
+    tester.view.physicalSize = const Size(1280, 800);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('settings-sidebar')), findsNothing);
+    expect(tester.widget<TextField>(search).controller!.text, 'Quality');
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, 'Quality');
+    await tester.tap(find.byKey(const Key('close-search')));
+    await tester.pumpAndSettle();
+    router.go('/settings/quality');
+    await tester.pumpAndSettle();
+    final editor = tester.state(find.byType(ReaderSettingsSheet));
+    for (final size in [const Size(1280, 800), const Size(390, 844)]) {
+      tester.view.physicalSize = size;
       await tester.pumpAndSettle();
-      const key = ValueKey('settings-category-appearance');
-      expect(find.byKey(key), findsNothing);
-      expect(find.byKey(key, skipOffstage: false), findsNothing);
-      expect(
-        find.byKey(const ValueKey('settings-entry-servers')),
-        findsOneWidget,
-      );
-      final router = harness.container.read(routerProvider);
-      router.go('/settings/quality');
-      await tester.pumpAndSettle();
-      final editor = tester.state(find.byType(ReaderSettingsSheet));
-      tester.view.physicalSize = const Size(1280, 800);
-      await tester.pumpAndSettle();
-      expect(find.byKey(key), findsOneWidget);
       expect(tester.state(find.byType(ReaderSettingsSheet)), same(editor));
-      final trigger = find.byTooltip('Search settings');
-      await tester.tap(trigger);
-      await tester.pumpAndSettle();
-      final search = find.byKey(const Key('settings-sidebar-search'));
-      await tester.enterText(search, 'Quality');
-      tester.view.physicalSize = const Size(390, 844);
-      await tester.pumpAndSettle();
-      expect(find.byKey(key, skipOffstage: false), findsNothing);
-      expect(tester.testTextInput.isVisible, isFalse);
-      expect(tester.state(find.byType(ReaderSettingsSheet)), same(editor));
-      tester.view.physicalSize = const Size(1280, 800);
-      await tester.pumpAndSettle();
-      expect(tester.widget<TextField>(search).controller!.text, 'Quality');
-      expect(tester.testTextInput.isVisible, isFalse);
-      await harness.close(tester);
-    },
-  );
+    }
+    await harness.close(tester);
+  });
 
   testWidgets(
     'changing catalogue route inputs updates results in the retained page',

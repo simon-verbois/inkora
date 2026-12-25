@@ -284,7 +284,6 @@ const Map<String, Map<String, String>> messages = {
     "Reader requires an active session": "Reader requires an active session",
     "Reader session closed.": "Reader session closed.",
     "Reading": "Reading",
-    "Reading comfort": "Reading comfort",
     "Reading history unavailable": "Reading history unavailable",
     "Reading lists": "Reading lists",
     "Reading position could not be saved.":
@@ -863,7 +862,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.",
     "Clear caches": "Clear caches",
     "Clear caches?": "Clear caches?",
-    "Contrast and touch targets": "Contrast and touch targets",
     "Covers and site icons: {0}": "Covers and site icons: {0}",
     "Covers per row apply to the grid layout only.":
         "Covers per row apply to the grid layout only.",
@@ -898,7 +896,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normal",
     "One wide tile": "One wide tile",
     "Orientation": "Orientation",
-    "Page turning": "Page turning",
     "Part of your reading defaults. A library, series or book can override these.": "Part of your reading defaults. A library, series or book can override these.",
     "Reading data on mobile networks": "Reading data on mobile networks",
     "Reading settings used wherever a library has no profile of its own":
@@ -908,7 +905,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Reverse tap sides",
     "Scaling, filters, sharpening, preloading":
         "Scaling, filters, sharpening, preloading",
-    "Screen": "Screen",
     "Show controls": "Show controls",
     "Stops the display from turning off while a book is open.":
         "Stops the display from turning off while a book is open.",
@@ -1001,6 +997,34 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Recently added series",
     "Recently updated series": "Recently updated series",
     "Recently read books": "Recently read books",
+    "New profile": "New profile",
+    "Profile name": "Profile name",
+    "Start from": "Start from",
+    "Create": "Create",
+    "Profile": "Profile",
+    "The settings below adjust this profile for this library only.":
+        "The settings below adjust this profile for this library only.",
+    "App defaults": "App defaults",
+    "Reset to profile": "Reset to profile",
+    "Unable to save the reading profile.":
+        "Unable to save the reading profile.",
+    "Copy of {0}": "Copy of {0}",
+    "Delete this profile?": "Delete this profile?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.",
+    "Delete": "Delete",
+    "Unable to delete the reading profile.":
+        "Unable to delete the reading profile.",
+    "Reading profile": "Reading profile",
+    "This reading profile no longer exists.":
+        "This reading profile no longer exists.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.":
+        "Built-in profiles cannot be changed. Duplicate one to make your own.",
+    "Duplicate": "Duplicate",
+    "Delete profile": "Delete profile",
+    "Customised": "Customised",
+    "Profiles": "Profiles",
+    "Built-in": "Built-in",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "A profile is a reading template. Libraries that use it follow every change you make to it.",
   },
   "fr": {
     "Read your Komga libraries, even offline.":
@@ -1301,7 +1325,6 @@ const Map<String, Map<String, String>> messages = {
         "Le lecteur nécessite une session active",
     "Reader session closed.": "Session de lecture fermée.",
     "Reading": "Lecture",
-    "Reading comfort": "Confort de lecture",
     "Reading history unavailable": "Historique de lecture indisponible",
     "Reading lists": "Listes de lecture",
     "Reading position could not be saved.":
@@ -1876,7 +1899,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "Les caches accélèrent la lecture et la navigation, et se remplissent d’eux-mêmes. Les vider ne touche jamais aux téléchargements ni à la progression de lecture.",
     "Clear caches": "Vider les caches",
     "Clear caches?": "Vider les caches ?",
-    "Contrast and touch targets": "Contraste et zones tactiles",
     "Covers and site icons: {0}": "Couvertures et icônes de sites : {0}",
     "Covers per row apply to the grid layout only.": "Le nombre de couvertures par ligne ne s’applique qu’à l’affichage en grille.",
     "Custom brightness": "Luminosité personnalisée",
@@ -1909,7 +1931,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normale",
     "One wide tile": "Une case large",
     "Orientation": "Orientation",
-    "Page turning": "Changement de page",
     "Part of your reading defaults. A library, series or book can override these.": "Fait partie de vos réglages de lecture par défaut. Une bibliothèque, une série ou un livre peut les remplacer.",
     "Reading data on mobile networks":
         "Lecture des données sur les réseaux mobiles",
@@ -1919,7 +1940,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Inverser les côtés",
     "Scaling, filters, sharpening, preloading":
         "Mise à l’échelle, filtres, netteté, préchargement",
-    "Screen": "Écran",
     "Show controls": "Afficher les commandes",
     "Stops the display from turning off while a book is open.":
         "Empêche l’écran de s’éteindre tant qu’un livre est ouvert.",
@@ -2010,6 +2030,32 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Séries récemment ajoutées",
     "Recently updated series": "Séries récemment mises à jour",
     "Recently read books": "Livres lus récemment",
+    "New profile": "Nouveau profil",
+    "Profile name": "Nom du profil",
+    "Start from": "Partir de",
+    "Create": "Créer",
+    "Profile": "Profil",
+    "The settings below adjust this profile for this library only.": "Les paramètres ci-dessous adaptent ce profil pour cette bibliothèque uniquement.",
+    "App defaults": "Valeurs par défaut de l’application",
+    "Reset to profile": "Revenir au profil",
+    "Unable to save the reading profile.":
+        "Impossible d’enregistrer le profil de lecture.",
+    "Copy of {0}": "Copie de {0}",
+    "Delete this profile?": "Supprimer ce profil ?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "Les bibliothèques qui utilisent « {0} » reviennent aux valeurs par défaut de l’application. Les paramètres propres à leurs séries et à leurs livres sont conservés.",
+    "Delete": "Supprimer",
+    "Unable to delete the reading profile.":
+        "Impossible de supprimer le profil de lecture.",
+    "Reading profile": "Profil de lecture",
+    "This reading profile no longer exists.":
+        "Ce profil de lecture n’existe plus.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "Les profils intégrés ne peuvent pas être modifiés. Dupliquez-en un pour créer le vôtre.",
+    "Duplicate": "Dupliquer",
+    "Delete profile": "Supprimer le profil",
+    "Customised": "Personnalisé",
+    "Profiles": "Profils",
+    "Built-in": "Intégré",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "Un profil est un modèle de lecture. Les bibliothèques qui l’utilisent suivent chaque modification que vous y apportez.",
   },
   "de": {
     "Read your Komga libraries, even offline.":
@@ -2302,7 +2348,6 @@ const Map<String, Map<String, String>> messages = {
         "Die Leseansicht erfordert eine aktive Sitzung",
     "Reader session closed.": "Lesesitzung geschlossen.",
     "Reading": "Lesen",
-    "Reading comfort": "Lesekomfort",
     "Reading history unavailable": "Leseverlauf nicht verfügbar",
     "Reading lists": "Leselisten",
     "Reading position could not be saved.":
@@ -2870,7 +2915,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "Caches beschleunigen das Lesen und Durchsuchen und füllen sich von selbst wieder. Das Leeren berührt weder Downloads noch den Lesefortschritt.",
     "Clear caches": "Caches leeren",
     "Clear caches?": "Caches leeren?",
-    "Contrast and touch targets": "Kontrast und Touch-Ziele",
     "Covers and site icons: {0}": "Cover und Website-Symbole: {0}",
     "Covers per row apply to the grid layout only.":
         "Die Anzahl der Cover pro Reihe gilt nur für die Rasteransicht.",
@@ -2906,7 +2950,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normal",
     "One wide tile": "Eine breite Zelle",
     "Orientation": "Ausrichtung",
-    "Page turning": "Umblättern",
     "Part of your reading defaults. A library, series or book can override these.": "Teil Ihrer Lese-Standardeinstellungen. Eine Bibliothek, eine Serie oder ein Buch kann sie überschreiben.",
     "Reading data on mobile networks": "Daten in Mobilfunknetzen lesen",
     "Reading settings used wherever a library has no profile of its own":
@@ -2916,7 +2959,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Tippseiten vertauschen",
     "Scaling, filters, sharpening, preloading":
         "Skalierung, Filter, Schärfung, Vorladen",
-    "Screen": "Bildschirm",
     "Show controls": "Bedienelemente anzeigen",
     "Stops the display from turning off while a book is open.": "Verhindert, dass sich das Display ausschaltet, solange ein Buch geöffnet ist.",
     "Storage and data": "Speicher und Daten",
@@ -3005,6 +3047,32 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Kürzlich hinzugefügte Serien",
     "Recently updated series": "Kürzlich aktualisierte Serien",
     "Recently read books": "Kürzlich gelesene Bücher",
+    "New profile": "Neues Profil",
+    "Profile name": "Profilname",
+    "Start from": "Basierend auf",
+    "Create": "Erstellen",
+    "Profile": "Profil",
+    "The settings below adjust this profile for this library only.": "Die folgenden Einstellungen passen dieses Profil nur für diese Bibliothek an.",
+    "App defaults": "App-Standards",
+    "Reset to profile": "Auf Profil zurücksetzen",
+    "Unable to save the reading profile.":
+        "Das Leseprofil konnte nicht gespeichert werden.",
+    "Copy of {0}": "Kopie von {0}",
+    "Delete this profile?": "Dieses Profil löschen?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "Bibliotheken, die „{0}“ verwenden, wechseln zu den App-Standards. Ihre eigenen Serien- und Bucheinstellungen bleiben erhalten.",
+    "Delete": "Löschen",
+    "Unable to delete the reading profile.":
+        "Das Leseprofil konnte nicht gelöscht werden.",
+    "Reading profile": "Leseprofil",
+    "This reading profile no longer exists.":
+        "Dieses Leseprofil existiert nicht mehr.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "Integrierte Profile können nicht geändert werden. Duplizieren Sie eines, um ein eigenes zu erstellen.",
+    "Duplicate": "Duplizieren",
+    "Delete profile": "Profil löschen",
+    "Customised": "Angepasst",
+    "Profiles": "Profile",
+    "Built-in": "Integriert",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "Ein Profil ist eine Lesevorlage. Bibliotheken, die es verwenden, übernehmen jede Änderung, die Sie daran vornehmen.",
   },
   "es": {
     "Read your Komga libraries, even offline.":
@@ -3297,7 +3365,6 @@ const Map<String, Map<String, String>> messages = {
     "Reader requires an active session": "El lector requiere una sesión activa",
     "Reader session closed.": "Sesión del lector cerrada.",
     "Reading": "Lectura",
-    "Reading comfort": "Comodidad de lectura",
     "Reading history unavailable": "Historial de lectura no disponible",
     "Reading lists": "Listas de lectura",
     "Reading position could not be saved.":
@@ -3879,7 +3946,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "Las cachés aceleran la lectura y la navegación y se rellenan solas. Vaciarlas nunca afecta a las descargas ni al progreso de lectura.",
     "Clear caches": "Vaciar cachés",
     "Clear caches?": "¿Vaciar las cachés?",
-    "Contrast and touch targets": "Contraste y zonas táctiles",
     "Covers and site icons: {0}": "Portadas e iconos de sitios: {0}",
     "Covers per row apply to the grid layout only.":
         "Las portadas por fila solo se aplican a la cuadrícula.",
@@ -3911,7 +3977,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normal",
     "One wide tile": "Una celda ancha",
     "Orientation": "Orientación",
-    "Page turning": "Cambio de página",
     "Part of your reading defaults. A library, series or book can override these.": "Forma parte de sus valores de lectura predeterminados. Una biblioteca, una serie o un libro puede sustituirlos.",
     "Reading data on mobile networks": "Lectura de datos en redes móviles",
     "Reading settings used wherever a library has no profile of its own":
@@ -3921,7 +3986,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Invertir los lados",
     "Scaling, filters, sharpening, preloading":
         "Escalado, filtros, nitidez, precarga",
-    "Screen": "Pantalla",
     "Show controls": "Mostrar controles",
     "Stops the display from turning off while a book is open.":
         "Evita que la pantalla se apague mientras hay un libro abierto.",
@@ -4012,6 +4076,32 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Series añadidas recientemente",
     "Recently updated series": "Series actualizadas recientemente",
     "Recently read books": "Libros leídos recientemente",
+    "New profile": "Perfil nuevo",
+    "Profile name": "Nombre del perfil",
+    "Start from": "Partir de",
+    "Create": "Crear",
+    "Profile": "Perfil",
+    "The settings below adjust this profile for this library only.": "La configuración de abajo adapta este perfil solo para esta biblioteca.",
+    "App defaults": "Valores predeterminados de la aplicación",
+    "Reset to profile": "Restablecer el perfil",
+    "Unable to save the reading profile.":
+        "No se ha podido guardar el perfil de lectura.",
+    "Copy of {0}": "Copia de {0}",
+    "Delete this profile?": "¿Eliminar este perfil?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "Las bibliotecas que usan «{0}» vuelven a los valores predeterminados de la aplicación. Se conserva la configuración propia de sus series y libros.",
+    "Delete": "Eliminar",
+    "Unable to delete the reading profile.":
+        "No se ha podido eliminar el perfil de lectura.",
+    "Reading profile": "Perfil de lectura",
+    "This reading profile no longer exists.":
+        "Este perfil de lectura ya no existe.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "Los perfiles integrados no se pueden modificar. Duplique uno para crear el suyo.",
+    "Duplicate": "Duplicar",
+    "Delete profile": "Eliminar perfil",
+    "Customised": "Personalizado",
+    "Profiles": "Perfiles",
+    "Built-in": "Integrado",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "Un perfil es una plantilla de lectura. Las bibliotecas que lo usan siguen todos los cambios que realice en él.",
   },
   "it": {
     "Read your Komga libraries, even offline.":
@@ -4307,7 +4397,6 @@ const Map<String, Map<String, String>> messages = {
         "Il lettore richiede una sessione attiva",
     "Reader session closed.": "Sessione del lettore chiusa.",
     "Reading": "Lettura",
-    "Reading comfort": "Comfort di lettura",
     "Reading history unavailable": "Cronologia di lettura non disponibile",
     "Reading lists": "Liste di lettura",
     "Reading position could not be saved.":
@@ -4882,7 +4971,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "Le cache velocizzano la lettura e la navigazione e si riempiono da sole. Svuotarle non tocca mai i download né il progresso di lettura.",
     "Clear caches": "Svuota le cache",
     "Clear caches?": "Svuotare le cache?",
-    "Contrast and touch targets": "Contrasto e aree di tocco",
     "Covers and site icons: {0}": "Copertine e icone dei siti: {0}",
     "Covers per row apply to the grid layout only.":
         "Le copertine per riga si applicano solo alla griglia.",
@@ -4918,7 +5006,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normale",
     "One wide tile": "Una cella larga",
     "Orientation": "Orientamento",
-    "Page turning": "Cambio pagina",
     "Part of your reading defaults. A library, series or book can override these.": "Fa parte dei valori di lettura predefiniti. Una libreria, una serie o un libro può sostituirli.",
     "Reading data on mobile networks": "Lettura dei dati sulle reti mobili",
     "Reading settings used wherever a library has no profile of its own": "Impostazioni di lettura usate dove una libreria non ha un profilo proprio",
@@ -4927,7 +5014,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Inverti i lati",
     "Scaling, filters, sharpening, preloading":
         "Scala, filtri, nitidezza, precaricamento",
-    "Screen": "Schermo",
     "Show controls": "Mostra i controlli",
     "Stops the display from turning off while a book is open.":
         "Impedisce allo schermo di spegnersi mentre un libro è aperto.",
@@ -5018,6 +5104,32 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Serie aggiunte di recente",
     "Recently updated series": "Serie aggiornate di recente",
     "Recently read books": "Libri letti di recente",
+    "New profile": "Nuovo profilo",
+    "Profile name": "Nome del profilo",
+    "Start from": "Parti da",
+    "Create": "Crea",
+    "Profile": "Profilo",
+    "The settings below adjust this profile for this library only.": "Le impostazioni qui sotto adattano questo profilo solo per questa libreria.",
+    "App defaults": "Impostazioni predefinite dell’app",
+    "Reset to profile": "Ripristina il profilo",
+    "Unable to save the reading profile.":
+        "Impossibile salvare il profilo di lettura.",
+    "Copy of {0}": "Copia di {0}",
+    "Delete this profile?": "Eliminare questo profilo?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "Le librerie che usano “{0}” tornano alle impostazioni predefinite dell’app. Le impostazioni specifiche di serie e libri vengono mantenute.",
+    "Delete": "Elimina",
+    "Unable to delete the reading profile.":
+        "Impossibile eliminare il profilo di lettura.",
+    "Reading profile": "Profilo di lettura",
+    "This reading profile no longer exists.":
+        "Questo profilo di lettura non esiste più.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "I profili integrati non possono essere modificati. Duplicare un profilo per crearne uno personale.",
+    "Duplicate": "Duplica",
+    "Delete profile": "Elimina profilo",
+    "Customised": "Personalizzato",
+    "Profiles": "Profili",
+    "Built-in": "Integrato",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "Un profilo è un modello di lettura. Le librerie che lo usano seguono ogni modifica apportata.",
   },
   "pl": {
     "Read your Komga libraries, even offline.":
@@ -5313,7 +5425,6 @@ const Map<String, Map<String, String>> messages = {
     "Reader requires an active session": "Czytnik wymaga aktywnej sesji",
     "Reader session closed.": "Sesja czytnika została zamknięta.",
     "Reading": "Czytanie",
-    "Reading comfort": "Komfort czytania",
     "Reading history unavailable": "Historia czytania niedostępna",
     "Reading lists": "Listy lektur",
     "Reading position could not be saved.":
@@ -5884,7 +5995,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "Pamięci podręczne przyspieszają czytanie i przeglądanie i uzupełniają się same. Ich wyczyszczenie nigdy nie dotyka pobranych plików ani postępu czytania.",
     "Clear caches": "Wyczyść pamięci podręczne",
     "Clear caches?": "Wyczyścić pamięci podręczne?",
-    "Contrast and touch targets": "Kontrast i obszary dotykowe",
     "Covers and site icons: {0}": "Okładki i ikony stron: {0}",
     "Covers per row apply to the grid layout only.":
         "Liczba okładek w rzędzie dotyczy tylko układu siatki.",
@@ -5919,7 +6029,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normalny",
     "One wide tile": "Jedna szeroka komórka",
     "Orientation": "Orientacja",
-    "Page turning": "Przewracanie stron",
     "Part of your reading defaults. A library, series or book can override these.": "Część domyślnych ustawień czytania. Biblioteka, seria lub książka może je zastąpić.",
     "Reading data on mobile networks": "Odczyt danych w sieciach komórkowych",
     "Reading settings used wherever a library has no profile of its own": "Ustawienia czytania używane wszędzie tam, gdzie biblioteka nie ma własnego profilu",
@@ -5928,7 +6037,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Zamień strony stuknięć",
     "Scaling, filters, sharpening, preloading":
         "Skalowanie, filtry, wyostrzanie, wstępne ładowanie",
-    "Screen": "Ekran",
     "Show controls": "Pokaż elementy sterujące",
     "Stops the display from turning off while a book is open.":
         "Zapobiega wygaszaniu ekranu, gdy książka jest otwarta.",
@@ -6020,6 +6128,33 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Ostatnio dodane serie",
     "Recently updated series": "Ostatnio zaktualizowane serie",
     "Recently read books": "Ostatnio czytane książki",
+    "New profile": "Nowy profil",
+    "Profile name": "Nazwa profilu",
+    "Start from": "Zacznij od",
+    "Create": "Utwórz",
+    "Profile": "Profil",
+    "The settings below adjust this profile for this library only.":
+        "Poniższe ustawienia dostosowują ten profil tylko dla tej biblioteki.",
+    "App defaults": "Domyślne ustawienia aplikacji",
+    "Reset to profile": "Przywróć ustawienia profilu",
+    "Unable to save the reading profile.":
+        "Nie można zapisać profilu czytania.",
+    "Copy of {0}": "Kopia: {0}",
+    "Delete this profile?": "Usunąć ten profil?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "Biblioteki korzystające z profilu „{0}” wrócą do domyślnych ustawień aplikacji. Ich własne ustawienia serii i książek zostaną zachowane.",
+    "Delete": "Usuń",
+    "Unable to delete the reading profile.":
+        "Nie można usunąć profilu czytania.",
+    "Reading profile": "Profil czytania",
+    "This reading profile no longer exists.":
+        "Ten profil czytania już nie istnieje.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "Profili wbudowanych nie można zmieniać. Zduplikuj jeden z nich, aby utworzyć własny.",
+    "Duplicate": "Duplikuj",
+    "Delete profile": "Usuń profil",
+    "Customised": "Dostosowany",
+    "Profiles": "Profile",
+    "Built-in": "Wbudowany",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "Profil to szablon czytania. Biblioteki, które go używają, stosują każdą wprowadzoną w nim zmianę.",
   },
   "nl": {
     "Read your Komga libraries, even offline.":
@@ -6317,7 +6452,6 @@ const Map<String, Map<String, String>> messages = {
         "De leesweergave vereist een actieve sessie",
     "Reader session closed.": "Leessessie gesloten.",
     "Reading": "Lezen",
-    "Reading comfort": "Leescomfort",
     "Reading history unavailable": "Leesgeschiedenis niet beschikbaar",
     "Reading lists": "Leeslijsten",
     "Reading position could not be saved.":
@@ -6899,7 +7033,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "Caches versnellen het lezen en bladeren en vullen zichzelf weer. Wissen raakt nooit downloads of leesvoortgang aan.",
     "Clear caches": "Caches wissen",
     "Clear caches?": "Caches wissen?",
-    "Contrast and touch targets": "Contrast en tikdoelen",
     "Covers and site icons: {0}": "Omslagen en sitepictogrammen: {0}",
     "Covers per row apply to the grid layout only.":
         "Omslagen per rij gelden alleen voor de rasterweergave.",
@@ -6934,7 +7067,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normaal",
     "One wide tile": "Eén brede cel",
     "Orientation": "Oriëntatie",
-    "Page turning": "Pagina’s omslaan",
     "Part of your reading defaults. A library, series or book can override these.": "Onderdeel van je standaardinstellingen voor lezen. Een bibliotheek, serie of boek kan deze overschrijven.",
     "Reading data on mobile networks": "Gegevens lezen op mobiele netwerken",
     "Reading settings used wherever a library has no profile of its own": "Leesinstellingen die gelden waar een bibliotheek geen eigen profiel heeft",
@@ -6943,7 +7075,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Tikzijden omwisselen",
     "Scaling, filters, sharpening, preloading":
         "Schaling, filters, verscherping, voorladen",
-    "Screen": "Scherm",
     "Show controls": "Bedieningselementen tonen",
     "Stops the display from turning off while a book is open.":
         "Voorkomt dat het scherm uitgaat terwijl een boek open is.",
@@ -7033,6 +7164,32 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Onlangs toegevoegde series",
     "Recently updated series": "Onlangs bijgewerkte series",
     "Recently read books": "Onlangs gelezen boeken",
+    "New profile": "Nieuw profiel",
+    "Profile name": "Profielnaam",
+    "Start from": "Beginnen met",
+    "Create": "Aanmaken",
+    "Profile": "Profiel",
+    "The settings below adjust this profile for this library only.": "De onderstaande instellingen passen dit profiel alleen aan voor deze bibliotheek.",
+    "App defaults": "App-standaarden",
+    "Reset to profile": "Terug naar profiel",
+    "Unable to save the reading profile.":
+        "Het leesprofiel kan niet worden opgeslagen.",
+    "Copy of {0}": "Kopie van {0}",
+    "Delete this profile?": "Dit profiel verwijderen?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "Bibliotheken die „{0}“ gebruiken, schakelen terug naar de app-standaarden. Hun eigen instellingen voor series en boeken blijven behouden.",
+    "Delete": "Verwijderen",
+    "Unable to delete the reading profile.":
+        "Het leesprofiel kan niet worden verwijderd.",
+    "Reading profile": "Leesprofiel",
+    "This reading profile no longer exists.":
+        "Dit leesprofiel bestaat niet meer.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "Ingebouwde profielen kunnen niet worden gewijzigd. Dupliceer er een om uw eigen profiel te maken.",
+    "Duplicate": "Dupliceren",
+    "Delete profile": "Profiel verwijderen",
+    "Customised": "Aangepast",
+    "Profiles": "Profielen",
+    "Built-in": "Ingebouwd",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "Een profiel is een leessjabloon. Bibliotheken die het gebruiken, volgen elke wijziging die u erin aanbrengt.",
   },
   "pt": {
     "Read your Komga libraries, even offline.":
@@ -7327,7 +7484,6 @@ const Map<String, Map<String, String>> messages = {
     "Reader requires an active session": "O leitor requer uma sessão ativa",
     "Reader session closed.": "Sessão do leitor encerrada.",
     "Reading": "Leitura",
-    "Reading comfort": "Conforto de leitura",
     "Reading history unavailable": "Histórico de leitura indisponível",
     "Reading lists": "Listas de leitura",
     "Reading position could not be saved.":
@@ -7904,7 +8060,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "As caches aceleram a leitura e a navegação e voltam a encher-se sozinhas. Limpá-las nunca afeta as transferências nem o progresso de leitura.",
     "Clear caches": "Limpar caches",
     "Clear caches?": "Limpar as caches?",
-    "Contrast and touch targets": "Contraste e áreas de toque",
     "Covers and site icons: {0}": "Capas e ícones de sites: {0}",
     "Covers per row apply to the grid layout only.":
         "As capas por linha aplicam-se apenas à grelha.",
@@ -7938,7 +8093,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normal",
     "One wide tile": "Uma célula larga",
     "Orientation": "Orientação",
-    "Page turning": "Mudança de página",
     "Part of your reading defaults. A library, series or book can override these.": "Faz parte dos seus valores de leitura predefinidos. Uma biblioteca, série ou livro pode substituí-los.",
     "Reading data on mobile networks": "Leitura de dados em redes móveis",
     "Reading settings used wherever a library has no profile of its own": "Definições de leitura usadas onde uma biblioteca não tem perfil próprio",
@@ -7947,7 +8101,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Inverter os lados",
     "Scaling, filters, sharpening, preloading":
         "Escala, filtros, nitidez, pré-carregamento",
-    "Screen": "Ecrã",
     "Show controls": "Mostrar controlos",
     "Stops the display from turning off while a book is open.":
         "Impede que o ecrã se desligue enquanto um livro estiver aberto.",
@@ -8039,6 +8192,33 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Séries adicionadas recentemente",
     "Recently updated series": "Séries atualizadas recentemente",
     "Recently read books": "Livros lidos recentemente",
+    "New profile": "Novo perfil",
+    "Profile name": "Nome do perfil",
+    "Start from": "Começar a partir de",
+    "Create": "Criar",
+    "Profile": "Perfil",
+    "The settings below adjust this profile for this library only.":
+        "As definições abaixo ajustam este perfil apenas para esta biblioteca.",
+    "App defaults": "Valores predefinidos da aplicação",
+    "Reset to profile": "Repor o perfil",
+    "Unable to save the reading profile.":
+        "Não foi possível guardar o perfil de leitura.",
+    "Copy of {0}": "Cópia de {0}",
+    "Delete this profile?": "Eliminar este perfil?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "As bibliotecas que utilizam «{0}» voltam aos valores predefinidos da aplicação. As definições próprias das suas séries e livros são mantidas.",
+    "Delete": "Eliminar",
+    "Unable to delete the reading profile.":
+        "Não foi possível eliminar o perfil de leitura.",
+    "Reading profile": "Perfil de leitura",
+    "This reading profile no longer exists.":
+        "Este perfil de leitura já não existe.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "Os perfis integrados não podem ser alterados. Duplique um para criar o seu.",
+    "Duplicate": "Duplicar",
+    "Delete profile": "Eliminar perfil",
+    "Customised": "Personalizado",
+    "Profiles": "Perfis",
+    "Built-in": "Integrado",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "Um perfil é um modelo de leitura. As bibliotecas que o utilizam seguem todas as alterações que lhe fizer.",
   },
   "ro": {
     "Read your Komga libraries, even offline.":
@@ -8331,7 +8511,6 @@ const Map<String, Map<String, String>> messages = {
     "Reader requires an active session": "Cititorul necesită o sesiune activă",
     "Reader session closed.": "Sesiunea cititorului a fost închisă.",
     "Reading": "Citire",
-    "Reading comfort": "Confort la citire",
     "Reading history unavailable": "Istoricul lecturii nu este disponibil",
     "Reading lists": "Liste de lectură",
     "Reading position could not be saved.":
@@ -8908,7 +9087,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "Cache-urile accelerează lectura și navigarea și se reumplu singure. Golirea lor nu afectează niciodată descărcările sau progresul lecturii.",
     "Clear caches": "Golește cache-urile",
     "Clear caches?": "Goliți cache-urile?",
-    "Contrast and touch targets": "Contrast și zone de atingere",
     "Covers and site icons: {0}": "Coperți și pictograme ale site-urilor: {0}",
     "Covers per row apply to the grid layout only.":
         "Numărul de coperți pe rând se aplică doar aspectului în grilă.",
@@ -8942,7 +9120,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normală",
     "One wide tile": "O celulă largă",
     "Orientation": "Orientare",
-    "Page turning": "Schimbarea paginii",
     "Part of your reading defaults. A library, series or book can override these.": "Face parte din setările implicite de citire. O bibliotecă, o serie sau o carte le poate înlocui.",
     "Reading data on mobile networks": "Citirea datelor în rețelele mobile",
     "Reading settings used wherever a library has no profile of its own":
@@ -8952,7 +9129,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Inversează părțile",
     "Scaling, filters, sharpening, preloading":
         "Scalare, filtre, claritate, preîncărcare",
-    "Screen": "Ecran",
     "Show controls": "Afișează comenzile",
     "Stops the display from turning off while a book is open.":
         "Împiedică stingerea ecranului cât timp o carte este deschisă.",
@@ -9042,6 +9218,32 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Serii adăugate recent",
     "Recently updated series": "Serii actualizate recent",
     "Recently read books": "Cărți citite recent",
+    "New profile": "Profil nou",
+    "Profile name": "Numele profilului",
+    "Start from": "Pornire de la",
+    "Create": "Creare",
+    "Profile": "Profil",
+    "The settings below adjust this profile for this library only.": "Setările de mai jos adaptează acest profil doar pentru această bibliotecă.",
+    "App defaults": "Valorile implicite ale aplicației",
+    "Reset to profile": "Revenire la profil",
+    "Unable to save the reading profile.":
+        "Profilul de lectură nu a putut fi salvat.",
+    "Copy of {0}": "Copie a {0}",
+    "Delete this profile?": "Ștergeți acest profil?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "Bibliotecile care folosesc „{0}” revin la valorile implicite ale aplicației. Setările proprii ale seriilor și cărților sunt păstrate.",
+    "Delete": "Ștergere",
+    "Unable to delete the reading profile.":
+        "Profilul de lectură nu a putut fi șters.",
+    "Reading profile": "Profil de lectură",
+    "This reading profile no longer exists.":
+        "Acest profil de lectură nu mai există.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "Profilurile integrate nu pot fi modificate. Duplicați unul pentru a-l crea pe al dvs.",
+    "Duplicate": "Duplicare",
+    "Delete profile": "Ștergere profil",
+    "Customised": "Personalizat",
+    "Profiles": "Profiluri",
+    "Built-in": "Integrat",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "Un profil este un șablon de lectură. Bibliotecile care îl folosesc urmează fiecare modificare pe care o faceți.",
   },
   "el": {
     "Read your Komga libraries, even offline.":
@@ -9340,7 +9542,6 @@ const Map<String, Map<String, String>> messages = {
         "Το πρόγραμμα ανάγνωσης απαιτεί ενεργή συνεδρία",
     "Reader session closed.": "Η συνεδρία του προγράμματος ανάγνωσης έκλεισε.",
     "Reading": "Ανάγνωση",
-    "Reading comfort": "Άνεση ανάγνωσης",
     "Reading history unavailable": "Το ιστορικό ανάγνωσης δεν είναι διαθέσιμο",
     "Reading lists": "Λίστες ανάγνωσης",
     "Reading position could not be saved.":
@@ -9927,7 +10128,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "Οι μνήμες cache επιταχύνουν την ανάγνωση και την περιήγηση και ξαναγεμίζουν μόνες τους. Η εκκαθάρισή τους δεν επηρεάζει ποτέ τις λήψεις ή την πρόοδο ανάγνωσης.",
     "Clear caches": "Εκκαθάριση μνημών cache",
     "Clear caches?": "Εκκαθάριση των μνημών cache;",
-    "Contrast and touch targets": "Αντίθεση και περιοχές αφής",
     "Covers and site icons: {0}": "Εξώφυλλα και εικονίδια ιστοσελίδων: {0}",
     "Covers per row apply to the grid layout only.":
         "Τα εξώφυλλα ανά σειρά ισχύουν μόνο για την προβολή πλέγματος.",
@@ -9962,7 +10162,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Κανονική",
     "One wide tile": "Ένα πλατύ κελί",
     "Orientation": "Προσανατολισμός",
-    "Page turning": "Αλλαγή σελίδας",
     "Part of your reading defaults. A library, series or book can override these.": "Μέρος των προεπιλεγμένων ρυθμίσεων ανάγνωσης. Μια βιβλιοθήκη, σειρά ή βιβλίο μπορεί να τις παρακάμψει.",
     "Reading data on mobile networks": "Ανάγνωση δεδομένων σε δίκτυα κινητής",
     "Reading settings used wherever a library has no profile of its own": "Ρυθμίσεις ανάγνωσης που χρησιμοποιούνται όπου μια βιβλιοθήκη δεν έχει δικό της προφίλ",
@@ -9971,7 +10170,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Αντιστροφή πλευρών",
     "Scaling, filters, sharpening, preloading":
         "Κλιμάκωση, φίλτρα, όξυνση, προφόρτωση",
-    "Screen": "Οθόνη",
     "Show controls": "Εμφάνιση στοιχείων ελέγχου",
     "Stops the display from turning off while a book is open.":
         "Εμποδίζει το σβήσιμο της οθόνης όσο ένα βιβλίο είναι ανοιχτό.",
@@ -10063,6 +10261,32 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Σειρές που προστέθηκαν πρόσφατα",
     "Recently updated series": "Σειρές που ενημερώθηκαν πρόσφατα",
     "Recently read books": "Πρόσφατα διαβασμένα βιβλία",
+    "New profile": "Νέο προφίλ",
+    "Profile name": "Όνομα προφίλ",
+    "Start from": "Έναρξη από",
+    "Create": "Δημιουργία",
+    "Profile": "Προφίλ",
+    "The settings below adjust this profile for this library only.": "Οι παρακάτω ρυθμίσεις προσαρμόζουν αυτό το προφίλ μόνο για αυτή τη βιβλιοθήκη.",
+    "App defaults": "Προεπιλογές εφαρμογής",
+    "Reset to profile": "Επαναφορά στο προφίλ",
+    "Unable to save the reading profile.":
+        "Δεν ήταν δυνατή η αποθήκευση του προφίλ ανάγνωσης.",
+    "Copy of {0}": "Αντίγραφο του {0}",
+    "Delete this profile?": "Διαγραφή αυτού του προφίλ;",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "Οι βιβλιοθήκες που χρησιμοποιούν το «{0}» επιστρέφουν στις προεπιλογές της εφαρμογής. Οι δικές τους ρυθμίσεις για σειρές και βιβλία διατηρούνται.",
+    "Delete": "Διαγραφή",
+    "Unable to delete the reading profile.":
+        "Δεν ήταν δυνατή η διαγραφή του προφίλ ανάγνωσης.",
+    "Reading profile": "Προφίλ ανάγνωσης",
+    "This reading profile no longer exists.":
+        "Αυτό το προφίλ ανάγνωσης δεν υπάρχει πια.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "Τα ενσωματωμένα προφίλ δεν μπορούν να αλλάξουν. Αντιγράψτε ένα για να δημιουργήσετε το δικό σας.",
+    "Duplicate": "Δημιουργία αντιγράφου",
+    "Delete profile": "Διαγραφή προφίλ",
+    "Customised": "Προσαρμοσμένο",
+    "Profiles": "Προφίλ",
+    "Built-in": "Ενσωματωμένο",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "Ένα προφίλ είναι ένα πρότυπο ανάγνωσης. Οι βιβλιοθήκες που το χρησιμοποιούν ακολουθούν κάθε αλλαγή που κάνετε σε αυτό.",
   },
   "hu": {
     "Read your Komga libraries, even offline.":
@@ -10354,7 +10578,6 @@ const Map<String, Map<String, String>> messages = {
     "Reader requires an active session": "Az olvasó aktív munkamenetet igényel",
     "Reader session closed.": "Az olvasó munkamenete lezárult.",
     "Reading": "Olvasás",
-    "Reading comfort": "Olvasási kényelem",
     "Reading history unavailable": "Az olvasási előzmények nem érhetők el",
     "Reading lists": "Olvasási listák",
     "Reading position could not be saved.":
@@ -10926,7 +11149,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "A gyorsítótárak gyorsítják az olvasást és a böngészést, és maguktól újratelnek. Törlésük soha nem érinti a letöltéseket vagy az olvasási előrehaladást.",
     "Clear caches": "Gyorsítótárak törlése",
     "Clear caches?": "Törli a gyorsítótárakat?",
-    "Contrast and touch targets": "Kontraszt és érintési felületek",
     "Covers and site icons: {0}": "Borítók és webhelyikonok: {0}",
     "Covers per row apply to the grid layout only.":
         "A soronkénti borítók száma csak a rácsnézetre vonatkozik.",
@@ -10961,7 +11183,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normál",
     "One wide tile": "Egy széles cella",
     "Orientation": "Tájolás",
-    "Page turning": "Lapozás",
     "Part of your reading defaults. A library, series or book can override these.": "Az alapértelmezett olvasási beállítások része. Egy könyvtár, sorozat vagy könyv felülbírálhatja őket.",
     "Reading data on mobile networks": "Adatok olvasása mobilhálózaton",
     "Reading settings used wherever a library has no profile of its own":
@@ -10971,7 +11192,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Koppintási oldalak felcserélése",
     "Scaling, filters, sharpening, preloading":
         "Skálázás, szűrők, élesítés, előtöltés",
-    "Screen": "Képernyő",
     "Show controls": "Vezérlők megjelenítése",
     "Stops the display from turning off while a book is open.": "Megakadályozza, hogy a kijelző kikapcsoljon, amíg egy könyv meg van nyitva.",
     "Storage and data": "Tárhely és adatok",
@@ -11061,6 +11281,32 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Nemrég hozzáadott sorozatok",
     "Recently updated series": "Nemrég frissített sorozatok",
     "Recently read books": "Nemrég olvasott könyvek",
+    "New profile": "Új profil",
+    "Profile name": "Profil neve",
+    "Start from": "Kiindulás",
+    "Create": "Létrehozás",
+    "Profile": "Profil",
+    "The settings below adjust this profile for this library only.": "Az alábbi beállítások csak ennél a könyvtárnál módosítják ezt a profilt.",
+    "App defaults": "Alkalmazás-alapértelmezések",
+    "Reset to profile": "Visszaállítás a profilra",
+    "Unable to save the reading profile.":
+        "Nem sikerült menteni az olvasási profilt.",
+    "Copy of {0}": "{0} másolata",
+    "Delete this profile?": "Törli ezt a profilt?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "A(z) „{0}” profilt használó könyvtárak visszatérnek az alkalmazás alapértelmezéseihez. A sorozatokra és könyvekre vonatkozó saját beállításaik megmaradnak.",
+    "Delete": "Törlés",
+    "Unable to delete the reading profile.":
+        "Nem sikerült törölni az olvasási profilt.",
+    "Reading profile": "Olvasási profil",
+    "This reading profile no longer exists.":
+        "Ez az olvasási profil már nem létezik.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "A beépített profilok nem módosíthatók. Másoljon le egyet, hogy elkészítse a sajátját.",
+    "Duplicate": "Másolás",
+    "Delete profile": "Profil törlése",
+    "Customised": "Egyéni",
+    "Profiles": "Profilok",
+    "Built-in": "Beépített",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "A profil egy olvasási sablon. Az azt használó könyvtárak követik a profilon végzett összes módosítást.",
   },
   "cs": {
     "Read your Komga libraries, even offline.":
@@ -11350,7 +11596,6 @@ const Map<String, Map<String, String>> messages = {
     "Reader requires an active session": "Čtečka vyžaduje aktivní relaci",
     "Reader session closed.": "Relace čtečky byla ukončena.",
     "Reading": "Čtení",
-    "Reading comfort": "Pohodlí při čtení",
     "Reading history unavailable": "Historie čtení není k dispozici",
     "Reading lists": "Seznamy ke čtení",
     "Reading position could not be saved.":
@@ -11915,7 +12160,6 @@ const Map<String, Map<String, String>> messages = {
     "Caches speed up reading and browsing and refill by themselves. Clearing them never touches downloads or reading progress.": "Mezipaměti zrychlují čtení i procházení a samy se znovu naplní. Jejich vymazání se nikdy nedotkne stahování ani průběhu čtení.",
     "Clear caches": "Vymazat mezipaměti",
     "Clear caches?": "Vymazat mezipaměti?",
-    "Contrast and touch targets": "Kontrast a dotykové plochy",
     "Covers and site icons: {0}": "Obálky a ikony webů: {0}",
     "Covers per row apply to the grid layout only.":
         "Počet obálek na řádek platí jen pro zobrazení v mřížce.",
@@ -11950,7 +12194,6 @@ const Map<String, Map<String, String>> messages = {
     "Normal": "Normální",
     "One wide tile": "Jedna široká buňka",
     "Orientation": "Orientace",
-    "Page turning": "Otáčení stránek",
     "Part of your reading defaults. A library, series or book can override these.": "Součást výchozího nastavení čtení. Knihovna, série nebo kniha je může přepsat.",
     "Reading data on mobile networks": "Čtení dat v mobilních sítích",
     "Reading settings used wherever a library has no profile of its own":
@@ -11960,7 +12203,6 @@ const Map<String, Map<String, String>> messages = {
     "Reverse tap sides": "Prohodit strany klepnutí",
     "Scaling, filters, sharpening, preloading":
         "Škálování, filtry, zostření, přednačítání",
-    "Screen": "Obrazovka",
     "Show controls": "Zobrazit ovládací prvky",
     "Stops the display from turning off while a book is open.":
         "Brání vypnutí displeje, dokud je kniha otevřená.",
@@ -12052,5 +12294,31 @@ const Map<String, Map<String, String>> messages = {
     "Recently added series": "Nedávno přidané série",
     "Recently updated series": "Nedávno aktualizované série",
     "Recently read books": "Nedávno přečtené knihy",
+    "New profile": "Nový profil",
+    "Profile name": "Název profilu",
+    "Start from": "Vycházet z",
+    "Create": "Vytvořit",
+    "Profile": "Profil",
+    "The settings below adjust this profile for this library only.":
+        "Níže uvedená nastavení upravují tento profil pouze pro tuto knihovnu.",
+    "App defaults": "Výchozí hodnoty aplikace",
+    "Reset to profile": "Obnovit profil",
+    "Unable to save the reading profile.": "Profil čtení se nepodařilo uložit.",
+    "Copy of {0}": "Kopie: {0}",
+    "Delete this profile?": "Smazat tento profil?",
+    "Libraries using “{0}” go back to the app defaults. Their own series and book settings stay.": "Knihovny, které používají „{0}“, se vrátí k výchozím hodnotám aplikace. Jejich vlastní nastavení sérií a knih zůstane zachováno.",
+    "Delete": "Smazat",
+    "Unable to delete the reading profile.":
+        "Profil čtení se nepodařilo smazat.",
+    "Reading profile": "Profil čtení",
+    "This reading profile no longer exists.":
+        "Tento profil čtení už neexistuje.",
+    "Built-in profiles cannot be changed. Duplicate one to make your own.": "Vestavěné profily nelze měnit. Duplikujte některý z nich a vytvořte si vlastní.",
+    "Duplicate": "Duplikovat",
+    "Delete profile": "Smazat profil",
+    "Customised": "Přizpůsobeno",
+    "Profiles": "Profily",
+    "Built-in": "Vestavěný",
+    "A profile is a reading template. Libraries that use it follow every change you make to it.": "Profil je šablona čtení. Knihovny, které ho používají, se řídí každou změnou, kterou v něm provedete.",
   },
 };

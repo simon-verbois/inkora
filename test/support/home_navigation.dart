@@ -36,28 +36,22 @@ Future<void> openSettings(WidgetTester tester, {bool settle = true}) async {
   if (settle) await tester.pumpAndSettle();
 }
 
-/// About is the last row of the Settings index, or of the wide sidebar.
+/// About is the last row of the Settings page.
 Future<void> openAbout(WidgetTester tester) async {
-  // The bar shows on every Settings page: open the index from anywhere.
+  // The bar shows on every Settings page: open the page from anywhere.
   if (find.byKey(const Key('open-settings')).evaluate().isNotEmpty) {
     await openSettings(tester);
   }
-  final tile = find.byKey(const Key('settings-category-about'));
-  if (tile.evaluate().isNotEmpty) {
-    await tester.ensureVisible(tile);
-    await tester.tap(tile);
-  } else {
-    final row = find.byKey(const Key('settings-entry-about'));
-    final scrollable = find.descendant(
-      of: find.byKey(const Key('settings-index-scroll')),
-      matching: find.byType(Scrollable),
-    );
-    await tester.scrollUntilVisible(row, 300, scrollable: scrollable);
-    // Bring it clear of the bottom bar before tapping.
-    await tester.drag(scrollable, const Offset(0, -2000));
-    await tester.pumpAndSettle();
-    await tester.tap(row);
-  }
+  final row = find.byKey(const Key('settings-entry-about'));
+  final scrollable = find.descendant(
+    of: find.byKey(const Key('settings-index-scroll')),
+    matching: find.byType(Scrollable),
+  );
+  await tester.scrollUntilVisible(row, 300, scrollable: scrollable);
+  // Bring it clear of the bottom bar before tapping.
+  await tester.drag(scrollable, const Offset(0, -2000));
+  await tester.pumpAndSettle();
+  await tester.tap(row);
   await tester.pumpAndSettle();
 }
 

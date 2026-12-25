@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_dropdown.dart';
@@ -59,15 +56,9 @@ void main() {
           );
           expect(find.text(strings.text(group)), findsOneWidget);
         }
-        expect(find.text(strings.text('Language')), findsOneWidget);
-        unawaited(
-          harness.container
-              .read(routerProvider)
-              .push<void>('/settings/language'),
-        );
-        await tester.pumpAndSettle();
-        final picker = find.byType(InkDropdown<String>);
-        expect(find.byIcon(InkIcons.caretDown), findsOneWidget);
+        // The language is chosen on the Settings page itself.
+        final picker = find.byType(InkChoiceTile<String>);
+        expect(find.text(strings.text('App language')), findsOneWidget);
         await tester.ensureVisible(picker);
         await tester.pumpAndSettle();
         await tester.tap(picker);

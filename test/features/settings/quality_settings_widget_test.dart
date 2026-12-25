@@ -80,7 +80,9 @@ void main() {
       expect(find.text('Manga shelf'), findsOneWidget);
       await tester.tap(find.text('Manga shelf'));
       await tester.pumpAndSettle();
-      expect(find.text('Mode'), findsOneWidget);
+      // A library picks its mode through its profile.
+      expect(find.byKey(const Key('library-profile')), findsOneWidget);
+      expect(find.text('Mode'), findsNothing);
       expect(find.text('Webtoon image quality'), findsNothing);
       expect(find.text('Image scaling'), findsNothing);
       // Legacy synchronization entry points go back to settings.

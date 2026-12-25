@@ -212,7 +212,6 @@ void main() {
 
   for (final size in [_phone, _tabletLandscape, _tabletPortrait]) {
     final wideSeries = size.width >= 840;
-    final wideSettings = size.width >= 800;
 
     testWidgets('only secondary pages have a header, at $size', (tester) async {
       final harness = await _mount(tester, size);
@@ -295,9 +294,6 @@ void main() {
         ('/settings/library-defaults/library-a', 'Manga shelf'),
       ]) {
         await check(path, title: title);
-        if (wideSettings) {
-          expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
-        }
       }
       await harness.close(tester);
     });

@@ -171,7 +171,7 @@ void main() {
             account,
           ).overrides(SettingsScope.library, 'library-a'),
         );
-        expect(saved!.mode, ReadingMode.webtoon);
+        expect(saved!.profileId, 'builtin-webtoon');
         expect(
           (await tester.runAsync(
             () => UiPreferencesStore(harness.database).watch().first,

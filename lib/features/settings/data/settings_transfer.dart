@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 import '../../../core/storage/app_database.dart';
 import '../../../reader/data/raster_bookmarks.dart';
 import '../../../reader/domain/ebook_locator.dart';
+import '../../../reader/domain/reading_profiles.dart';
 import '../../../reader/domain/reading_settings.dart';
 import '../domain/ui_preferences.dart';
 import 'ui_preferences_store.dart';
@@ -265,6 +266,12 @@ final class _Backup {
       });
       if (scope != SettingsScope.book && value.libraryDefaults) {
         throw const FormatException('Invalid library binding');
+      }
+      // A profile is stored under its own name; only libraries name a profile.
+      if ((scope == SettingsScope.profile) != (value.profileName != null) ||
+          (scope == SettingsScope.profile && ReadingProfile.isBuiltInId(id)) ||
+          (scope != SettingsScope.library && value.profileId != null)) {
+        throw const FormatException('Invalid reading profile');
       }
       normalized.add(_Preference(scope, id, value.toJson()));
     }

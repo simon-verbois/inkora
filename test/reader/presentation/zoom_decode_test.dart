@@ -39,4 +39,31 @@ void main() {
       expect(max.width, page.width, reason: 'never upscales beyond the source');
     },
   );
+
+  test('paged decode budget follows the slot between 8 and 16 MiB', () {
+    const mib = 1024 * 1024;
+    // Phone slot: below the floor, the historical 8 MiB stays.
+    expect(pagedDecodeBudget(1080, 1800), 8 * mib);
+    // Tablet slot: one RGBA bitmap of the slot.
+    expect(pagedDecodeBudget(1600, 2300), 1600 * 2300 * 4);
+    // Very dense screens stay bounded so three pages fit the image cache.
+    expect(pagedDecodeBudget(3000, 4000), 16 * mib);
+  });
+
+  test('a tablet slot decodes at slot resolution instead of downscaling', () {
+    final page = PageDimensions(2000, 3000);
+    const slotWidth = 1600.0, slotHeight = 2400.0;
+    final fixed = readerDecodeSize(page, slotWidth);
+    final adaptive = readerDecodeSize(
+      page,
+      slotWidth,
+      budgetBytes: pagedDecodeBudget(slotWidth, slotHeight),
+    );
+    expect(fixed.width, lessThan(slotWidth), reason: 'the 8 MiB cap bites');
+    expect(adaptive.width, slotWidth.toInt());
+    expect(
+      adaptive.width * adaptive.height * 4,
+      lessThanOrEqualTo(16 * 1024 * 1024),
+    );
+  });
 }

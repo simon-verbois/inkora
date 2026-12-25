@@ -90,7 +90,9 @@ void main() {
     for (final path in ['/settings', '/settings/reading']) {
       router.go(path);
       await tester.pumpAndSettle();
-      final rows = find.byType(InkSettingsRow);
+      final rows = path == '/settings'
+          ? find.byType(InkSettingTile)
+          : find.byType(InkSettingsRow);
       expect(rows, findsWidgets);
       expect(
         find.descendant(of: rows, matching: find.byType(InkSurface)),
@@ -183,4 +185,52 @@ void main() {
       },
     );
   }
+
+  testWidgets('the experimental method is labelled and follows the strength', (
+    tester,
+  ) async {
+    final harness = await UiHarness.create(
+      tester,
+      preferences: const UiPreferences(),
+    );
+    addTearDown(() => harness.close(tester));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: harness.container,
+        child: localizedApp(
+          locale: const Locale('en'),
+          home: const Scaffold(
+            body: SingleChildScrollView(child: ImageEnhancementControl()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final method = find.byType(InkDropdown<ImageEnhancementMethod>);
+    expect(
+      tester.widget<InkDropdown<ImageEnhancementMethod>>(method).value,
+      ImageEnhancementMethod.standard,
+    );
+    await tester.tap(method);
+    await tester.pumpAndSettle();
+    expect(find.text('Edge-adaptive (experimental)'), findsOneWidget);
+    await tester.tap(find.text('Edge-adaptive (experimental)'));
+    await tester.runAsync(() async {
+      final store = await harness.container.read(uiPreferencesStoreProvider);
+      await store.watch().firstWhere(
+        (value) =>
+            value.imageEnhancementMethod == ImageEnhancementMethod.edgeAdaptive,
+      );
+    });
+    await tester.pumpAndSettle();
+    expect(
+      harness.container
+          .read(uiPreferencesProvider)
+          .asData
+          ?.value
+          .imageEnhancementMethod,
+      ImageEnhancementMethod.edgeAdaptive,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

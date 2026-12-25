@@ -21,18 +21,24 @@ void main() {
   late HomeShelfRepository repository;
   late FixtureAdapter adapter;
   var fail = false;
+  String? renamed;
   setUp(() {
+    renamed = null;
     fail = false;
     database = AppDatabase(NativeDatabase.memory());
     catalogue = CatalogueStore(database, 'account');
     adapter = FixtureAdapter((options) {
       if (fail) return jsonResponse({'error': 'down'}, status: 503);
       final series = options.uri.path.contains('/series');
-      return jsonResponse(
-        series
-            ? _json('catalogue/deployed-library-series.json')
-            : _json('resume-books.json'),
-      );
+      final body = series
+          ? _json('catalogue/deployed-library-series.json')
+          : _json('resume-books.json');
+      if (series && renamed != null) {
+        final content = body['content'] as List;
+        final first = content.first as Map<String, dynamic>;
+        (first['metadata'] as Map<String, dynamic>)['title'] = renamed;
+      }
+      return jsonResponse(body);
     });
     repository = HomeShelfRepository(
       catalogue,
@@ -127,5 +133,20 @@ void main() {
     expect(adapter.requests, hasLength(count));
     await repository.refresh(force: true);
     expect(adapter.requests.length, count * 2);
+  });
+
+  test('a title edited on the server reaches an open Home', () async {
+    await repository.refresh();
+    final emissions = <String>[];
+    final subscription = repository.watch().listen(
+      (shelves) => emissions.add(shelves[HomeShelf.addedSeries]!.first.title),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    renamed = 'Renamed on the server';
+    await repository.refresh(force: true);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await subscription.cancel();
+    expect(emissions.last, 'Renamed on the server');
+    expect(emissions.first, isNot('Renamed on the server'));
   });
 }

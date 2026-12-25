@@ -14,6 +14,7 @@ import 'ink_surface.dart';
 /// of the bottom bar), while the field itself stays where the page mounts it.
 class InkSearchHandle {
   VoidCallback? _open;
+  VoidCallback? _close;
 
   /// Focus of the control that opens the bar (the bottom bar's search
   /// button), restored when the bar closes. The bar outlives the page that
@@ -22,6 +23,9 @@ class InkSearchHandle {
 
   /// Opens and focuses the search bar; does nothing once the field is gone.
   void open() => _open?.call();
+
+  /// Closes the bar and clears its query; does nothing once the field is gone.
+  void close() => _close?.call();
 }
 
 /// Local search starts as an icon. Opening it floats a clean search bar over
@@ -103,6 +107,7 @@ class _InkSearchFieldState extends State<InkSearchField>
   void initState() {
     super.initState();
     widget.handle?._open = _openBar;
+    widget.handle?._close = _close;
     _open = widget.controller.text.isNotEmpty;
     if (_open) {
       _reveal.value = 1;
@@ -147,8 +152,12 @@ class _InkSearchFieldState extends State<InkSearchField>
   void didUpdateWidget(InkSearchField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.handle != widget.handle) {
-      if (oldWidget.handle?._open == _openBar) oldWidget.handle?._open = null;
+      if (oldWidget.handle?._open == _openBar) {
+        oldWidget.handle?._open = null;
+        oldWidget.handle?._close = null;
+      }
       widget.handle?._open = _openBar;
+      widget.handle?._close = _close;
     }
   }
 
@@ -158,6 +167,7 @@ class _InkSearchFieldState extends State<InkSearchField>
     final handle = widget.handle;
     if (handle?._open == _openBar) {
       handle?._open = null;
+      handle?._close = null;
     }
     _reveal.dispose();
     _focus.dispose();

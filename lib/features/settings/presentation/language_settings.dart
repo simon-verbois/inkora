@@ -8,9 +8,16 @@ import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../application/ui_preferences_provider.dart';
 
+/// The application language row. [detailed] adds the explanation shown on the
+/// language page and in guided setup, where the row stands alone.
 class LanguageSettings extends ConsumerWidget {
-  const LanguageSettings({super.key, this.showTitle = true});
+  const LanguageSettings({
+    super.key,
+    this.showTitle = true,
+    this.detailed = true,
+  });
   final bool showTitle;
+  final bool detailed;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final preferences = ref.watch(uiPreferencesProvider).asData?.value;
@@ -21,13 +28,15 @@ class LanguageSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showTitle) const InkSettingsHeading(title: 'Language', first: true),
-        const LText(
-          'Use your device language, or choose an application language. Book titles and server metadata stay unchanged.',
-        ),
-        const SizedBox(height: InkSpace.lg),
-        InkDropdown<String>(
+        if (detailed) ...[
+          const LText(
+            'Use your device language, or choose an application language. Book titles and server metadata stay unchanged.',
+          ),
+          const SizedBox(height: InkSpace.lg),
+        ],
+        InkChoiceTile<String>(
           key: const Key('app-language'),
-          decoration: InputDecoration(labelText: context.tr('App language')),
+          title: context.tr('App language'),
           value: languageNames.containsKey(preferences.locale)
               ? preferences.locale
               : 'system',

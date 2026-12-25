@@ -66,8 +66,44 @@ class InkSettingsRow extends StatelessWidget {
     this.subtitle,
     required this.onTap,
     this.trailing,
+    this.literalSubtitle = false,
   });
   final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+
+  /// Shows [subtitle] as is: it holds user-owned text such as a profile name.
+  final bool literalSubtitle;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    minTileHeight: InkoraLayout.touchTargetOf(context),
+    contentPadding: const EdgeInsets.symmetric(horizontal: InkSpace.md),
+    leading: Icon(icon),
+    title: Text(title, style: Theme.of(context).textTheme.sectionTitle),
+    subtitle: subtitle == null
+        ? null
+        : literalSubtitle
+        ? Text(subtitle!)
+        : LText(subtitle!),
+    onTap: onTap,
+    trailing: trailing ?? const Icon(InkIcons.caretRight),
+  );
+}
+
+/// A flat settings row: no icon, the title with its current value or a
+/// description beneath, and a caret when it opens another page. [title] and
+/// [subtitle] are already localized.
+class InkSettingTile extends StatelessWidget {
+  const InkSettingTile({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.onTap,
+    this.trailing,
+  });
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
@@ -76,11 +112,11 @@ class InkSettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListTile(
     minTileHeight: InkoraLayout.touchTargetOf(context),
-    contentPadding: const EdgeInsets.symmetric(horizontal: InkSpace.md),
-    leading: Icon(icon),
-    title: Text(title, style: Theme.of(context).textTheme.sectionTitle),
-    subtitle: subtitle == null ? null : LText(subtitle!),
+    contentPadding: EdgeInsets.zero,
+    title: Text(title),
+    subtitle: subtitle == null ? null : Text(subtitle!),
     onTap: onTap,
-    trailing: trailing ?? const Icon(InkIcons.caretRight),
+    trailing:
+        trailing ?? (onTap == null ? null : const Icon(InkIcons.caretRight)),
   );
 }

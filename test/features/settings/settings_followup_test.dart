@@ -53,7 +53,7 @@ void main() {
         expect(search, findsNothing);
         expect(toggle, findsOneWidget);
         expect(tester.getRect(toggle).bottom, lessThanOrEqualTo(size.height));
-        final rowWidget = tester.widget<InkSettingsRow>(row);
+        final rowWidget = tester.widget<InkSettingTile>(row);
         expect(rowWidget.trailing, isNull);
         final scrollable = find
             .descendant(of: scroll, matching: find.byType(Scrollable))
@@ -101,12 +101,13 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(result);
         await tester.pumpAndSettle();
-        expect(
-          tester
-              .widget<SettingsScreen>(find.byType(SettingsScreen).last)
-              .section,
-          'language',
-        );
+        // The language row is on this page: the search closes and brings it
+        // into view instead of opening another page.
+        expect(search, findsNothing);
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        final language = find.byKey(const Key('app-language'));
+        expect(language.hitTestable(), findsOneWidget);
+        expect(tester.getRect(language).bottom, lessThanOrEqualTo(size.height));
         expect(tester.takeException(), isNull);
         await harness.close(tester);
       },

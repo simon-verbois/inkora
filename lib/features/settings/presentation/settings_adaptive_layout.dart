@@ -5,21 +5,12 @@ import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 
-/// Two useful panes need a 248px menu and at least 736px of form space.
-/// Window geometry, rather than device identity, handles split-screen as well.
+/// Guided setup shows its step list beside the form when two panes fit: at
+/// least 1000 px wide, in landscape, at a moderate text scale.
 bool useWideSettings(BuildContext context, double width) {
   final size = MediaQuery.sizeOf(context);
   final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
   return width >= 1000 && size.width > size.height && textScale <= 1.3;
-}
-
-/// Settings can keep its menu beside the form in portrait and split screen.
-bool useSettingsSidebar(BuildContext context, double width) {
-  final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-  final hasRoomForTwoPanes = width >= 800 && width >= 264 + 536 * textScale;
-  return textScale <= 1.3 &&
-      hasRoomForTwoPanes &&
-      (width >= 1000 || MediaQuery.sizeOf(context).height >= 600);
 }
 
 /// Shared chrome for routed settings and the controls embedded in guided setup.
@@ -100,8 +91,9 @@ class SettingsPaneScope extends InheritedWidget {
       wide != oldWidget.wide;
 }
 
-/// Related groups use two columns only when both retain a comfortable width.
-/// The same child slots remain mounted across width changes.
+/// Related groups use two columns only when both retain a comfortable width
+/// (a tablet page or the wide setup pane). The same child slots remain mounted
+/// across width changes.
 class SettingsColumns extends StatelessWidget {
   const SettingsColumns({super.key, required this.first, required this.second});
   final Widget first, second;
@@ -109,7 +101,6 @@ class SettingsColumns extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final split =
-          SettingsPaneScope.wideOf(context) &&
           bounds.maxWidth >= 720 * MediaQuery.textScalerOf(context).scale(1);
       final width = split ? (bounds.maxWidth - 24) / 2 : bounds.maxWidth;
       return Wrap(

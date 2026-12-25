@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
-import 'package:inkora/app/widgets/ink_bottom_bar.dart';
 import 'package:inkora/app/widgets/ink_dropdown.dart';
 import 'package:inkora/app/widgets/ink_screen_header.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
@@ -10,7 +9,6 @@ import 'package:inkora/features/connection/application/session_controller.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/features/settings/presentation/appearance_picker.dart';
-import 'package:inkora/features/settings/presentation/servers_screen.dart';
 import 'package:inkora/features/settings/presentation/settings_sections.dart';
 import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/reading_settings.dart';
@@ -35,7 +33,7 @@ void main() {
   }
 
   testWidgets(
-    'tablet settings keep Back and bottom navigation while editors survive resize',
+    'settings keep Back and bottom navigation while editors survive resize',
     (tester) async {
       size(tester, const Size(1200, 800));
       resetView(tester);
@@ -48,30 +46,27 @@ void main() {
       final router = harness.container.read(routerProvider);
       router.go('/settings');
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
-      expect(find.byType(ServersScreen), findsOneWidget);
+      expect(find.byKey(const Key('settings-index-scroll')), findsOneWidget);
       expect(find.byType(AppearancePicker), findsNothing);
+      String location() =>
+          router.routerDelegate.currentConfiguration.last.matchedLocation;
       void checkShellHeader() {
-        final size = tester.view.physicalSize;
-        final wide = size.width >= 800;
-        final index =
-            router.routeInformationProvider.value.uri.path == '/settings';
+        final index = location() == '/settings';
         expect(find.byKey(const Key('navigation-rail')), findsNothing);
         expect(find.byType(InkoraWordmark), findsNothing);
         expect(find.byType(InkScreenHeader), findsNothing);
         expect(find.byType(BackButton), index ? findsNothing : findsOneWidget);
-        if (wide || !index) {
+        if (!index) {
           expect(find.byKey(const Key('settings-pane-title')), findsOneWidget);
         }
       }
 
       checkShellHeader();
-      await tester.tap(find.byKey(const ValueKey('settings-category-quality')));
+      final quality = find.byKey(const ValueKey('settings-entry-quality'));
+      await tester.ensureVisible(quality);
+      await tester.tap(quality);
       await tester.pumpAndSettle();
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        '/settings/quality',
-      );
+      expect(location(), '/settings/quality');
       checkShellHeader();
       expect(
         find.descendant(
@@ -107,17 +102,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.state(find.byType(ReaderSettingsSheet)), same(editor));
         checkShellHeader();
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          '/settings/quality',
-        );
+        expect(location(), '/settings/quality');
         expect(
           selectedReaderPreference(tester, 'quality-all-sampling'),
           'nearest',
-        );
-        expect(
-          find.byKey(const Key('settings-sidebar')),
-          viewport.width >= 800 ? findsOneWidget : findsNothing,
         );
         expect(tester.takeException(), isNull);
       }
@@ -168,7 +156,6 @@ void main() {
       ]) {
         router.go('/settings/$path');
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
         final frame = find.byKey(const Key('settings-page-content'));
         final column = find
             .descendant(of: frame, matching: find.byType(ConstrainedBox))
@@ -213,61 +200,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Manga shelf'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
         '/settings/reading',
-      );
-      await harness.close(tester);
-    },
-  );
-
-  testWidgets(
-    'the sidebar fades at the safe bottom and its last item clears it',
-    (tester) async {
-      size(tester, const Size(1200, 510));
-      resetView(tester);
-      tester.view.padding = const FakeViewPadding(bottom: 16);
-      addTearDown(tester.view.resetPadding);
-      final harness = await UiHarness.create(tester);
-      addTearDown(() => harness.close(tester));
-      await harness.mount(tester);
-      harness.container.read(routerProvider).go('/settings/quality');
-      await tester.pumpAndSettle();
-      final sidebar = find.byKey(
-        const PageStorageKey('settings-sidebar-scroll'),
-      );
-      final fade = find.byKey(const Key('settings-sidebar-bottom-fade'));
-      final navigation = tester.getRect(find.byType(InkNavigationBar));
-      expect(tester.getRect(fade).bottom, navigation.top);
-      expect(tester.getRect(sidebar).bottom, tester.getRect(fade).bottom);
-      final scroll = find
-          .descendant(of: sidebar, matching: find.byType(Scrollable))
-          .first;
-      final position = tester.state<ScrollableState>(scroll).position;
-      // The lazy list refines its extent as the last items build.
-      for (var i = 0; i < 3; i++) {
-        position.jumpTo(position.maxScrollExtent);
-        await tester.pumpAndSettle();
-      }
-      final last = find.byKey(const ValueKey('settings-category-diagnostics'));
-      final label = find.descendant(
-        of: last,
-        matching: find.text('Diagnostics'),
-      );
-      expect(tester.getRect(label).bottom, lessThan(tester.getRect(fade).top));
-      await tester.tap(last);
-      await tester.pumpAndSettle();
-      expect(
-        harness.container
-            .read(routerProvider)
-            .routeInformationProvider
-            .value
-            .uri
-            .path,
-        '/settings/diagnostics',
       );
       await harness.close(tester);
     },
@@ -295,7 +232,7 @@ void main() {
       final editor = tester.state<ReaderSettingsSheetState>(
         find.byType(ReaderSettingsSheet),
       );
-      final mode = find.byKey(const Key('reader-mode-selector'));
+      final profile = find.byKey(const Key('library-profile'));
       await chooseSetupMode(tester, 'webtoon');
       await settleAsync(tester, delay: const Duration(milliseconds: 50));
       for (final viewport in [
@@ -307,8 +244,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.state(find.byType(ReaderSettingsSheet)), same(editor));
         expect(
-          tester.widget<InkDropdown<ReadingMode>>(mode).value,
-          ReadingMode.webtoon,
+          tester.widget<InkChoiceTile<String>>(profile).value,
+          'builtin-webtoon',
         );
         expect(find.byKey(const Key('setup-back')), findsNothing);
         expect(
@@ -330,14 +267,14 @@ void main() {
           account,
         ).overrides(SettingsScope.library, 'library-a'),
       );
-      expect(saved!.mode, ReadingMode.webtoon);
+      expect(saved!.profileId, 'builtin-webtoon');
       await harness.close(tester);
     },
   );
 
   for (final language in languageNames.keys) {
     testWidgets(
-      '$language landscape categories, appearance groups and setup fit at normal and large text',
+      '$language landscape appearance groups and setup fit at normal and large text',
       (tester) async {
         size(tester, const Size(1200, 800));
         resetView(tester);

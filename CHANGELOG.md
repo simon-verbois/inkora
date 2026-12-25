@@ -10,6 +10,48 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.52.15] - 2026-12-25
+
+### Added
+
+- A new "Method" choice under Quality > Upscaling and sharpening, **Edge-adaptive
+  (experimental)**. It steepens real edges toward their local extremes and leaves
+  flat areas and low-contrast texture alone, for a crisper look on line art. It
+  applies to pages and covers (not PDF or EPUB) and is off by default.
+- Reading profiles are now templates. Manga, Comics, Webtoon and Ebooks ship
+  with the app and cannot be changed or deleted; you can duplicate any profile
+  or create your own, then use it for one or several libraries. A library picks
+  its profile on its own page and follows every later change to that profile;
+  its own settings, and those of its series and books, still come first.
+  Deleting a profile returns its libraries to the app defaults. Your profiles
+  are part of the settings export.
+
+### Changed
+
+- Upscaling and sharpening got a quality pass. "Image scaling: High quality" is
+  no longer silently reduced to smooth whenever sharpening is on: the cubic
+  (Catmull-Rom) interpolation is now done by the sharpening shader itself.
+  Sharpening acts on luminance only, so colours and chroma noise are no longer
+  amplified, its footprint follows the screen pixel grid instead of the source
+  texel, and a soft threshold keeps JPEG block texture and noise from being
+  boosted. Pages now keep their native resolution on tablets and dense screens:
+  the decoded allowance per page is derived from the page slot (8 to 16 MiB)
+  instead of a fixed 8 MiB.
+- Settings is now one flat page, as in the Arche app: coloured section headings
+  over plain rows. Keep screen on, orientation, brightness, tap edges, double-tap
+  zoom, app language, text size, reduce motion, high contrast and larger touch
+  targets are changed right there instead of on separate pages. Servers, reading
+  profiles, image quality, gestures, appearance, library display, downloads,
+  import / export and diagnostics keep their own page, and Gestures and
+  Appearance show their current value. Search jumps to a setting on the page.
+  The tablet sidebar is gone: tablets show the same centred page.
+
+### Fixed
+
+- Home now shows a series or book title edited on the server after a pull to
+  refresh. The shelves only reacted when the list of entries changed, so a new
+  title, book count or progress stayed hidden until the app restarted.
+
 ## [2026.52.14] - 2026-12-24
 
 ### Fixed

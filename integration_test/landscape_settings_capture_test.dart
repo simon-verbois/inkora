@@ -31,7 +31,6 @@ void main() {
       final router = harness.container.read(routerProvider);
       router.go('/settings/appearance');
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
       debugPrint('LANDSCAPE_CAPTURE_READY: appearance');
       await Future<void>.delayed(const Duration(seconds: 5));
       router.go('/settings/quality');
@@ -57,7 +56,6 @@ void main() {
       debugPrint('LANDSCAPE_ROTATE_READY: portrait');
       await Future<void>.delayed(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('settings-sidebar')), findsNothing);
       expect(tester.state(find.byType(ReaderSettingsSheet)), same(editor));
       expect(
         selectedReaderPreference(tester, 'quality-all-sampling'),
@@ -66,7 +64,6 @@ void main() {
       debugPrint('LANDSCAPE_ROTATE_READY: landscape');
       await Future<void>.delayed(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('settings-sidebar')), findsOneWidget);
       expect(tester.state(find.byType(ReaderSettingsSheet)), same(editor));
       debugPrint('LANDSCAPE_EDGE_READY');
       await Future<void>.delayed(const Duration(seconds: 5));

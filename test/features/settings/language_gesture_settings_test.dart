@@ -20,8 +20,9 @@ void main() {
     await harness.mount(tester);
     harness.container.read(routerProvider).go('/settings/language');
     await tester.pumpAndSettle();
-    InkDropdown<String> picker() =>
-        tester.widget<InkDropdown<String>>(find.byType(InkDropdown<String>));
+    InkChoiceTile<String> picker() => tester.widget<InkChoiceTile<String>>(
+      find.byType(InkChoiceTile<String>),
+    );
     expect(picker().value, 'en');
     expect(picker().items.first.value, 'system');
 
@@ -50,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<InkDropdown<String>>(find.byType(InkDropdown<String>))
+          .widget<InkChoiceTile<String>>(find.byType(InkChoiceTile<String>))
           .value,
       'system',
     );

@@ -333,6 +333,196 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  group('sampling, luminance and edge-adaptive method', () {
+    Future<ui.Image> strips(WidgetTester tester, List<Color> colors) async {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      for (final (x, color) in colors.indexed) {
+        canvas.drawRect(
+          Rect.fromLTWH(x.toDouble(), 0, 1, 8),
+          Paint()..color = color,
+        );
+      }
+      final picture = recorder.endRecording();
+      final image = (await tester.runAsync(
+        () => picture.toImage(colors.length, 8),
+      ))!;
+      picture.dispose();
+      addTearDown(image.dispose);
+      return image;
+    }
+
+    // Row 64 of a 128px render of [image], as straight RGBA bytes.
+    Future<List<List<int>>> capture(
+      WidgetTester tester,
+      ui.FragmentProgram program,
+      ui.Image image, {
+      required ImageEnhancement level,
+      FilterQuality sampling = FilterQuality.low,
+      ImageEnhancementMethod method = ImageEnhancementMethod.standard,
+    }) async {
+      const key = Key('method-capture');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: RepaintBoundary(
+              key: key,
+              child: ImageEnhancementScope(
+                level: level,
+                method: method,
+                program: program,
+                child: EnhancedRawImage(
+                  raw: RawImage(
+                    image: image,
+                    width: 128,
+                    height: 128,
+                    fit: BoxFit.fill,
+                    filterQuality: sampling,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final snapshot = await tester
+          .renderObject<RenderRepaintBoundary>(find.byKey(key))
+          .toImage();
+      final data = (await tester.runAsync(
+        () => snapshot.toByteData(format: ui.ImageByteFormat.rawStraightRgba),
+      ))!;
+      snapshot.dispose();
+      return [
+        for (var x = 0; x < 128; x++)
+          [for (var c = 0; c < 3; c++) data.getUint8((64 * 128 + x) * 4 + c)],
+      ];
+    }
+
+    Future<ui.FragmentProgram> load(WidgetTester tester) async =>
+        (await tester.runAsync(
+          () => ui.FragmentProgram.fromAsset(
+            'assets/shaders/image_enhancement.frag',
+          ),
+        ))!;
+
+    testWidgets('high quality sampling is no longer capped to bilinear', (
+      tester,
+    ) async {
+      final program = await load(tester);
+      final image = await strips(tester, [
+        for (final gray in [60, 60, 90, 180, 210, 210, 210, 210])
+          Color.fromARGB(255, gray, gray, gray),
+      ]);
+      final smooth = await capture(
+        tester,
+        program,
+        image,
+        level: ImageEnhancement.gentle,
+      );
+      final high = await capture(
+        tester,
+        program,
+        image,
+        level: ImageEnhancement.gentle,
+        sampling: FilterQuality.high,
+      );
+      expect(high, isNot(equals(smooth)));
+      // Cubic stays a plausible upscale of the same data: bounded overshoot.
+      expect(
+        high.expand((rgb) => rgb),
+        everyElement(inInclusiveRange(40, 230)),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('sharpening never changes chroma-only edges', (tester) async {
+      final program = await load(tester);
+      // Equal Rec.709 luminance (about 118/255), different hue.
+      final image = await strips(tester, [
+        for (var x = 0; x < 8; x++)
+          x < 4
+              ? const Color.fromARGB(255, 200, 100, 50)
+              : const Color.fromARGB(255, 100, 125, 100),
+      ]);
+      final gentle = await capture(
+        tester,
+        program,
+        image,
+        level: ImageEnhancement.gentle,
+      );
+      final strong = await capture(
+        tester,
+        program,
+        image,
+        level: ImageEnhancement.strong,
+      );
+      for (var x = 0; x < 128; x++) {
+        for (var c = 0; c < 3; c++) {
+          expect(
+            (strong[x][c] - gentle[x][c]).abs(),
+            lessThanOrEqualTo(3),
+            reason: 'x=$x channel=$c',
+          );
+        }
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('edge-adaptive steepens real edges and keeps flats', (
+      tester,
+    ) async {
+      final program = await load(tester);
+      final image = await strips(tester, [
+        for (final gray in [40, 40, 40, 40, 210, 210, 210, 210])
+          Color.fromARGB(255, gray, gray, gray),
+      ]);
+      int transition(List<List<int>> row) =>
+          row.where((rgb) => rgb[0] > 70 && rgb[0] < 180).length;
+      final standard = await capture(
+        tester,
+        program,
+        image,
+        level: ImageEnhancement.balanced,
+      );
+      final adaptive = await capture(
+        tester,
+        program,
+        image,
+        level: ImageEnhancement.balanced,
+        method: ImageEnhancementMethod.edgeAdaptive,
+      );
+      expect(transition(adaptive), lessThan(transition(standard)));
+      expect(adaptive.first[0], closeTo(40, 2));
+      expect(adaptive.last[0], closeTo(210, 2));
+      // Low-contrast texture (a 6/255 step) is not steepened.
+      final texture = await strips(tester, [
+        for (final gray in [120, 120, 120, 120, 126, 126, 126, 126])
+          Color.fromARGB(255, gray, gray, gray),
+      ]);
+      final flatStandard = await capture(
+        tester,
+        program,
+        texture,
+        level: ImageEnhancement.balanced,
+      );
+      final flatAdaptive = await capture(
+        tester,
+        program,
+        texture,
+        level: ImageEnhancement.balanced,
+        method: ImageEnhancementMethod.edgeAdaptive,
+      );
+      for (var x = 0; x < 128; x++) {
+        expect(
+          (flatAdaptive[x][0] - flatStandard[x][0]).abs(),
+          lessThanOrEqualTo(3),
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  });
 }
 
 /// The pre-fix rendering: the sharpening shader plus a separate paint filter.

@@ -16,7 +16,9 @@ import 'package:inkora/features/library/presentation/volume_browser.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
 import 'package:inkora/features/settings/domain/ui_preferences.dart';
 import 'package:inkora/reader/data/page_network_gate.dart';
+import 'package:inkora/reader/data/reader_store.dart';
 import 'package:inkora/reader/domain/page_source.dart';
+import 'package:inkora/reader/domain/reading_settings.dart';
 
 import '../support/catalogue_artwork.dart';
 import '../support/catalogue_fakes.dart';
@@ -225,6 +227,36 @@ void main() {
           await temporary.delete(recursive: true);
         });
       });
+      // Review captures show a custom profile in use (seeded before the pages
+      // watch the database).
+      String? customProfileId;
+      String? stripProfileId;
+      if (reviewDirectory != null) {
+        await tester.runAsync(() async {
+          final store = ReaderStore(
+            harness.database,
+            harness.repository.store.accountId,
+          );
+          final night = await store.createProfile(
+            'Night manga',
+            from: const ReadingOverrides(
+              mode: ReadingMode.manga,
+              background: ReadingBackground.black,
+              spacing: 8,
+            ),
+          );
+          customProfileId = night.id;
+          stripProfileId = (await store.createProfile(
+            'Strip saver',
+            from: const ReadingOverrides(
+              mode: ReadingMode.webtoon,
+              webtoonQuality: WebtoonQuality.saver,
+            ),
+          )).id;
+          await store.assignProfile('library-a', night.id);
+          await store.assignProfile('library-b', 'builtin-webtoon');
+        });
+      }
       const key = Key('public-screenshot');
       await harness.mount(tester, captureKey: key);
       Future<void> capture(String filename, {bool public = true}) async {
@@ -296,16 +328,38 @@ void main() {
             }
           }
         }
-        tester.view.physicalSize = const Size(1200, 510);
-        router.go('/settings/quality');
+        // The single page of Settings, scrolled through to its end.
+        tester.view.physicalSize = const Size(390, 844);
+        router.go('/settings');
         await tester.pumpAndSettle();
-        await capture('tablet-short-sidebar', public: false);
-        await tester.drag(
-          find.byKey(const PageStorageKey('settings-sidebar-scroll')),
-          const Offset(0, -700),
-        );
+        for (final name in ['scrolled', 'end']) {
+          await tester.drag(
+            find.byKey(const Key('settings-index-scroll')),
+            const Offset(0, -640),
+          );
+          await tester.pumpAndSettle();
+          await capture('phone-settings-$name', public: false);
+        }
+        // Reading profiles: the templates under the libraries, then a profile.
+        router.go('/settings/reading');
         await tester.pumpAndSettle();
-        await capture('tablet-short-sidebar-end', public: false);
+        await capture('phone-reading', public: false);
+        await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+        await tester.pumpAndSettle();
+        await capture('phone-reading-profiles', public: false);
+        for (final (name, id) in [
+          ('custom', customProfileId),
+          ('builtin', 'builtin-manga'),
+        ]) {
+          router.go('/settings/reading-profile/$id');
+          await tester.pumpAndSettle();
+          await capture('phone-reading-profile-$name', public: false);
+        }
+        router.go('/settings/reading-profile/$stripProfileId');
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(Scrollable).last, const Offset(0, -1500));
+        await tester.pumpAndSettle();
+        await capture('phone-reading-profile-webtoon-quality', public: false);
         await harness.close(tester);
         return;
       }

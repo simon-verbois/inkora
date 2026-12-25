@@ -363,11 +363,7 @@ void main() {
       await harness.close(tester);
     });
 
-    test('every section icon is distinct from the others', () {
-      expect(
-        settingsSections.map((s) => s.icon).toSet(),
-        hasLength(settingsSections.length),
-      );
+    test('sections are grouped and described precisely', () {
       expect(
         settingsSections
             .where((s) => s.group == SettingsGroup.data)

@@ -366,6 +366,10 @@ final class KomgaClient {
         return pages;
       }, cancelToken: cancelToken);
 
+  /// Formats a page may arrive in; posters are always one of the first four.
+  static const _pageAccept =
+      'image/jpeg,image/png,image/webp,image/gif,image/avif';
+
   Future<KomgaImage> pageImage(
     String id,
     int index, {
@@ -390,7 +394,7 @@ final class KomgaClient {
         );
       },
       responseType: ResponseType.stream,
-      headers: {'Accept': 'image/jpeg,image/png,image/webp,image/gif'},
+      headers: {'Accept': _pageAccept},
       cancelToken: cancelToken,
     );
   }
@@ -417,7 +421,7 @@ final class KomgaClient {
     },
     responseType: ResponseType.stream,
     headers: {
-      'Accept': original ? '*/*' : 'image/jpeg,image/png,image/webp,image/gif',
+      'Accept': original ? '*/*' : _pageAccept,
       // Images and archives are already compressed; asking for identity keeps
       // the advertised length verifiable through proxies that gzip everything.
       'Accept-Encoding': 'identity',

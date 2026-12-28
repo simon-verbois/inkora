@@ -10,6 +10,13 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.53.1] - 2026-12-29
+
+### Fixed
+
+- Comic pages in AVIF are no longer refused as an invalid or unsupported page
+  image; showing them relies on the decoder of Android 12 and later.
+
 ## [2026.52.16] - 2026-12-25
 
 ### Changed

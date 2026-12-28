@@ -42,6 +42,14 @@ void validateRaster(Uint8List bytes, String mediaType) {
       starts([82, 73, 70, 70]) &&
           bytes.length >= 12 &&
           ascii.decode(bytes.sublist(8, 12), allowInvalid: true) == 'WEBP',
+    // ISO container: a box size, then `ftyp` and the brand. Decoded by the
+    // platform (Android 12 and later).
+    'image/avif' =>
+      bytes.length >= 12 &&
+          const {
+            'ftypavif',
+            'ftypavis',
+          }.contains(ascii.decode(bytes.sublist(4, 12), allowInvalid: true)),
     _ => false,
   };
   if (!valid) {

@@ -69,7 +69,6 @@ class InkOverlaySurface extends StatelessWidget {
     this.stadium = false,
     this.backdrop = true,
     this.interactive,
-    this.labelled = false,
   });
   final Widget child;
   final bool outlined;
@@ -79,18 +78,13 @@ class InkOverlaySurface extends StatelessWidget {
   /// See [InkGlass.interactive]; clear controls answer to the finger by default.
   final bool? interactive;
 
-  /// See [InkGlass.labelled].
-  final bool labelled;
-
-  /// See [InkGlass.backdrop]; false for large surfaces and
-  /// those sitting over text.
+  /// See [InkGlass.backdrop]; false for large surfaces.
   final bool backdrop;
 
   @override
   Widget build(BuildContext context) => InkGlass(
     backdrop: backdrop,
     interactive: interactive ?? backdrop,
-    labelled: labelled,
     outlined: outlined,
     radius: circular || stadium ? InkRadius.round : InkRadius.large,
     child: Material(type: MaterialType.transparency, child: child),

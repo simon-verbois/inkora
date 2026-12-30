@@ -173,7 +173,15 @@ class InkGlassToolbar extends StatelessWidget implements PreferredSizeWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ?leading,
-                Flexible(child: title),
+                Flexible(
+                  child: DefaultTextStyle.merge(
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    child: title,
+                  ),
+                ),
               ],
             ),
           ),

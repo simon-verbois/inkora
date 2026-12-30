@@ -10,6 +10,17 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.53.5] - 2026-12-30
+
+### Changed
+
+- The glass bars and floating buttons are easier to see: stronger blur, content
+  behind them more dimmed, a brighter rim and soft inner sheen, bolder and
+  larger labels in the bottom bar and bigger page titles.
+- What scrolls under the bottom bar now fades out from just above it. The bar
+  is the same clear glass on Settings as everywhere else.
+- The README, website and store screenshots show the current app.
+
 ## [2026.53.4] - 2026-12-30
 
 ### Changed

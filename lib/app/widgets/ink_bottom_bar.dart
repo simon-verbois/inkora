@@ -365,7 +365,6 @@ class InkBottomBarActionsRow extends StatelessWidget {
             ),
           )
         : InkOverlaySurface(
-            backdrop: false,
             circular: true,
             child: IconButton(
               key: actions!.searchKey,
@@ -404,11 +403,8 @@ class InkNavigationBar extends StatefulWidget {
     super.key,
     required this.selected,
     required this.onSelect,
-    this.frosted = false,
   });
 
-  /// Nearly opaque instead of clear glass.
-  final bool frosted;
   final InkNavDestination selected;
   final ValueChanged<InkNavDestination> onSelect;
 
@@ -541,7 +537,7 @@ class _InkNavigationBarState extends State<InkNavigationBar>
   @override
   Widget build(BuildContext context) {
     final style = (Theme.of(context).textTheme.labelSmall ?? const TextStyle())
-        .copyWith(fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w500);
+        .copyWith(fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w700);
     final labelStyle = style.copyWith(
       fontSize: InkNavigationBar._sharedLabelSize(context, style),
     );
@@ -568,9 +564,6 @@ class _InkNavigationBarState extends State<InkNavigationBar>
                 // Built once: only the drop and the colors move.
                 final glass = Positioned.fill(
                   child: InkOverlaySurface(
-                    // Over a page of text the labels need a frosted pane.
-                    backdrop: !widget.frosted,
-                    labelled: true,
                     stadium: true,
                     interactive: false,
                     child: const SizedBox.expand(),
@@ -690,7 +683,7 @@ class _InkNavigationBarState extends State<InkNavigationBar>
               Icon(
                 destination.icon,
                 key: ValueKey('nav-icon-${destination.name}'),
-                size: 22,
+                size: 24,
                 color: color,
               ),
               const SizedBox(height: 2),

@@ -46,16 +46,17 @@ support is under development and has not yet been validated on a native build.
 This page presents the development version, so some features may arrive in a
 later APK.
 
-- **Pick up where you left off.** Your current reads wait at the top of Home,
-  and your progress syncs with Komga when you reconnect.
+- **Pick up where you left off.** Home gathers your current reads, what is next
+  and what is new, and your progress syncs with Komga when you reconnect.
 - **Find your next read.** Browse libraries, collections and reading lists,
   filter by format, status, author or genre, and save the searches you reuse.
 - **Take the next volumes with you.** Download a series, the unfinished volumes
   or the next two or three, within your storage and Wi-Fi limits.
 - **Read your way.** Page through manga and comics, scroll webtoons, or read an
   EPUB or PDF, with reading direction, image scaling and gestures you control.
-- **Make it yours.** Twelve light and dark palettes, per-library reading
-  defaults, an adaptive tablet layout, and twelve interface languages.
+- **Make it yours.** A light and a dark theme with a liquid glass look you can
+  switch off, per-library reading defaults, a tablet layout and twelve interface
+  languages.
 
 ### Built with
 
@@ -115,7 +116,7 @@ one part of the app.
 Narrow things down by format, reading status, author or genre, and save searches
 such as unread manga or books already downloaded. Open a book to see its
 synopsis and publication details, or explore an author's other work. Choose
-which libraries appear for each server in **Settings → Servers**.
+which libraries appear for each server in **Settings → Servers and account**.
 
 <p>
   <img src="docs/screenshots/phone-filters.png" width="260" alt="Catalogue filters for unread, in-progress and downloaded books, with saved searches">
@@ -139,8 +140,9 @@ while keeping your reading progress.
 Choose your reading direction and page layout, tune image scaling and
 sharpening, and adjust EPUB fonts and spacing. Page thumbnails, bookmarks and
 notes help you find your place again, and finishing a volume lets you continue to
-the next one. Adjust gesture areas, pick a palette, and choose which book details
-appear and how many covers fit across the screen in portrait and landscape.
+the next one. Adjust gesture areas, follow your device's light or dark theme,
+and set how many covers fit across the screen in portrait and landscape. On an
+older device, **Settings → Appearance** can turn the glass effects off.
 
 <p>
   <img src="docs/screenshots/phone-appearance.png" width="260" alt="Appearance settings with the system, light and dark themes and the glass effects switch">

@@ -10,7 +10,7 @@ abstract final class InkoraMotion {
   static const glassSpring = SpringDescription(
     mass: 1,
     stiffness: 420,
-    damping: 24,
+    damping: 22.5,
   );
 
   /// The lens sliding from one tab to another.
@@ -25,6 +25,13 @@ abstract final class InkoraMotion {
     mass: 1,
     stiffness: 500,
     ratio: 1,
+  );
+
+  /// A floating bar popping in.
+  static final bubbleSpring = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 450,
+    ratio: .8,
   );
   static const navigationIndicator = Duration(milliseconds: 200);
   static const navigationViewport = Duration(milliseconds: 310);

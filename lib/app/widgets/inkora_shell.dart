@@ -229,15 +229,15 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
                 child: child!,
               ),
             ),
-            // Fades what reaches the bottom edge, mirroring the toolbar's veil.
-            // It stays low: the glass bar needs the covers behind it to refract.
-            // A plain gradient: no layer, no blur.
+            // Fades what passes under the bar, as in Shokz Filler: gone from
+            // just above it to the bottom edge. A plain gradient: no layer, no
+            // blur.
             if (show)
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
-                height: media.padding.bottom + InkSpace.xl,
+                height: InkNavigationBar.extentOf(context),
                 child: const _BottomFade(),
               ),
             if (show)
@@ -248,7 +248,6 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
                 child: InkNavigationBar(
                   selected: destination,
                   onSelect: _select,
-                  frosted: widget.currentPath.startsWith('/settings'),
                 ),
               ),
           ],
@@ -343,7 +342,12 @@ class _BottomFade extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [page.withValues(alpha: 0), page],
+            stops: const [0, .4, 1],
+            colors: [
+              page.withValues(alpha: 0),
+              page.withValues(alpha: .82),
+              page.withValues(alpha: .94),
+            ],
           ),
         ),
       ),

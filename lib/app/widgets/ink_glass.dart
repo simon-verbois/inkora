@@ -7,15 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/inkora_motion.dart';
 import '../theme/inkora_theme.dart';
 
-/// A floating pane of glass over scrolling content. A clear pane reads its
-/// [backdrop] and, on Impeller, bends it along the rim; a tinted pane is a
-/// nearly opaque fill with a painted rim and costs nothing more than any box.
-/// High contrast paints both solid, and with glass effects turned off every
-/// pane is a tinted one.
-///
-/// Use it for the few floating bars, controls and sheets only, never for list
-/// or grid items and never over reader pages. Keep [backdrop] to small controls
-/// at the top; anything large or sitting over text is tinted.
 /// Fades the glass below it. An [Opacity] around a backdrop filter would give
 /// it an empty layer to sample, so each pane fades itself instead.
 class InkGlassFade extends InheritedWidget {
@@ -29,6 +20,15 @@ class InkGlassFade extends InheritedWidget {
   bool updateShouldNotify(InkGlassFade old) => old.opacity != opacity;
 }
 
+/// A floating pane of glass over scrolling content, with the recipe of the
+/// Shokz Filler app: a clear pane reads its [backdrop] and, on Impeller, blurs,
+/// dims and bends it; a tinted pane is a fill with the same sheen and rim, and
+/// costs nothing more than any box. High contrast paints both solid, and with
+/// glass effects turned off every pane is a tinted one.
+///
+/// Use it for the few floating bars, controls and sheets only, never for list
+/// or grid items and never over reader pages. Keep [backdrop] to small floating
+/// controls; anything large is tinted.
 class InkGlass extends StatefulWidget {
   const InkGlass({
     super.key,
@@ -38,7 +38,6 @@ class InkGlass extends StatefulWidget {
     this.backdrop = true,
     this.outlined = true,
     this.interactive = false,
-    this.labelled = false,
   });
   final Widget child;
   final BorderRadius radius;
@@ -53,10 +52,6 @@ class InkGlass extends StatefulWidget {
   /// Swells and lights up under the finger.
   final bool interactive;
 
-  /// Small text sits on the pane: it tones down harder what would compete with
-  /// it, such as a white cover title in a dark theme.
-  final bool labelled;
-
   /// Default fill alpha. The clear pane relies on the shader's tone mapping
   /// and on text shadows for legibility; a tinted pane hides what it covers.
   static double opacityOf(
@@ -66,7 +61,7 @@ class InkGlass extends StatefulWidget {
   }) {
     if (!backdrop) return .95;
     final dark = brightness == Brightness.dark;
-    return refracting ? (dark ? .32 : .54) : (dark ? .70 : .82);
+    return refracting ? (dark ? .20 : .35) : (dark ? .70 : .82);
   }
 
   @override
@@ -121,26 +116,31 @@ class _InkGlassState extends State<InkGlass> {
         );
     final dark = theme.brightness == Brightness.dark;
     final fade = InkGlassFade.of(context);
+    final inner = solid || !backdrop
+        ? widget.child
+        // Labels and icons stay readable over whatever passes behind.
+        : IconTheme.merge(
+            data: IconThemeData(shadows: _halo(dark)),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(shadows: _halo(dark)),
+              child: widget.child,
+            ),
+          );
     final content = CustomPaint(
-      // The shader lights its own rim.
-      foregroundPainter: widget.outlined && (solid || shader == null)
-          ? _Rim(
-              widget.radius,
-              solid ? theme.colorScheme.outline : null,
-              Directionality.of(context),
-            )
+      foregroundPainter: widget.outlined && solid
+          ? _Outline(widget.radius, theme.colorScheme.outline)
           : null,
       child: ColoredBox(
         color: solid ? fill.withValues(alpha: 1) : fill,
-        // Labels and icons stay readable over any cover behind clear glass.
-        child: solid || !backdrop
-            ? widget.child
-            : IconTheme.merge(
-                data: IconThemeData(shadows: _halo(dark)),
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(shadows: _halo(dark)),
-                  child: widget.child,
+        child: solid
+            ? inner
+            : CustomPaint(
+                painter: _Sheen(
+                  widget.radius,
+                  rim: widget.outlined,
+                  glow: fill.a < .9,
                 ),
+                child: inner,
               ),
       ),
     );
@@ -153,7 +153,7 @@ class _InkGlassState extends State<InkGlass> {
           : _Backdrop(
               shader: shader,
               radius: widget.radius.topLeft.x,
-              tone: (dark ? .42 : -.25) * (widget.labelled ? 1.6 : 1),
+              tone: dark ? .67 : -.67,
               pixelRatio: MediaQuery.devicePixelRatioOf(context),
               fade: fade,
               child: painted,
@@ -169,7 +169,7 @@ class _InkGlassState extends State<InkGlass> {
 
   static List<Shadow> _halo(bool dark) => [
     Shadow(
-      blurRadius: 6,
+      blurRadius: 3.5,
       color: dark ? const Color(0xB0000000) : const Color(0xB0FFFFFF),
     ),
   ];
@@ -208,7 +208,7 @@ class _PressState extends State<_Press> with SingleTickerProviderStateMixin {
       _touch = event.localPosition;
       // The same few pixels of growth, whatever the size.
       final side = context.size?.longestSide ?? 0;
-      _grow = side == 0 ? 0 : (10 / side).clamp(0, .12);
+      _grow = side == 0 ? 0 : (8 / side).clamp(0, .1);
       _set(1);
     },
     onPointerMove: (event) => _touch = event.localPosition,
@@ -248,9 +248,8 @@ class _Glow extends CustomPainter {
         touch,
         70,
         Paint()
-          ..blendMode = BlendMode.plus
           ..shader = ui.Gradient.radial(touch, 70, [
-            Color.fromRGBO(255, 255, 255, .22 * strength),
+            Color.fromRGBO(255, 255, 255, .2 * strength),
             const Color(0x00FFFFFF),
           ]),
       )
@@ -278,14 +277,14 @@ class _Shadow extends CustomPainter {
       ..clipPath(
         Path()
           ..fillType = PathFillType.evenOdd
-          ..addRect((Offset.zero & size).inflate(40))
+          ..addRect((Offset.zero & size).inflate(28))
           ..addRRect(pane),
       )
       ..drawRRect(
-        pane.shift(const Offset(0, 6)),
+        pane.shift(const Offset(0, 5)),
         Paint()
-          ..color = Color.fromRGBO(0, 0, 0, (dark ? .5 : .2) * fade)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+          ..color = Color.fromRGBO(0, 0, 0, (dark ? .45 : .2) * fade)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.7),
       )
       ..restore();
   }
@@ -295,34 +294,86 @@ class _Shadow extends CustomPainter {
       old.radius != radius || old.dark != dark || old.fade != fade;
 }
 
-/// The lit rim: bright along the top, fading down the sides.
-class _Rim extends CustomPainter {
-  const _Rim(this.radius, this.solid, this.direction);
+/// What makes a fill read as glass: a soft sheen from the top, a faint inner
+/// glow and a rim lit from the top left and, by reflection, at the opposite
+/// corner.
+class _Sheen extends CustomPainter {
+  const _Sheen(this.radius, {required this.rim, required this.glow});
   final BorderRadius radius;
-  final Color? solid;
-  final TextDirection direction;
+  final bool rim, glow;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    if (solid case final color?) {
-      paint.color = color;
-    } else {
-      paint.shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0x66FFFFFF), Color(0x14FFFFFF), Color(0x33FFFFFF)],
-      ).createShader(rect, textDirection: direction);
+    final pane = radius.toRRect(rect).scaleRadii();
+    canvas
+      ..save()
+      // Strokes straddle the edge and lose their outer half to the clip.
+      ..clipRRect(pane)
+      ..drawRect(
+        rect,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            rect.topCenter,
+            rect.bottomCenter,
+            const [Color(0x17FFFFFF), Color(0x00FFFFFF), Color(0x08FFFFFF)],
+            const [0, .45, 1],
+          ),
+      );
+    final stroke = Paint()..style = PaintingStyle.stroke;
+    if (glow) {
+      // Fades inwards in steps too faint to show as a frame.
+      stroke.color = const Color(0x04FFFFFF);
+      for (final width in const [3.0, 6.0, 10.0]) {
+        canvas.drawRRect(pane, stroke..strokeWidth = width);
+      }
     }
-    canvas.drawRRect(radius.toRRect(rect).deflate(.5), paint);
+    if (rim) {
+      final reach = size.shortestSide * .35;
+      canvas.drawRRect(
+        pane,
+        stroke
+          ..strokeWidth = 1.6
+          ..color = const Color(0xFFFFFFFF)
+          ..shader = ui.Gradient.linear(
+            Offset(size.width / 2 - reach, 0),
+            Offset(size.width / 2 + reach, size.height),
+            const [
+              Color(0x9EFFFFFF),
+              Color(0x33FFFFFF),
+              Color(0x24FFFFFF),
+              Color(0x75FFFFFF),
+            ],
+            const [0, .3, .7, 1],
+          ),
+      );
+    }
+    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_Rim old) =>
-      old.radius != radius || old.solid != solid || old.direction != direction;
+  bool shouldRepaint(_Sheen old) =>
+      old.radius != radius || old.rim != rim || old.glow != glow;
+}
+
+/// The hard edge of a high contrast pane.
+class _Outline extends CustomPainter {
+  const _Outline(this.radius, this.color);
+  final BorderRadius radius;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    radius.toRRect(Offset.zero & size).deflate(.5),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_Outline old) =>
+      old.radius != radius || old.color != color;
 }
 
 class _Backdrop extends SingleChildRenderObjectWidget {
@@ -350,7 +401,9 @@ class _Backdrop extends SingleChildRenderObjectWidget {
 /// the refraction needs to find the rim of the pane.
 class _RenderBackdrop extends RenderProxyBox {
   ui.FragmentShader? _shader;
-  static const double _sigma = 2;
+
+  /// How far the softening taps reach, and the blur without the shader.
+  static const double _sigma = 5;
   double _radius = 0, _tone = 0, _pixelRatio = 1, _fade = 1;
   Rect _painted = Rect.zero;
   bool _watching = false;
@@ -420,12 +473,11 @@ class _RenderBackdrop extends RenderProxyBox {
         _painted.height,
         math.min(_radius * _pixelRatio, side / 2),
         // Bevel width and how far the rim bends light.
-        math.min(24 * _pixelRatio, side / 2),
-        math.min(30 * _pixelRatio, side * .6),
+        math.min(18 * _pixelRatio, side / 2),
+        math.min(18 * _pixelRatio, side / 2),
         _tone,
-        _pixelRatio,
         // Radius of the softening taps.
-        _sigma * 1.25 * _pixelRatio,
+        _sigma * _pixelRatio,
         _fade,
       ];
       for (var i = 0; i < values.length; i++) {

@@ -15,7 +15,7 @@ Hungarian and Czech. English is at the root; the other languages have actual
 `fr/index.html`, `de/index.html`, etc. files. Language selection follows ordinary
 links, with no redirect, runtime translation request or server rewrite.
 
-Edit `docs/site-template.html`, the matching 52-key dictionaries under
+Edit `docs/site-template.html`, the matching dictionaries under
 `docs/locales/`, `docs/styles.css` and `docs/site.js`. After changing the template
 or copy, regenerate and check the committed pages:
 
@@ -43,7 +43,7 @@ Open http://127.0.0.1:4173/fr/ for French, or the root for English. Use `--outpu
 with a fresh directory for subsequent builds; the builder preserves nonempty
 destinations. It verifies committed generation, all twelve routes, local assets,
 fragments and containment, rejecting root-relative paths. Its runtime artifact
-contains twelve HTML pages, twenty-four demonstration screenshots, CSS, JavaScript,
+contains twelve HTML pages, twenty-two demonstration screenshots, CSS, JavaScript,
 favicon, wordmark, font/license and `.nojekyll`; translation/template sources are omitted.
 
 ## GitHub Pages setup
@@ -67,7 +67,7 @@ and [custom workflow guide](https://docs.github.com/en/pages/getting-started-wit
 
 ## Features in context
 
-Nine selected screenshots sit beside the features they illustrate: resuming a
+Eight selected screenshots sit beside the features they illustrate: resuming a
 book, finding your next read, downloading volumes, adjusting reading controls,
 choosing appearance and browsing on a tablet. On narrow screens, each explanation
 precedes its images. There is no separate screenshot gallery; the existing
@@ -75,7 +75,7 @@ precedes its images. There is no separate screenshot gallery; the existing
 
 Screenshot links open original images directly; JavaScript adds the existing
 keyboard-accessible enlargement dialog. Images load lazily, reserve their
-dimensions and retain their original aspect ratios. All 24 demonstration images
+dimensions and retain their original aspect ratios. All 22 demonstration images
 remain in the static artifact for existing direct image links. The header and
 footer share the README's dark-theme wordmark image, with accessible Inkora text.
 

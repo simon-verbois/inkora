@@ -41,7 +41,7 @@ void registerSettingsCaptures() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          theme: InkoraTheme.ocean(),
+          theme: InkoraTheme.dark(),
           locale: const Locale('fr'),
           supportedLocales: AppStrings.supportedLocales,
           localizationsDelegates: const [

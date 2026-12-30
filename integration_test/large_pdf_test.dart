@@ -91,7 +91,7 @@ void main() {
       Future<void> open(ReaderLocator locator) => tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: InkoraTheme.dark(amoled: true),
+            theme: InkoraTheme.dark(),
             home: EbookReaderScreen(
               reader: OpenReader(
                 manifest,

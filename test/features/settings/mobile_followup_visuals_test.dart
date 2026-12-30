@@ -31,7 +31,7 @@ void main() {
           tester,
           preferences: const UiPreferences(
             locale: 'fr',
-            appearance: AppAppearance.amoled,
+            appearance: AppAppearance.dark,
           ),
           resumeEntries: [
             for (var i = 0; i < 3; i++)

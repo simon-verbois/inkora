@@ -29,47 +29,31 @@ void main() {
     expect(UiPreferences.fromJson(saved.toJson()).catalogueListView, isTrue);
     expect(saved.copyWith(homePortraitColumns: 4).catalogueListView, isTrue);
   });
-  test(
-    'system theme defaults validate families and retain legacy fixed themes',
-    () {
-      for (final invalid in [null, 'unknown', 'system', 42]) {
-        final value = UiPreferences.fromJson({
-          'appearance': 'ocean',
-          'systemLightTheme': invalid,
-          'systemDarkTheme': invalid,
-        });
-        expect(value.appearance, AppAppearance.ocean);
-        expect(value.lightTheme, AppAppearance.light);
-        expect(value.darkTheme, AppAppearance.inkora);
+  test('retired theme names keep their brightness', () {
+    for (final (names, expected) in [
+      (
+        ['light', 'sepia', 'pearl', 'rose', 'mint', 'lavender'],
+        AppAppearance.light,
+      ),
+      (
+        ['dark', 'inkora', 'amoled', 'ocean', 'forest', 'midnight', 'plum'],
+        AppAppearance.dark,
+      ),
+      (['system', 'unknown', null, 42], AppAppearance.system),
+    ]) {
+      for (final name in names) {
+        final value = UiPreferences.fromJson({'appearance': name});
+        expect(value.appearance, expected, reason: '$name');
+        expect(value.toJson()['appearance'], expected.name);
       }
-      final invalid = UiPreferences.fromJson({
-        'systemLightTheme': 'plum',
-        'systemDarkTheme': 'pearl',
-      });
-      expect(invalid.lightTheme, AppAppearance.light);
-      expect(invalid.darkTheme, AppAppearance.inkora);
-      for (final light in AppAppearance.values.where((a) => a.isLight)) {
-        for (final dark in AppAppearance.values.where((a) => a.isDark)) {
-          final original = UiPreferences(
-            systemLightTheme: light,
-            systemDarkTheme: dark,
-            locale: 'fr',
-          );
-          final roundTrip = UiPreferences.fromJson(
-            original
-                .copyWith(homePortraitColumns: 4, homeLandscapeColumns: 7)
-                .toJson(),
-          );
-          expect(roundTrip.lightTheme, light);
-          expect(roundTrip.darkTheme, dark);
-          expect(roundTrip.appearance, AppAppearance.system);
-          expect(roundTrip.locale, 'fr');
-          expect(roundTrip.homePortraitColumns, 4);
-          expect(roundTrip.homeLandscapeColumns, 7);
-        }
-      }
-    },
-  );
+    }
+  });
+  test('glass effects stay on unless turned off', () {
+    expect(const UiPreferences().glassEffects, isTrue);
+    expect(UiPreferences.fromJson({}).glassEffects, isTrue);
+    final off = const UiPreferences().copyWith(glassEffects: false);
+    expect(UiPreferences.fromJson(off.toJson()).glassEffects, isFalse);
+  });
 
   test('Home counts default to 2/6 and legacy opacity is retired', () {
     const fresh = UiPreferences();
@@ -198,7 +182,7 @@ void main() {
     );
     await store.save(
       const UiPreferences(
-        appearance: AppAppearance.amoled,
+        appearance: AppAppearance.dark,
         homePortraitColumns: 4,
         homeLandscapeColumns: 7,
         catalogueListView: true,
@@ -212,7 +196,7 @@ void main() {
     database = AppDatabase(NativeDatabase(file));
     try {
       final restored = await UiPreferencesStore(database).watch().first;
-      expect(restored.appearance, AppAppearance.amoled);
+      expect(restored.appearance, AppAppearance.dark);
       expect(restored.homePortraitColumns, 4);
       expect(restored.homeLandscapeColumns, 7);
       expect(restored.catalogueListView, isTrue);

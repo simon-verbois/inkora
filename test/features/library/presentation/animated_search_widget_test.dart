@@ -10,7 +10,7 @@ Widget _app(
   ValueChanged<String>? onChanged,
   VoidCallback? onClear,
 }) => MaterialApp(
-  theme: InkoraTheme.forest(),
+  theme: InkoraTheme.dark(),
   home: MediaQuery(
     data: MediaQueryData(
       textScaler: TextScaler.linear(scale),

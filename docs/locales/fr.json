@@ -22,7 +22,7 @@
   "gallery_body": "Une vue claire de vos livres, du téléphone tenu d’une main à la tablette sur le canapé.",
   "shot_home": "Accueil d’Inkora sur téléphone, avec progression de lecture et couvertures",
   "shot_series_tablet": "Fiche série sur tablette, avec les informations et les livres côte à côte",
-  "shot_appearance": "Réglages d’apparence avec thèmes et nombre de couvertures en portrait et en paysage",
+  "shot_appearance": "Réglages d’apparence avec les thèmes système, clair et sombre et l’option des effets de verre",
   "shot_download": "Confirmation du téléchargement d’une série avant la mise en file des livres",
   "caption_appearance": "Vos couleurs. Votre taille de couverture.",
   "caption_download": "Choisissez ce qui vous accompagne.",
@@ -43,12 +43,11 @@
   "quality_title": "Un choix pour chaque image.",
   "quality_body": "La mise à l’échelle, les filtres de couleur, la netteté et le préchargement sont regroupés par catégorie sur une même page.",
   "appearance_title": "Un espace confortable pour lire.",
-  "appearance_body": "Choisissez parmi douze palettes claires et sombres, suivez le thème du système et ajustez les couvertures selon l’orientation. Choisissez les métadonnées affichées sur les pages des séries et des auteurs ; les étiquettes et la langue sont masquées par défaut.",
+  "appearance_body": "Suivez votre appareil, ou restez en clair ou en sombre, et ajustez les couvertures selon l’orientation. Coupez les effets de verre sur les appareils anciens.",
   "shot_ebook": "Fiche d’un ebook avec couverture, résumé, auteur et bouton de lecture",
   "caption_ebook": "Chaque ebook a sa propre place.",
   "shot_quality": "Réglages de qualité d’image avec mise à l’échelle, filtres de couleur, netteté et préchargement dans un seul formulaire",
   "caption_quality": "Les mêmes réglages d’image pour tous les formats.",
   "shot_filters": "Tiroir de filtres du catalogue avec tri, recherches enregistrées et choix des formats",
-  "shot_metadata": "Réglages des métadonnées affichées : langue, étiquettes, genres et rôles des contributeurs",
   "shot_gestures": "Tiroir de gestes personnalisés avec aperçu de la zone de lecture et bords d’écran réservés"
 }

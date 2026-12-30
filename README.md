@@ -143,7 +143,7 @@ the next one. Adjust gesture areas, pick a palette, and choose which book detail
 appear and how many covers fit across the screen in portrait and landscape.
 
 <p>
-  <img src="docs/screenshots/phone-appearance.png" width="260" alt="Appearance settings with light and dark palettes, including Mint, Lavender and the default Inkora palette">
+  <img src="docs/screenshots/phone-appearance.png" width="260" alt="Appearance settings with the system, light and dark themes and the glass effects switch">
   <img src="docs/screenshots/phone-gestures.png" width="260" alt="Custom gesture settings with a preview of the reading area and adjustable edge zones">
 </p>
 

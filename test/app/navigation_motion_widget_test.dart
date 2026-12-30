@@ -42,7 +42,7 @@ void main({bool checkOpeningFrames = true}) {
       _window(tester, const Size(1280, 800));
       final harness = await UiHarness.create(
         tester,
-        preferences: const UiPreferences(appearance: AppAppearance.amoled),
+        preferences: const UiPreferences(appearance: AppAppearance.dark),
         resumeEntries: const [],
       );
       addTearDown(() => harness.close(tester));

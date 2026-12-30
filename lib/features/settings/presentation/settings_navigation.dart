@@ -14,9 +14,11 @@ class SettingsHeading extends StatelessWidget {
   final bool first;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(
-      top: first ? InkSpace.sm : InkSpace.xl,
-      bottom: InkSpace.xs,
+    padding: EdgeInsets.fromLTRB(
+      InkSpace.md,
+      first ? InkSpace.xs : InkSpace.lg,
+      InkSpace.md,
+      InkSpace.sm,
     ),
     child: Semantics(
       header: true,

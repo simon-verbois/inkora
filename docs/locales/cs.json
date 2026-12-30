@@ -22,7 +22,7 @@
   "gallery_body": "Přehledný pohled na knihy, od telefonu v jedné ruce po tablet na pohovce.",
   "shot_home": "Úvodní obrazovka Inkory na telefonu s postupem čtení a obálkami",
   "shot_series_tablet": "Podrobnosti série na tabletu s informacemi a svazky vedle sebe",
-  "shot_appearance": "Nastavení vzhledu s motivy a počtem obálek na výšku a na šířku",
+  "shot_appearance": "Nastavení vzhledu se systémovým, světlým a tmavým motivem a přepínačem skleněných efektů",
   "shot_download": "Potvrzení stažení série před zařazením knih do fronty",
   "caption_appearance": "Vaše barvy. Vaše velikost obálek.",
   "caption_download": "Vyberte, co pojede s vámi.",
@@ -43,12 +43,11 @@
   "quality_title": "Jedna volba pro každý obrázek.",
   "quality_body": "Změna měřítka obrazu, barevné filtry, doostření a přednačítání jsou na jedné stránce, uspořádané podle kategorií.",
   "appearance_title": "Pohodlný prostor ke čtení.",
-  "appearance_body": "Vyberte si z dvanácti světlých a tmavých palet, přizpůsobte motiv systému a nastavte obálky podle orientace obrazovky. Zvolte metadata zobrazovaná na stránkách sérií a autorů; štítky a jazyk jsou ve výchozím nastavení skryté.",
+  "appearance_body": "Řiďte se zařízením, nebo zůstaňte u světlého či tmavého motivu a upravte obálky pro každou orientaci. Na starších zařízeních vypněte skleněné efekty.",
   "shot_ebook": "Detail e-knihy s obálkou, shrnutím, autorem a tlačítkem pro čtení",
   "caption_ebook": "Každá e-kniha má své místo.",
   "shot_quality": "Nastavení kvality obrazu se změnou měřítka, barevnými filtry, doostřením a přednačítáním v jednom formuláři",
   "caption_quality": "Jedna sada ovládacích prvků pro každý formát.",
   "shot_filters": "Panel filtrů katalogu s řazením, uloženými vyhledáváními a výběrem formátů",
-  "shot_metadata": "Nastavení viditelnosti jazyka, štítků, žánrů a jednotlivých rolí tvůrců",
   "shot_gestures": "Panel vlastních gest s náhledem oblasti čtení a vyhrazenými okraji obrazovky"
 }

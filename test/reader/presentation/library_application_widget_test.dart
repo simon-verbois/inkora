@@ -48,7 +48,7 @@ void main() {
         const capture = Key('library-apply-capture');
         await tester.pumpWidget(
           localizedApp(
-            theme: InkoraTheme.dark(amoled: true),
+            theme: InkoraTheme.dark(),
             locale: AppStrings.localeFor(locale),
             textScale: scale,
             builder: (context, child) =>

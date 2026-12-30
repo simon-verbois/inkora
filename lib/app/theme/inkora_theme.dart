@@ -89,15 +89,20 @@ class InkoraAccessibility extends ThemeExtension<InkoraAccessibility> {
   const InkoraAccessibility({
     this.highContrast = false,
     this.largeTouchTargets = false,
+    this.glassEffects = true,
   });
-  final bool highContrast, largeTouchTargets;
+  final bool highContrast, largeTouchTargets, glassEffects;
 
   @override
-  InkoraAccessibility copyWith({bool? highContrast, bool? largeTouchTargets}) =>
-      InkoraAccessibility(
-        highContrast: highContrast ?? this.highContrast,
-        largeTouchTargets: largeTouchTargets ?? this.largeTouchTargets,
-      );
+  InkoraAccessibility copyWith({
+    bool? highContrast,
+    bool? largeTouchTargets,
+    bool? glassEffects,
+  }) => InkoraAccessibility(
+    highContrast: highContrast ?? this.highContrast,
+    largeTouchTargets: largeTouchTargets ?? this.largeTouchTargets,
+    glassEffects: glassEffects ?? this.glassEffects,
+  );
 
   @override
   InkoraAccessibility lerp(InkoraAccessibility? other, double t) =>
@@ -206,10 +211,7 @@ abstract final class InkoraTheme {
   static const action = Color(0xFFE9B774);
   static const onAction = Color(0xFF21180E);
   static ThemeData light() => forAppearance(AppAppearance.light);
-  static ThemeData dark({bool amoled = false}) =>
-      forAppearance(amoled ? AppAppearance.amoled : AppAppearance.dark);
-  static ThemeData ocean() => forAppearance(AppAppearance.ocean);
-  static ThemeData forest() => forAppearance(AppAppearance.forest);
+  static ThemeData dark() => forAppearance(AppAppearance.dark);
 
   /// [highContrast] strengthens text, borders and dividers in every
   /// appearance; [largeTouchTargets] raises control minimums to 56 dp. Both
@@ -218,6 +220,7 @@ abstract final class InkoraTheme {
     AppAppearance appearance, {
     bool highContrast = false,
     bool largeTouchTargets = false,
+    bool glassEffects = true,
   }) {
     final palette = AppearancePalette.of(appearance);
     final dark = appearance.isDark;
@@ -295,6 +298,7 @@ abstract final class InkoraTheme {
         InkoraAccessibility(
           highContrast: highContrast,
           largeTouchTargets: largeTouchTargets,
+          glassEffects: glassEffects,
         ),
         InkoraColors(
           panel: panel,

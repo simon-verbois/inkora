@@ -70,7 +70,7 @@ void main() {
     expect(value['account'], 'a');
     expect(value['portable'], isFalse);
     final ui = value['ui'] as Map<String, Object?>;
-    expect(ui['appearance'], 'ocean');
+    expect(ui['appearance'], 'dark');
     expect(ui.containsKey('setupCompleted'), isFalse);
     expect(ui.containsKey('setupStep'), isFalse);
     final preferences = value['preferences'] as List<Object?>;

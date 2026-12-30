@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/features/library/application/catalogue_providers.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
@@ -19,7 +18,7 @@ import 'package:inkora/reader/presentation/reader_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/ui_harness.dart';
-import 'series_detail_widget_test.dart' show showAbout, showVolumeList;
+import 'series_detail_widget_test.dart' show showAbout, showVolumeList, reveal;
 
 const metadata = CatalogueMetadata(
   status: 'ENDED',
@@ -154,25 +153,8 @@ void main() {
     );
     expect(find.text('2 livres'), findsOneWidget);
     await showAbout(tester);
-    // Key facts: localized labels around server-owned values.
-    final strings = AppStrings('fr');
-    final facts = find.byKey(const Key('series-key-facts'));
-    for (final label in ['Penciller', 'Publisher']) {
-      expect(
-        find.descendant(of: facts, matching: find.text(strings.text(label))),
-        findsOneWidget,
-      );
-    }
-    // The artist leads the facts; the writer is the byline above.
-    expect(
-      find.descendant(of: facts, matching: find.text('Artist Name')),
-      findsOneWidget,
-    );
+    // The byline keeps the server's own name.
     expect(find.text('Writer Name'), findsOneWidget);
-    expect(
-      find.descendant(of: facts, matching: find.text('Fixture Press')),
-      findsOneWidget,
-    );
     expect(find.text('Sample tag'), findsNothing);
     expect(tester.takeException(), isNull);
     await harness.close(tester);
@@ -265,24 +247,24 @@ void main() {
             }
           }
           await showAbout(tester);
-          // The synopsis always shows in full; there is no disclosure.
-          expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
           final synopsis = find.byKey(const Key('series-synopsis'));
           await tester.scrollUntilVisible(
             synopsis,
             200,
             scrollable: scrollable,
           );
+          // Phones fold a long synopsis until asked for the rest.
+          final toggle = find.byKey(const Key('series-synopsis-toggle'));
+          if (size.width < 840) {
+            await reveal(tester, toggle);
+            await tester.tap(toggle);
+            await tester.pumpAndSettle();
+          }
           expect(tester.widget<Text>(synopsis).data, longSummary);
           expect(tester.widget<Text>(synopsis).maxLines, isNull);
           // Tags and credits rows left the series page; links are logos.
           expect(find.text('Reference'), findsNothing);
           expect(find.text('Sample tag'), findsNothing);
-          final volumesTab = find.byKey(const Key('series-tab-volumes'));
-          if (volumesTab.evaluate().isNotEmpty) {
-            await tester.tap(volumesTab);
-            await tester.pumpAndSettle();
-          }
           final volumeScroll = find
               .descendant(
                 of: find.byType(CustomScrollView).last,
@@ -290,7 +272,13 @@ void main() {
               )
               .first;
           final row = find.byKey(const ValueKey('volume-volume-1'));
-          await tester.scrollUntilVisible(row, 120, scrollable: volumeScroll);
+          // An unfolded synopsis at 200% text is many screens long.
+          await tester.scrollUntilVisible(
+            row,
+            120,
+            scrollable: volumeScroll,
+            maxScrolls: 300,
+          );
           await tester.pumpAndSettle();
           expect(
             find.descendant(of: row, matching: find.text('Volume 001')),

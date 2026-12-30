@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_ambient.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 
@@ -40,15 +41,16 @@ class SettingsPage extends StatelessWidget {
       header: true,
       child: InkToolbarTitle(title),
     );
-    return Scaffold(
+    final page = Scaffold(
+      backgroundColor: embedded ? null : Colors.transparent,
       // The same toolbar as Home, Downloads and History: Back at the top left
       // beside the title. Setup embeds the form without it.
       appBar: embedded
           ? null
-          : AppBar(
+          : InkGlassToolbar(
               key: const Key('settings-page-header'),
-              scrolledUnderElevation: 0,
-              automaticallyImplyLeading: false,
+              start: InkSpace.lg,
+              actions: const [],
               leading: showBack
                   ? BackButton(
                       key: const Key('settings-page-back'),
@@ -61,7 +63,13 @@ class SettingsPage extends StatelessWidget {
                       },
                     )
                   : null,
-              title: titleHeading,
+              // A little air between Back and the title in their capsule.
+              title: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: showBack ? InkSpace.xs : 0,
+                ),
+                child: titleHeading,
+              ),
             ),
       body: SafeArea(
         top: false,
@@ -72,6 +80,7 @@ class SettingsPage extends StatelessWidget {
         ),
       ),
     );
+    return embedded ? page : InkAmbient(child: page);
   }
 }
 

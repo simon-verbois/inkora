@@ -5,7 +5,6 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/inkora_widgets.dart';
-import '../../settings/application/ui_preferences_provider.dart';
 import '../application/website_icon_providers.dart';
 import '../data/website_icon_repository.dart';
 import '../domain/catalogue.dart';
@@ -16,38 +15,30 @@ import 'catalogue_link_button.dart';
 import 'info_card.dart';
 import 'series_about.dart';
 
-/// "About" content of a book, built like the series page: genre chips, the
-/// information card the user configured (the websites among its possible
-/// cells), then the synopsis and a button opening the publication details the
-/// card does not show. Empty parts disappear.
-class BookAbout extends ConsumerWidget {
+/// "About" content of a book: genre chips, the synopsis and a button opening
+/// its publication details. Empty parts disappear.
+class BookAbout extends StatelessWidget {
   const BookAbout({super.key, required this.item});
   final CatalogueItem item;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final config = ref.watch(
-      uiPreferencesProvider.select(
-        (value) => value.asData?.value.bookInfoCard ?? InfoCardConfig.book,
-      ),
-    );
-    final metadata = item.metadata;
+  Widget build(BuildContext context) {
+    final genres = item.metadata.genres;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (config.genres && metadata.genres.isNotEmpty) ...[
+        if (genres.isNotEmpty) ...[
           GenreRow(
             key: const Key('book-genres'),
-            genres: metadata.genres,
+            genres: genres,
             onTap: (genre) =>
                 openGenre(context, genre, kind: CatalogueKind.book),
           ),
           const SizedBox(height: InkSpace.sm),
         ],
-        InfoCard(key: const Key('book-key-facts'), item: item, config: config),
         if (item.summary.isNotEmpty)
           SeriesSynopsis(key: ValueKey(item.id), summary: item.summary),
-        BookDetailsButton(item: item, shown: config.facts.toSet()),
+        BookDetailsButton(item: item),
       ],
     );
   }
@@ -149,15 +140,11 @@ class WebsiteIcon extends ConsumerWidget {
 /// A detail line: the label, then either text or a widget.
 typedef _Row = ({String label, String? value, bool translated, Widget? widget});
 
-/// The publication details the card does not show: every other fact the book
-/// has, the credits beyond writer and artist, and the websites. They open from
-/// a button instead of taking room on the page.
+/// Every fact the book has, the credits beyond writer and artist, and the
+/// websites. They open from a button instead of taking room on the page.
 class BookDetailsButton extends StatelessWidget {
-  const BookDetailsButton({super.key, required this.item, required this.shown});
+  const BookDetailsButton({super.key, required this.item});
   final CatalogueItem item;
-
-  /// The facts already in the card.
-  final Set<InfoFact> shown;
 
   CatalogueMetadata get metadata => item.metadata;
 
@@ -165,10 +152,7 @@ class BookDetailsButton extends StatelessWidget {
     final rows = <_Row>[];
     for (final fact in InfoFact.forKind(CatalogueKind.book)) {
       // The writer is the byline; the websites come last.
-      if (fact == InfoFact.none ||
-          fact == InfoFact.writer ||
-          fact == InfoFact.websites ||
-          shown.contains(fact)) {
+      if (fact == InfoFact.writer || fact == InfoFact.websites) {
         continue;
       }
       final value = infoValue(strings, item, fact);
@@ -203,7 +187,7 @@ class BookDetailsButton extends StatelessWidget {
       rows.indexWhere((row) => row.label == 'Language').clamp(0, rows.length),
       credits,
     );
-    if (metadata.links.isNotEmpty && !shown.contains(InfoFact.websites)) {
+    if (metadata.links.isNotEmpty) {
       rows.add((
         label: infoFactLabel(InfoFact.websites),
         value: null,

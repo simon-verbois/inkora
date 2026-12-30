@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/widgets/ink_dropdown.dart';
+import '../../../app/widgets/ink_settings_card.dart';
 import '../../../app/widgets/ink_slider.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../reader/domain/reader_device_preferences.dart';
@@ -41,24 +43,21 @@ class ReaderDeviceSettings extends ConsumerWidget {
 
     final customBrightness = reader.brightness != null;
     final turnsPages = reader.edgeTap == ReaderEdgeTap.turnPage;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return InkSettingsCard(
       children: [
         SwitchListTile(
           key: const Key('reader-keep-screen-on'),
           contentPadding: EdgeInsets.zero,
+          secondary: const InkSettingsIcon(InkIcons.eye),
           title: const LText('Keep screen on while reading'),
-          subtitle: const LText(
-            'Stops the display from turning off while a book is open.',
-          ),
           value: reader.keepScreenOn,
           onChanged: (value) =>
               save((current) => current.copyWith(keepScreenOn: value)),
         ),
         InkChoiceTile<ReaderOrientation>(
           key: const Key('reader-orientation'),
+          icon: InkIcons.arrowClockwise,
           title: context.tr('Orientation'),
-          helper: context.tr('Applies only while a book is open.'),
           value: reader.orientation,
           items: [
             for (final value in ReaderOrientation.values)
@@ -77,10 +76,8 @@ class ReaderDeviceSettings extends ConsumerWidget {
         SwitchListTile(
           key: const Key('reader-custom-brightness'),
           contentPadding: EdgeInsets.zero,
+          secondary: const InkSettingsIcon(InkIcons.sun),
           title: const LText('Custom brightness'),
-          subtitle: const LText(
-            'Use your own brightness while reading instead of the system one.',
-          ),
           value: customBrightness,
           onChanged: (value) => save(
             (current) => value
@@ -112,10 +109,8 @@ class ReaderDeviceSettings extends ConsumerWidget {
           ),
         InkChoiceTile<ReaderEdgeTap>(
           key: const Key('reader-edge-tap'),
+          icon: InkIcons.arrowsLeftRight,
           title: context.tr('Tap on screen edges'),
-          helper: context.tr(
-            'Applies to comics, manga and webtoons. The reserved back edges never react.',
-          ),
           value: reader.edgeTap,
           items: [
             for (final value in ReaderEdgeTap.values)
@@ -134,6 +129,7 @@ class ReaderDeviceSettings extends ConsumerWidget {
         SwitchListTile(
           key: const Key('reader-reverse-edge-taps'),
           contentPadding: EdgeInsets.zero,
+          secondary: const InkSettingsIcon(InkIcons.arrowsDownUp),
           title: const LText('Reverse tap sides'),
           subtitle: const LText(
             'Swap which edge goes forward and which goes back.',
@@ -147,6 +143,7 @@ class ReaderDeviceSettings extends ConsumerWidget {
         SwitchListTile(
           key: const Key('reader-double-tap-zoom'),
           contentPadding: EdgeInsets.zero,
+          secondary: const InkSettingsIcon(InkIcons.magnifyingGlass),
           title: const LText('Double-tap to zoom'),
           subtitle: const LText(
             'Double-tap a comic page to zoom in, and again to fit it. Single taps wait a moment so the two can be told apart.',

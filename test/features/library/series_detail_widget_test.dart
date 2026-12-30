@@ -178,37 +178,24 @@ Finder mainScroll() {
       .first;
 }
 
+/// The synopsis and genres sit in the header, at the top of the page.
 Future<void> showAbout(WidgetTester tester) async {
   if (find.byKey(const Key('series-about-pane')).evaluate().isNotEmpty) return;
-  final about = find.byKey(const Key('series-tab-about'));
-  if (about.evaluate().isEmpty) {
-    await tester.scrollUntilVisible(about, 150, scrollable: mainScroll());
-  }
-  final header = tester.renderObject<RenderSliver>(
-    find
-        .ancestor(of: about, matching: find.byType(SliverPersistentHeader))
-        .first,
-  );
-  final position = tester.state<ScrollableState>(mainScroll()).position;
-  position.jumpTo(
-    header.constraints.precedingScrollExtent.clamp(0, position.maxScrollExtent),
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(about);
+  tester.state<ScrollableState>(mainScroll()).position.jumpTo(0);
   await tester.pumpAndSettle();
 }
 
-/// Scrolls [target] into view below the pinned tab bar (phone layout).
+/// Scrolls [target] into view below the toolbar (phone layout).
 Future<void> reveal(WidgetTester tester, Finder target) async {
   if (target.evaluate().isEmpty) {
     await tester.scrollUntilVisible(target, 160, scrollable: mainScroll());
   }
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
-  final tabs = find.byKey(const Key('series-tabs'));
-  if (tabs.evaluate().isEmpty) return;
+  if (find.byKey(const Key('series-about-pane')).evaluate().isNotEmpty) return;
+  final toolbar = find.byKey(const Key('catalogue-detail-toolbar'));
   final overlap =
-      tester.getRect(tabs).bottom - tester.getRect(target.first).top;
+      tester.getRect(toolbar).bottom - tester.getRect(target.first).top;
   if (overlap > 0) {
     final position = tester.state<ScrollableState>(mainScroll()).position;
     position.jumpTo(position.pixels - overlap - 8);
@@ -222,12 +209,26 @@ Future<void> tapVisible(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
+/// Scrolls the header away so that the volumes start below the toolbar.
 Future<void> showVolumes(WidgetTester tester) async {
-  final tab = find.byKey(const Key('series-tab-volumes'));
-  await tester.scrollUntilVisible(tab, 200, scrollable: mainScroll());
-  await tester.ensureVisible(tab);
-  await tester.pumpAndSettle();
-  await tester.tap(tab);
+  if (find.byKey(const Key('series-about-pane')).evaluate().isNotEmpty) return;
+  final position = tester.state<ScrollableState>(mainScroll()).position;
+  // A tall header can leave the list unbuilt.
+  while (find.byType(VolumeSection).evaluate().isEmpty &&
+      position.pixels < position.maxScrollExtent) {
+    position.jumpTo((position.pixels + 200).clamp(0, position.maxScrollExtent));
+    await tester.pumpAndSettle();
+  }
+  final volumes = tester.renderObject<RenderSliver>(find.byType(VolumeSection));
+  final toolbar = tester
+      .getRect(find.byKey(const Key('catalogue-detail-toolbar')))
+      .bottom;
+  position.jumpTo(
+    (volumes.constraints.precedingScrollExtent - toolbar).clamp(
+      0,
+      position.maxScrollExtent,
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -320,25 +321,14 @@ void main() {
     );
   }
 
-  testWidgets('phone opens on the Volumes tab and keeps About available', (
+  testWidgets('phone shows the synopsis above the volumes, without tabs', (
     tester,
   ) async {
     final harness = await openSeries(tester);
-    final tabs = find.byKey(const Key('series-tabs'));
-    expect(tabs, findsOneWidget);
-    final about = find.byKey(const Key('series-tab-about'));
-    final volumes = find.byKey(const Key('series-tab-volumes'));
-    expect(
-      tester.getTopLeft(volumes).dx,
-      lessThan(tester.getTopLeft(about).dx),
-    );
-    expect(find.text('Volumes (6)'), findsOneWidget);
-    expect(tester.getBottomLeft(tabs).dy, lessThanOrEqualTo(844));
-    expect(find.byKey(const Key('series-about')), findsNothing);
+    expect(find.byType(TabBar), findsNothing);
     expect(find.byType(VolumeRow), findsWidgets);
-    await tester.tap(about);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('series-about')), findsOneWidget);
+    final synopsis = find.byKey(const Key('series-synopsis'));
+    expect(synopsis, findsOneWidget);
     // The hero starts below the fixed toolbar.
     final band = tester.getBottomLeft(find.byKey(const Key('detail-back')));
     expect(
@@ -354,12 +344,8 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Fixture Press'), findsWidgets);
-    // The primary action has no series progress card above it.
-    expect(find.text('Moonlit District 03 · Page 11/30 · 33 %'), findsNothing);
+    expect(find.text('Fixture Press'), findsNothing);
     expect(find.byKey(const Key('series-progress')), findsNothing);
-    expect(find.byKey(const Key('series-segments')), findsNothing);
-    expect(find.text('2/6 read'), findsNothing);
     expect(
       find.descendant(
         of: find.byKey(const Key('detail-read')),
@@ -367,38 +353,6 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Key facts with server names; no publication details below them.
-    expect(find.text('Writer Name'), findsOneWidget);
-    expect(find.text('Artist Name'), findsOneWidget);
-    expect(find.text('Publication details'), findsNothing);
-    expect(find.text('Release date'), findsNothing);
-    expect(tester.takeException(), isNull);
-    await harness.close(tester);
-  });
-
-  testWidgets('compact tabs and content share the catalogue background', (
-    tester,
-  ) async {
-    final harness = await openSeries(tester, volumes: 30);
-    final viewport = find.byKey(const ValueKey('series-series-a'));
-    final tabs = find.byKey(const Key('series-tabs'));
-    final plainContent = tester.widget<DecoratedSliver>(
-      find
-          .descendant(of: viewport, matching: find.byType(DecoratedSliver))
-          .first,
-    );
-    final tabBackground = find
-        .ancestor(of: tabs, matching: find.byType(Material))
-        .first;
-    final background = Theme.of(tester.element(tabs)).scaffoldBackgroundColor;
-    expect((plainContent.decoration as BoxDecoration).color, background);
-    expect(tester.widget<Material>(tabBackground).color, background);
-    await tester.drag(viewport, const Offset(0, -240));
-    await tester.pumpAndSettle();
-    await showVolumes(tester);
-    await tester.drag(viewport, const Offset(0, -600));
-    await tester.pumpAndSettle();
-    expect(tester.widget<Material>(tabBackground).color, background);
     expect(tester.takeException(), isNull);
     await harness.close(tester);
   });
@@ -1127,32 +1081,18 @@ void main() {
     }
   }
 
-  testWidgets('About shows genre chips and key facts above the synopsis', (
-    tester,
-  ) async {
-    final harness = await openSeries(tester, readingDirection: 'RIGHT_TO_LEFT');
-    await showAbout(tester);
+  testWidgets('genre chips follow the synopsis in the header', (tester) async {
+    final harness = await openSeries(tester);
     final genres = find.byKey(const Key('series-genres'));
-    final facts = find.byKey(const Key('series-key-facts'));
-    final synopsis = find.byKey(const Key('series-synopsis'));
-    expect(genres, findsOneWidget);
-    expect(facts, findsOneWidget);
     // Each genre chip carries an icon.
     expect(
       find.descendant(of: genres, matching: find.byType(Icon)),
       findsWidgets,
     );
-    expect(tester.getTopLeft(genres).dy, lessThan(tester.getTopLeft(facts).dy));
     expect(
-      tester.getTopLeft(facts).dy,
-      lessThan(tester.getTopLeft(synopsis).dy),
+      tester.getTopLeft(find.byKey(const Key('series-synopsis'))).dy,
+      lessThan(tester.getTopLeft(genres).dy),
     );
-    for (final text in ['Penciller', 'Artist Name', 'Publisher']) {
-      expect(
-        find.descendant(of: facts, matching: find.text(text)),
-        findsOneWidget,
-      );
-    }
     expect(tester.takeException(), isNull);
     await harness.close(tester);
   });
@@ -1193,30 +1133,20 @@ void main() {
     await harness.close(tester);
   });
 
-  testWidgets('a series never shows a Type fact', (tester) async {
-    final harness = await openSeries(tester, readingDirection: 'RIGHT_TO_LEFT');
-    await showAbout(tester);
-    final facts = find.byKey(const Key('series-key-facts'));
-    for (final text in ['Type', 'Manga', 'Comic', 'Webtoon']) {
-      expect(
-        find.descendant(of: facts, matching: find.text(text)),
-        findsNothing,
-      );
-    }
-    await harness.close(tester);
-  });
-
-  testWidgets('the synopsis is shown in full without a disclosure', (
+  testWidgets('a long synopsis unfolds in place and folds back', (
     tester,
   ) async {
-    final harness = await openSeries(tester);
-    await showAbout(tester);
-    expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
-    expect(find.text('Read more'), findsNothing);
-    final synopsis = tester.widget<Text>(
-      find.byKey(const Key('series-synopsis')),
-    );
-    expect(synopsis.maxLines, isNull);
+    final harness = await openSeries(tester, size: const Size(240, 844));
+    final toggle = find.byKey(const Key('series-synopsis-toggle'));
+    int? lines() =>
+        tester.widget<Text>(find.byKey(const Key('series-synopsis'))).maxLines;
+    expect(lines(), 3);
+    await tapVisible(tester, toggle);
+    expect(lines(), isNull);
+    expect(find.text('Show less'), findsOneWidget);
+    await tapVisible(tester, toggle);
+    expect(lines(), 3);
+    expect(tester.takeException(), isNull);
     await harness.close(tester);
   });
 
@@ -1237,7 +1167,7 @@ void main() {
       expect(find.byKey(const Key('series-volumes-heading')), findsNothing);
       expect(find.text('Volumes (30)'), findsNothing);
       // About content and volumes are visible together.
-      expect(find.byType(SeriesAbout), findsOneWidget);
+      expect(find.byType(SeriesSummary), findsOneWidget);
       final first = find.byKey(const ValueKey('volume-v1'));
       final second = find.byKey(const ValueKey('volume-v2'));
       expect(find.byType(VolumeTile), findsNothing);
@@ -1422,6 +1352,24 @@ void main() {
     await harness.close(tester);
   });
 
+  testWidgets('the last volume scrolls clear of the reading dock', (
+    tester,
+  ) async {
+    final harness = await openSeries(tester);
+    final scroll = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView))
+        .controller!;
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(row('v6')).bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byKey(const Key('series-dock-fade'))).top,
+      ),
+    );
+    await harness.close(tester);
+  });
+
   testWidgets('wide series keeps the chosen view across resize', (
     tester,
   ) async {
@@ -1445,35 +1393,33 @@ void main() {
     await harness.close(tester);
   });
 
-  testWidgets(
-    'portrait tablet keeps tabs and shows a single-column volume list',
-    (tester) async {
-      final harness = await openSeries(
-        tester,
-        size: const Size(800, 1280),
-        volumes: 8,
-      );
-      expect(find.byKey(const Key('series-tabs')), findsOneWidget);
-      await showVolumes(tester);
-      expect(
-        tester.getTopLeft(row('v1')).dy,
-        lessThan(tester.getTopLeft(row('v2')).dy),
-      );
-      final firstCover = find.descendant(
-        of: row('v1'),
-        matching: find.byType(BookCover),
-      );
-      expect(tester.getSize(firstCover).width, 48);
-      expect(
-        tester
-            .getRect(row('v1'))
-            .contains(tester.getRect(firstCover).bottomRight),
-        isTrue,
-      );
-      expect(tester.takeException(), isNull);
-      await harness.close(tester);
-    },
-  );
+  testWidgets('portrait tablet shows a single-column volume list', (
+    tester,
+  ) async {
+    final harness = await openSeries(
+      tester,
+      size: const Size(800, 1280),
+      volumes: 8,
+    );
+    await showVolumes(tester);
+    expect(
+      tester.getTopLeft(row('v1')).dy,
+      lessThan(tester.getTopLeft(row('v2')).dy),
+    );
+    final firstCover = find.descendant(
+      of: row('v1'),
+      matching: find.byType(BookCover),
+    );
+    expect(tester.getSize(firstCover).width, 48);
+    expect(
+      tester
+          .getRect(row('v1'))
+          .contains(tester.getRect(firstCover).bottomRight),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+    await harness.close(tester);
+  });
 
   for (final size in [const Size(320, 640), const Size(390, 844)]) {
     testWidgets('200% text keeps the page usable at $size', (tester) async {
@@ -1508,8 +1454,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('6 livres'), findsOneWidget);
-    expect(find.text('À propos'), findsOneWidget);
-    expect(find.text('Tomes (6)'), findsOneWidget);
     expect(find.text('Reprendre - Moonlit District 03'), findsOneWidget);
     expect(find.text('2/6 lus'), findsNothing);
     expect(tester.takeException(), isNull);

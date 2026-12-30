@@ -31,13 +31,12 @@ class InkoraApp extends ConsumerWidget {
         final value = data.asData?.value ?? const UiPreferences();
         return (
           appearance: value.appearance,
-          lightTheme: value.lightTheme,
-          darkTheme: value.darkTheme,
           locale: value.locale,
           reduceMotion: value.reduceMotion,
           textScale: value.textScale,
           highContrast: value.highContrast,
           largeTouchTargets: value.largeTouchTargets,
+          glassEffects: value.glassEffects,
         );
       }),
     );
@@ -58,24 +57,22 @@ class InkoraApp extends ConsumerWidget {
       ],
       debugShowCheckedModeBanner: false,
       theme: InkoraTheme.forAppearance(
-        preferences.appearance.isLight
-            ? preferences.appearance
-            : preferences.lightTheme,
+        AppAppearance.light,
         highContrast: preferences.highContrast,
         largeTouchTargets: preferences.largeTouchTargets,
+        glassEffects: preferences.glassEffects,
       ),
       darkTheme: InkoraTheme.forAppearance(
-        preferences.appearance.isDark
-            ? preferences.appearance
-            : preferences.darkTheme,
+        AppAppearance.dark,
         highContrast: preferences.highContrast,
         largeTouchTargets: preferences.largeTouchTargets,
+        glassEffects: preferences.glassEffects,
       ),
-      themeMode: preferences.appearance == AppAppearance.system
-          ? ThemeMode.system
-          : preferences.appearance.isLight
-          ? ThemeMode.light
-          : ThemeMode.dark,
+      themeMode: switch (preferences.appearance) {
+        AppAppearance.system => ThemeMode.system,
+        AppAppearance.light => ThemeMode.light,
+        AppAppearance.dark => ThemeMode.dark,
+      },
       themeAnimationDuration: preferences.reduceMotion
           ? Duration.zero
           : InkoraMotion.themeChange,

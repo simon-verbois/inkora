@@ -119,12 +119,6 @@ void main() {
       await tester.pumpAndSettle();
 
       final requests = (harness.repository.remote as FakeCatalogueRemote).calls;
-      final about = find.byKey(const Key('series-tab-about'));
-      if (about.evaluate().isNotEmpty) {
-        await tester.ensureVisible(about);
-        await tester.tap(about);
-        await tester.pumpAndSettle();
-      }
       expect(find.text('Fantasy'), findsOneWidget);
       final hero = kind == CatalogueKind.series
           ? find.byType(SeriesHero)
@@ -139,23 +133,14 @@ void main() {
       );
       expect(find.text('Fixture title'), findsWidgets);
       if (kind == CatalogueKind.series) {
-        // The byline shows the writer; the key facts lead with the artist.
+        // The byline shows the writer; no publication facts on the page.
         expect(find.text('Writer Name'), findsOneWidget);
-        expect(find.text('Artist Name'), findsOneWidget);
-        expect(find.text('Fixture Press'), findsOneWidget);
-        // The default series card shows artist and publisher, not the year.
-        expect(find.text('2024'), findsNothing);
+        for (final text in ['Artist Name', 'Fixture Press', '2024']) {
+          expect(find.text(text), findsNothing);
+        }
         expect(find.byKey(const Key('series-count')), findsOneWidget);
         expect(find.byKey(const Key('series-status')), findsOneWidget);
-        // The series page shows its website as a logo in the key facts, but no
-        // publication details or tags.
-        expect(
-          find.descendant(
-            of: find.byKey(const Key('series-key-facts')),
-            matching: find.byTooltip('Fixture website'),
-          ),
-          findsOneWidget,
-        );
+        expect(find.byTooltip('Fixture website'), findsNothing);
         for (final text in [
           'Publication details',
           'Fixture tag',
@@ -164,28 +149,16 @@ void main() {
           expect(find.text(text), findsNothing);
         }
       } else {
-        // A book shows the writer as byline, the publisher and year
-        // as key facts with its website as a logo, and keeps the other
-        // credits, tag and ISBN behind the details button.
+        // A book shows the writer as byline; its facts, other credits and
+        // websites are behind the details button.
         expect(find.text('Writer Name'), findsOneWidget);
-        final facts = find.byKey(const Key('book-key-facts'));
-        for (final text in ['Fixture Press', '2024']) {
-          expect(
-            find.descendant(of: facts, matching: find.text(text)),
-            findsOneWidget,
-          );
-        }
-        expect(
-          find.descendant(
-            of: facts,
-            matching: find.byKey(
-              const ValueKey('catalogue-link-https://example.test'),
-            ),
-          ),
-          findsOneWidget,
-        );
-        expect(find.byTooltip('Fixture website'), findsOneWidget);
-        for (final text in ['Artist Name', '9780000000002', 'Fixture tag']) {
+        for (final text in [
+          'Fixture Press',
+          '2024',
+          'Artist Name',
+          '9780000000002',
+          'Fixture tag',
+        ]) {
           expect(find.text(text), findsNothing);
         }
         final button = find.byKey(const Key('book-details-button'));
@@ -211,8 +184,11 @@ void main() {
         find.byKey(const Key('series-synopsis')),
       );
       expect(synopsis.data, summary);
-      expect(synopsis.maxLines, isNull);
-      expect(find.byKey(const Key('detail-summary-toggle')), findsNothing);
+      // Only the phone series page folds its synopsis.
+      expect(
+        synopsis.maxLines,
+        kind == CatalogueKind.series && size.width < 840 ? 3 : null,
+      );
       final raw = (await tester.runAsync(
         () => harness.repository.store.item(kind, 'series-a').first,
       ))!;

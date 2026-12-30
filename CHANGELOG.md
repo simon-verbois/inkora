@@ -10,6 +10,38 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.53.4] - 2026-12-30
+
+### Changed
+
+- Settings have a new look matching the rest of the app: rows gathered in glass
+  cards with icons, current choices shown at the end of each row, your account
+  at the top and theme swatches. The bottom bar is frosted there so its labels
+  stay readable.
+- Glass is a bit more opaque, so labels and icons stay readable over busy
+  covers.
+- There are now just two themes, light and dark, plus following your device.
+  If you used another theme, you get the light or dark one that matches it.
+
+### Fixed
+
+- On a series page, the artwork now scrolls all the way to the top of the screen
+  instead of being cut by a solid band.
+- The end of a long synopsis or volume list can now be scrolled above the
+  reading button.
+
+### Removed
+
+- The series page no longer has Volumes and About tabs: the synopsis sits under
+  the title (tap Show more to read it all), then the genres and the volumes.
+- The configurable information tiles of series and book pages, and their
+  settings. A book's details are still behind its Publication details button.
+
+### Added
+
+- A Glass effects switch in Appearance turns off blur, refraction and ambient
+  light, to save battery and keep older devices smooth.
+
 ## [2026.53.3] - 2026-12-30
 
 ### Fixed

@@ -8,6 +8,7 @@ import '../../app/l10n/app_strings.dart';
 import '../../app/theme/inkora_motion.dart';
 import '../../app/theme/inkora_theme.dart';
 import '../../app/widgets/ink_dropdown.dart';
+import '../../app/widgets/ink_settings_card.dart';
 import '../../app/widgets/ink_settings_section.dart';
 import '../../app/widgets/inkora_widgets.dart';
 import '../data/reader_store.dart';
@@ -480,86 +481,103 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionHeading('Page layout'),
-        if (mode != ReadingMode.ebook && mode != ReadingMode.webtoon) ...[
-          _select('Direction', 'direction', {
-            'leftToRight': 'Left to right',
-            'rightToLeft': 'Right to left',
-            'vertical': 'Vertical pages',
-          }),
-          const SizedBox(height: 20),
-        ],
-        if (mode != ReadingMode.ebook ||
-            widget.manifest?.documentType == 'application/pdf') ...[
-          _select(
-            'Fit',
-            'fit',
-            mode == ReadingMode.webtoon
-                ? {
-                    'comfort': 'Comfortable width',
-                    'width': 'Full width',
-                    if (fit == ReadingFit.page)
-                      'page': 'Comfortable width (legacy)',
-                  }
-                : {
-                    'page': 'Fit page',
-                    'width': 'Fit width',
-                    if (mode != ReadingMode.ebook) 'content': 'Fit content',
-                  },
-          ),
-          const SizedBox(height: 20),
-        ],
-        if (mode != ReadingMode.ebook && mode != ReadingMode.webtoon) ...[
-          _select('Page layout', 'layout', {
-            'single': 'Single page',
-            'doublePage': 'Two pages',
-            'automatic': 'Automatic',
-          }),
-          if (_effective.layout == ReadingLayout.automatic) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: LText(
-                'Two pages in landscape windows and on tablets.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+        _card([
+          if (mode != ReadingMode.ebook && mode != ReadingMode.webtoon) ...[
+            _select('Direction', 'direction', {
+              'leftToRight': 'Left to right',
+              'rightToLeft': 'Right to left',
+              'vertical': 'Vertical pages',
+            }),
+            const SizedBox(height: 20),
+          ],
+          if (mode != ReadingMode.ebook ||
+              widget.manifest?.documentType == 'application/pdf') ...[
+            _select(
+              'Fit',
+              'fit',
+              mode == ReadingMode.webtoon
+                  ? {
+                      'comfort': 'Comfortable width',
+                      'width': 'Full width',
+                      if (fit == ReadingFit.page)
+                        'page': 'Comfortable width (legacy)',
+                    }
+                  : {
+                      'page': 'Fit page',
+                      'width': 'Fit width',
+                      if (mode != ReadingMode.ebook) 'content': 'Fit content',
+                    },
+            ),
+            const SizedBox(height: 20),
+          ],
+          if (mode != ReadingMode.ebook && mode != ReadingMode.webtoon) ...[
+            _select('Page layout', 'layout', {
+              'single': 'Single page',
+              'doublePage': 'Two pages',
+              'automatic': 'Automatic',
+            }),
+            if (_effective.layout == ReadingLayout.automatic) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: LText(
+                  'Two pages in landscape windows and on tablets.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
+            ],
+            const SizedBox(height: 24),
+            _select('Pages', 'spreadPairing', {
+              SpreadPairing.automatic.name: 'Automatic',
+              SpreadPairing.unshifted.name: 'Pair pages from the first page',
+              SpreadPairing.shifted.name: 'Shift page pairing by one',
+            }),
+            const SizedBox(height: 20),
+          ],
+        ]),
+        _sectionHeading('Appearance'),
+        _card([
+          _backgroundControls(ebook: mode == ReadingMode.ebook),
+          const SizedBox(height: 20),
+          if (mode != ReadingMode.ebook)
+            InkSlider(
+              sliderKey: const Key('reader-spacing'),
+              label: context.tr('Page spacing'),
+              value: _effective.spacing.clamp(0, 64),
+              min: 0,
+              max: 64,
+              divisions: 16,
+              enabled: !_loading,
+              formatValue: (v) => context.tr('{0} px', [v.round()]),
+              onCommitted: (v) => _change('spacing', v.roundToDouble()),
+            ),
+          if (mode == ReadingMode.ebook) ...[
+            EbookSettingsControls(
+              section: EbookControlsSection.all,
+              settings: _effective.ebook,
+              pdf: widget.manifest?.documentType == 'application/pdf',
+              onChanged: (key, value) =>
+                  _change('ebook', {...?_overrides.ebook, key: value}),
             ),
           ],
-          const SizedBox(height: 24),
-          _select('Pages', 'spreadPairing', {
-            SpreadPairing.automatic.name: 'Automatic',
-            SpreadPairing.unshifted.name: 'Pair pages from the first page',
-            SpreadPairing.shifted.name: 'Shift page pairing by one',
-          }),
-          const SizedBox(height: 20),
-        ],
-        _sectionHeading('Appearance'),
-        _backgroundControls(ebook: mode == ReadingMode.ebook),
-        const SizedBox(height: 20),
-        if (mode != ReadingMode.ebook)
-          InkSlider(
-            sliderKey: const Key('reader-spacing'),
-            label: context.tr('Page spacing'),
-            value: _effective.spacing.clamp(0, 64),
-            min: 0,
-            max: 64,
-            divisions: 16,
-            enabled: !_loading,
-            formatValue: (v) => context.tr('{0} px', [v.round()]),
-            onCommitted: (v) => _change('spacing', v.roundToDouble()),
-          ),
-        if (mode == ReadingMode.ebook) ...[
-          EbookSettingsControls(
-            section: EbookControlsSection.all,
-            settings: _effective.ebook,
-            pdf: widget.manifest?.documentType == 'application/pdf',
-            onChanged: (key, value) =>
-                _change('ebook', {...?_overrides.ebook, key: value}),
-          ),
-        ],
+        ]),
       ],
     );
   }
+
+  /// The controls under one heading, on a pane of their own.
+  static Widget _card(List<Widget> children) => InkSettingsCard(
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: InkSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ],
+  );
 
   Widget _sectionHeading(String title, {bool first = false}) =>
       InkSettingsHeading(title: title, first: first);
@@ -570,49 +588,53 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
       if (!widget.qualityOnly) ...[
         if (widget.manifest?.isDocument != true && widget.showMode) ...[
           _sectionHeading('Reading mode', first: true),
-          InkDropdown<ReadingMode>(
-            key: const Key('reader-mode-selector'),
-            value: _effective.mode,
-            decoration: InputDecoration(labelText: context.tr('Mode')),
-            items: [
-              for (final entry in {
-                ReadingMode.manga: 'Manga',
-                ReadingMode.comics: 'Comics',
-                ReadingMode.webtoon: 'Webtoon',
-                if (widget.manifest == null ||
-                    _effective.mode == ReadingMode.ebook)
-                  ReadingMode.ebook: 'Ebooks',
-              }.entries)
-                InkDropdownOption(
-                  key: ValueKey('reader-mode-option-${entry.key.name}'),
-                  value: entry.key,
-                  child: LText(entry.value),
-                ),
-            ],
-            onChanged: _loading
-                ? null
-                : (mode) {
-                    if (mode != _effective.mode) {
-                      _change('mode', mode.name);
-                    }
-                  },
-          ),
+          _card([
+            InkDropdown<ReadingMode>(
+              key: const Key('reader-mode-selector'),
+              value: _effective.mode,
+              decoration: InputDecoration(labelText: context.tr('Mode')),
+              items: [
+                for (final entry in {
+                  ReadingMode.manga: 'Manga',
+                  ReadingMode.comics: 'Comics',
+                  ReadingMode.webtoon: 'Webtoon',
+                  if (widget.manifest == null ||
+                      _effective.mode == ReadingMode.ebook)
+                    ReadingMode.ebook: 'Ebooks',
+                }.entries)
+                  InkDropdownOption(
+                    key: ValueKey('reader-mode-option-${entry.key.name}'),
+                    value: entry.key,
+                    child: LText(entry.value),
+                  ),
+              ],
+              onChanged: _loading
+                  ? null
+                  : (mode) {
+                      if (mode != _effective.mode) {
+                        _change('mode', mode.name);
+                      }
+                    },
+            ),
+          ]),
         ],
         if (_supportsTypography) ...[
           _sectionHeading(
             'Appearance',
             first: widget.manifest?.isDocument == true,
           ),
-          _appearanceControls(),
+          _card([_appearanceControls()]),
           _sectionHeading('Page layout'),
-          _ebookControls(EbookControlsSection.layout),
+          _card([_ebookControls(EbookControlsSection.layout)]),
           _sectionHeading('Navigation'),
-          _navigationControls(),
+          _card([_navigationControls()]),
           _sectionHeading('Templates'),
-          EbookStylePicker(
-            settings: _effective,
-            onSelected: (style) => _apply(style.apply(_overrides)),
-          ),
+          _card([
+            EbookStylePicker(
+              settings: _effective,
+              onSelected: (style) => _apply(style.apply(_overrides)),
+            ),
+          ]),
         ] else
           _layoutControls(),
       ],
@@ -622,21 +644,25 @@ class ReaderSettingsSheetState extends State<ReaderSettingsSheet> {
           widget.manifest?.isDocument == false ||
           (widget.profileId != null && _rasterControls)) ...[
         _sectionHeading('Rendering', first: widget.qualityOnly),
-        if (widget.qualityOnly) ...[
-          const LText(
-            'Part of your reading defaults. A library, series or book can override these.',
-          ),
-          const SizedBox(height: 16),
-        ],
-        _imageQuality(),
+        _card([
+          if (widget.qualityOnly) ...[
+            const LText(
+              'Part of your reading defaults. A library, series or book can override these.',
+            ),
+            const SizedBox(height: 16),
+          ],
+          _imageQuality(),
+        ]),
         if (widget.upscalingControls != null) ...[widget.upscalingControls!],
         if (widget.qualityOnly || _effective.mode == ReadingMode.webtoon) ...[
           _sectionHeading('Webtoon'),
-          WebtoonQualityControls(
-            settings: _effective,
-            maximumStripRatio: _maximumStripRatio,
-            onChanged: _loading ? null : _change,
-          ),
+          _card([
+            WebtoonQualityControls(
+              settings: _effective,
+              maximumStripRatio: _maximumStripRatio,
+              onChanged: _loading ? null : _change,
+            ),
+          ]),
         ],
       ],
     ],

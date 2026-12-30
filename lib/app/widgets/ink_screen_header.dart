@@ -181,16 +181,17 @@ class InkGlassToolbar extends StatelessWidget implements PreferredSizeWidget {
       ),
     ),
     actions: [
-      InkOverlaySurface(
-        stadium: true,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: InkSpace.xs),
-          child: SizedBox(
-            height: _capsule,
-            child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+      if (actions.isNotEmpty)
+        InkOverlaySurface(
+          stadium: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: InkSpace.xs),
+            child: SizedBox(
+              height: _capsule,
+              child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+            ),
           ),
         ),
-      ),
       const SizedBox(width: InkSpace.md),
     ],
   );

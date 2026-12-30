@@ -23,13 +23,13 @@ SCREENSHOTS = (
     'phone-home', 'phone-library', 'phone-appearance', 'tablet-home',
     'phone-batch-download', 'phone-transfer', 'phone-series', 'tablet-series',
     'phone-quality', 'phone-ebook', 'tablet-library', 'tablet-quality', 'tablet-selection',
-    'phone-filters', 'phone-library-picker', 'phone-settings', 'phone-metadata',
-    'phone-gestures', 'phone-servers', 'phone-setup-library', 'phone-series-about',
-    'tablet-filters', 'tablet-metadata', 'tablet-settings',
+    'phone-filters', 'phone-library-picker', 'phone-settings',
+    'phone-gestures', 'phone-servers', 'phone-setup-library', 'phone-series-volumes',
+    'tablet-filters', 'tablet-settings',
 )
 FEATURE_SCREENSHOTS = (
     'phone-home', 'phone-filters', 'phone-ebook', 'phone-batch-download',
-    'phone-gestures', 'phone-quality', 'phone-appearance', 'phone-metadata', 'tablet-series',
+    'phone-gestures', 'phone-quality', 'phone-appearance', 'tablet-series',
 )
 ASSETS = ('styles.css', 'site.js', 'favicon.svg', 'buy-me-a-coffee.png', 'inkora-wordmark.png', 'font-license.txt',
           'fonts/LibreBaskerville.ttf') + tuple(f'screenshots/{name}.png' for name in SCREENSHOTS)

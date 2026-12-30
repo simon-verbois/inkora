@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,8 +24,8 @@ import 'volume_browser.dart';
 
 part 'series_detail_layout.dart';
 
-/// Series details. Compact windows open on Volumes, with About a tab away.
-/// Wide windows show About and the volume browser side by side.
+/// Series details: the series and its synopsis above the volumes on compact
+/// windows, beside them on wide ones.
 class SeriesDetailScreen extends ConsumerStatefulWidget {
   const SeriesDetailScreen({super.key, required this.id});
   final String id;
@@ -38,54 +37,21 @@ class SeriesDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
-    with TickerProviderStateMixin, RouteVisibilityMixin {
+    with RouteVisibilityMixin {
   final _scroll = ScrollController();
   final _volumesScroll = ScrollController();
   final _titleReveal = DetailTitleReveal();
   late final VolumeBrowserController _browser;
   bool _browserInitialized = false;
   final _sliverKey = GlobalKey<VolumeSliverState>();
-  final _tabsKey = GlobalKey();
-  final _tabViewportKey = GlobalKey();
-  ui.Image? _previousTab;
-  double _previousTabTop = 0;
   bool _positionedVolumes = false;
   double _volumeEndClearance = 0;
-  late final _tabSlide =
-      AnimationController(
-        vsync: this,
-        duration: InkoraMotion.navigationViewport,
-        value: 1,
-      )..addStatusListener((status) {
-        if (status == AnimationStatus.completed) _clearPreviousTab();
-      });
-  int _shownTab = 0;
-  bool _tabMovesRight = true;
-  late TabController _tabs = _tabController(0, reduced: false);
-
-  /// Reduced motion switches tabs without the indicator animation.
-  TabController _tabController(int index, {required bool reduced}) =>
-      TabController(
-        length: 2,
-        initialIndex: index,
-        vsync: this,
-        animationDuration: reduced
-            ? Duration.zero
-            : InkoraMotion.navigationIndicator,
-      );
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_browserInitialized) {
       _browser = VolumeBrowserController()..addListener(_browserChanged);
       _browserInitialized = true;
-    }
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    if ((_tabs.animationDuration == Duration.zero) != reduced) {
-      final previous = _tabs;
-      _tabs = _tabController(previous.index, reduced: reduced);
-      WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
     }
   }
 
@@ -166,9 +132,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     _visibility?.remove(this);
     _browser.removeListener(_browserChanged);
     _browser.dispose();
-    _tabs.dispose();
-    _tabSlide.dispose();
-    _clearPreviousTab();
     _scroll.dispose();
     _volumesScroll.dispose();
     _titleReveal.dispose();
@@ -438,68 +401,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     ];
   }
 
-  void _clearPreviousTab() {
-    _previousTab?.dispose();
-    _previousTab = null;
-  }
-
-  void _capturePreviousTab(RenderObject? tabs) {
-    final viewport = _tabViewportKey.currentContext?.findRenderObject();
-    if (tabs is! RenderBox ||
-        !tabs.hasSize ||
-        viewport is! RenderRepaintBoundary ||
-        !viewport.hasSize ||
-        viewport.size.isEmpty ||
-        viewport.debugNeedsPaint) {
-      return;
-    }
-    _previousTabTop = tabs
-        .localToGlobal(Offset(0, tabs.size.height), ancestor: viewport)
-        .dy
-        .clamp(0, viewport.size.height);
-    _previousTab = viewport.toImageSync(
-      pixelRatio: math.min(MediaQuery.devicePixelRatioOf(context), 2),
-    );
-  }
-
-  double _tabDirection(BuildContext context) =>
-      (Directionality.of(context) == TextDirection.ltr) == _tabMovesRight
-      ? 1
-      : -1;
-
-  /// Keeps the tab bar where it is: switching tabs from a scrolled position
-  /// shows the new tab's start right below the pinned bar.
-  void _selectTab(int index) {
-    if (index == _shownTab) return;
-    _tabMovesRight = index > _shownTab;
-    final render = _tabsKey.currentContext?.findRenderObject();
-    _clearPreviousTab();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _tabSlide.value = 1;
-    } else {
-      _capturePreviousTab(render);
-      _tabSlide.forward(from: 0);
-    }
-    final sliver = render == null
-        ? null
-        : render is RenderSliver
-        ? render
-        : _ancestorSliver(render);
-    setState(() => _shownTab = index);
-    if (sliver != null && _scroll.hasClients) {
-      final start = sliver.constraints.precedingScrollExtent;
-      if (_scroll.offset > start) _scroll.jumpTo(start);
-    }
-  }
-
-  static RenderSliver? _ancestorSliver(RenderObject render) {
-    RenderObject? node = render;
-    while (node != null && node is! RenderSliver) {
-      node = node.parent;
-    }
-    return node as RenderSliver?;
-  }
-
   /// Scrolls the volume list to [index] (filtered order) below any pinned
   /// header. Rows have fixed extents, so no intermediate row is built.
   void _jump(int index, {required bool wide, bool initial = false}) {
@@ -509,12 +410,10 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     if (offset == null || render is! RenderSliver || !controller.hasClients) {
       return;
     }
-    // Wide: nothing is pinned above the volumes; compact: the tab bar is.
+    // Wide: nothing is pinned above the volumes; compact: the toolbar is.
     final pinned = wide
         ? 0.0
-        : _pinnedExtent(context) +
-              MediaQuery.paddingOf(context).top +
-              kToolbarHeight;
+        : MediaQuery.paddingOf(context).top + kToolbarHeight;
     final position = controller.position;
     final start =
         render.constraints.precedingScrollExtent +
@@ -574,13 +473,6 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
     }
   }
 
-  /// Height of the compact pinned tab bar at the current text scale;
-  /// large text gets room for two-line tab labels.
-  static double _pinnedExtent(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    return scale > 1.3 ? 40 * scale + 16 : math.max(48.0, 20 * scale + 28);
-  }
-
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(catalogueItemProvider((CatalogueKind.series, _id)));
@@ -613,13 +505,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
           menu: item?.canOpen == true
               ? VolumeOptionsButton(
                   controller: _browser,
-                  onSelect: () {
-                    if (!wide && _shownTab != 0) {
-                      _tabs.animateTo(0, curve: Curves.easeInOut);
-                      _selectTab(0);
-                    }
-                    _browser.startSelection();
-                  },
+                  onSelect: _browser.startSelection,
                 )
               : null,
         ),
@@ -645,10 +531,17 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
             final count = volumeCount ?? item.itemCount;
             return wide
                 ? _panes(context, item, count)
-                : _single(context, item, count);
+                : Builder(
+                    builder: (body) => _single(
+                      context,
+                      item,
+                      count,
+                      obstruction: MediaQuery.paddingOf(body).bottom,
+                    ),
+                  );
           },
         ),
-        floatingActionButton: _showSelectionExit(data.asData?.value, wide: wide)
+        floatingActionButton: _showSelectionExit(data.asData?.value)
             ? VolumeFloatingTools(controller: _browser)
             : null,
         bottomNavigationBar: _selecting
@@ -661,7 +554,7 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
                 onDownload: _downloadSelection,
               )
             : !wide && item?.canOpen == true
-            ? _readingDock()
+            ? _readingDock(Theme.of(context).scaffoldBackgroundColor)
             : null,
       ),
     );

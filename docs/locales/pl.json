@@ -22,7 +22,7 @@
   "gallery_body": "Przejrzysty widok książek: na telefonie w jednej dłoni i na tablecie na kanapie.",
   "shot_home": "Ekran główny Inkory na telefonie, z postępem czytania i okładkami",
   "shot_series_tablet": "Szczegóły serii na tablecie, z informacjami i tomami obok siebie",
-  "shot_appearance": "Ustawienia wyglądu z motywami i liczbą okładek w pionie i poziomie",
+  "shot_appearance": "Ustawienia wyglądu z motywem systemowym, jasnym i ciemnym oraz przełącznikiem efektów szkła",
   "shot_download": "Potwierdzenie pobierania serii przed dodaniem książek do kolejki",
   "caption_appearance": "Twoje kolory. Twój rozmiar okładek.",
   "caption_download": "Wybierz, co zabierzesz ze sobą.",
@@ -43,12 +43,11 @@
   "quality_title": "Jeden wybór dla każdego obrazu.",
   "quality_body": "Skalowanie obrazu, filtry kolorów, wyostrzanie i wstępne ładowanie są zebrane na jednej stronie, z podziałem na kategorie.",
   "appearance_title": "Wygodna przestrzeń do czytania.",
-  "appearance_body": "Wybieraj spośród dwunastu jasnych i ciemnych palet, dopasuj motyw do systemu i ustaw okładki dla każdej orientacji ekranu. Wybierz metadane widoczne na stronach serii i autorów; tagi i język są domyślnie ukryte.",
+  "appearance_body": "Dopasuj się do urządzenia albo zostań przy jasnym lub ciemnym motywie i ustaw okładki dla każdej orientacji. Na starszych urządzeniach wyłącz efekty szkła.",
   "shot_ebook": "Indywidualne szczegóły e-booka z okładką, streszczeniem, autorem i akcjami czytelniczymi",
   "caption_ebook": "Każdy e-book ma swoje miejsce.",
   "shot_quality": "Ustawienia jakości obrazu ze skalowaniem, filtrami kolorów, wyostrzaniem i wstępnym ładowaniem w jednym formularzu",
   "caption_quality": "Jeden zestaw elementów sterujących obrazem dla każdego formatu.",
   "shot_filters": "Panel filtrów katalogu z sortowaniem, zapisanymi wyszukiwaniami i wyborem formatów",
-  "shot_metadata": "Ustawienia widoczności metadanych: języka, tagów, gatunków i poszczególnych ról twórców",
   "shot_gestures": "Panel własnych gestów z podglądem obszaru czytania i zarezerwowanymi krawędziami ekranu"
 }

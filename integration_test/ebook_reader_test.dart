@@ -202,7 +202,7 @@ Future<_EbookSession> _openFixture(
             ? ImageEnhancement.balanced
             : ImageEnhancement.off,
         child: MaterialApp(
-          theme: InkoraTheme.forest(),
+          theme: InkoraTheme.dark(),
           home: EbookReaderScreen(
             reader: OpenReader(
               manifest,

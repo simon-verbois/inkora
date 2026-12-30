@@ -49,7 +49,7 @@ void main() {
     await tester.pumpWidget(
       localizedApp(
         debugShowCheckedModeBanner: false,
-        theme: InkoraTheme.ocean(),
+        theme: InkoraTheme.dark(),
         locale: const Locale('fr'),
         home: Scaffold(
           body: ReaderSettingsSheet(store: store, manifest: manifest),

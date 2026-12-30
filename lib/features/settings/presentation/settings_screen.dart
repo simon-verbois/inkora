@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/ink_divider.dart';
+import '../../../app/widgets/ink_ambient.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/ink_search_field.dart';
+import '../../../app/widgets/ink_settings_card.dart';
 import '../../../app/widgets/ink_settings_section.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../../offline/presentation/download_settings_panel.dart';
@@ -101,120 +102,155 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   /// A row that opens the page of settings section [id]; [subtitle] defaults
   /// to the section's description.
-  Widget _pageRow(String id, {String? subtitle}) {
+  Widget _pageRow(String id, IconData icon, {String? value, String? subtitle}) {
     final section = settingsSections.firstWhere((value) => value.id == id);
     return InkSettingTile(
       key: ValueKey('settings-entry-$id'),
+      icon: icon,
       title: context.tr(section.title),
-      subtitle: subtitle ?? context.tr(section.description),
+      value: value,
+      subtitle: subtitle,
       onTap: () => context.push('/settings/$id'),
     );
   }
 
+  /// Who is signed in where, under the servers row.
+  String _account() {
+    final session = ref.watch(sessionProvider.select((s) => s.session));
+    return session == null
+        ? context.tr('Manage connections and choose your active server')
+        : '${session.user.email} · ${session.endpoint.uri.host}';
+  }
+
   /// The whole of Settings on one page: headings in the accent colour over
-  /// flat rows. Common switches and choices are edited in place; heavier
+  /// glass cards. Common switches and choices are edited in place; heavier
   /// editors keep a page of their own.
   Widget _index(BuildContext context) {
     final preferences = ref.watch(uiPreferencesProvider).asData?.value;
     String? current(String Function(UiPreferences) value) =>
         preferences == null ? null : context.tr(value(preferences));
-    return Scaffold(
-      // The same toolbar as Home: the title and the search at the top right.
-      extendBodyBehindAppBar: true,
-      appBar: InkGlassToolbar(
-        key: const Key('settings-header'),
-        title: const InkToolbarTitle(LText('Settings')),
-        actions: [
-          InkHeaderSearch(
-            controller: _search,
-            hint: 'Search settings',
-            fieldKey: const Key('settings-search'),
-            triggerKey: const Key('settings-search-toggle'),
-            handle: _searchHandle,
-            centered: true,
-            resultsBuilder: (context) => settingsSearchResults(
-              context,
-              query: _query,
-              onSelected: _showSearchResult,
+    return InkAmbient(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        // The same toolbar as Home: the title and the search at the top right.
+        extendBodyBehindAppBar: true,
+        appBar: InkGlassToolbar(
+          key: const Key('settings-header'),
+          title: const InkToolbarTitle(LText('Settings')),
+          actions: [
+            InkHeaderSearch(
+              controller: _search,
+              hint: 'Search settings',
+              fieldKey: const Key('settings-search'),
+              triggerKey: const Key('settings-search-toggle'),
+              handle: _searchHandle,
+              centered: true,
+              resultsBuilder: (context) => settingsSearchResults(
+                context,
+                query: _query,
+                onSelected: _showSearchResult,
+              ),
+              onChanged: _searchChanged,
+              onClear: _searchCleared,
             ),
-            onChanged: _searchChanged,
-            onClear: _searchCleared,
-          ),
-        ],
-      ),
-      body: Builder(
-        // The inset below the toolbar is only visible under the Scaffold.
-        builder: (bodyContext) => InkContent(
-          maxWidth: InkoraLayout.maxSettingsWidth,
-          child: SingleChildScrollView(
-            key: const Key('settings-index-scroll'),
-            padding: EdgeInsets.fromLTRB(
-              InkoraLayout.settingsPageInset,
-              InkScreenHeader.bodyInset(bodyContext),
-              InkoraLayout.settingsPageInset,
-              InkSpace.xl + MediaQuery.paddingOf(bodyContext).bottom,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SettingsHeading(
-                  SettingsGroup.account.label,
-                  key: const ValueKey('settings-group-account'),
-                  first: true,
-                ),
-                _pageRow('servers'),
-                SettingsHeading(
-                  SettingsGroup.reading.label,
-                  key: const ValueKey('settings-group-reading'),
-                ),
-                _pageRow('reading'),
-                _pageRow('quality'),
-                _pageRow(
-                  'gestures',
-                  subtitle: current(
-                    (p) => gesturePresetLabel(p.gestures.preset),
+          ],
+        ),
+        body: Builder(
+          // The inset below the toolbar is only visible under the Scaffold.
+          builder: (bodyContext) => InkContent(
+            maxWidth: InkoraLayout.maxSettingsWidth,
+            child: SingleChildScrollView(
+              key: const Key('settings-index-scroll'),
+              padding: EdgeInsets.fromLTRB(
+                InkoraLayout.settingsPageInset,
+                InkScreenHeader.bodyInset(bodyContext),
+                InkoraLayout.settingsPageInset,
+                InkSpace.xl + MediaQuery.paddingOf(bodyContext).bottom,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SettingsHeading(
+                    SettingsGroup.account.label,
+                    key: const ValueKey('settings-group-account'),
+                    first: true,
                   ),
-                ),
-                KeyedSubtree(
-                  key: _anchors['reader'],
-                  child: const ReaderDeviceSettings(),
-                ),
-                SettingsHeading(
-                  SettingsGroup.appearance.label,
-                  key: const ValueKey('settings-group-appearance'),
-                ),
-                _pageRow(
-                  'appearance',
-                  subtitle: current((p) => appearanceLabel(p.appearance)),
-                ),
-                _pageRow('library-display'),
-                KeyedSubtree(
-                  key: _anchors['language'],
-                  child: const LanguageSettings(
-                    showTitle: false,
-                    detailed: false,
+                  InkSettingsCard(
+                    children: [
+                      _pageRow(
+                        'servers',
+                        InkIcons.hardDrives,
+                        subtitle: _account(),
+                      ),
+                    ],
                   ),
-                ),
-                SettingsHeading(
-                  'Accessibility',
-                  key: _anchors['accessibility'],
-                ),
-                const AccessibilitySettings(),
-                SettingsHeading(
-                  SettingsGroup.data.label,
-                  key: const ValueKey('settings-group-data'),
-                ),
-                _pageRow('downloads'),
-                _pageRow('transfer'),
-                _pageRow('diagnostics'),
-                const SizedBox(height: InkSpace.sm),
-                const InkDivider(height: InkSpace.sm),
-                InkSettingTile(
-                  key: const Key('settings-entry-about'),
-                  title: context.tr('About Inkora'),
-                  onTap: () => context.push('/about'),
-                ),
-              ],
+                  SettingsHeading(
+                    SettingsGroup.reading.label,
+                    key: const ValueKey('settings-group-reading'),
+                  ),
+                  InkSettingsCard(
+                    children: [
+                      _pageRow('reading', InkIcons.bookOpen),
+                      _pageRow('quality', InkIcons.image),
+                      _pageRow(
+                        'gestures',
+                        InkIcons.hand,
+                        value: current(
+                          (p) => gesturePresetLabel(p.gestures.preset),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: InkSpace.md),
+                  KeyedSubtree(
+                    key: _anchors['reader'],
+                    child: const ReaderDeviceSettings(),
+                  ),
+                  SettingsHeading(
+                    SettingsGroup.appearance.label,
+                    key: const ValueKey('settings-group-appearance'),
+                  ),
+                  InkSettingsCard(
+                    children: [
+                      _pageRow(
+                        'appearance',
+                        InkIcons.palette,
+                        value: current((p) => appearanceLabel(p.appearance)),
+                      ),
+                      _pageRow('library-display', InkIcons.squaresFour),
+                      KeyedSubtree(
+                        key: _anchors['language'],
+                        child: const LanguageSettings(
+                          showTitle: false,
+                          detailed: false,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SettingsHeading(
+                    'Accessibility',
+                    key: _anchors['accessibility'],
+                  ),
+                  const AccessibilitySettings(),
+                  SettingsHeading(
+                    SettingsGroup.data.label,
+                    key: const ValueKey('settings-group-data'),
+                  ),
+                  InkSettingsCard(
+                    children: [
+                      _pageRow('downloads', InkIcons.downloadSimple),
+                      _pageRow('transfer', InkIcons.arrowsLeftRight),
+                      _pageRow('diagnostics', InkIcons.shieldCheck),
+                      InkSettingTile(
+                        key: const Key('settings-entry-about'),
+                        icon: InkIcons.info,
+                        title: context.tr('About Inkora'),
+                        onTap: () => context.push('/about'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -308,24 +344,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                           : (value) => savePreferences(
                               (current) => current.copyWith(appearance: value),
                             ),
-                      onSystemLightSelect: savingPreferences || !data.hasValue
-                          ? null
-                          : (value) => savePreferences(
-                              (current) =>
-                                  current.copyWith(systemLightTheme: value),
-                            ),
-                      onSystemDarkSelect: savingPreferences || !data.hasValue
-                          ? null
-                          : (value) => savePreferences(
-                              (current) =>
-                                  current.copyWith(systemDarkTheme: value),
-                            ),
-                    ),
-                    const SizedBox(height: InkSpace.lg),
-                    const LText(
-                      'Reader backgrounds are configured separately in Reading.',
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: InkSpace.md),
+              InkSettingsCard(
+                children: [
+                  SwitchListTile(
+                    key: const Key('appearance-glass-effects'),
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const InkSettingsIcon(InkIcons.magicWand),
+                    title: const LText('Glass effects'),
+                    subtitle: const LText(
+                      'Blur, refraction and ambient light. Turn off to save battery and keep older devices smooth.',
+                    ),
+                    value: preferences.glassEffects,
+                    onChanged: savingPreferences || !data.hasValue
+                        ? null
+                        : (value) => savePreferences(
+                            (current) => current.copyWith(glassEffects: value),
+                          ),
+                  ),
+                ],
+              ),
+              const Padding(
+                padding: EdgeInsets.all(InkSpace.md),
+                child: LText(
+                  'Reader backgrounds are configured separately in Reading.',
                 ),
               ),
             ],

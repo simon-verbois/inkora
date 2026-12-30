@@ -21,7 +21,7 @@ import 'series_about.dart';
 
 export '../application/series_resume.dart'
     show currentVolume, seriesResume, seriesResumeIdsProvider;
-export 'series_about.dart' show SeriesAbout, SeriesSynopsis, GenreChip;
+export 'series_about.dart' show SeriesSummary, SeriesSynopsis, GenreChip;
 
 /// Source key of a Komga series status, when its metadata is visible.
 String seriesStatusLabel(String status) => switch (status.toUpperCase()) {
@@ -60,6 +60,10 @@ class SeriesHero extends ConsumerWidget {
   /// On compact windows the cover becomes full-width artwork that also runs
   /// under the toolbar, this many pixels above the hero.
   final double? artworkInset;
+
+  /// Room the artwork takes below the toolbar, where the title starts.
+  static double artworkHeight(BuildContext context) =>
+      math.min(250, MediaQuery.sizeOf(context).height * .3);
   final CatalogueItem item;
   final int volumeCount;
 
@@ -147,21 +151,19 @@ class SeriesHero extends ConsumerWidget {
           ],
         ),
         if (reading != null) DetailReadProgress(entry: reading),
-        if (artworkInset != null && item.summary.isNotEmpty) ...[
+        // Beside the volumes, the reading actions come first.
+        if (artworkInset != null) ...[
           const SizedBox(height: InkSpace.sm),
-          Text(
-            item.summary,
-            key: const Key('series-hero-summary'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+          SeriesSummary(
+            key: ValueKey('summary-${item.id}'),
+            item: item,
+            collapsible: true,
           ),
         ],
       ],
     );
     if (artworkInset case final inset?) {
-      final window = MediaQuery.sizeOf(context);
-      final art = math.min(250.0, window.height * .3);
+      final art = artworkHeight(context);
       final canvas = theme.scaffoldBackgroundColor;
       return Stack(
         clipBehavior: Clip.none,

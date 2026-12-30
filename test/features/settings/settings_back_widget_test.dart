@@ -151,7 +151,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final harness = await UiHarness.create(
       tester,
-      preferences: const UiPreferences(appearance: AppAppearance.mint),
+      preferences: const UiPreferences(appearance: AppAppearance.light),
       resumeEntries: const [],
     );
     addTearDown(() => harness.close(tester));

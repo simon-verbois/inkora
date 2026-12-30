@@ -266,7 +266,7 @@ void main() {
   );
 
   testWidgets(
-    'all preference categories share gold type and omit the first divider',
+    'all preference categories share gold type, with cards and no dividers',
     (tester) async {
       final harness = await UiHarness.create(tester);
       addTearDown(() => harness.close(tester));
@@ -295,7 +295,7 @@ void main() {
           expect(label.style, InkSettingsHeading.titleStyleOf(element));
           expect(
             find.descendant(of: heading, matching: find.byType(InkDivider)),
-            widget.first ? findsNothing : findsOneWidget,
+            findsNothing,
           );
         }
         if (headings.evaluate().isNotEmpty && section != 'reading-defaults') {

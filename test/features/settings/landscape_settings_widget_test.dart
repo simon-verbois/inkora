@@ -187,7 +187,8 @@ void main() {
         expect(
           rect.top,
           // Every page starts its column under the toolbar.
-          kToolbarHeight,
+          // The glass toolbar of the destinations.
+          kToolbarHeight + InkSpace.sm,
           reason: path,
         );
         reference ??= rect;
@@ -287,20 +288,11 @@ void main() {
         final router = harness.container.read(routerProvider);
         router.go('/settings/appearance');
         await tester.pumpAndSettle();
-        final light = find.byKey(const Key('light-theme-group'));
-        final dark = find.byKey(const Key('dark-theme-group'));
-        // The rail fits its longest localized word (the square test font
-        // widens it), so pair the groups whenever the pane keeps 720px.
-        final pane = tester.getTopRight(dark).dx - tester.getTopLeft(light).dx;
-        if (pane >= 720) {
+        // Every theme is in one grid, "System" first.
+        for (final appearance in AppAppearance.values) {
           expect(
-            tester.getTopLeft(dark).dx,
-            greaterThan(tester.getTopRight(light).dx),
-          );
-        } else {
-          expect(
-            tester.getTopLeft(dark).dy,
-            greaterThan(tester.getBottomLeft(light).dy),
+            find.byKey(ValueKey('theme-${appearance.name}')),
+            findsOneWidget,
           );
         }
         // Cover counts live on Library display, not Appearance.
@@ -312,14 +304,10 @@ void main() {
         size(tester, const Size(320, 640));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
-          find.byKey(const ValueKey('theme-midnight')),
+          find.byKey(const ValueKey('theme-dark')),
           -250,
         );
         await tester.pumpAndSettle();
-        expect(
-          tester.getTopLeft(dark).dy,
-          greaterThan(tester.getBottomLeft(light).dy),
-        );
         expect(tester.takeException(), isNull);
         size(tester, const Size(1200, 800));
         tester.platformDispatcher.clearTextScaleFactorTestValue();

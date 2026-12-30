@@ -1,120 +1,44 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/appearance_palette.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../../app/widgets/ink_settings_section.dart';
 import '../domain/ui_preferences.dart';
 import 'preference_labels.dart';
-import 'settings_adaptive_layout.dart';
 
+/// Follow the system, light or dark, as three swatches.
 class AppearancePicker extends StatelessWidget {
   const AppearancePicker({
     super.key,
     required this.preferences,
     required this.onSelect,
-    required this.onSystemLightSelect,
-    required this.onSystemDarkSelect,
   });
   final UiPreferences preferences;
   final ValueChanged<AppAppearance>? onSelect;
-  final ValueChanged<AppAppearance>? onSystemLightSelect, onSystemDarkSelect;
 
   @override
-  Widget build(BuildContext context) {
-    final automatic = preferences.appearance == AppAppearance.system;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SwitchListTile.adaptive(
-          key: const Key('follow-system-theme'),
-          contentPadding: EdgeInsets.zero,
-          title: const LText('Follow system'),
-          subtitle: const LText('Choose a theme for each system appearance.'),
-          value: automatic,
-          onChanged: onSelect == null
-              ? null
-              : (enabled) => onSelect!(
-                  enabled
-                      ? AppAppearance.system
-                      : Theme.of(context).brightness == Brightness.dark
-                      ? preferences.darkTheme
-                      : preferences.lightTheme,
-                ),
-        ),
-        const SizedBox(height: InkSpace.lg),
-        SettingsColumns(
-          first: _PaletteGroup(
-            key: const Key('light-theme-group'),
-            title: automatic ? 'Default light theme' : 'Light themes',
-            light: true,
-            selected: automatic
-                ? preferences.lightTheme
-                : preferences.appearance,
-            onSelect: automatic ? onSystemLightSelect : onSelect,
-          ),
-          second: _PaletteGroup(
-            key: const Key('dark-theme-group'),
-            title: automatic ? 'Default dark theme' : 'Dark themes',
-            light: false,
-            selected: automatic
-                ? preferences.darkTheme
-                : preferences.appearance,
-            onSelect: automatic ? onSystemDarkSelect : onSelect,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PaletteGroup extends StatelessWidget {
-  const _PaletteGroup({
-    super.key,
-    required this.title,
-    required this.light,
-    required this.selected,
-    required this.onSelect,
-  });
-  final String title;
-  final bool light;
-  final AppAppearance selected;
-  final ValueChanged<AppAppearance>? onSelect;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      LText(title, style: InkSettingsHeading.titleStyleOf(context)),
-      const SizedBox(height: InkSpace.md),
-      LayoutBuilder(
-        builder: (context, bounds) {
-          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-          final columns = (bounds.maxWidth / (136 * scale)).floor().clamp(1, 4);
-          final width = (bounds.maxWidth - 12 * (columns - 1)) / columns;
-          return Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final appearance in AppAppearance.values.where(
-                (value) => light ? value.isLight : value.isDark,
-              ))
-                SizedBox(
-                  width: width,
-                  child: _PaletteTile(
-                    appearance: appearance,
-                    selected: selected == appearance,
-                    onTap: onSelect == null
-                        ? null
-                        : () => onSelect!(appearance),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final columns = (bounds.maxWidth / (76 * scale)).floor().clamp(1, 3);
+      final width = (bounds.maxWidth - 12 * (columns - 1)) / columns;
+      return Wrap(
+        spacing: 12,
+        runSpacing: 6,
+        children: [
+          for (final appearance in AppAppearance.values)
+            SizedBox(
+              width: width,
+              child: _PaletteTile(
+                appearance: appearance,
+                selected: preferences.appearance == appearance,
+                onTap: onSelect == null ? null : () => onSelect!(appearance),
+              ),
+            ),
+        ],
+      );
+    },
   );
 }
 
@@ -135,61 +59,64 @@ class _PaletteTile extends StatelessWidget {
       selected: selected,
       button: true,
       child: Material(
-        color: selected
-            ? scheme.primary.withValues(alpha: .08)
-            : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: InkRadius.medium,
-          side: BorderSide(
-            color: selected ? scheme.primary : InkoraColors.of(context).border,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
+        type: MaterialType.transparency,
         child: InkWell(
           key: ValueKey('theme-${appearance.name}'),
+          borderRadius: InkRadius.medium,
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ClipRRect(
-                  borderRadius: InkRadius.small,
-                  child: SizedBox(
-                    height: 48,
-                    child: CustomPaint(painter: _ThemePreview(appearance)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // The ring of the chosen theme stands off its swatch.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.all(Radius.circular(17)),
+                  border: Border.all(
+                    color: selected ? scheme.primary : Colors.transparent,
+                    width: 2,
                   ),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: LText(
-                        appearanceLabel(appearance),
-                        style: TextStyle(
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      borderRadius: const BorderRadius.all(Radius.circular(13)),
+                      border: Border.all(
+                        color: scheme.onSurface.withValues(alpha: .1),
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.all(Radius.circular(13)),
+                      child: SizedBox(
+                        height: 52,
+                        child: CustomPaint(
+                          painter: _ThemePreview(
+                            appearance == AppAppearance.system
+                                ? const [
+                                    AppAppearance.light,
+                                    AppAppearance.dark,
+                                  ]
+                                : [appearance],
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: InkSpace.xs),
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: selected
-                          ? Icon(
-                              InkIcons.checkCircle,
-                              size: 20,
-                              color: scheme.primary,
-                            )
-                          : null,
-                    ),
-                  ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: LText(
+                  appearanceLabel(appearance),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -197,34 +124,37 @@ class _PaletteTile extends StatelessWidget {
   }
 }
 
+/// A flat swatch of the page color with a pill of the accent. "System" shows
+/// its light and dark themes on either side of a slant.
 class _ThemePreview extends CustomPainter {
-  const _ThemePreview(this.appearance);
-  final AppAppearance appearance;
+  _ThemePreview(this.themes);
+  final List<AppAppearance> themes;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final palette = AppearancePalette.of(appearance);
-    canvas.drawRect(Offset.zero & size, Paint()..color = palette.background);
-    void box(double x, double y, double w, double h, Color color) =>
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(
-              size.width * x,
-              size.height * y,
-              size.width * w,
-              size.height * h,
-            ),
-            const Radius.circular(InkRadius.s),
-          ),
-          Paint()..color = color,
-        );
-    box(.06, .14, .88, .72, palette.panel);
-    box(.1, .24, .2, .52, palette.raised);
-    box(.36, .28, .48, .08, palette.accent);
-    box(.36, .46, .35, .06, palette.accent.withValues(alpha: .55));
-    box(.36, .64, .2, .12, palette.button ?? InkoraTheme.action);
+    final first = AppearancePalette.of(themes.first);
+    canvas.drawRect(Offset.zero & size, Paint()..color = first.background);
+    if (themes.length > 1) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(size.width * .6, 0)
+          ..lineTo(size.width, 0)
+          ..lineTo(size.width, size.height)
+          ..lineTo(size.width * .4, size.height)
+          ..close(),
+        Paint()..color = AppearancePalette.of(themes.last).background,
+      );
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(8, size.height - 16, size.width - 16, 9),
+        const Radius.circular(5),
+      ),
+      Paint()..color = first.accent.withValues(alpha: .5),
+    );
   }
 
   @override
   bool shouldRepaint(_ThemePreview oldDelegate) =>
-      oldDelegate.appearance != appearance;
+      !listEquals(oldDelegate.themes, themes);
 }

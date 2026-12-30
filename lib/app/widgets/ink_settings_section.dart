@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../icons/inkora_icons.dart';
 import '../l10n/app_strings.dart';
 import '../theme/inkora_theme.dart';
-import 'ink_divider.dart';
+import 'ink_settings_card.dart';
 
 /// Shared category rhythm for preference pages, setup and reader forms.
 class InkSettingsHeading extends StatelessWidget {
@@ -14,25 +14,25 @@ class InkSettingsHeading extends StatelessWidget {
   });
   final String title;
   final bool first;
-  static TextStyle? titleStyleOf(BuildContext context) =>
-      Theme.of(context).textTheme.sectionTitle
-          ?.copyWith(color: InkoraColors.of(context).heading);
+  static TextStyle? titleStyleOf(BuildContext context) => Theme.of(context)
+      .textTheme
+      .titleSmall
+      ?.copyWith(
+        color: InkoraColors.of(context).heading,
+        fontWeight: FontWeight.w700,
+      );
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: first ? 0 : 24, bottom: 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (!first) ...[
-          const InkDivider(height: 1),
-          const SizedBox(height: InkSpace.lg),
-        ],
-        Semantics(
-          header: true,
-          child: LText(title, style: titleStyleOf(context)),
-        ),
-      ],
+    padding: EdgeInsets.fromLTRB(
+      InkSpace.md,
+      first ? InkSpace.xs : InkSpace.lg,
+      InkSpace.md,
+      InkSpace.sm,
+    ),
+    child: Semantics(
+      header: true,
+      child: LText(title, style: titleStyleOf(context)),
     ),
   );
 }
@@ -53,7 +53,14 @@ class InkSettingsSection extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       InkSettingsHeading(title: title, first: first),
-      child,
+      InkSettingsCard(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: InkSpace.sm),
+            child: child,
+          ),
+        ],
+      ),
     ],
   );
 }
@@ -103,20 +110,63 @@ class InkSettingTile extends StatelessWidget {
     this.subtitle,
     this.onTap,
     this.trailing,
+    this.icon,
+    this.value,
   });
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
   final Widget? trailing;
+  final IconData? icon;
+
+  /// The current choice, at the end of the row; under the title at large text.
+  final String? value;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    minTileHeight: InkoraLayout.touchTargetOf(context),
-    contentPadding: EdgeInsets.zero,
-    title: Text(title),
-    subtitle: subtitle == null ? null : Text(subtitle!),
-    onTap: onTap,
-    trailing:
-        trailing ?? (onTap == null ? null : const Icon(InkIcons.caretRight)),
+  Widget build(BuildContext context) {
+    final beside = value != null && InkSettingsValue.fits(context);
+    final below = subtitle ?? (beside ? null : value);
+    return ListTile(
+      minTileHeight: InkoraLayout.touchTargetOf(context),
+      contentPadding: EdgeInsets.zero,
+      leading: icon == null ? null : InkSettingsIcon(icon!),
+      title: Text(title),
+      subtitle: below == null ? null : Text(below),
+      onTap: onTap,
+      trailing:
+          trailing ??
+          (onTap == null
+              ? null
+              : beside
+              ? InkSettingsValue(child: Text(value!))
+              : const Icon(InkIcons.caretRight)),
+    );
+  }
+}
+
+/// The current choice of a row, muted, followed by the caret.
+class InkSettingsValue extends StatelessWidget {
+  const InkSettingsValue({super.key, required this.child});
+  final Widget child;
+
+  static bool fits(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(14) / 14 <= 1.3;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 132),
+        child: DefaultTextStyle.merge(
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          textAlign: TextAlign.end,
+          child: child,
+        ),
+      ),
+      const SizedBox(width: InkSpace.xs),
+      const Icon(InkIcons.caretRight),
+    ],
   );
 }

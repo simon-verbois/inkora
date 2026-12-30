@@ -2,29 +2,28 @@ import '../../../core/images/image_enhancement.dart';
 import '../../../reader/domain/gesture_zones.dart';
 import '../../../reader/domain/reader_device_preferences.dart';
 import '../../library/domain/catalogue.dart' show CatalogueSort;
-import '../../library/domain/info_card.dart';
 
+/// Follow the device, or stay light or dark.
 enum AppAppearance {
   system,
   light,
-  inkora,
-  dark,
-  amoled,
-  sepia,
-  ocean,
-  forest,
-  pearl,
-  rose,
-  midnight,
-  plum,
-  mint,
-  lavender;
+  dark;
 
-  bool get isLight => switch (this) {
-    light || sepia || pearl || rose || mint || lavender => true,
-    _ => false,
+  bool get isLight => this == light;
+  bool get isDark => this == dark;
+
+  /// Names saved or backed up before one theme of each brightness was kept.
+  static AppAppearance parse(Object? name) => switch (name) {
+    'light' || 'sepia' || 'pearl' || 'rose' || 'mint' || 'lavender' => light,
+    'dark' ||
+    'inkora' ||
+    'amoled' ||
+    'ocean' ||
+    'forest' ||
+    'midnight' ||
+    'plum' => dark,
+    _ => system,
   };
-  bool get isDark => this != system && !isLight;
 }
 
 final class UiPreferences {
@@ -33,8 +32,6 @@ final class UiPreferences {
   static const maxTextScale = 1.3;
   const UiPreferences({
     this.appearance = AppAppearance.system,
-    this.systemLightTheme = AppAppearance.light,
-    this.systemDarkTheme = AppAppearance.inkora,
     this.homePortraitColumns = 2,
     this.homeLandscapeColumns = 6,
     this.catalogueListView = false,
@@ -46,20 +43,14 @@ final class UiPreferences {
     this.gestures = const GestureZones(),
     this.imageEnhancement = ImageEnhancement.balanced,
     this.imageEnhancementMethod = ImageEnhancementMethod.standard,
-    this.seriesInfoCard = InfoCardConfig.series,
-    this.bookInfoCard = InfoCardConfig.book,
     this.defaultCatalogueSort = CatalogueSort.title,
     this.reader = const ReaderDevicePreferences(),
     this.highContrast = false,
     this.largeTouchTargets = false,
+    this.glassEffects = true,
   });
 
   final AppAppearance appearance;
-  final AppAppearance systemLightTheme, systemDarkTheme;
-  AppAppearance get lightTheme =>
-      systemLightTheme.isLight ? systemLightTheme : AppAppearance.light;
-  AppAppearance get darkTheme =>
-      systemDarkTheme.isDark ? systemDarkTheme : AppAppearance.inkora;
   final int homePortraitColumns, homeLandscapeColumns;
   final bool catalogueListView;
 
@@ -67,17 +58,13 @@ final class UiPreferences {
       width > height ? homeLandscapeColumns : homePortraitColumns;
   final double textScale;
   final bool reduceMotion, setupCompleted;
-  // `showGenres` and `showPublicationDetails` are retired: genres and key
-  // facts are always shown and publication details never are on the series
-  // page. Saved values and backup keys are ignored.
+  // `showGenres`, `showPublicationDetails`, `seriesInfoCard` and `bookInfoCard`
+  // are retired: saved values and backup keys are ignored.
   final String? locale;
   final int setupStep;
   final GestureZones gestures;
   final ImageEnhancement imageEnhancement;
   final ImageEnhancementMethod imageEnhancementMethod;
-
-  /// What the information card of a series page and of a book page shows.
-  final InfoCardConfig seriesInfoCard, bookInfoCard;
 
   /// Order a library list opens in (Home and the series browser). A sort
   /// picked in the filters sheet applies to the open list only.
@@ -97,10 +84,12 @@ final class UiPreferences {
   /// Stronger text, border and divider contrast; larger minimum touch targets.
   final bool highContrast, largeTouchTargets;
 
+  /// Live blur, refraction and ambient light. Off paints every pane as a plain
+  /// tinted fill, which spares the GPU and the battery.
+  final bool glassEffects;
+
   UiPreferences copyWith({
     AppAppearance? appearance,
-    AppAppearance? systemLightTheme,
-    AppAppearance? systemDarkTheme,
     int? homePortraitColumns,
     int? homeLandscapeColumns,
     bool? catalogueListView,
@@ -113,16 +102,13 @@ final class UiPreferences {
     GestureZones? gestures,
     ImageEnhancement? imageEnhancement,
     ImageEnhancementMethod? imageEnhancementMethod,
-    InfoCardConfig? seriesInfoCard,
-    InfoCardConfig? bookInfoCard,
     CatalogueSort? defaultCatalogueSort,
     ReaderDevicePreferences? reader,
     bool? highContrast,
     bool? largeTouchTargets,
+    bool? glassEffects,
   }) => UiPreferences(
     appearance: appearance ?? this.appearance,
-    systemLightTheme: systemLightTheme ?? this.systemLightTheme,
-    systemDarkTheme: systemDarkTheme ?? this.systemDarkTheme,
     homePortraitColumns: homePortraitColumns ?? this.homePortraitColumns,
     homeLandscapeColumns: homeLandscapeColumns ?? this.homeLandscapeColumns,
     catalogueListView: catalogueListView ?? this.catalogueListView,
@@ -135,18 +121,15 @@ final class UiPreferences {
     imageEnhancement: imageEnhancement ?? this.imageEnhancement,
     imageEnhancementMethod:
         imageEnhancementMethod ?? this.imageEnhancementMethod,
-    seriesInfoCard: seriesInfoCard ?? this.seriesInfoCard,
-    bookInfoCard: bookInfoCard ?? this.bookInfoCard,
     defaultCatalogueSort: defaultCatalogueSort ?? this.defaultCatalogueSort,
     reader: reader ?? this.reader,
     highContrast: highContrast ?? this.highContrast,
     largeTouchTargets: largeTouchTargets ?? this.largeTouchTargets,
+    glassEffects: glassEffects ?? this.glassEffects,
   );
 
   Map<String, Object?> toJson() => {
     'appearance': appearance.name,
-    'systemLightTheme': lightTheme.name,
-    'systemDarkTheme': darkTheme.name,
     'homePortraitColumns': homePortraitColumns,
     'homeLandscapeColumns': homeLandscapeColumns,
     'catalogueListView': catalogueListView,
@@ -159,12 +142,11 @@ final class UiPreferences {
     'gestures': gestures.toJson(),
     'imageEnhancement': imageEnhancement.name,
     'imageEnhancementMethod': imageEnhancementMethod.name,
-    'seriesInfoCard': seriesInfoCard.toJson(),
-    'bookInfoCard': bookInfoCard.toJson(),
     'defaultCatalogueSort': defaultCatalogueSort.name,
     'reader': reader.toJson(),
     'highContrast': highContrast,
     'largeTouchTargets': largeTouchTargets,
+    'glassEffects': glassEffects,
   };
 
   factory UiPreferences.fromJson(Map<String, dynamic> json) {
@@ -193,27 +175,7 @@ final class UiPreferences {
       _ => const [1, 1, 2, 2, 3, 5, 6, 6, 7][savedStep],
     };
     return UiPreferences(
-      appearance:
-          AppAppearance.values
-              .where((value) => value.name == json['appearance'])
-              .firstOrNull ??
-          AppAppearance.system,
-      systemLightTheme:
-          AppAppearance.values
-              .where(
-                (value) =>
-                    value.isLight && value.name == json['systemLightTheme'],
-              )
-              .firstOrNull ??
-          AppAppearance.light,
-      systemDarkTheme:
-          AppAppearance.values
-              .where(
-                (value) =>
-                    value.isDark && value.name == json['systemDarkTheme'],
-              )
-              .firstOrNull ??
-          AppAppearance.inkora,
+      appearance: AppAppearance.parse(json['appearance']),
       homePortraitColumns: columns(
         'homePortraitColumns',
         2,
@@ -239,17 +201,10 @@ final class UiPreferences {
       imageEnhancementMethod: ImageEnhancementMethod.parse(
         json['imageEnhancementMethod'],
       ),
-      seriesInfoCard: InfoCardConfig.fromJson(
-        json['seriesInfoCard'],
-        InfoCardConfig.series,
-      ),
-      bookInfoCard: InfoCardConfig.fromJson(
-        json['bookInfoCard'],
-        InfoCardConfig.book,
-      ),
       reader: ReaderDevicePreferences.fromJson(json['reader']),
       highContrast: json['highContrast'] == true,
       largeTouchTargets: json['largeTouchTargets'] == true,
+      glassEffects: json['glassEffects'] != false,
       defaultCatalogueSort:
           catalogueSortChoices
               .where((sort) => sort.name == json['defaultCatalogueSort'])

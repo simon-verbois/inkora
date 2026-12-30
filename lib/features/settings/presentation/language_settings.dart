@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_dropdown.dart';
@@ -36,6 +37,7 @@ class LanguageSettings extends ConsumerWidget {
         ],
         InkChoiceTile<String>(
           key: const Key('app-language'),
+          icon: InkIcons.globe,
           title: context.tr('App language'),
           value: languageNames.containsKey(preferences.locale)
               ? preferences.locale

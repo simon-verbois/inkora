@@ -248,6 +248,7 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
                 child: InkNavigationBar(
                   selected: destination,
                   onSelect: _select,
+                  frosted: widget.currentPath.startsWith('/settings'),
                 ),
               ),
           ],

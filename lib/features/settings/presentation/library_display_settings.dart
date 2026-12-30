@@ -5,15 +5,13 @@ import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_segmented.dart';
 import '../../../app/widgets/ink_settings_section.dart';
-import '../../library/domain/catalogue.dart';
 import '../application/ui_preferences_provider.dart';
 import '../domain/ui_preferences.dart';
-import 'info_card_settings.dart';
 import 'library_sort_setting.dart';
 import 'settings_preference_saving.dart';
 
-/// "Library display": how libraries are listed, how many covers Home shows per
-/// row and what the information card of series and book pages contains.
+/// "Library display": how libraries are listed and how many covers Home shows
+/// per row.
 class LibraryDisplaySettings extends ConsumerStatefulWidget {
   const LibraryDisplaySettings({super.key});
   @override
@@ -98,28 +96,6 @@ class _LibraryDisplaySettingsState extends ConsumerState<LibraryDisplaySettings>
                       ),
               ),
             ],
-          ),
-        ),
-        InkSettingsSection(
-          title: 'Series page',
-          child: InfoCardEditor(
-            kind: CatalogueKind.series,
-            config: preferences.seriesInfoCard,
-            onChanged: locked
-                ? null
-                : (value) =>
-                      savePreferences((p) => p.copyWith(seriesInfoCard: value)),
-          ),
-        ),
-        InkSettingsSection(
-          title: 'Book page',
-          child: InfoCardEditor(
-            kind: CatalogueKind.book,
-            config: preferences.bookInfoCard,
-            onChanged: locked
-                ? null
-                : (value) =>
-                      savePreferences((p) => p.copyWith(bookInfoCard: value)),
           ),
         ),
       ],

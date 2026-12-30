@@ -94,7 +94,7 @@ void main() {
     final ui = UiPreferencesStore(db);
     await ui.save(
       const UiPreferences(
-        appearance: AppAppearance.ocean,
+        appearance: AppAppearance.dark,
         homePortraitColumns: 2,
         homeLandscapeColumns: 5,
         setupCompleted: true,
@@ -141,7 +141,7 @@ void main() {
     );
     await ui.save(const UiPreferences(setupCompleted: false));
     await transfer.apply(value);
-    expect((await ui.watch().first).appearance, AppAppearance.ocean);
+    expect((await ui.watch().first).appearance, AppAppearance.dark);
     expect((await ui.watch().first).homePortraitColumns, 2);
     expect((await ui.watch().first).homeLandscapeColumns, 5);
     expect((await ui.watch().first).setupCompleted, isFalse);

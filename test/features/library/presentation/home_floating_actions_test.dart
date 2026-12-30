@@ -20,7 +20,7 @@ void main() {
     (const Size(800, 1280), 1.0, 'fr', AppAppearance.dark),
     (const Size(1280, 800), 1.0, 'fr', AppAppearance.dark),
     (const Size(390, 844), 1.0, 'fr', AppAppearance.light),
-    (const Size(1280, 800), 1.0, 'fr', AppAppearance.forest),
+    (const Size(1280, 800), 1.0, 'fr', AppAppearance.dark),
   ]) {
     testWidgets(
       'Library toolbar shortcuts remain visible without rebuilding the catalogue at $size/$scale/$locale/${appearance.name}',

@@ -33,7 +33,7 @@ Future<BuildContext> _pump(WidgetTester tester, Size size) async {
   await tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
-        theme: InkoraTheme.forest(),
+        theme: InkoraTheme.dark(),
         home: Scaffold(
           body: Builder(
             builder: (context) {

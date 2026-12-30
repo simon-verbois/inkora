@@ -45,7 +45,7 @@ class _Installer extends ApkInstaller {
 /// Skipped unless INKORA_CAPTURE_DIR is set.
 void main() {
   final directory = Platform.environment['INKORA_CAPTURE_DIR'];
-  for (final appearance in [AppAppearance.inkora, AppAppearance.light]) {
+  for (final appearance in [AppAppearance.dark, AppAppearance.light]) {
     testWidgets(
       'capture the update flow in ${appearance.name}',
       skip: directory == null,

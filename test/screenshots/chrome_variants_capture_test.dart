@@ -27,11 +27,11 @@ void main() {
   final directory = Platform.environment['INKORA_CAPTURE_DIR'];
   const variants = [
     ('phone-light-fr', Size(390, 844), 'fr', AppAppearance.light, 1.0),
-    ('phone-dark-en', Size(390, 844), 'en', AppAppearance.inkora, 1.0),
+    ('phone-dark-en', Size(390, 844), 'en', AppAppearance.dark, 1.0),
     ('phone-light-de', Size(360, 780), 'de', AppAppearance.light, 1.0),
     ('phone-dark-el-large', Size(360, 780), 'el', AppAppearance.dark, 1.3),
     ('tablet-light-fr', Size(1280, 800), 'fr', AppAppearance.light, 1.0),
-    ('tablet-dark-pt', Size(800, 1280), 'pt', AppAppearance.inkora, 1.0),
+    ('tablet-dark-pt', Size(800, 1280), 'pt', AppAppearance.dark, 1.0),
   ];
   for (final (name, size, locale, appearance, scale) in variants) {
     testWidgets('capture chrome $name', skip: directory == null, (

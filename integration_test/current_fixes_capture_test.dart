@@ -70,7 +70,7 @@ void main() {
       resumeEntries: const [],
       preferences: const UiPreferences(
         locale: 'fr',
-        appearance: AppAppearance.ocean,
+        appearance: AppAppearance.dark,
       ),
       catalogue: [
         const CatalogueItem(

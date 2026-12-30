@@ -22,7 +22,7 @@
   "gallery_body": "Een helder overzicht van je boeken, van een telefoon in één hand tot een tablet op de bank.",
   "shot_home": "Inkora-startscherm op een telefoon met leesvoortgang en boekomslagen",
   "shot_series_tablet": "Seriedetails op een tablet met informatie en delen naast elkaar",
-  "shot_appearance": "Weergave-instellingen met thema’s en het aantal omslagen in staande en liggende stand",
+  "shot_appearance": "Weergave-instellingen met systeem-, licht en donker thema en de schakelaar voor glaseffecten",
   "shot_download": "Bevestiging van een seriedownload voordat de boeken in de wachtrij komen",
   "caption_appearance": "Jouw kleuren. Jouw omslaggrootte.",
   "caption_download": "Kies wat je meeneemt.",
@@ -43,12 +43,11 @@
   "quality_title": "Eén keuze voor elke afbeelding.",
   "quality_body": "Beeldschaling, kleurfilters, verscherping en voorladen staan op één pagina, gegroepeerd per categorie.",
   "appearance_title": "Een comfortabele ruimte om te lezen.",
-  "appearance_body": "Kies uit twaalf lichte en donkere kleurenpaletten, volg het systeemthema en pas omslagen aan per schermstand. Kies welke metagegevens op serie- en auteurspagina’s verschijnen; tags en taal zijn standaard verborgen.",
+  "appearance_body": "Volg uw apparaat, of blijf licht of donker, en pas de omslagen per stand aan. Zet de glaseffecten uit op oudere apparaten.",
   "shot_ebook": "Individuele e-boekdetails met omslag, synopsis, auteur en leesactie",
   "caption_ebook": "Elk e-boek heeft zijn eigen plaats.",
   "shot_quality": "Beeldkwaliteitsinstellingen met schaling, kleurfilters, verscherping en voorladen in één formulier",
   "caption_quality": "Eén set afbeeldingsbesturingselementen, voor elk formaat.",
   "shot_filters": "Filterpaneel van de catalogus met sortering, opgeslagen zoekopdrachten en formaatkeuze",
-  "shot_metadata": "Instellingen voor zichtbare metagegevens: taal, tags, genres en de rollen van afzonderlijke makers",
   "shot_gestures": "Paneel voor eigen gebaren met een voorbeeld van het leesgebied en gereserveerde schermranden"
 }

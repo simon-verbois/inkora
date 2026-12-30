@@ -19,7 +19,7 @@ Future<void> mountTools(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     localizedApp(
-      theme: InkoraTheme.forest(),
+      theme: InkoraTheme.dark(),
       locale: Locale(locale),
       home: MediaQuery(
         data: MediaQueryData(

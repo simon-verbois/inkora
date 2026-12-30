@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../icons/inkora_icons.dart';
 import '../theme/inkora_motion.dart';
 import '../theme/inkora_theme.dart';
+import 'ink_settings_card.dart';
+import 'ink_settings_section.dart';
 
 class InkDropdownOption<T> {
   const InkDropdownOption({this.key, required this.value, required this.child});
@@ -138,7 +140,9 @@ class InkChoiceTile<T extends Object> extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.helper,
+    this.icon,
   });
+  final IconData? icon;
 
   /// Localized row title; it also names the menu.
   final String title;
@@ -154,23 +158,28 @@ class InkChoiceTile<T extends Object> extends StatelessWidget {
     final enabled = onChanged != null && items.isNotEmpty;
     final selection = items.where((item) => item.value == value).firstOrNull;
     final colors = Theme.of(context).colorScheme;
+    final beside = selection != null && InkSettingsValue.fits(context);
     return ListTile(
       enabled: enabled,
       minTileHeight: InkoraLayout.touchTargetOf(context),
       contentPadding: EdgeInsets.zero,
+      leading: icon == null ? null : InkSettingsIcon(icon!),
       title: Text(title),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (selection != null) selection.child,
-          if (helper != null)
-            Text(
-              helper!,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: colors.onSurfaceVariant),
+      trailing: beside ? InkSettingsValue(child: selection.child) : null,
+      subtitle: beside && helper == null
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (selection != null && !beside) selection.child,
+                if (helper != null)
+                  Text(
+                    helper!,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+              ],
             ),
-        ],
-      ),
       onTap: enabled
           ? () async {
               final result = await showInkMenu<T>(

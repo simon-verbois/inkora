@@ -25,7 +25,7 @@ void main() {
     for (final appearance in [
       AppAppearance.light,
       AppAppearance.dark,
-      AppAppearance.amoled,
+      AppAppearance.dark,
     ]) {
       testWidgets(
         'all destinations and settings at $size in ${appearance.name}',
@@ -262,8 +262,6 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Appearance'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('follow-system-theme')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('theme-dark')));
       await tester.pumpAndSettle();

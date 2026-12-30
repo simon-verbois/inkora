@@ -404,7 +404,11 @@ class InkNavigationBar extends StatefulWidget {
     super.key,
     required this.selected,
     required this.onSelect,
+    this.frosted = false,
   });
+
+  /// Nearly opaque instead of clear glass.
+  final bool frosted;
   final InkNavDestination selected;
   final ValueChanged<InkNavDestination> onSelect;
 
@@ -564,6 +568,8 @@ class _InkNavigationBarState extends State<InkNavigationBar>
                 // Built once: only the drop and the colors move.
                 final glass = Positioned.fill(
                   child: InkOverlaySurface(
+                    // Over a page of text the labels need a frosted pane.
+                    backdrop: !widget.frosted,
                     labelled: true,
                     stadium: true,
                     interactive: false,

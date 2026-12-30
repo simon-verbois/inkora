@@ -68,11 +68,15 @@ void main() {
               ? ''
               : 'Dans un quartier qui ne s’éveille qu’à la nuit tombée, une '
                     'jeune libraire découvre des manuscrits qui réécrivent '
-                    'la ville.',
+                    'la ville. Chaque page déplace une rue, efface un voisin '
+                    'ou rouvre une porte murée depuis vingt ans. Avec pour '
+                    'seuls alliés un veilleur insomniaque et un chat sans '
+                    'maître, elle doit retrouver l’auteur avant le matin.',
           metadata: i != 0
               ? const CatalogueMetadata()
               : const CatalogueMetadata(
                   status: 'ONGOING',
+                  genres: ['Mystery', 'Fantasy', 'Drama'],
                   authors: [CatalogueAuthor('Mira Solane', 'writer')],
                 ),
         ),
@@ -83,7 +87,7 @@ void main() {
       resumeEntries: const [],
       preferences: const UiPreferences(
         locale: 'fr',
-        appearance: AppAppearance.inkora,
+        appearance: AppAppearance.dark,
       ),
       catalogue: [
         const CatalogueItem(
@@ -155,11 +159,34 @@ void main() {
     await tester.pumpAndSettle();
     router.go('/catalogue/series/series-0');
     await capture('series');
+    Future<void> slide(double dy) =>
+        tester.drag(find.byType(CustomScrollView).first, Offset(0, dy));
+    await slide(-170);
+    await capture('series-mid');
+    await slide(-250);
+    await capture('series-scrolled');
+    await slide(900);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('series-synopsis-toggle')));
+    await tester.pumpAndSettle();
+    await slide(-150);
+    await capture('series-open');
+    router.go('/settings');
+    await capture('settings');
     await tester.drag(
-      find.byType(CustomScrollView).first,
+      find.byKey(const Key('settings-index-scroll')),
       const Offset(0, -420),
     );
-    await capture('series-scrolled');
+    await capture('settings-scrolled');
+    router.go('/settings/quality');
+    await capture('settings-quality');
+    router.go('/settings/appearance');
+    await capture('settings-appearance');
+    await tester.tap(find.byKey(const Key('appearance-glass-effects')));
+    await tester.pumpAndSettle();
+    await capture('settings-effects-off');
+    router.go('/');
+    await capture('home-effects-off');
     debugPrint('CAPTURE:done shader=${ui.ImageFilter.isShaderFilterSupported}');
   });
 }

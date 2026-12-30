@@ -22,7 +22,7 @@
   "gallery_body": "O vedere clară asupra cărților, de la telefonul ținut într-o mână la tableta de pe canapea.",
   "shot_home": "Ecranul principal Inkora pe telefon, cu progresul lecturii și coperți",
   "shot_series_tablet": "Detaliile unei serii pe tabletă, cu informațiile și volumele alăturate",
-  "shot_appearance": "Setări de aspect cu teme și numărul de coperți în orientarea portret și peisaj",
+  "shot_appearance": "Setări de aspect cu temele de sistem, luminoasă și întunecată și comutatorul pentru efecte de sticlă",
   "shot_download": "Confirmarea descărcării unei serii înainte de adăugarea cărților în coadă",
   "caption_appearance": "Culorile tale. Dimensiunea de copertă preferată.",
   "caption_download": "Alege ce iei cu tine.",
@@ -43,12 +43,11 @@
   "quality_title": "O alegere pentru fiecare imagine.",
   "quality_body": "Redimensionarea imaginilor, filtrele de culoare, accentuarea clarității și preîncărcarea sunt reunite pe o pagină, organizate pe categorii.",
   "appearance_title": "Un spațiu confortabil de citit.",
-  "appearance_body": "Alegeți dintre douăsprezece palete deschise și închise, urmați tema sistemului și ajustați coperțile pentru fiecare orientare. Alegeți metadatele afișate pe paginile seriilor și autorilor; etichetele și limba sunt ascunse implicit.",
+  "appearance_body": "Urmați setarea dispozitivului sau rămâneți pe luminos ori întunecat și ajustați coperțile pentru fiecare orientare. Dezactivați efectele de sticlă pe dispozitivele vechi.",
   "shot_ebook": "Detalii individuale ale cărții electronice cu coperta, sinopsis, autor și acțiune de lectură",
   "caption_ebook": "Fiecare carte electronică își are locul ei.",
   "shot_quality": "Setări de calitate a imaginii cu redimensionare, filtre de culoare, accentuarea clarității și preîncărcare într-un singur formular",
   "caption_quality": "Un set de comenzi pentru imagine, pentru fiecare format.",
   "shot_filters": "Panou de filtre pentru catalog cu sortare, căutări salvate și alegerea formatelor",
-  "shot_metadata": "Setări pentru vizibilitatea metadatelor: limbă, etichete, genuri și rolurile colaboratorilor",
   "shot_gestures": "Panou de gesturi personalizate cu previzualizarea zonei de lectură și marginile ecranului rezervate"
 }

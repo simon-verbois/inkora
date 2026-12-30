@@ -22,7 +22,7 @@
   "gallery_body": "Ihre Bücher im Blick: auf dem Smartphone in einer Hand oder dem Tablet auf dem Sofa.",
   "shot_home": "Inkora-Startseite auf einem Smartphone mit Lesefortschritt und Buchcovern",
   "shot_series_tablet": "Seriendetails auf einem Tablet mit Informationen und Bänden nebeneinander",
-  "shot_appearance": "Darstellungseinstellungen mit Designs und Coveranzahl für Hoch- und Querformat",
+  "shot_appearance": "Darstellungseinstellungen mit System-, hellem und dunklem Design und dem Schalter für Glaseffekte",
   "shot_download": "Bestätigung des Seriendownloads vor dem Einreihen der Bücher",
   "caption_appearance": "Ihre Farben. Ihre Covergröße.",
   "caption_download": "Wählen Sie, was mitkommt.",
@@ -43,12 +43,11 @@
   "quality_title": "Eine Auswahl für jedes Bild.",
   "quality_body": "Bildskalierung, Farbfilter, Schärfung und Vorladen stehen nach Kategorien geordnet auf einer Seite.",
   "appearance_title": "Ein angenehmer Platz zum Lesen.",
-  "appearance_body": "Wählen Sie aus zwölf hellen und dunklen Farbpaletten, folgen Sie dem Systemdesign und passen Sie die Buchcover je nach Ausrichtung an. Bestimmen Sie, welche Metadaten auf Serien- und Autorenseiten erscheinen; Tags und Sprache sind standardmäßig ausgeblendet.",
+  "appearance_body": "Folgen Sie Ihrem Gerät oder bleiben Sie hell oder dunkel und passen Sie die Cover je nach Ausrichtung an. Auf älteren Geräten lassen sich die Glaseffekte ausschalten.",
   "shot_ebook": "Einzelne E-Book-Details mit Cover, Inhaltsangabe, Autor und Leseaktion",
   "caption_ebook": "Jedes E-Book hat seinen eigenen Platz.",
   "shot_quality": "Bildqualitätseinstellungen mit Skalierung, Farbfiltern, Schärfung und Vorladen in einem Formular",
   "caption_quality": "Ein Satz Bildsteuerelemente für jedes Format.",
   "shot_filters": "Filterbereich des Katalogs mit Sortierung, gespeicherten Suchen und Formatauswahl",
-  "shot_metadata": "Sichtbarkeitseinstellungen für Sprache, Tags, Genres und die einzelnen Rollen der Mitwirkenden",
   "shot_gestures": "Bereich für eigene Gesten mit Vorschau der Lesefläche und reservierten Bildschirmrändern"
 }

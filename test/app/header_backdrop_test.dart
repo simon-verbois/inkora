@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   for (final appearance in [
     AppAppearance.light,
-    AppAppearance.sepia,
-    AppAppearance.amoled,
+    AppAppearance.light,
+    AppAppearance.dark,
   ]) {
     for (final width in [390.0, 844.0]) {
       for (final inset in [0, 24]) {

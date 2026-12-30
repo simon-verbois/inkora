@@ -10,7 +10,8 @@ import '../theme/inkora_theme.dart';
 /// A floating pane of glass over scrolling content. A clear pane reads its
 /// [backdrop] and, on Impeller, bends it along the rim; a tinted pane is a
 /// nearly opaque fill with a painted rim and costs nothing more than any box.
-/// High contrast paints both solid.
+/// High contrast paints both solid, and with glass effects turned off every
+/// pane is a tinted one.
 ///
 /// Use it for the few floating bars, controls and sheets only, never for list
 /// or grid items and never over reader pages. Keep [backdrop] to small controls
@@ -65,7 +66,7 @@ class InkGlass extends StatefulWidget {
   }) {
     if (!backdrop) return .95;
     final dark = brightness == Brightness.dark;
-    return refracting ? (dark ? .20 : .34) : (dark ? .62 : .74);
+    return refracting ? (dark ? .32 : .54) : (dark ? .70 : .82);
   }
 
   @override
@@ -104,16 +105,18 @@ class _InkGlassState extends State<InkGlass> {
 
   @override
   Widget build(BuildContext context) {
-    final shader = widget.backdrop ? _shader : null;
     final theme = Theme.of(context);
-    final solid = theme.extension<InkoraAccessibility>()?.highContrast ?? false;
+    final options = theme.extension<InkoraAccessibility>();
+    final solid = options?.highContrast ?? false;
+    final backdrop = widget.backdrop && (options?.glassEffects ?? true);
+    final shader = backdrop ? _shader : null;
     final fill =
         widget.color ??
         theme.colorScheme.surfaceContainerHigh.withValues(
           alpha: InkGlass.opacityOf(
             theme.brightness,
             refracting: shader != null,
-            backdrop: widget.backdrop,
+            backdrop: backdrop,
           ),
         );
     final dark = theme.brightness == Brightness.dark;
@@ -130,7 +133,7 @@ class _InkGlassState extends State<InkGlass> {
       child: ColoredBox(
         color: solid ? fill.withValues(alpha: 1) : fill,
         // Labels and icons stay readable over any cover behind clear glass.
-        child: solid || !widget.backdrop
+        child: solid || !backdrop
             ? widget.child
             : IconTheme.merge(
                 data: IconThemeData(shadows: _halo(dark)),
@@ -145,7 +148,7 @@ class _InkGlassState extends State<InkGlass> {
     final painted = Opacity(opacity: fade, child: content);
     final pane = ClipRRect(
       borderRadius: widget.radius,
-      child: solid || !widget.backdrop
+      child: solid || !backdrop
           ? painted
           : _Backdrop(
               shader: shader,

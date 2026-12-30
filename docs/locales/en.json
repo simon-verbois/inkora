@@ -22,7 +22,7 @@
   "gallery_body": "A clear view of your books, from a phone in one hand to a tablet on the sofa.",
   "shot_home": "Inkora Home on a phone, with reading progress and book covers",
   "shot_series_tablet": "Series details on a tablet, with information and volumes side by side",
-  "shot_appearance": "Appearance settings with themes and portrait and landscape cover counts",
+  "shot_appearance": "Appearance settings with system, light and dark themes and the glass effects switch",
   "shot_download": "Series download confirmation before books enter the queue",
   "caption_appearance": "Your colours. Your preferred cover size.",
   "caption_download": "Choose what comes along.",
@@ -43,12 +43,11 @@
   "quality_title": "One choice for every image.",
   "quality_body": "Image scaling, colour filters, sharpening and preloading share one page, grouped by category.",
   "appearance_title": "A comfortable space to read.",
-  "appearance_body": "Choose from twelve light and dark palettes, follow the system theme and adjust covers for each orientation. Choose which metadata appears on series and author pages; tags and language are hidden by default.",
+  "appearance_body": "Follow your device, or stay light or dark, and adjust covers for each orientation. Turn the glass effects off on older devices.",
   "shot_ebook": "Individual ebook details with cover, synopsis, author and reading action",
   "caption_ebook": "Every ebook has its own place.",
   "shot_quality": "Image quality settings with scaling, colour filters, sharpening and preloading in one form",
   "caption_quality": "One set of image controls, for every format.",
   "shot_filters": "Catalogue filter drawer with sorting, saved searches and format choices",
-  "shot_metadata": "Metadata visibility settings for language, tags, genres and individual author roles",
   "shot_gestures": "Custom gesture drawer with a reading-area preview and reserved screen edges"
 }

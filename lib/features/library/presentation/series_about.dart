@@ -1,15 +1,12 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/l10n/app_strings.dart';
+import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
-import '../../settings/application/ui_preferences_provider.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
-import '../domain/info_card.dart';
-import 'book_about.dart';
 import 'genre_style.dart';
-import 'info_card.dart';
 
 /// Names shown under the series title and in the key facts: the writers, or
 /// every credit when the series lists no writer.
@@ -45,44 +42,86 @@ void openGenre(
   );
 }
 
-/// "About" content: genre chips (tapping one opens the catalogue filtered by
-/// it), the information card the user configured, then the full synopsis. A
-/// book (a focused volume or the standalone book page) gets the same layout
-/// from [BookAbout].
-class SeriesAbout extends ConsumerWidget {
-  const SeriesAbout({super.key, required this.item});
+/// The synopsis of a series, then its genre chips (tapping one opens the
+/// catalogue filtered by it). A [collapsible] synopsis shows three lines until
+/// asked for the rest.
+class SeriesSummary extends StatefulWidget {
+  const SeriesSummary({
+    super.key,
+    required this.item,
+    this.collapsible = false,
+  });
   final CatalogueItem item;
+  final bool collapsible;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (item.kind == CatalogueKind.book) return BookAbout(item: item);
-    final config = ref.watch(
-      uiPreferencesProvider.select(
-        (value) => value.asData?.value.seriesInfoCard ?? InfoCardConfig.series,
-      ),
-    );
-    final metadata = item.metadata;
+  State<SeriesSummary> createState() => _SeriesSummaryState();
+}
+
+class _SeriesSummaryState extends State<SeriesSummary> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = widget.item.summary;
+    final genres = widget.item.metadata.genres;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (config.genres && metadata.genres.isNotEmpty) ...[
+        if (summary.isNotEmpty)
+          widget.collapsible
+              ? _collapsible(summary)
+              : SeriesSynopsis(summary: summary),
+        if (genres.isNotEmpty) ...[
+          const SizedBox(height: InkSpace.sm),
           GenreRow(
             key: const Key('series-genres'),
-            genres: metadata.genres,
+            genres: genres,
             onTap: (genre) => openGenre(context, genre),
           ),
-          const SizedBox(height: InkSpace.sm),
         ],
-        InfoCard(
-          key: const Key('series-key-facts'),
-          item: item,
-          config: config,
-        ),
-        if (item.summary.isNotEmpty)
-          SeriesSynopsis(key: ValueKey(item.id), summary: item.summary),
       ],
     );
   }
+
+  Widget _collapsible(String summary) => LayoutBuilder(
+    builder: (context, constraints) {
+      final painter = TextPainter(
+        text: TextSpan(text: summary, style: SeriesSynopsis.styleOf(context)),
+        maxLines: SeriesSynopsis.collapsedLines,
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: constraints.maxWidth);
+      final long = painter.didExceedMaxLines;
+      painter.dispose();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AnimatedSize(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : InkoraMotion.fast,
+            alignment: Alignment.topCenter,
+            child: SeriesSynopsis(
+              summary: summary,
+              maxLines: _open ? null : SeriesSynopsis.collapsedLines,
+            ),
+          ),
+          if (long)
+            TextButton(
+              key: const Key('series-synopsis-toggle'),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(48, 48),
+                alignment: AlignmentDirectional.centerStart,
+              ),
+              onPressed: () => setState(() => _open = !_open),
+              child: LText(_open ? 'Show less' : 'Show more'),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 /// Genre pills on a single line. Long lists scroll sideways, with a fade at
@@ -228,23 +267,30 @@ class GenreChip extends StatelessWidget {
   }
 }
 
-/// The full synopsis, in the muted body style.
+/// A synopsis, in the muted body style.
 class SeriesSynopsis extends StatelessWidget {
-  const SeriesSynopsis({super.key, required this.summary});
+  const SeriesSynopsis({super.key, required this.summary, this.maxLines});
   final String summary;
+  final int? maxLines;
 
-  @override
-  Widget build(BuildContext context) {
+  static const collapsedLines = 3;
+
+  static TextStyle? styleOf(BuildContext context) {
     final theme = Theme.of(context);
-    return Text(
-      summary,
-      key: const Key('series-synopsis'),
-      style: theme.textTheme.bodyMedium?.copyWith(
-        height: 1.5,
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
+    return theme.textTheme.bodyMedium?.copyWith(
+      height: 1.5,
+      color: theme.colorScheme.onSurfaceVariant,
     );
   }
+
+  @override
+  Widget build(BuildContext context) => Text(
+    summary,
+    key: const Key('series-synopsis'),
+    maxLines: maxLines,
+    overflow: maxLines == null ? null : TextOverflow.ellipsis,
+    style: styleOf(context),
+  );
 }
 
 /// Small label on the hero backdrop (book count, status, tags).

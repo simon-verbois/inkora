@@ -1,7 +1,7 @@
 part of 'series_detail_screen.dart';
 
-/// Layout of the series page: the compact single column with tabs, the wide
-/// two panes, the reading block and the volume slivers.
+/// Layout of the series page: the compact single column, the wide two panes,
+/// the reading block and the volume slivers.
 extension _SeriesDetailLayout on _SeriesDetailScreenState {
   Widget _readingBlock(CatalogueItem item) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: InkSpace.lg),
@@ -15,38 +15,54 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
   );
 
   /// The reading actions of a compact window float above the navigation.
-  Widget _readingDock() => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(
-        InkSpace.md,
-        InkSpace.sm,
-        InkSpace.md,
-        InkSpace.sm,
+  Widget _readingDock(Color canvas) => DecoratedBox(
+    // What scrolls under the actions fades out instead of showing through.
+    key: const Key('series-dock-fade'),
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: const [0, .45, 1],
+        colors: [
+          canvas.withValues(alpha: 0),
+          canvas.withValues(alpha: .9),
+          canvas,
+        ],
       ),
-      child: Align(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: InkoraLayout.maxSettingsWidth,
-          ),
-          child: SeriesReadAction(
-            seriesId: _id,
-            docked: true,
-            onMark: _markSeries,
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          InkSpace.md,
+          InkSpace.sm,
+          InkSpace.md,
+          InkSpace.sm,
+        ),
+        child: Align(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: InkoraLayout.maxSettingsWidth,
+            ),
+            child: SeriesReadAction(
+              seriesId: _id,
+              docked: true,
+              onMark: _markSeries,
+            ),
           ),
         ),
       ),
     ),
   );
 
-  bool _showSelectionExit(CatalogueItem? item, {required bool wide}) =>
-      _selecting && item?.canOpen == true && (wide || _shownTab == 0);
+  bool _showSelectionExit(CatalogueItem? item) =>
+      _selecting && item?.canOpen == true;
 
   double _volumeToolsClearance(CatalogueItem item, {required bool wide}) =>
       _selecting
       ? VolumeSelectionBar.clearance +
-            (_showSelectionExit(item, wide: wide)
+            (_showSelectionExit(item)
                 ? VolumeFloatingTools.selectingClearance
                 : 0)
       : 0;
@@ -75,14 +91,21 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
     child: child,
   );
 
-  Widget _single(BuildContext context, CatalogueItem item, int count) {
-    final extent = _SeriesDetailScreenState._pinnedExtent(context);
+  /// [obstruction] is what covers the bottom of the body: the reading dock or
+  /// selection bar above the shell's navigation.
+  Widget _single(
+    BuildContext context,
+    CatalogueItem item,
+    int count, {
+    required double obstruction,
+  }) {
     // The page runs under the toolbar.
     final inset = MediaQuery.paddingOf(context).top + kToolbarHeight;
     final bottom =
-        MediaQuery.paddingOf(context).bottom +
+        obstruction +
         InkSpace.xl +
-        _volumeToolsClearance(item, wide: false);
+        // The body's inset already counts the selection bar.
+        (_showSelectionExit(item) ? VolumeFloatingTools.selectingClearance : 0);
     final scroll = _fastScrollbar(
       _scroll,
       CustomScrollView(
@@ -90,14 +113,10 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
         controller: _scroll,
         scrollCacheExtent: const ScrollCacheExtent.viewport(1),
         slivers: [
-          // Keeps the toolbar band: the tabs pin under it, and it veils what
-          // scrolls behind the toolbar.
+          // Keeps the toolbar band free: scrolled volumes stop under it.
           SliverPersistentHeader(
             pinned: true,
-            delegate: _ToolbarBand(
-              extent: inset,
-              color: Theme.of(context).scaffoldBackgroundColor,
-            ),
+            delegate: _ToolbarBand(extent: inset),
           ),
           SliverToBoxAdapter(
             child: Column(
@@ -117,91 +136,43 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
               ],
             ),
           ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _PinnedDelegate(
-              extent: extent,
-              child: _TabStrip(
-                key: _tabsKey,
-                controller: _tabs,
-                volumes: count,
-                onTap: _selectTab,
-                height: extent - 2,
-              ),
-            ),
-          ),
           for (final sliver in <Widget>[
-            if (_shownTab == 1)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  InkSpace.lg,
-                  InkSpace.lg,
-                  InkSpace.lg,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  key: const Key('series-about'),
-                  child: SeriesAbout(item: item),
-                ),
-              )
-            else if (item.canOpen)
-              ..._volumeSlivers(item, wide: false),
+            if (item.canOpen) ..._volumeSlivers(item, wide: false),
             SliverFillRemaining(
               hasScrollBody: false,
               child: SizedBox(height: bottom),
             ),
           ])
-            AnimatedBuilder(
-              animation: _tabSlide,
-              builder: (context, child) => _SlidingSeriesSliver(
-                fraction:
-                    _tabDirection(context) *
-                    (1 - Curves.easeInOut.transform(_tabSlide.value)),
-                sliver: child!,
+            // The volumes cover the artwork that reaches below the header.
+            DecoratedSliver(
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
               ),
-              child: DecoratedSliver(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).scaffoldBackgroundColor,
-                ),
-                sliver: sliver,
-              ),
+              sliver: sliver,
             ),
         ],
       ),
     );
     return InkContent(
-      child: AnimatedBuilder(
-        animation: _tabSlide,
-        child: RepaintBoundary(key: _tabViewportKey, child: scroll),
-        builder: (context, child) {
-          final previous = _previousTab;
-          return ClipRect(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                child!,
-                if (previous != null)
-                  FractionalTranslation(
-                    translation: Offset(
-                      -_tabDirection(context) *
-                          Curves.easeInOut.transform(_tabSlide.value),
-                      0,
-                    ),
-                    child: IgnorePointer(
-                      child: ClipRect(
-                        clipper: _SeriesViewportClip(_previousTabTop),
-                        child: RawImage(
-                          key: const Key('series-outgoing-tab'),
-                          image: previous,
-                          fit: BoxFit.fill,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          scroll,
+          IgnorePointer(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                key: const Key('series-toolbar-veil'),
+                painter: _ToolbarVeil(
+                  scroll: _scroll,
+                  titleStart: SeriesHero.artworkHeight(context),
+                  band: inset,
+                  status: MediaQuery.paddingOf(context).top,
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                ),
+              ),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -243,7 +214,7 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
                   padding: const EdgeInsets.all(InkSpace.lg),
                   sliver: SliverToBoxAdapter(
                     key: const Key('series-about'),
-                    child: SeriesAbout(item: item),
+                    child: SeriesSummary(item: item),
                   ),
                 ),
                 SliverToBoxAdapter(child: SizedBox(height: bottom)),
@@ -294,196 +265,72 @@ class _ScrollIsolation extends StatelessWidget {
       );
 }
 
-/// Transparent over the artwork at rest, solid once content scrolls under.
+/// The room of the toolbar, which [_ToolbarVeil] paints.
 class _ToolbarBand extends SliverPersistentHeaderDelegate {
-  _ToolbarBand({required this.extent, required this.color});
+  _ToolbarBand({required this.extent});
   final double extent;
+  @override
+  double get minExtent => extent;
+  @override
+  double get maxExtent => extent;
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
+      const IgnorePointer(child: SizedBox.expand());
+  @override
+  bool shouldRebuild(_ToolbarBand old) => old.extent != extent;
+}
+
+/// The artwork scrolls up to the top of the screen, only fading under the
+/// status bar. The band turns solid just before the title reaches it, so that
+/// no text passes under the toolbar. Painted after layout, it never lags the
+/// scroll.
+class _ToolbarVeil extends CustomPainter {
+  _ToolbarVeil({
+    required this.scroll,
+    required this.titleStart,
+    required this.band,
+    required this.status,
+    required this.color,
+  }) : super(repaint: scroll);
+  final ScrollController scroll;
+
+  /// Scroll offset at which the title meets the band.
+  final double titleStart;
+  final double band, status;
   final Color color;
+
+  static const double _approach = InkSpace.xxl;
+
   @override
-  double get minExtent => extent;
-  @override
-  double get maxExtent => extent;
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
-      IgnorePointer(
-        child: ColoredBox(
-          color: color.withValues(alpha: (shrinkOffset / extent).clamp(0, 1)),
-          child: const SizedBox.expand(),
-        ),
+  void paint(Canvas canvas, Size size) {
+    // Two positions coexist for one frame while the layout changes width.
+    if (!scroll.hasClients) return;
+    final offset = scroll.positions.last.pixels;
+    final fade = Rect.fromLTWH(0, 0, size.width, status + InkSpace.xl);
+    final strength = (offset / band).clamp(0.0, 1.0);
+    if (strength > 0) {
+      canvas.drawRect(
+        fade,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              color.withValues(alpha: strength),
+              color.withValues(alpha: 0),
+            ],
+          ).createShader(fade),
       );
-  @override
-  bool shouldRebuild(_ToolbarBand old) =>
-      old.extent != extent || old.color != color;
-}
-
-class _PinnedDelegate extends SliverPersistentHeaderDelegate {
-  _PinnedDelegate({required this.extent, required this.child});
-  final double extent;
-  final Widget child;
-  @override
-  double get minExtent => extent;
-  @override
-  double get maxExtent => extent;
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
-      child;
-  @override
-  bool shouldRebuild(_PinnedDelegate old) =>
-      old.extent != extent || old.child != child;
-}
-
-/// Volume and About tabs on the page background.
-class _TabStrip extends StatelessWidget {
-  const _TabStrip({
-    super.key,
-    required this.controller,
-    required this.volumes,
-    required this.onTap,
-    required this.height,
-  });
-  final TabController controller;
-  final int volumes;
-  final double height;
-  final ValueChanged<int> onTap;
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).scaffoldBackgroundColor,
-    child: Align(
-      alignment: AlignmentDirectional.bottomStart,
-      // Fixed tabs keep both labels on screen at any text size; long labels
-      // wrap to a second line instead of scrolling out of view.
-      child: InkBottomDivider(
-        // A clearly visible rule that fades out toward both edges.
-        ruleColor: Theme.of(context).colorScheme.onSurface
-            .withValues(alpha: .4),
-        child: TabBar(
-          dividerColor: Colors.transparent,
-          indicatorColor: Colors.transparent,
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          splashFactory: NoSplash.splashFactory,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w700),
-          key: const Key('series-tabs'),
-          controller: controller,
-          padding: const EdgeInsets.symmetric(horizontal: InkSpace.sm),
-          onTap: onTap,
-          tabs: [
-            for (final (key, label) in [
-              ('series-tab-volumes', context.tr('Volumes ({0})', [volumes])),
-              ('series-tab-about', context.tr('About')),
-            ])
-              Tab(
-                key: Key(key),
-                height: height,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: InkSpace.xs),
-                      child: Text(
-                        label,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 1,
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(
-                          end:
-                              controller.index ==
-                                  (key == 'series-tab-volumes' ? 0 : 1)
-                              ? 1.0
-                              : 0.0,
-                        ),
-                        duration: controller.animationDuration,
-                        curve: Curves.easeInOut,
-                        builder: (context, progress, _) => Container(
-                          width: 32 + 41 * progress,
-                          height: 2,
-                          decoration: BoxDecoration(
-                            color: InkoraTheme.brandColorOf(context)
-                                .withValues(alpha: progress),
-                            borderRadius: InkRadius.round,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// Moves the tab content horizontally without changing its scroll geometry.
-class _SlidingSeriesSliver extends SingleChildRenderObjectWidget {
-  const _SlidingSeriesSliver({required this.fraction, required Widget sliver})
-    : super(child: sliver);
-
-  final double fraction;
-
-  @override
-  _RenderSlidingSeriesSliver createRenderObject(BuildContext context) =>
-      _RenderSlidingSeriesSliver(fraction);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderSlidingSeriesSliver renderObject,
-  ) => renderObject.fraction = fraction;
-}
-
-class _RenderSlidingSeriesSliver extends RenderProxySliver {
-  _RenderSlidingSeriesSliver(this._fraction);
-
-  double _fraction;
-  double get _dx => _fraction * constraints.crossAxisExtent;
-
-  set fraction(double value) {
-    if (_fraction == value) return;
-    _fraction = value;
-    markNeedsPaint();
-    markNeedsSemanticsUpdate();
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    super.paint(context, offset + Offset(_dx, 0));
-  }
-
-  @override
-  void applyPaintTransform(RenderObject child, Matrix4 transform) {
-    super.applyPaintTransform(child, transform);
-    transform.translateByDouble(_dx, 0, 0, 1);
-  }
-
-  @override
-  bool hitTestChildren(
-    SliverHitTestResult result, {
-    required double mainAxisPosition,
-    required double crossAxisPosition,
-  }) =>
-      _fraction == 0 &&
-      super.hitTestChildren(
-        result,
-        mainAxisPosition: mainAxisPosition,
-        crossAxisPosition: crossAxisPosition,
+    }
+    final solid = ((offset - titleStart) / _approach + 1).clamp(0.0, 1.0);
+    if (solid > 0) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, size.width, band),
+        Paint()..color = color.withValues(alpha: solid),
       );
-}
-
-class _SeriesViewportClip extends CustomClipper<Rect> {
-  const _SeriesViewportClip(this.top);
-
-  final double top;
+    }
+  }
 
   @override
-  Rect getClip(Size size) =>
-      Rect.fromLTRB(0, top.clamp(0, size.height), size.width, size.height);
-
-  @override
-  bool shouldReclip(_SeriesViewportClip oldClipper) => top != oldClipper.top;
+  bool shouldRepaint(_ToolbarVeil old) => true;
 }

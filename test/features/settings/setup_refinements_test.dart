@@ -37,7 +37,7 @@ void main() {
           preferences: UiPreferences(
             locale: 'en',
             setupStep: 0,
-            appearance: AppAppearance.amoled,
+            appearance: AppAppearance.dark,
             reduceMotion: true,
           ),
         );
@@ -143,7 +143,7 @@ void main() {
           preferences: UiPreferences(
             locale: language,
             setupStep: 7,
-            appearance: AppAppearance.amoled,
+            appearance: AppAppearance.dark,
           ),
         );
         addTearDown(() => harness.close(tester));
@@ -203,7 +203,7 @@ void main() {
         preferences: const UiPreferences(
           locale: 'fr',
           setupStep: 3,
-          appearance: AppAppearance.amoled,
+          appearance: AppAppearance.dark,
         ),
       );
       addTearDown(() => harness.close(tester));
@@ -269,7 +269,7 @@ void main() {
           preferences: const UiPreferences(
             locale: 'fr',
             setupStep: 2,
-            appearance: AppAppearance.amoled,
+            appearance: AppAppearance.dark,
           ),
         );
         addTearDown(() => harness.close(tester));

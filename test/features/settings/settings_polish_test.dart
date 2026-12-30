@@ -15,8 +15,8 @@ void main() {
       tester,
     ) async {
       final original = UiPreferences(
-        appearance: AppAppearance.plum,
-        systemLightTheme: AppAppearance.rose,
+        appearance: AppAppearance.dark,
+        glassEffects: false,
         homePortraitColumns: 4,
         homeLandscapeColumns: 7,
         textScale: 1.2,

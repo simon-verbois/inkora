@@ -10,7 +10,7 @@ void main() {
   for (final theme in [
     InkoraTheme.light(),
     InkoraTheme.dark(),
-    InkoraTheme.dark(amoled: true),
+    InkoraTheme.dark(),
   ]) {
     for (final (size, scale) in [
       (const Size(390, 844), 1.0),

@@ -22,7 +22,7 @@
   "gallery_body": "Uma vista clara dos seus livros, do telemóvel numa mão ao tablet no sofá.",
   "shot_home": "Ecrã inicial do Inkora num telemóvel, com progresso de leitura e capas",
   "shot_series_tablet": "Detalhes de uma série num tablet, com informações e volumes lado a lado",
-  "shot_appearance": "Definições de aparência com temas e número de capas na vertical e na horizontal",
+  "shot_appearance": "Definições de aparência com os temas do sistema, claro e escuro e a opção de efeitos de vidro",
   "shot_download": "Confirmação da transferência de uma série antes de os livros entrarem na fila",
   "caption_appearance": "As suas cores. O tamanho das capas que prefere.",
   "caption_download": "Escolha o que leva consigo.",
@@ -43,12 +43,11 @@
   "quality_title": "Uma escolha para cada imagem.",
   "quality_body": "O redimensionamento de imagens, os filtros de cor, a nitidez e o pré-carregamento estão reunidos numa página, organizados por categoria.",
   "appearance_title": "Um espaço confortável para ler.",
-  "appearance_body": "Escolha entre doze paletas claras e escuras, siga o tema do sistema e ajuste as capas para cada orientação. Escolha os metadados apresentados nas páginas das séries e dos autores; as etiquetas e o idioma estão ocultos por predefinição.",
+  "appearance_body": "Siga o seu dispositivo, ou mantenha o tema claro ou escuro, e ajuste as capas a cada orientação. Desative os efeitos de vidro em dispositivos antigos.",
   "shot_ebook": "Detalhes de um livro eletrónico com capa, sinopse, autor e botão de leitura",
   "caption_ebook": "Cada livro eletrónico tem o seu lugar.",
   "shot_quality": "Definições de qualidade de imagem com redimensionamento, filtros de cor, nitidez e pré-carregamento num único formulário",
   "caption_quality": "Um conjunto de controlos de imagem para todos os formatos.",
   "shot_filters": "Painel de filtros do catálogo com ordenação, pesquisas guardadas e escolha de formatos",
-  "shot_metadata": "Definições de visibilidade dos metadados: idioma, etiquetas, géneros e funções dos colaboradores",
   "shot_gestures": "Painel de gestos personalizados com pré-visualização da área de leitura e margens do ecrã reservadas"
 }

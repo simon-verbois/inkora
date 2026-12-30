@@ -170,10 +170,10 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       await showAbout(tester);
-      // The synopsis always shows in full.
+      // Phones fold the synopsis; wide panes show it in full.
       expect(
         tester.widget<Text>(find.byKey(const Key('series-synopsis'))).maxLines,
-        isNull,
+        size.width < 840 ? 3 : null,
       );
       await harness.close(tester);
     });

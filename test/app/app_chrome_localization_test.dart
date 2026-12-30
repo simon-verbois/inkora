@@ -37,11 +37,10 @@ void main() {
             of: control,
             matching: find.byType(SegmentedButton<int>),
           );
-          await tester.ensureVisible(choices);
-          // ensureVisible can leave the control under the floating top bar.
-          await tester.drag(
-            find.byType(Scrollable).first,
-            const Offset(0, 160),
+          // Centred, the control is clear of both floating bars.
+          await Scrollable.ensureVisible(
+            tester.element(choices),
+            alignment: .5,
           );
           await tester.pumpAndSettle();
           expect(choices.hitTestable(), findsOneWidget);

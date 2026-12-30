@@ -84,7 +84,7 @@ void main() {
       ),
       covers: covers,
       preferences: const UiPreferences(
-        appearance: AppAppearance.forest,
+        appearance: AppAppearance.dark,
         locale: 'en',
       ),
       catalogue: [

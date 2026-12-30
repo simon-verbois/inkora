@@ -17,7 +17,7 @@ void main() {
   for (final appearance in [
     AppAppearance.light,
     AppAppearance.dark,
-    AppAppearance.amoled,
+    AppAppearance.dark,
   ]) {
     for (final size in [const Size(390, 844), const Size(1024, 768)]) {
       testWidgets(
@@ -52,9 +52,7 @@ void main() {
           final expected =
               (appearance == AppAppearance.light
                       ? InkoraTheme.light()
-                      : InkoraTheme.dark(
-                          amoled: appearance == AppAppearance.amoled,
-                        ))
+                      : InkoraTheme.dark())
                   .scaffoldBackgroundColor;
           Future<void> checkBackground(String frame) async {
             final boundary = tester.renderObject<RenderRepaintBoundary>(

@@ -89,7 +89,7 @@ void main() {
       covers: covers,
       preferences: const UiPreferences(
         locale: 'fr',
-        appearance: AppAppearance.ocean,
+        appearance: AppAppearance.dark,
       ),
       resumeEntries: [
         ResumeEntry(
@@ -240,9 +240,6 @@ void main() {
     await capture('06-reading-progress-dialog');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    if (find.byKey(const Key('series-tab-volumes')).evaluate().isNotEmpty) {
-      await tap('series-tab-volumes');
-    }
     await capture('07-volumes-initial');
     await tap('volume-mark-read-v3');
     await capture('08-mark-read-confirmation');
@@ -274,9 +271,6 @@ void main() {
     );
     router.go('/catalogue/series/series-a');
     await tester.pumpAndSettle();
-    if (find.byKey(const Key('series-tab-volumes')).evaluate().isNotEmpty) {
-      await tap('series-tab-volumes');
-    }
     await capture('11-volumes-landscape');
     await tap('detail-download');
     await capture('12-download-dialog-landscape');

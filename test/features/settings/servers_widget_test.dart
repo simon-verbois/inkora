@@ -429,8 +429,6 @@ void main() {
     await tester.tap(find.text('Moonlit District'));
     await tester.pumpAndSettle();
     expect(find.text('Browse books'), findsNothing);
-    await tester.tap(find.byKey(const Key('series-tab-volumes')));
-    await tester.pumpAndSettle();
     final volume = find.byKey(const ValueKey('volume-book-a'));
     await tester.scrollUntilVisible(
       volume,

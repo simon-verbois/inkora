@@ -87,14 +87,14 @@ const settingsSections = [
     'Appearance',
     'Theme and colours',
     SettingsGroup.appearance,
-    keywords: 'theme, dark, light, sepia, AMOLED, black, colours, palette, night, system',
+    keywords: 'theme, dark, light, colours, night, system, glass, effects, performance, battery',
   ),
   SettingsSection(
     'library-display',
     'Library display',
-    'Grid or list, covers per row and information cards',
+    'Grid or list and covers per row',
     SettingsGroup.appearance,
-    keywords: 'libraries, layout, grid, list, covers, columns, home, series page, book page, information card, genres, writer, penciller, publisher, tags, websites, metadata',
+    keywords: 'libraries, layout, grid, list, covers, columns, home',
   ),
   SettingsSection(
     'language',

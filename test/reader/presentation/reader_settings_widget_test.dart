@@ -67,7 +67,7 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: InkoraTheme.forest(),
+            theme: InkoraTheme.dark(),
             home: Builder(
               builder: (context) {
                 root = context;

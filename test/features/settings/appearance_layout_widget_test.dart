@@ -29,8 +29,6 @@ void main() {
           final router = harness.container.read(routerProvider);
           router.go('/settings/appearance');
           await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const Key('follow-system-theme')));
-          await tester.pumpAndSettle();
           final colors = <Color>{};
           for (final appearance in AppAppearance.values.skip(1)) {
             final tile = find.byKey(ValueKey('theme-${appearance.name}'));

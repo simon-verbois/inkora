@@ -62,9 +62,8 @@ void main() {
     });
   }
 
-  test('Inkora is the default dark theme and carries the icon colours', () {
-    expect(const UiPreferences().darkTheme, AppAppearance.inkora);
-    final theme = InkoraTheme.forAppearance(AppAppearance.inkora);
+  test('the dark theme carries the icon colours', () {
+    final theme = InkoraTheme.forAppearance(AppAppearance.dark);
     final colors = theme.extension<InkoraColors>()!;
     expect(colors.brand, const Color(0xFFE9B774));
     expect(colors.brandGradient, hasLength(3));
@@ -76,21 +75,6 @@ void main() {
           .brand,
       const Color(0xFF74481C),
     );
-    // The other dark themes share the icon's gold foil for the wordmark.
-    for (final appearance in [
-      AppAppearance.dark,
-      AppAppearance.amoled,
-      AppAppearance.ocean,
-      AppAppearance.forest,
-    ]) {
-      expect(
-        InkoraTheme.forAppearance(appearance)
-            .extension<InkoraColors>()!
-            .brandGradient,
-        hasLength(3),
-        reason: appearance.name,
-      );
-    }
   });
 
   test('artwork overlays do not depend on the appearance', () {

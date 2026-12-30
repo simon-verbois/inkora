@@ -46,7 +46,7 @@ void main() {
         });
         await tester.pumpWidget(
           localizedApp(
-            theme: InkoraTheme.ocean(),
+            theme: InkoraTheme.dark(),
             locale: locale,
             textScale: 2,
             home: Scaffold(

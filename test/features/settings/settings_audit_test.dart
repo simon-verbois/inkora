@@ -271,10 +271,9 @@ void main() {
         () => UiPreferencesStore(harness.database).watch().first,
       ))!;
       expect(saved.catalogueListView, isTrue);
-      // The info-card editors moved here, without the "cell" jargon.
-      expect(find.text('Series page'), findsOneWidget);
-      expect(find.text('Book page'), findsOneWidget);
-      expect(find.textContaining('cell'), findsNothing);
+      // Series and book pages have nothing to configure.
+      expect(find.text('Series page'), findsNothing);
+      expect(find.text('Book page'), findsNothing);
       await harness.close(tester);
     });
 
@@ -283,7 +282,7 @@ void main() {
       final harness = await _open(tester, '/settings/appearance');
       expect(find.byKey(const Key('catalogue-layout')), findsNothing);
       expect(find.text('Series page'), findsNothing);
-      expect(find.byKey(const Key('follow-system-theme')), findsOneWidget);
+      expect(find.byKey(const ValueKey('theme-system')), findsOneWidget);
       await harness.close(tester);
     });
   });

@@ -35,7 +35,7 @@ Future<void> _pump(
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(
     localizedApp(
-      theme: InkoraTheme.forest(),
+      theme: InkoraTheme.dark(),
       locale: locale,
       textScale: 2,
       home: Scaffold(
@@ -93,7 +93,7 @@ void main() {
         ];
         await tester.pumpWidget(
           MaterialApp(
-            theme: InkoraTheme.forest(),
+            theme: InkoraTheme.dark(),
             home: MediaQuery(
               data: MediaQueryData(textScaler: TextScaler.linear(scale)),
               child: Scaffold(
@@ -145,7 +145,7 @@ void main() {
       const capture = Key('website-links-capture');
       await tester.pumpWidget(
         MaterialApp(
-          theme: InkoraTheme.dark(amoled: true),
+          theme: InkoraTheme.dark(),
           home: Scaffold(
             body: RepaintBoundary(
               key: capture,

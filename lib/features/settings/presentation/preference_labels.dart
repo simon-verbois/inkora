@@ -4,18 +4,7 @@ import '../domain/ui_preferences.dart';
 String appearanceLabel(AppAppearance appearance) => switch (appearance) {
   AppAppearance.system => 'System',
   AppAppearance.light => 'Light',
-  AppAppearance.inkora => 'Inkora',
   AppAppearance.dark => 'Dark',
-  AppAppearance.amoled => 'AMOLED',
-  AppAppearance.sepia => 'Sepia',
-  AppAppearance.ocean => 'Ocean',
-  AppAppearance.forest => 'Forest',
-  AppAppearance.pearl => 'Pearl',
-  AppAppearance.rose => 'Rose',
-  AppAppearance.midnight => 'Midnight',
-  AppAppearance.plum => 'Plum',
-  AppAppearance.mint => 'Mint',
-  AppAppearance.lavender => 'Lavender',
 };
 String gesturePresetLabel(GesturePreset preset) => switch (preset) {
   GesturePreset.systemNavigation => 'Easy system back',

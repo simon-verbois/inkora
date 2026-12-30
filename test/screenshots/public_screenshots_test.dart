@@ -61,8 +61,10 @@ void main() {
   testWidgets(
     'capture English public app screenshots with demonstration content',
     (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
+      // Drawn and captured at the same density: the glass shader places itself
+      // in physical pixels.
+      tester.view.physicalSize = const Size(390, 844) * 2;
+      tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final reviewDirectory =
@@ -259,6 +261,11 @@ void main() {
       }
       const key = Key('public-screenshot');
       await harness.mount(tester, captureKey: key);
+      // Run with --enable-impeller: the glass shader loads outside fake time.
+      await tester.runAsync(
+        () => ui.FragmentProgram.fromAsset('assets/shaders/glass.frag'),
+      );
+      await tester.pumpAndSettle();
       Future<void> capture(String filename, {bool public = true}) async {
         await settleReaderImages(tester);
         expect(tester.takeException(), isNull);
@@ -288,7 +295,7 @@ void main() {
           ('tablet', const Size(1280, 900)),
           ('tablet-portrait', const Size(800, 1200)),
         ]) {
-          tester.view.physicalSize = size;
+          tester.view.physicalSize = size * 2;
           for (final (name, path) in [
             ('home', '/'),
             ('volumes', '/catalogue/series/series-0'),
@@ -329,7 +336,7 @@ void main() {
           }
         }
         // The single page of Settings, scrolled through to its end.
-        tester.view.physicalSize = const Size(390, 844);
+        tester.view.physicalSize = const Size(390, 844) * 2;
         router.go('/settings');
         await tester.pumpAndSettle();
         for (final name in ['scrolled', 'end']) {
@@ -469,9 +476,9 @@ void main() {
       await tester.pumpAndSettle();
       await chooseSetupMode(tester, 'manga');
       FocusManager.instance.primaryFocus?.unfocus();
-      Scrollable.of(
-        tester.element(find.byKey(const Key('reader-mode-selector'))),
-      ).position.jumpTo(0);
+      Scrollable.of(tester.element(find.byKey(const Key('library-profile'))))
+          .position
+          .jumpTo(0);
       await tester.pumpAndSettle();
       await capture('phone-setup-library');
       await tester.runAsync(
@@ -481,7 +488,7 @@ void main() {
       );
       router.go('/');
       await tester.pumpAndSettle();
-      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.physicalSize = const Size(1280, 900) * 2;
       tester
           .state<ScrollableState>(
             find

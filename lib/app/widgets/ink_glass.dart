@@ -15,6 +15,19 @@ import '../theme/inkora_theme.dart';
 /// Use it for the few floating bars, controls and sheets only, never for list
 /// or grid items and never over reader pages. Keep [backdrop] to small controls
 /// at the top; anything large or sitting over text is tinted.
+/// Fades the glass below it. An [Opacity] around a backdrop filter would give
+/// it an empty layer to sample, so each pane fades itself instead.
+class InkGlassFade extends InheritedWidget {
+  const InkGlassFade({super.key, required this.opacity, required super.child});
+  final double opacity;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<InkGlassFade>()?.opacity ?? 1;
+
+  @override
+  bool updateShouldNotify(InkGlassFade old) => old.opacity != opacity;
+}
+
 class InkGlass extends StatefulWidget {
   const InkGlass({
     super.key,
@@ -24,6 +37,7 @@ class InkGlass extends StatefulWidget {
     this.backdrop = true,
     this.outlined = true,
     this.interactive = false,
+    this.labelled = false,
   });
   final Widget child;
   final BorderRadius radius;
@@ -37,6 +51,10 @@ class InkGlass extends StatefulWidget {
 
   /// Swells and lights up under the finger.
   final bool interactive;
+
+  /// Small text sits on the pane: it tones down harder what would compete with
+  /// it, such as a white cover title in a dark theme.
+  final bool labelled;
 
   /// Default fill alpha. The clear pane relies on the shader's tone mapping
   /// and on text shadows for legibility; a tinted pane hides what it covers.
@@ -99,7 +117,8 @@ class _InkGlassState extends State<InkGlass> {
           ),
         );
     final dark = theme.brightness == Brightness.dark;
-    final painted = CustomPaint(
+    final fade = InkGlassFade.of(context);
+    final content = CustomPaint(
       // The shader lights its own rim.
       foregroundPainter: widget.outlined && (solid || shader == null)
           ? _Rim(
@@ -122,6 +141,8 @@ class _InkGlassState extends State<InkGlass> {
               ),
       ),
     );
+    // Kept in the tree at full strength, so that fading never rebuilds the pane.
+    final painted = Opacity(opacity: fade, child: content);
     final pane = ClipRRect(
       borderRadius: widget.radius,
       child: solid || !widget.backdrop
@@ -129,14 +150,15 @@ class _InkGlassState extends State<InkGlass> {
           : _Backdrop(
               shader: shader,
               radius: widget.radius.topLeft.x,
-              tone: dark ? .42 : -.25,
+              tone: (dark ? .42 : -.25) * (widget.labelled ? 1.6 : 1),
               pixelRatio: MediaQuery.devicePixelRatioOf(context),
+              fade: fade,
               child: painted,
             ),
     );
     final surface = solid
         ? pane
-        : CustomPaint(painter: _Shadow(widget.radius, dark), child: pane);
+        : CustomPaint(painter: _Shadow(widget.radius, dark, fade), child: pane);
     return widget.interactive && !solid
         ? _Press(radius: widget.radius, child: surface)
         : surface;
@@ -240,9 +262,10 @@ class _Glow extends CustomPainter {
 /// The drop shadow that lifts the pane off the page. It is painted outside the
 /// pane only, so the glass never samples its own shadow.
 class _Shadow extends CustomPainter {
-  const _Shadow(this.radius, this.dark);
+  const _Shadow(this.radius, this.dark, this.fade);
   final BorderRadius radius;
   final bool dark;
+  final double fade;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -258,14 +281,15 @@ class _Shadow extends CustomPainter {
       ..drawRRect(
         pane.shift(const Offset(0, 6)),
         Paint()
-          ..color = Color(dark ? 0x80000000 : 0x33000000)
+          ..color = Color.fromRGBO(0, 0, 0, (dark ? .5 : .2) * fade)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
       )
       ..restore();
   }
 
   @override
-  bool shouldRepaint(_Shadow old) => old.radius != radius || old.dark != dark;
+  bool shouldRepaint(_Shadow old) =>
+      old.radius != radius || old.dark != dark || old.fade != fade;
 }
 
 /// The lit rim: bright along the top, fading down the sides.
@@ -304,10 +328,11 @@ class _Backdrop extends SingleChildRenderObjectWidget {
     required this.radius,
     required this.tone,
     required this.pixelRatio,
+    required this.fade,
     required super.child,
   });
   final ui.FragmentShader? shader;
-  final double radius, tone, pixelRatio;
+  final double radius, tone, pixelRatio, fade;
 
   @override
   _RenderBackdrop createRenderObject(BuildContext context) =>
@@ -323,7 +348,7 @@ class _Backdrop extends SingleChildRenderObjectWidget {
 class _RenderBackdrop extends RenderProxyBox {
   ui.FragmentShader? _shader;
   static const double _sigma = 2;
-  double _radius = 0, _tone = 0, _pixelRatio = 1;
+  double _radius = 0, _tone = 0, _pixelRatio = 1, _fade = 1;
   Rect _painted = Rect.zero;
   bool _watching = false;
 
@@ -332,6 +357,7 @@ class _RenderBackdrop extends RenderProxyBox {
     _radius = widget.radius;
     _tone = widget.tone;
     _pixelRatio = widget.pixelRatio;
+    _fade = widget.fade;
     markNeedsPaint();
   }
 
@@ -397,6 +423,7 @@ class _RenderBackdrop extends RenderProxyBox {
         _pixelRatio,
         // Radius of the softening taps.
         _sigma * 1.25 * _pixelRatio,
+        _fade,
       ];
       for (var i = 0; i < values.length; i++) {
         shader.setFloat(i + 2, values[i]);

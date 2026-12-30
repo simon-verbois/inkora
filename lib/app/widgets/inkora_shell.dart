@@ -229,14 +229,15 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
                 child: child!,
               ),
             ),
-            // Dims what passes under the glass bar, so that its text does not
-            // compete with the labels. A plain gradient: no layer, no blur.
+            // Fades what reaches the bottom edge, mirroring the toolbar's veil.
+            // It stays low: the glass bar needs the covers behind it to refract.
+            // A plain gradient: no layer, no blur.
             if (show)
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
-                height: barExtent + InkSpace.sm,
+                height: media.padding.bottom + InkSpace.xl,
                 child: const _BottomFade(),
               ),
             if (show)
@@ -341,12 +342,7 @@ class _BottomFade extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            stops: const [0, .4, 1],
-            colors: [
-              page.withValues(alpha: 0),
-              page.withValues(alpha: .82),
-              page,
-            ],
+            colors: [page.withValues(alpha: 0), page],
           ),
         ),
       ),

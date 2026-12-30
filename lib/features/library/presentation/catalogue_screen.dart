@@ -12,6 +12,7 @@ import '../../../app/theme/inkora_theme.dart';
 import '../../../app/widgets/ink_bottom_bar.dart' show InkNavDestination;
 import '../../../app/widgets/ink_filter_bar.dart';
 import '../../../app/widgets/ink_filter_group.dart';
+import '../../../app/widgets/ink_retreat.dart';
 import '../../../app/widgets/ink_screen_header.dart';
 import '../../../app/widgets/ink_surface.dart';
 import '../../../app/widgets/inkora_shell.dart';
@@ -101,6 +102,9 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
   // away while the list scrolls down and return as soon as it scrolls up.
   double _filtersExtent = 56;
   bool _filtersShown = true;
+  // Distance scrolled one way since the finger last turned round.
+  double _filtersTravel = 0;
+  static const _filtersThreshold = 24.0;
   double? _tailHeight;
   Widget? _tailSliver;
   bool _showUnavailable = false;
@@ -941,9 +945,6 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
         setState(() => _filtersExtent = box.size.height);
       }
     });
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 180);
     return Stack(
       children: [
         Positioned.fill(
@@ -960,21 +961,9 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
             excluding: !_filtersShown,
             child: IgnorePointer(
               ignoring: !_filtersShown,
-              child: AnimatedSlide(
-                // Slides up behind the toolbar and fades out.
-                offset: Offset(0, _filtersShown ? 0 : -1),
-                duration: duration,
-                curve: Curves.easeOut,
-                child: KeyedSubtree(
-                  key: _filtersKey,
-                  child: Visibility(
-                    visible: _filtersShown,
-                    maintainState: true,
-                    maintainAnimation: true,
-                    maintainSize: true,
-                    child: filters,
-                  ),
-                ),
+              child: InkRetreat(
+                shown: _filtersShown,
+                child: KeyedSubtree(key: _filtersKey, child: filters),
               ),
             ),
           ),
@@ -993,12 +982,16 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     final pixels = notification.metrics.pixels;
     final delta = notification is ScrollUpdateNotification
         ? notification.scrollDelta ?? 0
-        : 0;
-    final shown = pixels <= 1
+        : 0.0;
+    // It takes some travel one way, so a finger that wavers changes nothing.
+    if (delta * _filtersTravel < 0) _filtersTravel = 0;
+    _filtersTravel += delta;
+    // A screen reader keeps them in place.
+    final shown = pixels <= 1 || MediaQuery.accessibleNavigationOf(context)
         ? true
-        : delta > 1 && pixels > _filtersExtent
+        : _filtersTravel > _filtersThreshold && pixels > _filtersExtent
         ? false
-        : delta < -1
+        : _filtersTravel < -_filtersThreshold
         ? true
         : _filtersShown;
     if (shown != _filtersShown) setState(() => _filtersShown = shown);

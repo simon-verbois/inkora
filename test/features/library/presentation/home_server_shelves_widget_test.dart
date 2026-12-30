@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
+import 'package:inkora/app/widgets/ink_glass.dart';
 import 'package:inkora/features/library/application/catalogue_providers.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
 import 'package:inkora/features/library/domain/home_shelf.dart';
@@ -115,6 +116,13 @@ void main() {
       expect(tester.getTopLeft(filters), rest);
       // Scrolling down slides them out of view.
       await tester.drag(list, const Offset(0, -500));
+      // They fade on the way out rather than vanishing at once.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final leaving = tester
+          .widget<InkGlassFade>(find.byType(InkGlassFade))
+          .opacity;
+      expect(leaving, inExclusiveRange(0, 1));
       await tester.pumpAndSettle();
       expect(tester.getBottomLeft(filters).dy, lessThanOrEqualTo(rest.dy));
       // Scrolling back up brings them straight back.

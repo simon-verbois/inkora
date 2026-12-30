@@ -208,17 +208,12 @@ class _StatusVeil extends StatelessWidget {
     child: IgnorePointer(
       child: Container(
         key: const Key('toolbar-fade'),
-        height: MediaQuery.paddingOf(context).top + InkSpace.xl + InkSpace.md,
+        height: MediaQuery.paddingOf(context).top + InkSpace.xl,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            stops: const [0, .4, 1],
-            colors: [
-              canvas,
-              canvas.withValues(alpha: .82),
-              canvas.withValues(alpha: 0),
-            ],
+            colors: [canvas, canvas.withValues(alpha: 0)],
           ),
         ),
       ),

@@ -19,6 +19,13 @@ abstract final class InkoraMotion {
     stiffness: 260,
     ratio: .75,
   );
+
+  /// A row of choices leaving on the way down a list, without bouncing.
+  static final retreatSpring = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 500,
+    ratio: 1,
+  );
   static const navigationIndicator = Duration(milliseconds: 200);
   static const navigationViewport = Duration(milliseconds: 310);
   static const tab = Duration(milliseconds: 120);

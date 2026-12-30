@@ -10,6 +10,17 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.53.3] - 2026-12-30
+
+### Fixed
+
+- The Home filters now glide up and fade out instead of disappearing at once,
+  and a small wobble of your finger no longer brings them back and forth.
+- The bottom bar now shows your covers through its glass, like the top buttons,
+  instead of looking milky white.
+- Content fades out more smoothly at the top and bottom edges, the same way at
+  both ends.
+
 ## [2026.53.2] - 2026-12-30
 
 ### Changed

@@ -13,6 +13,8 @@ uniform float u_shift;
 uniform float u_tone;
 uniform float u_pixel;
 uniform float u_soft;
+// 0 to 1: the pane leaving or arriving.
+uniform float u_fade;
 uniform sampler2D u_texture;
 
 out vec4 fragColor;
@@ -72,5 +74,6 @@ void main() {
   float glow = exp(-max(inside, 0.0) / (5.0 * u_pixel));
   color += rim * (0.10 + 0.62 * pow(facing, 3.0)) +
       glow * (0.04 + 0.12 * facing * facing);
-  fragColor = vec4(clamp(color, 0.0, 1.0), alpha);
+  // Premultiplied over the untouched backdrop, so a fade needs no extra layer.
+  fragColor = vec4(clamp(color, 0.0, 1.0), alpha) * u_fade;
 }

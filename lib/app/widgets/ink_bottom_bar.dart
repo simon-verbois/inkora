@@ -564,6 +564,7 @@ class _InkNavigationBarState extends State<InkNavigationBar>
                 // Built once: only the drop and the colors move.
                 final glass = Positioned.fill(
                   child: InkOverlaySurface(
+                    labelled: true,
                     stadium: true,
                     interactive: false,
                     child: const SizedBox.expand(),
@@ -659,7 +660,7 @@ class _InkNavigationBarState extends State<InkNavigationBar>
     final scheme = Theme.of(context).colorScheme;
     final brand = InkoraTheme.brandColorOf(context);
     final selected = destination == widget.selected;
-    final color = selected ? brand : scheme.onSurfaceVariant;
+    final color = selected ? brand : scheme.onSurface;
     return Semantics(
       button: true,
       selected: selected,

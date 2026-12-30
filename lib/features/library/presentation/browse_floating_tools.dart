@@ -28,6 +28,7 @@ class BrowseFloatingAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkOverlaySurface(
+    backdrop: false,
     circular: true,
     child: IconButton(
       tooltip: tooltip,

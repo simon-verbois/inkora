@@ -1,9 +1,24 @@
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shared route, control, scroll and sheet timings (ADR-075).
 abstract final class InkoraMotion {
   static const route = Duration(milliseconds: 240);
   static const routeReverse = route;
+
+  /// The bouncy spring everything made of glass moves with.
+  static const glassSpring = SpringDescription(
+    mass: 1,
+    stiffness: 420,
+    damping: 24,
+  );
+
+  /// The lens sliding from one tab to another.
+  static final tabSpring = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 260,
+    ratio: .75,
+  );
   static const navigationIndicator = Duration(milliseconds: 200);
   static const navigationViewport = Duration(milliseconds: 310);
   static const tab = Duration(milliseconds: 120);
@@ -55,4 +70,19 @@ class InkoraViewportMotion extends InheritedWidget {
   @override
   bool updateShouldNotify(InkoraViewportMotion oldWidget) =>
       oldWidget.active != active;
+}
+
+extension GlassSpring on AnimationController {
+  /// Springs an unbounded controller to [target], keeping its momentum.
+  void springTo(double target, {double? velocity}) {
+    animateWith(
+      SpringSimulation(
+        InkoraMotion.glassSpring,
+        value,
+        target,
+        velocity ?? this.velocity,
+        snapToEnd: true,
+      ),
+    );
+  }
 }

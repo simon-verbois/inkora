@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/l10n/app_strings.dart';
 import '../../features/connection/application/session_controller.dart';
 import '../../features/library/presentation/library_drawer.dart';
+import '../../features/library/presentation/series_detail_screen.dart';
 import '../../features/updates/presentation/update_prompt.dart';
 import '../icons/inkora_icons.dart';
 import '../theme/inkora_motion.dart';
@@ -188,9 +189,11 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
         final actions = _bar.actions;
         final showActions = show && actions != null && !actions.isEmpty;
         final media = MediaQuery.of(context);
-        final bottom = showActions
-            ? InkBottomBarMetrics.actionsReserve(context)
-            : 0.0;
+        // Pages scroll under the floating bar and keep their end clear of it.
+        final barExtent = show ? InkNavigationBar.extentOf(context) : 0.0;
+        final bottom =
+            barExtent +
+            (showActions ? InkBottomBarMetrics.actionsReserve(context) : 0.0);
         final content = InkBottomBarScope(controller: _bar, child: child!);
         final viewport = RepaintBoundary(
           key: _viewportKey,
@@ -209,26 +212,43 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
               if (showActions)
                 Positioned(
                   right: InkSpace.lg,
-                  bottom: InkSpace.lg,
+                  bottom: barExtent + InkSpace.lg,
                   child: InkBottomBarActionsRow(actions: actions),
                 ),
             ],
           ),
         );
-        return Column(
+        return Stack(
+          fit: StackFit.expand,
           children: [
-            Expanded(
-              child: AnimatedBuilder(
-                animation: _slide,
-                child: viewport,
-                builder: (context, child) => InkoraViewportMotion(
-                  active: _slide.isAnimating,
-                  child: child!,
-                ),
+            AnimatedBuilder(
+              animation: _slide,
+              child: viewport,
+              builder: (context, child) => InkoraViewportMotion(
+                active: _slide.isAnimating,
+                child: child!,
               ),
             ),
+            // Dims what passes under the glass bar, so that its text does not
+            // compete with the labels. A plain gradient: no layer, no blur.
             if (show)
-              InkNavigationBar(selected: destination, onSelect: _select),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: barExtent + InkSpace.sm,
+                child: const _BottomFade(),
+              ),
+            if (show)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: InkNavigationBar(
+                  selected: destination,
+                  onSelect: _select,
+                ),
+              ),
           ],
         );
       },
@@ -239,9 +259,18 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
   Widget build(BuildContext context) {
     final offline = ref.watch(sessionProvider.select((s) => s.offline));
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // Lists scroll under the status bar and fade out there, and a series page
+    // draws its cover up to the top. The offline banner still needs the inset.
+    final immersive =
+        !offline &&
+        (_scrollsUnderStatusBar(widget.currentPath) ||
+            MediaQuery.sizeOf(context).width <
+                    SeriesDetailScreen.paneBreakpoint &&
+                _isSeriesPage(widget.currentPath));
     return InkNestedBackScope(
       child: Scaffold(
         body: SafeArea(
+          top: !immersive,
           bottom: false,
           child: Column(
             children: [
@@ -274,6 +303,49 @@ class _InkoraShellState extends ConsumerState<InkoraShell>
                       _pages(context, widget.child, keyboard: keyboard),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The destinations under a floating toolbar, which handles the inset itself.
+bool _scrollsUnderStatusBar(String path) =>
+    path == InkNavDestination.home.path ||
+    path == InkNavDestination.downloads.path ||
+    path == InkNavDestination.settings.path ||
+    path.startsWith('/library/');
+
+/// Also true for the reader opened above a series, so the page underneath
+/// does not move.
+bool _isSeriesPage(String path) {
+  final segments = Uri(path: path).pathSegments;
+  final kind = segments.indexOf('series');
+  return kind > 0 &&
+      segments.length > kind + 1 &&
+      (segments[kind - 1] == 'catalogue' || segments[kind - 1] == 'detail');
+}
+
+class _BottomFade extends StatelessWidget {
+  const _BottomFade();
+
+  @override
+  Widget build(BuildContext context) {
+    final page = Theme.of(context).scaffoldBackgroundColor;
+    return IgnorePointer(
+      child: DecoratedBox(
+        key: const Key('navigation-fade'),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, .4, 1],
+            colors: [
+              page.withValues(alpha: 0),
+              page.withValues(alpha: .82),
+              page,
             ],
           ),
         ),

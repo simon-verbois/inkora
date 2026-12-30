@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/inkora_theme.dart';
+import 'ink_glass.dart';
 
 /// A single painted surface: alpha affects its fill, never its text or icons.
-/// No backdrop capture/blur or per-item compositing layer is introduced.
+/// No backdrop capture/blur or per-item compositing layer is introduced:
+/// only [InkOverlaySurface] is glass.
 class InkSurface extends StatelessWidget {
   const InkSurface({
     super.key,
@@ -57,7 +59,7 @@ class InkSurface extends StatelessWidget {
   }
 }
 
-/// Fixed subtle translucency for framed headers and modal sheets.
+/// Floating headers, bars and round controls: a pane of [InkGlass].
 class InkOverlaySurface extends StatelessWidget {
   const InkOverlaySurface({
     super.key,
@@ -65,19 +67,27 @@ class InkOverlaySurface extends StatelessWidget {
     this.outlined = true,
     this.circular = false,
     this.stadium = false,
+    this.backdrop = true,
+    this.interactive,
   });
-  static const opacity = .96;
   final Widget child;
   final bool outlined;
   final bool circular;
   final bool stadium;
 
+  /// See [InkGlass.interactive]; clear controls answer to the finger by default.
+  final bool? interactive;
+
+  /// See [InkGlass.backdrop]; false for large surfaces and
+  /// those sitting over text.
+  final bool backdrop;
+
   @override
-  Widget build(BuildContext context) => InkSurface(
-    opacity: opacity,
+  Widget build(BuildContext context) => InkGlass(
+    backdrop: backdrop,
+    interactive: interactive ?? backdrop,
     outlined: outlined,
-    circular: circular,
-    stadium: stadium,
-    child: child,
+    radius: circular || stadium ? InkRadius.round : InkRadius.large,
+    child: Material(type: MaterialType.transparency, child: child),
   );
 }

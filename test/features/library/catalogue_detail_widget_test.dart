@@ -246,16 +246,20 @@ void main() {
               findsNothing,
             );
           }
-          {
+          // Compact pages fill the top with the cover; panes keep the card.
+          final art = find.byKey(const Key('series-hero-art'));
+          if (art.evaluate().isNotEmpty) {
+            expect(tester.getRect(art).top, 0);
+            expect(tester.getSize(art).width, size.width);
+          } else {
             final cover = find.descendant(
               of: find.byType(SeriesHero),
               matching: find.byType(BookCover),
             );
-            final title = find.byKey(const Key('series-title'));
             expect(tester.getSize(cover).width, lessThanOrEqualTo(180));
-            if (scale == 1 && size.width >= 390) {
+            if (scale == 1) {
               expect(
-                tester.getTopLeft(title).dx,
+                tester.getTopLeft(find.byKey(const Key('series-title'))).dx,
                 greaterThan(tester.getTopRight(cover).dx),
               );
             }

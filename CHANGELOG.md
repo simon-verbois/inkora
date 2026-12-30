@@ -10,6 +10,22 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.53.2] - 2026-12-30
+
+### Changed
+
+- New liquid glass look: the navigation bar, toolbars, floating buttons and
+  panels float over your covers. High contrast keeps them solid, and reader
+  controls are unchanged.
+- A glass lens slides and stretches from one tab to the next, and you can drag
+  it with your finger. Content fades out at the top and bottom of the screen, and the
+  bar is smaller.
+- Glass buttons swell and light up under your finger.
+- On Android, the app asks for the screen's highest refresh rate.
+- On phones, a series page opens on its cover filling the top of the screen,
+  with Download volumes among the floating buttons.
+- New app icon.
+
 ## [2026.53.1] - 2026-12-29
 
 ### Fixed

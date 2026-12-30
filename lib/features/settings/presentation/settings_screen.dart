@@ -120,10 +120,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         preferences == null ? null : context.tr(value(preferences));
     return Scaffold(
       // The same toolbar as Home: the title and the search at the top right.
-      appBar: AppBar(
+      extendBodyBehindAppBar: true,
+      appBar: InkGlassToolbar(
         key: const Key('settings-header'),
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false,
         title: const InkToolbarTitle(LText('Settings')),
         actions: [
           InkHeaderSearch(
@@ -143,72 +142,80 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           ),
         ],
       ),
-      body: InkContent(
-        maxWidth: InkoraLayout.maxSettingsWidth,
-        child: SingleChildScrollView(
-          key: const Key('settings-index-scroll'),
-          padding: EdgeInsets.fromLTRB(
-            InkoraLayout.settingsPageInset,
-            0,
-            InkoraLayout.settingsPageInset,
-            InkSpace.xl + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SettingsHeading(
-                SettingsGroup.account.label,
-                key: const ValueKey('settings-group-account'),
-                first: true,
-              ),
-              _pageRow('servers'),
-              SettingsHeading(
-                SettingsGroup.reading.label,
-                key: const ValueKey('settings-group-reading'),
-              ),
-              _pageRow('reading'),
-              _pageRow('quality'),
-              _pageRow(
-                'gestures',
-                subtitle: current((p) => gesturePresetLabel(p.gestures.preset)),
-              ),
-              KeyedSubtree(
-                key: _anchors['reader'],
-                child: const ReaderDeviceSettings(),
-              ),
-              SettingsHeading(
-                SettingsGroup.appearance.label,
-                key: const ValueKey('settings-group-appearance'),
-              ),
-              _pageRow(
-                'appearance',
-                subtitle: current((p) => appearanceLabel(p.appearance)),
-              ),
-              _pageRow('library-display'),
-              KeyedSubtree(
-                key: _anchors['language'],
-                child: const LanguageSettings(
-                  showTitle: false,
-                  detailed: false,
+      body: Builder(
+        // The inset below the toolbar is only visible under the Scaffold.
+        builder: (bodyContext) => InkContent(
+          maxWidth: InkoraLayout.maxSettingsWidth,
+          child: SingleChildScrollView(
+            key: const Key('settings-index-scroll'),
+            padding: EdgeInsets.fromLTRB(
+              InkoraLayout.settingsPageInset,
+              InkScreenHeader.bodyInset(bodyContext),
+              InkoraLayout.settingsPageInset,
+              InkSpace.xl + MediaQuery.paddingOf(bodyContext).bottom,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SettingsHeading(
+                  SettingsGroup.account.label,
+                  key: const ValueKey('settings-group-account'),
+                  first: true,
                 ),
-              ),
-              SettingsHeading('Accessibility', key: _anchors['accessibility']),
-              const AccessibilitySettings(),
-              SettingsHeading(
-                SettingsGroup.data.label,
-                key: const ValueKey('settings-group-data'),
-              ),
-              _pageRow('downloads'),
-              _pageRow('transfer'),
-              _pageRow('diagnostics'),
-              const SizedBox(height: InkSpace.sm),
-              const InkDivider(height: InkSpace.sm),
-              InkSettingTile(
-                key: const Key('settings-entry-about'),
-                title: context.tr('About Inkora'),
-                onTap: () => context.push('/about'),
-              ),
-            ],
+                _pageRow('servers'),
+                SettingsHeading(
+                  SettingsGroup.reading.label,
+                  key: const ValueKey('settings-group-reading'),
+                ),
+                _pageRow('reading'),
+                _pageRow('quality'),
+                _pageRow(
+                  'gestures',
+                  subtitle: current(
+                    (p) => gesturePresetLabel(p.gestures.preset),
+                  ),
+                ),
+                KeyedSubtree(
+                  key: _anchors['reader'],
+                  child: const ReaderDeviceSettings(),
+                ),
+                SettingsHeading(
+                  SettingsGroup.appearance.label,
+                  key: const ValueKey('settings-group-appearance'),
+                ),
+                _pageRow(
+                  'appearance',
+                  subtitle: current((p) => appearanceLabel(p.appearance)),
+                ),
+                _pageRow('library-display'),
+                KeyedSubtree(
+                  key: _anchors['language'],
+                  child: const LanguageSettings(
+                    showTitle: false,
+                    detailed: false,
+                  ),
+                ),
+                SettingsHeading(
+                  'Accessibility',
+                  key: _anchors['accessibility'],
+                ),
+                const AccessibilitySettings(),
+                SettingsHeading(
+                  SettingsGroup.data.label,
+                  key: const ValueKey('settings-group-data'),
+                ),
+                _pageRow('downloads'),
+                _pageRow('transfer'),
+                _pageRow('diagnostics'),
+                const SizedBox(height: InkSpace.sm),
+                const InkDivider(height: InkSpace.sm),
+                InkSettingTile(
+                  key: const Key('settings-entry-about'),
+                  title: context.tr('About Inkora'),
+                  onTap: () => context.push('/about'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

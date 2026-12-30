@@ -31,6 +31,23 @@ class MainActivity : FlutterFragmentActivity() {
 
     private var stopObservingUpdate: (() -> Unit)? = null
 
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        preferHighRefreshRate()
+    }
+
+    // Android may leave a Flutter app at 60 Hz on a faster screen unless it
+    // asks. The system setting still wins when the user limits the screen.
+    @Suppress("DEPRECATION")
+    private fun preferHighRefreshRate() {
+        val screen = windowManager.defaultDisplay
+        val current = screen.mode
+        val fastest = screen.supportedModes
+            .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+            .maxByOrNull { it.refreshRate } ?: return
+        window.attributes = window.attributes.apply { preferredDisplayModeId = fastest.modeId }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         ebookPresentation = EbookPresentation(this, flutterEngine.dartExecutor.binaryMessenger)

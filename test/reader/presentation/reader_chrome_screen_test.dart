@@ -220,7 +220,7 @@ void main() {
                   matching: find.byType(InkSurface),
                 ),
               );
-              expect(surface.opacity, InkOverlaySurface.opacity);
+              expect(surface.opacity, .96);
             }
             // Progress line and the single action row.
             expect(find.textContaining('Page 5/'), findsOneWidget);

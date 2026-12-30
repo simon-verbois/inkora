@@ -14,6 +14,32 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
         : const LText('Unavailable or removed. Saved metadata is retained.'),
   );
 
+  /// The reading actions of a compact window float above the navigation.
+  Widget _readingDock() => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(
+        InkSpace.md,
+        InkSpace.sm,
+        InkSpace.md,
+        InkSpace.sm,
+      ),
+      child: Align(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: InkoraLayout.maxSettingsWidth,
+          ),
+          child: SeriesReadAction(
+            seriesId: _id,
+            docked: true,
+            onMark: _markSeries,
+          ),
+        ),
+      ),
+    ),
+  );
+
   bool _showSelectionExit(CatalogueItem? item, {required bool wide}) =>
       _selecting && item?.canOpen == true && (wide || _shownTab == 0);
 
@@ -51,6 +77,8 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
 
   Widget _single(BuildContext context, CatalogueItem item, int count) {
     final extent = _SeriesDetailScreenState._pinnedExtent(context);
+    // The page runs under the toolbar.
+    final inset = MediaQuery.paddingOf(context).top + kToolbarHeight;
     final bottom =
         MediaQuery.paddingOf(context).bottom +
         InkSpace.xl +
@@ -62,18 +90,30 @@ extension _SeriesDetailLayout on _SeriesDetailScreenState {
         controller: _scroll,
         scrollCacheExtent: const ScrollCacheExtent.viewport(1),
         slivers: [
+          // Keeps the toolbar band: the tabs pin under it, and it veils what
+          // scrolls behind the toolbar.
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _ToolbarBand(
+              extent: inset,
+              color: Theme.of(context).scaffoldBackgroundColor,
+            ),
+          ),
           SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const CatalogueRefreshStatus(),
                 SeriesHero(
                   item: item,
                   volumeCount: count,
                   titleKey: _titleReveal.titleKey,
+                  artworkInset: inset,
                 ),
-                _readingBlock(item),
-                const SizedBox(height: InkSpace.lg),
+                const CatalogueRefreshStatus(),
+                if (!item.canOpen) ...[
+                  _readingBlock(item),
+                  const SizedBox(height: InkSpace.lg),
+                ],
               ],
             ),
           ),
@@ -252,6 +292,28 @@ class _ScrollIsolation extends StatelessWidget {
           child: child,
         ),
       );
+}
+
+/// Transparent over the artwork at rest, solid once content scrolls under.
+class _ToolbarBand extends SliverPersistentHeaderDelegate {
+  _ToolbarBand({required this.extent, required this.color});
+  final double extent;
+  final Color color;
+  @override
+  double get minExtent => extent;
+  @override
+  double get maxExtent => extent;
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
+      IgnorePointer(
+        child: ColoredBox(
+          color: color.withValues(alpha: (shrinkOffset / extent).clamp(0, 1)),
+          child: const SizedBox.expand(),
+        ),
+      );
+  @override
+  bool shouldRebuild(_ToolbarBand old) =>
+      old.extent != extent || old.color != color;
 }
 
 class _PinnedDelegate extends SliverPersistentHeaderDelegate {

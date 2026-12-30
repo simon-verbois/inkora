@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkora/app/theme/inkora_motion.dart';
+import 'package:inkora/app/theme/inkora_theme.dart';
 import 'package:inkora/app/widgets/ink_bottom_bar.dart';
 import 'package:inkora/app/widgets/inkora_widgets.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
@@ -275,82 +276,135 @@ void main() {
     });
   });
 
-  for (final reduced in [false, true]) {
-    testWidgets(
-      'indicator animates without moving the bar (reduced=$reduced)',
-      (tester) async {
-        final harness = await mount(tester, reduceMotion: reduced);
-        final bar = find.byType(InkNavigationBar);
-        final bounds = tester.getRect(bar);
-        final element = tester.element(bar);
-        Finder indicator(String name) =>
-            find.byKey(ValueKey('nav-indicator-$name'));
-        double width(String name) => tester.getSize(indicator(name)).width;
-        double opacity(String name) =>
-            (tester.widget<DecoratedBox>(indicator(name)).decoration
-                    as ShapeDecoration)
-                .color!
-                .a;
-        final header = find.byKey(const Key('home-header'));
-        final headerBounds = tester.getRect(header);
-        expect(width('home'), 64);
-        expect(width('downloads'), 28);
-        expect(opacity('home'), 1);
-        expect(opacity('downloads'), 0);
-        await tester.tap(find.byKey(const ValueKey('open-downloads')));
-        await tester.pump();
-        await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
-        expect(tester.element(bar), same(element));
-        expect(tester.getRect(bar), bounds);
-        if (reduced) {
-          expect(width('home'), 28);
-          expect(width('downloads'), 64);
-          expect(viewportOffset(tester), 0);
-        } else {
-          expect(width('home'), closeTo(46, .1));
-          // The incoming toolbar slides in with its page instead of sitting
-          // still above the moving body.
-          expect(
-            tester.getTopLeft(find.byKey(const Key('downloads-header'))).dx,
-            greaterThan(0),
-          );
-          // The outgoing page keeps its full height under the fixed toolbar:
-          // its snapshot is neither squeezed nor shifted below the new header.
-          final snapshot = find.byType(RawImage);
-          expect(snapshot, findsOneWidget);
-          expect(
-            tester.getSize(snapshot).height,
-            closeTo(
-              tester.getSize(find.byKey(const ValueKey('shell-pages'))).height -
-                  tester.getSize(bar).height,
-              1,
-            ),
-          );
-          expect(width('downloads'), closeTo(46, .1));
-          expect(opacity('home'), closeTo(.5, .01));
-          expect(opacity('downloads'), closeTo(.5, .01));
-          expect(viewportOffset(tester), inExclusiveRange(0, 1));
-        }
-        await tester.pumpAndSettle();
-        expect(viewportOffset(tester), 0);
-        expect(width('downloads'), 64);
-        await tester.tap(find.byKey(const Key('open-home')));
-        await tester.pump();
-        await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
-        expect(viewportOffset(tester), reduced ? 0 : inExclusiveRange(-1, 0));
-        // The toolbar travels with its page; reduced motion keeps it in place.
-        if (reduced) {
-          expect(tester.getRect(header), headerBounds);
-        } else {
-          expect(tester.getRect(header).left, lessThan(0));
-        }
-        await tester.pumpAndSettle();
-        expect(tester.getRect(header), headerBounds);
-        expect(tester.getRect(bar), bounds);
-        expect(width('home'), 64);
-        await harness.close(tester);
-      },
+  testWidgets('dragging the lens opens the destination it is left on', (
+    tester,
+  ) async {
+    final harness = await mount(tester);
+    expect(find.byKey(const Key('navigation-fade')), findsOneWidget);
+    expect(find.byKey(const Key('toolbar-fade')), findsOneWidget);
+    final from = tester.getCenter(find.byKey(const Key('open-home')));
+    final to = tester.getCenter(find.byKey(const ValueKey('open-downloads')));
+    final drag = await tester.startGesture(from);
+    await drag.moveTo(Offset.lerp(from, to, .5)!);
+    await tester.pump();
+    await drag.moveTo(to);
+    await tester.pump();
+    // The lens follows the finger before anything is chosen.
+    expect(
+      tester.getCenter(find.byKey(const Key('nav-lens'))).dx,
+      moreOrLessEquals(to.dx, epsilon: .5),
     );
+    expect(routerOf(tester).state.uri.path, '/');
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(routerOf(tester).state.uri.path, '/downloads');
+    await harness.close(tester);
+  });
+
+  testWidgets('a drag cancelled by the system chooses nothing', (tester) async {
+    final harness = await mount(tester);
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('open-home'))),
+    );
+    await drag.moveBy(const Offset(40, 0));
+    await drag.moveBy(const Offset(60, 0));
+    await drag.cancel();
+    await tester.pumpAndSettle();
+    expect(routerOf(tester).state.uri.path, '/');
+    expect(
+      tester.getCenter(find.byKey(const Key('nav-lens'))).dx,
+      moreOrLessEquals(
+        tester.getCenter(find.byKey(const Key('open-home'))).dx,
+        epsilon: .5,
+      ),
+    );
+    await harness.close(tester);
+  });
+
+  for (final reduced in [false, true]) {
+    testWidgets('the lens travels without moving the bar (reduced=$reduced)', (
+      tester,
+    ) async {
+      final harness = await mount(tester, reduceMotion: reduced);
+      final bar = find.byType(InkNavigationBar);
+      final bounds = tester.getRect(bar);
+      final element = tester.element(bar);
+      final brand = InkoraTheme.brandColorOf(element);
+      final lens = find.byKey(const Key('nav-lens'));
+      double center(Key key) => tester.getCenter(find.byKey(key)).dx;
+      final rest = tester.getSize(lens).width;
+      Color color(String name) =>
+          tester.widget<Icon>(find.byKey(ValueKey('nav-icon-$name'))).color!;
+      final header = find.byKey(const Key('home-header'));
+      final headerBounds = tester.getRect(header);
+      expect(color('home'), brand);
+      expect(color('downloads'), isNot(brand));
+      expect(
+        tester.getCenter(lens).dx,
+        moreOrLessEquals(center(const Key('open-home')), epsilon: .5),
+      );
+      await tester.tap(find.byKey(const ValueKey('open-downloads')));
+      await tester.pump();
+      await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
+      expect(tester.element(bar), same(element));
+      expect(tester.getRect(bar), bounds);
+      if (reduced) {
+        expect(color('downloads'), brand);
+        expect(viewportOffset(tester), 0);
+      } else {
+        // The incoming toolbar slides in with its page instead of sitting
+        // still above the moving body.
+        expect(
+          tester.getTopLeft(find.byKey(const Key('downloads-header'))).dx,
+          greaterThan(0),
+        );
+        // The outgoing page keeps its full height under the fixed toolbar:
+        // its snapshot is neither squeezed nor shifted below the new header.
+        final snapshot = find.byType(RawImage);
+        expect(snapshot, findsOneWidget);
+        expect(
+          tester.getSize(snapshot).height,
+          // Pages run under the floating bar, so it takes no height away.
+          closeTo(
+            tester.getSize(find.byKey(const ValueKey('shell-pages'))).height,
+            1,
+          ),
+        );
+        expect(viewportOffset(tester), inExclusiveRange(0, 1));
+        // The lens is stretched between the two destinations.
+        expect(tester.getSize(lens).width, greaterThan(rest));
+        expect(
+          tester.getCenter(lens).dx,
+          inExclusiveRange(
+            center(const Key('open-home')),
+            center(const ValueKey('open-downloads')),
+          ),
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(viewportOffset(tester), 0);
+      expect(color('downloads'), brand);
+      expect(tester.getSize(lens).width, moreOrLessEquals(rest, epsilon: .5));
+      expect(
+        tester.getCenter(lens).dx,
+        moreOrLessEquals(center(const ValueKey('open-downloads')), epsilon: .5),
+      );
+      await tester.tap(find.byKey(const Key('open-home')));
+      await tester.pump();
+      await tester.pump(InkoraMotion.navigationIndicator ~/ 2);
+      expect(viewportOffset(tester), reduced ? 0 : inExclusiveRange(-1, 0));
+      // The toolbar travels with its page; reduced motion keeps it in place.
+      if (reduced) {
+        expect(tester.getRect(header), headerBounds);
+      } else {
+        expect(tester.getRect(header).left, lessThan(0));
+      }
+      await tester.pumpAndSettle();
+      expect(tester.getRect(header), headerBounds);
+      expect(tester.getRect(bar), bounds);
+      expect(color('home'), brand);
+      await harness.close(tester);
+    });
 
     testWidgets('library drawer follows reduced motion ($reduced)', (
       tester,

@@ -29,7 +29,9 @@ class ReaderPanel extends StatelessWidget {
           : const EdgeInsets.fromLTRB(InkSpace.lg, 0, InkSpace.lg, InkSpace.lg),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
-        child: InkOverlaySurface(
+        // Opaque on purpose: no backdrop capture over reader pages.
+        child: InkSurface(
+          opacity: .96,
           child: Padding(padding: const EdgeInsets.all(8), child: child),
         ),
       ),

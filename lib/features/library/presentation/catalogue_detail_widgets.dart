@@ -5,6 +5,7 @@ import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_motion.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_surface.dart';
 import '../domain/catalogue.dart';
 import '../domain/catalogue_metadata.dart';
 import '../domain/resume_entry.dart';
@@ -92,8 +93,11 @@ class CatalogueDetailToolbar extends StatelessWidget
     this.menu,
     this.showTitle = true,
     this.titleReveal,
+    this.transparent = false,
   });
 
+  /// The page draws under the toolbar; only its glass controls are painted.
+  final bool transparent;
   final CatalogueItem? item;
   final Widget? download, menu;
 
@@ -111,13 +115,21 @@ class CatalogueDetailToolbar extends StatelessWidget
   Widget build(BuildContext context) => AppBar(
     key: const Key('catalogue-detail-toolbar'),
     scrolledUnderElevation: 0,
-    leading: BackButton(
-      key: const Key('detail-back'),
-      onPressed: () async {
-        if (!await Navigator.of(context).maybePop() && context.mounted) {
-          context.go('/');
-        }
-      },
+    forceMaterialTransparency: transparent,
+    // The round controls cast their shadow past the bar.
+    clipBehavior: Clip.none,
+    leading: Center(
+      child: InkOverlaySurface(
+        circular: true,
+        child: BackButton(
+          key: const Key('detail-back'),
+          onPressed: () async {
+            if (!await Navigator.of(context).maybePop() && context.mounted) {
+              context.go('/');
+            }
+          },
+        ),
+      ),
     ),
     title: item == null
         ? null
@@ -149,7 +161,12 @@ class CatalogueDetailToolbar extends StatelessWidget
         : showTitle
         ? Text(item!.title, maxLines: 1, overflow: TextOverflow.ellipsis)
         : null,
-    actions: [?download, ?menu],
+    actions: [
+      for (final action in [?download, ?menu]) ...[
+        InkOverlaySurface(circular: true, child: action),
+        const SizedBox(width: InkSpace.sm),
+      ],
+    ],
   );
 }
 

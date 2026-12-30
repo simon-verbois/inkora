@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_strings.dart';
 import '../theme/inkora_theme.dart';
+import 'ink_glass.dart';
 
 /// Marks a modal whose available height is already owned by its snap container.
 class InkSheetViewport extends InheritedWidget {
@@ -31,6 +32,24 @@ class InkSnapSheet extends StatefulWidget {
     required this.child,
     this.initialFraction = .6,
   });
+
+  /// Panels inside a sheet are translucent too, so the glass shows through.
+  static ThemeData _glassTheme(ThemeData theme) {
+    final scheme = theme.colorScheme;
+    // Light sheets keep opaque panels: grey-on-grey loses text contrast.
+    if (theme.brightness == Brightness.light ||
+        (theme.extension<InkoraAccessibility>()?.highContrast ?? false)) {
+      return theme;
+    }
+    final panel = scheme.onSurface.withValues(alpha: .08);
+    return theme.copyWith(
+      colorScheme: scheme.copyWith(
+        surfaceContainerHigh: panel,
+        surfaceContainerHighest: panel,
+      ),
+    );
+  }
+
   final Widget child;
   final double initialFraction;
   @override
@@ -213,19 +232,22 @@ class _InkSnapSheetState extends State<InkSnapSheet>
         ),
         child: AnimatedBuilder(
           animation: _extent,
-          child: InkSheetViewport(
-            scrollController: _bodyScroll,
-            child: PrimaryScrollController(
-              controller: _bodyScroll,
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _customScroll,
-                child: SafeArea(
-                  top: false,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
-                      child: widget.child,
+          child: Theme(
+            data: InkSnapSheet._glassTheme(Theme.of(context)),
+            child: InkSheetViewport(
+              scrollController: _bodyScroll,
+              child: PrimaryScrollController(
+                controller: _bodyScroll,
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _customScroll,
+                  child: SafeArea(
+                    top: false,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 760),
+                        child: widget.child,
+                      ),
                     ),
                   ),
                 ),
@@ -234,70 +256,84 @@ class _InkSnapSheetState extends State<InkSnapSheet>
           ),
           builder: (context, body) {
             final full = _extent.value >= .99;
-            final radius = InkRadius.l * ((1 - _extent.value) / .1).clamp(0, 1);
-            return SizedBox(
+            // The sheet floats with a margin and docks when fully open.
+            final floating = ((1 - _extent.value) / .1).clamp(0.0, 1.0);
+            final radius = 34 * floating;
+            return Container(
+              padding: EdgeInsets.fromLTRB(
+                InkSpace.sm * floating,
+                0,
+                InkSpace.sm * floating,
+                InkSpace.sm * floating,
+              ),
               width: bounds.maxWidth,
               height: _height * _extent.value,
-              child: Material(
-                key: const Key('ink-sheet-surface'),
-                color: Theme.of(context).colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(radius),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    GestureDetector(
-                      key: const Key('ink-sheet-handle'),
-                      behavior: HitTestBehavior.opaque,
-                      onVerticalDragStart: (_) {
-                        _dragging = true;
-                        _dragStart = _settled;
-                        _dragValue = _extent.value;
-                        _extent.stop();
-                      },
-                      onVerticalDragUpdate: (details) {
-                        _dragValue -= details.delta.dy / _height;
-                        _extent.value = _dragValue.clamp(_minimum, 1);
-                      },
-                      onVerticalDragEnd: _end,
-                      onVerticalDragCancel: () {
-                        // Ignore cancellation before a drag has started.
-                        if (!_dragging) return;
-                        _dragging = false;
-                        _snap(_dragStart);
-                      },
-                      child: Semantics(
-                        label: context.tr(
-                          full
-                              ? (_minimum >= .99 ? 'Close' : 'Show less')
-                              : 'Show more',
-                        ),
-                        onTap: _activateGrip,
-                        onIncrease: full ? null : _expand,
-                        onDecrease: _extent.value <= _minimum + .02
-                            ? null
-                            : _collapse,
-                        child: SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: Center(
-                            child: Container(
-                              width: 36,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                                borderRadius: BorderRadius.circular(2),
+              child: InkGlass(
+                radius: BorderRadius.all(Radius.circular(radius)),
+                color: Theme.of(context).colorScheme.surfaceContainer
+                    .withValues(
+                      alpha: Theme.of(context).brightness == Brightness.dark
+                          ? .97
+                          : .98,
+                    ),
+                backdrop: false,
+                child: Material(
+                  key: const Key('ink-sheet-surface'),
+                  type: MaterialType.transparency,
+                  child: Column(
+                    children: [
+                      GestureDetector(
+                        key: const Key('ink-sheet-handle'),
+                        behavior: HitTestBehavior.opaque,
+                        onVerticalDragStart: (_) {
+                          _dragging = true;
+                          _dragStart = _settled;
+                          _dragValue = _extent.value;
+                          _extent.stop();
+                        },
+                        onVerticalDragUpdate: (details) {
+                          _dragValue -= details.delta.dy / _height;
+                          _extent.value = _dragValue.clamp(_minimum, 1);
+                        },
+                        onVerticalDragEnd: _end,
+                        onVerticalDragCancel: () {
+                          // Ignore cancellation before a drag has started.
+                          if (!_dragging) return;
+                          _dragging = false;
+                          _snap(_dragStart);
+                        },
+                        child: Semantics(
+                          label: context.tr(
+                            full
+                                ? (_minimum >= .99 ? 'Close' : 'Show less')
+                                : 'Show more',
+                          ),
+                          onTap: _activateGrip,
+                          onIncrease: full ? null : _expand,
+                          onDecrease: _extent.value <= _minimum + .02
+                              ? null
+                              : _collapse,
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: Center(
+                              child: Container(
+                                width: 36,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    Expanded(child: body!),
-                  ],
+                      Expanded(child: body!),
+                    ],
+                  ),
                 ),
               ),
             );

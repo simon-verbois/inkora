@@ -232,7 +232,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.getSize(find.byKey(const Key('ink-sheet-surface'))).height,
-        moreOrLessEquals(size.height * .5),
+        // The floating margin is inside the sheet's share of the window.
+        moreOrLessEquals(size.height * .5 - 8),
       );
       final handle = readerSheetHandle(tester);
       expect(handle.hitTestable(), findsOneWidget);

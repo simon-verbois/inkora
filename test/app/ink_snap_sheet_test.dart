@@ -78,9 +78,11 @@ void main() {
           final surface = find.byKey(const Key('ink-sheet-surface'));
           final handle = find.byKey(const Key('ink-sheet-handle'));
           final first = tester.getRect(surface);
-          expect(first.left, 0);
-          expect(first.right, size.width);
-          expect(first.bottom, size.height);
+          // Short windows open fully, so the sheet docks without margin.
+          final margin = size.height < 480 ? 0 : 8;
+          expect(first.left, margin);
+          expect(first.right, size.width - margin);
+          expect(first.bottom, size.height - margin);
           expect(tester.getSize(handle).height, greaterThanOrEqualTo(48));
           await tester.enterText(
             find.byKey(const Key('snap-draft')),
@@ -93,7 +95,7 @@ void main() {
             await tester.pumpAndSettle();
             expect(
               tester.getRect(surface).bottom,
-              closeTo(size.height - 260, 1),
+              closeTo(size.height - 260 - 8, 1),
             );
             expect(find.text('Retained draft'), findsOneWidget);
             tester.view.resetViewInsets();

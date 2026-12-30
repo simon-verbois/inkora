@@ -347,15 +347,17 @@ void main() {
       final dock = find.byKey(const Key('open-libraries'));
       final barBounds = tester.getRect(toolbar);
       final dockBounds = tester.getRect(dock);
-      expect(barBounds.top, 24);
+      // The compact toolbar covers the status area above the cover artwork.
+      expect(barBounds.top, wideSeries ? 24 : 0);
       final viewport = find.byKey(
         wideSeries
             ? const Key('series-volumes-pane')
             : const ValueKey('series-series-a'),
       );
+      // Compact series pages run under the toolbar; panes start below it.
       expect(
         tester.getTopLeft(viewport).dy,
-        greaterThanOrEqualTo(barBounds.bottom),
+        greaterThanOrEqualTo(wideSeries ? barBounds.bottom : 0),
       );
       final scroll = tester.state<ScrollableState>(
         find.descendant(of: viewport, matching: find.byType(Scrollable)).first,

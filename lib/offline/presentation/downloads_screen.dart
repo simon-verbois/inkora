@@ -62,9 +62,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       _root && InkBottomBarScope.maybeOf(context) != null;
 
   /// Space above the first row: below the header, or a small gap without one.
-  double _topInset(BuildContext bodyContext) => _hosted(bodyContext)
-      ? InkSpace.sm
-      : InkScreenHeader.bodyInset(bodyContext);
+  double _topInset(BuildContext bodyContext) =>
+      InkScreenHeader.bodyInset(bodyContext);
 
   Future<void> _mark(SeriesVolume volume, {required bool read}) async {
     try {
@@ -209,7 +208,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
     final hosted = _hosted(context);
     final page = Scaffold(
-      extendBodyBehindAppBar: !hosted,
+      extendBodyBehindAppBar: true,
       floatingActionButton: hosted
           ? null
           : BrowseFloatingTools(
@@ -218,10 +217,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               filtersActive: !_metadataFilters.isEmpty,
             ),
       appBar: hosted
-          ? AppBar(
+          ? InkGlassToolbar(
               key: const Key('downloads-header'),
-              scrolledUnderElevation: 0,
-              automaticallyImplyLeading: false,
               // A bar destination needs no Back; a series' downloads keep it.
               leading: _root
                   ? null

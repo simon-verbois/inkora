@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/icons/inkora_icons.dart';
 import '../../../app/l10n/app_strings.dart';
 import '../../../app/theme/inkora_theme.dart';
+import '../../../app/widgets/ink_glass.dart';
 import '../application/catalogue_providers.dart';
+import '../application/cover_providers.dart';
 import '../application/series_resume.dart';
 import '../domain/catalogue.dart';
 import '../domain/resume_entry.dart';
@@ -50,7 +54,12 @@ class SeriesHero extends ConsumerWidget {
     required this.item,
     required this.volumeCount,
     this.titleKey,
+    this.artworkInset,
   });
+
+  /// On compact windows the cover becomes full-width artwork that also runs
+  /// under the toolbar, this many pixels above the hero.
+  final double? artworkInset;
   final CatalogueItem item;
   final int volumeCount;
 
@@ -138,8 +147,63 @@ class SeriesHero extends ConsumerWidget {
           ],
         ),
         if (reading != null) DetailReadProgress(entry: reading),
+        if (artworkInset != null && item.summary.isNotEmpty) ...[
+          const SizedBox(height: InkSpace.sm),
+          Text(
+            item.summary,
+            key: const Key('series-hero-summary'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+          ),
+        ],
       ],
     );
+    if (artworkInset case final inset?) {
+      final window = MediaQuery.sizeOf(context);
+      final art = math.min(250.0, window.height * .3);
+      final canvas = theme.scaffoldBackgroundColor;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            key: const Key('series-hero-art'),
+            top: -inset,
+            left: 0,
+            right: 0,
+            height: inset + art + 72,
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  // The top shade keeps the status icons legible.
+                  stops: const [0, .22, .5, .82, 1],
+                  colors: [
+                    canvas.withValues(alpha: .6),
+                    canvas.withValues(alpha: 0),
+                    canvas.withValues(alpha: 0),
+                    canvas.withValues(alpha: .8),
+                    canvas,
+                  ],
+                ),
+              ),
+              child: _HeroArtwork(item: item),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              InkSpace.lg,
+              art,
+              InkSpace.lg,
+              InkSpace.lg,
+            ),
+            child: SizedBox(width: double.infinity, child: information),
+          ),
+        ],
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         InkSpace.lg,
@@ -159,6 +223,43 @@ class SeriesHero extends ConsumerWidget {
   }
 }
 
+/// The series cover filling the top of a compact page.
+class _HeroArtwork extends ConsumerWidget {
+  const _HeroArtwork({required this.item});
+  final CatalogueItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final key = (kind: item.kind.name, id: item.id, modified: item.modified);
+    final repository = item.canOpen
+        ? ref.watch(coverRepositoryProvider).asData?.value
+        : null;
+    final bytes = repository == null
+        ? null
+        : ref.watch(coverProvider(key)).asData?.value ?? repository.peek(key);
+    final empty = ColoredBox(color: InkoraColors.of(context).raised);
+    if (bytes == null) return empty;
+    return ExcludeSemantics(
+      child: Image(
+        key: const Key('series-hero-artwork'),
+        image: coverImage(
+          repository!,
+          key,
+          bytes,
+          MediaQuery.sizeOf(context).width,
+          MediaQuery.devicePixelRatioOf(context),
+        ),
+        fit: BoxFit.cover,
+        // Upper part of a cover: titles and faces usually sit there.
+        alignment: const Alignment(0, -.5),
+        filterQuality: FilterQuality.medium,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => empty,
+      ),
+    );
+  }
+}
+
 /// Primary reading action and series progress controls.
 class SeriesReadAction extends ConsumerWidget {
   const SeriesReadAction({
@@ -166,8 +267,12 @@ class SeriesReadAction extends ConsumerWidget {
     required this.seriesId,
     this.onMark,
     this.onDownload,
+    this.docked = false,
   });
   final String seriesId;
+
+  /// Floating glass controls for the bottom of a compact window.
+  final bool docked;
   final VoidCallback? onMark;
 
   /// Adds the download button after the reading-progress one, in the same
@@ -218,43 +323,75 @@ class SeriesReadAction extends ConsumerWidget {
           ) ??
           '';
     }
+    final read = target == null
+        ? null
+        : FilledButton.icon(
+            key: const Key('detail-read'),
+            onPressed: () => openBookReader(context, target!),
+            style: docked
+                ? FilledButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                    minimumSize: const Size(0, 54),
+                  )
+                : null,
+            icon: const Icon(InkIcons.play, size: 20),
+            label: Text(
+              strings.text(
+                (target.id == reading?.item.id ||
+                        progress?.of(target.id).reading == true)
+                    ? 'Resume - {0}'
+                    : 'Start - {0}',
+                [label!],
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          );
+    // Denser than a bar: the dock sits over rows of text.
+    Widget tinted(Widget child) => InkGlass(
+      color: Color.alphaBlend(
+        InkoraTheme.brandColorOf(context).withValues(alpha: .18),
+        Theme.of(context).colorScheme.surface,
+      ).withValues(alpha: .96),
+      backdrop: false,
+      child: Material(type: MaterialType.transparency, child: child),
+    );
+    Widget round(Widget button) => docked ? tinted(button) : button;
+    final rest = docked
+        ? IconButton.styleFrom(fixedSize: const Size.square(54))
+        : null;
+    final outlined = docked ? IconButton.new : IconButton.outlined;
     return Row(
       children: [
         Expanded(
-          child: target == null
+          child: read == null
               ? const SizedBox.shrink()
-              : FilledButton.icon(
-                  key: const Key('detail-read'),
-                  onPressed: () => openBookReader(context, target!),
-                  icon: const Icon(InkIcons.play, size: 20),
-                  label: Text(
-                    strings.text(
-                      (target.id == reading?.item.id ||
-                              progress?.of(target.id).reading == true)
-                          ? 'Resume - {0}'
-                          : 'Start - {0}',
-                      [label!],
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
+              : !docked
+              ? read
+              : tinted(read),
         ),
         const SizedBox(width: InkSpace.sm),
-        IconButton.outlined(
-          key: const Key('detail-mark'),
-          tooltip: strings.text('Reading progress'),
-          onPressed: onMark,
-          icon: const Icon(InkIcons.check),
+        round(
+          outlined(
+            key: const Key('detail-mark'),
+            tooltip: strings.text('Reading progress'),
+            style: rest,
+            onPressed: onMark,
+            icon: const Icon(InkIcons.check),
+          ),
         ),
         if (onDownload != null) ...[
           const SizedBox(width: InkSpace.sm),
-          IconButton.outlined(
-            key: const Key('detail-download'),
-            tooltip: strings.text('Download volumes'),
-            onPressed: onDownload,
-            icon: const Icon(InkIcons.downloadSimple),
+          round(
+            outlined(
+              key: const Key('detail-download'),
+              tooltip: strings.text('Download volumes'),
+              style: rest,
+              onPressed: onDownload,
+              icon: const Icon(InkIcons.downloadSimple),
+            ),
           ),
         ],
       ],

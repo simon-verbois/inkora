@@ -129,8 +129,12 @@ void main() {
       final hero = kind == CatalogueKind.series
           ? find.byType(SeriesHero)
           : find.byType(BookDetailHero);
+      // Compact series pages show the cover as artwork behind the title.
+      final art = find.byKey(const Key('series-hero-art'));
       expect(
-        find.descendant(of: hero, matching: find.byType(BookCover)),
+        art.evaluate().isEmpty
+            ? find.descendant(of: hero, matching: find.byType(BookCover))
+            : art,
         findsOneWidget,
       );
       expect(find.text('Fixture title'), findsWidgets);

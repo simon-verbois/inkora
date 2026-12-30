@@ -83,6 +83,8 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
         ? safeBar
         : Stack(
             children: [
+              // Solid behind the status bar, then a light fade so the glass
+              // bar still has content to show.
               Positioned.fill(
                 bottom: InkSpace.sm,
                 child: IgnorePointer(
@@ -104,7 +106,7 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
                               stops: const [0, .5, 1],
                               colors: [
                                 canvas,
-                                canvas.withValues(alpha: .94),
+                                canvas.withValues(alpha: .45),
                                 canvas.withValues(alpha: 0),
                               ],
                             ),
@@ -120,6 +122,108 @@ class InkScreenHeader extends StatelessWidget implements PreferredSizeWidget {
             ],
           );
   }
+}
+
+/// The toolbar of the bottom bar destinations: the title in one glass capsule
+/// and the actions gathered in another. Use it with
+/// `Scaffold(extendBodyBehindAppBar: true)` and start the content at
+/// [InkScreenHeader.bodyInset].
+class InkGlassToolbar extends StatelessWidget implements PreferredSizeWidget {
+  const InkGlassToolbar({
+    super.key,
+    required this.title,
+    required this.actions,
+    this.leading,
+    this.start = InkSpace.lg,
+  });
+
+  /// Inner start padding of the title capsule.
+  final double start;
+  final Widget title;
+  final List<Widget> actions;
+  final Widget? leading;
+
+  static const double _capsule = 48;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight + InkSpace.sm);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    forceMaterialTransparency: true,
+    clipBehavior: Clip.none,
+    scrolledUnderElevation: 0,
+    // Content scrolls under the capsules and fades out towards the top.
+    flexibleSpace: _StatusVeil(Theme.of(context).scaffoldBackgroundColor),
+    automaticallyImplyLeading: false,
+    toolbarHeight: preferredSize.height,
+    titleSpacing: InkSpace.md,
+    title: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: InkOverlaySurface(
+        stadium: true,
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(
+            start: leading == null ? start : 0,
+            end: InkSpace.lg,
+          ),
+          child: SizedBox(
+            height: _capsule,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ?leading,
+                Flexible(child: title),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+    actions: [
+      InkOverlaySurface(
+        stadium: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: InkSpace.xs),
+          child: SizedBox(
+            height: _capsule,
+            child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+          ),
+        ),
+      ),
+      const SizedBox(width: InkSpace.md),
+    ],
+  );
+}
+
+/// Fades what scrolls up out of sight, behind the capsules, as in Arche. A
+/// plain gradient: no layer, no blur.
+class _StatusVeil extends StatelessWidget {
+  const _StatusVeil(this.canvas);
+  final Color canvas;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: IgnorePointer(
+      child: Container(
+        key: const Key('toolbar-fade'),
+        height: MediaQuery.paddingOf(context).top + InkSpace.xl + InkSpace.md,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, .4, 1],
+            colors: [
+              canvas,
+              canvas.withValues(alpha: .82),
+              canvas.withValues(alpha: 0),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// A text title of a toolbar. Text caps sit ~1 dp above the centre of the line
@@ -227,16 +331,17 @@ class InkHeaderBubble extends StatelessWidget {
   static const double size = 48;
 
   @override
-  Widget build(BuildContext context) => IconButton.filledTonal(
-    tooltip: tooltip,
-    style: IconButton.styleFrom(
-      minimumSize: const Size.square(InkoraLayout.controlHeight),
-      tapTargetSize: MaterialTapTargetSize.padded,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-      shape: const CircleBorder(),
+  Widget build(BuildContext context) => InkOverlaySurface(
+    circular: true,
+    child: IconButton(
+      tooltip: tooltip,
+      style: IconButton.styleFrom(
+        fixedSize: const Size.square(size),
+        shape: const CircleBorder(),
+      ),
+      icon: Icon(icon, size: 22),
+      onPressed: onPressed,
     ),
-    icon: Icon(icon, size: 22),
-    onPressed: onPressed,
   );
 }
 

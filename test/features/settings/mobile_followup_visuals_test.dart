@@ -121,7 +121,12 @@ void main() {
         await tester.pumpAndSettle();
         await chooseGesturePreset(tester, 'custom');
         final surface = find.byKey(const Key('ink-sheet-surface'));
-        expect(tester.getSize(surface).width, size.width);
+        // The sheet floats 8 dp off each edge until it is fully open.
+        // Short windows open it fully, so docked.
+        expect(
+          tester.getSize(surface).width,
+          size.height < 480 ? size.width : size.width - 16,
+        );
         await captureOnboarding(
           tester,
           find.byKey(boundary),

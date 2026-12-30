@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +13,7 @@ import '../../../app/widgets/ink_bottom_bar.dart' show InkNavDestination;
 import '../../../app/widgets/ink_filter_bar.dart';
 import '../../../app/widgets/ink_filter_group.dart';
 import '../../../app/widgets/ink_screen_header.dart';
+import '../../../app/widgets/ink_surface.dart';
 import '../../../app/widgets/inkora_shell.dart';
 import '../../../app/widgets/inkora_widgets.dart';
 import '../../connection/application/session_controller.dart';
@@ -604,7 +606,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
     final showCatalogue = !showShelves;
     final screen = Scaffold(
       // Content scrolls beneath the header's fade, as in Settings.
-      extendBodyBehindAppBar: !widget.embedded,
+      extendBodyBehindAppBar: hosted || !widget.embedded,
       // Home and every browse page share these floating tools.
       floatingActionButton: hosted
           ? null
@@ -614,12 +616,25 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
               library: librarySelection ? _libraryButton(libraries) : null,
             ),
       appBar: hosted
-          ? AppBar(
+          ? InkGlassToolbar(
               key: const Key('home-header'),
-              scrolledUnderElevation: 0,
-              automaticallyImplyLeading: false,
+              start: widget.libraryId == null ? InkSpace.sm : InkSpace.lg,
               title: widget.libraryId == null
-                  ? const InkoraWordmark()
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: InkSpace.sm,
+                      children: [
+                        ClipOval(
+                          child: SvgPicture.asset(
+                            'assets/branding/inkora-app-icon.svg',
+                            width: 34,
+                            height: 34,
+                            excludeFromSemantics: true,
+                          ),
+                        ),
+                        const Flexible(child: InkoraWordmark()),
+                      ],
+                    )
                   : InkToolbarTitle(
                       Text(libraryTitle ?? context.tr('Library')),
                     ),
@@ -655,16 +670,26 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
         builder: (bodyContext) {
           // Home filters stay put above the list: they never scroll or follow
           // an overscroll, and pull-to-refresh starts below them.
+          final toolbarInset = hosted
+              ? InkScreenHeader.bodyInset(bodyContext)
+              : 0.0;
+          // Home filters stay put above the list: they never scroll or follow
+          // an overscroll, and pull-to-refresh starts below them.
           final homeFilters = _home
-              ? ColoredBox(
-                  color: Theme.of(context).scaffoldBackgroundColor,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: InkSpace.sm),
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    InkSpace.md,
+                    0,
+                    InkSpace.md,
+                    InkSpace.sm,
+                  ),
+                  child: InkOverlaySurface(
+                    stadium: true,
                     child: SingleChildScrollView(
                       key: const Key('home-filters'),
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: InkSpace.lg,
+                        horizontal: InkSpace.xs,
                       ),
                       child: Row(
                         spacing: InkSpace.xs,
@@ -680,16 +705,18 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                               label: LText(shelf?.label ?? 'All'),
                               selected: _homeShelf == shelf,
                               showCheckmark: false,
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: InkRadius.medium,
-                              ),
+                              shape: const StadiumBorder(),
                               side: BorderSide.none,
-                              backgroundColor: colors.surfaceContainerHigh,
-                              selectedColor: colors.onSurface,
+                              color: WidgetStateProperty.resolveWith(
+                                (states) =>
+                                    states.contains(WidgetState.selected)
+                                    ? colors.onSurface.withValues(alpha: .14)
+                                    : Colors.transparent,
+                              ),
                               labelStyle: TextStyle(
                                 color: _homeShelf == shelf
-                                    ? colors.surface
-                                    : colors.onSurfaceVariant,
+                                    ? InkoraTheme.brandColorOf(context)
+                                    : colors.onSurface,
                               ),
                               onSelected: (_) {
                                 if (_homeShelf != shelf) {
@@ -718,9 +745,10 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                 ),
                 child: _withHomeFilters(
                   homeFilters,
+                  toolbarInset,
                   RefreshIndicator(
                     edgeOffset: widget.embedded
-                        ? (_home ? _filtersExtent : 0)
+                        ? toolbarInset + (_home ? _filtersExtent : 0)
                         : InkScreenHeader.bodyInset(bodyContext),
                     onRefresh: () => refreshCatalogue(ref),
                     child: CustomScrollView(
@@ -739,7 +767,8 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                         SliverToBoxAdapter(
                           child: SizedBox(
                             height: widget.embedded
-                                ? (_home ? _filtersExtent : InkSpace.sm)
+                                ? toolbarInset +
+                                      (_home ? _filtersExtent : InkSpace.sm)
                                 : InkScreenHeader.bodyInset(bodyContext),
                           ),
                         ),
@@ -903,7 +932,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
 
   /// Lays the Home filters over the top of the list (the list reserves their
   /// height): they slide away while scrolling down and back on scrolling up.
-  Widget _withHomeFilters(Widget? filters, Widget scroller) {
+  Widget _withHomeFilters(Widget? filters, double top, Widget scroller) {
     if (filters == null) return scroller;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final box = _filtersKey.currentContext?.findRenderObject();
@@ -924,7 +953,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
           ),
         ),
         Positioned(
-          top: 0,
+          top: top,
           left: 0,
           right: 0,
           child: ExcludeSemantics(
@@ -932,10 +961,20 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
             child: IgnorePointer(
               ignoring: !_filtersShown,
               child: AnimatedSlide(
+                // Slides up behind the toolbar and fades out.
                 offset: Offset(0, _filtersShown ? 0 : -1),
                 duration: duration,
                 curve: Curves.easeOut,
-                child: KeyedSubtree(key: _filtersKey, child: filters),
+                child: KeyedSubtree(
+                  key: _filtersKey,
+                  child: Visibility(
+                    visible: _filtersShown,
+                    maintainState: true,
+                    maintainAnimation: true,
+                    maintainSize: true,
+                    child: filters,
+                  ),
+                ),
               ),
             ),
           ),

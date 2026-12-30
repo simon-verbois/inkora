@@ -510,7 +510,11 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
       return;
     }
     // Wide: nothing is pinned above the volumes; compact: the tab bar is.
-    final pinned = wide ? 0.0 : _pinnedExtent(context);
+    final pinned = wide
+        ? 0.0
+        : _pinnedExtent(context) +
+              MediaQuery.paddingOf(context).top +
+              kToolbarHeight;
     final position = controller.position;
     final start =
         render.constraints.precedingScrollExtent +
@@ -593,8 +597,18 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
       },
       child: Scaffold(
         extendBody: true,
+        extendBodyBehindAppBar: !wide,
         appBar: CatalogueDetailToolbar(
           item: item,
+          transparent: !wide,
+          download: !wide && item?.canOpen == true
+              ? IconButton(
+                  key: const Key('detail-download'),
+                  tooltip: context.tr('Download volumes'),
+                  onPressed: _downloadSeries,
+                  icon: const Icon(InkIcons.downloadSimple),
+                )
+              : null,
           titleReveal: _titleReveal,
           menu: item?.canOpen == true
               ? VolumeOptionsButton(
@@ -646,6 +660,8 @@ class _SeriesDetailScreenState extends ConsumerState<SeriesDetailScreen>
                 onMark: _markSelection,
                 onDownload: _downloadSelection,
               )
+            : !wide && item?.canOpen == true
+            ? _readingDock()
             : null,
       ),
     );

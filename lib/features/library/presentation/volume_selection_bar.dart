@@ -53,6 +53,7 @@ class VolumeSelectionBar extends ConsumerWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: InkOverlaySurface(
+              backdrop: false,
               stadium: true,
               child: Padding(
                 padding: const EdgeInsets.all(InkSpace.xs),

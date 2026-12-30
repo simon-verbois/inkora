@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../icons/inkora_icons.dart';
@@ -364,6 +365,7 @@ class InkBottomBarActionsRow extends StatelessWidget {
             ),
           )
         : InkOverlaySurface(
+            backdrop: false,
             circular: true,
             child: IconButton(
               key: actions!.searchKey,
@@ -395,9 +397,9 @@ class InkBottomBarActionsRow extends StatelessWidget {
   }
 }
 
-/// The fixed Material-style navigation bar. Each active indicator grows from
-/// the size of its icon to a pill as the icon and label change color.
-class InkNavigationBar extends StatelessWidget {
+/// The floating glass navigation capsule. A lens marks the current destination:
+/// it slides to the next one, stretching like a drop, and can be dragged.
+class InkNavigationBar extends StatefulWidget {
   const InkNavigationBar({
     super.key,
     required this.selected,
@@ -406,8 +408,20 @@ class InkNavigationBar extends StatelessWidget {
   final InkNavDestination selected;
   final ValueChanged<InkNavDestination> onSelect;
 
-  /// Smallest height above the system inset.
-  static const double minHeight = 56;
+  /// Smallest height of the capsule.
+  static const double minHeight = 54;
+
+  /// Height of the capsule: it grows with the label.
+  static double heightOf(BuildContext context) =>
+      math.max(minHeight, 38 + MediaQuery.textScalerOf(context).scale(16));
+
+  /// Room the floating capsule takes above the screen edge, system inset
+  /// included: pages keep their last row clear of it.
+  static double extentOf(BuildContext context) =>
+      heightOf(context) + _bottomMargin(context) + InkSpace.sm;
+
+  static double _bottomMargin(BuildContext context) =>
+      math.max(MediaQuery.paddingOf(context).bottom, InkSpace.md);
 
   /// One font size for every label, so a long translation or a large system
   /// text size shrinks all of them together instead of only its own label.
@@ -436,131 +450,253 @@ class InkNavigationBar extends StatelessWidget {
   }
 
   @override
+  State<InkNavigationBar> createState() => _InkNavigationBarState();
+}
+
+class _InkNavigationBarState extends State<InkNavigationBar>
+    with SingleTickerProviderStateMixin {
+  static const _inset = 3.0;
+
+  /// Where the lens is, in destinations from the left; between two it stretches
+  /// from one to the other.
+  late final _at = AnimationController.unbounded(
+    vsync: this,
+    value: _indexOf(widget.selected).toDouble(),
+  );
+  double _tabWidth = 1;
+  bool _rtl = false, _cancelled = false;
+
+  static int get _count => InkNavDestination.bar.length;
+  static int _indexOf(InkNavDestination destination) =>
+      InkNavDestination.bar.indexOf(destination);
+
+  /// Position from the left of the destination at [index], and back.
+  int _slot(int index) => _rtl ? _count - 1 - index : index;
+
+  void _move(int index) {
+    final target = _slot(index).toDouble();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _at.value = target;
+    } else {
+      _at.animateWith(
+        SpringSimulation(
+          InkoraMotion.tabSpring,
+          _at.value,
+          target,
+          _at.velocity,
+          snapToEnd: true,
+        ),
+      );
+    }
+  }
+
+  void _rest() => _move(_indexOf(widget.selected));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    if (rtl != _rtl) {
+      _rtl = rtl;
+      _at.value = _slot(_indexOf(widget.selected)).toDouble();
+    }
+  }
+
+  @override
+  void didUpdateWidget(InkNavigationBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected) {
+      _rest();
+    }
+  }
+
+  @override
+  void dispose() {
+    _at.dispose();
+    super.dispose();
+  }
+
+  void _choose(int index) => widget.onSelect(InkNavDestination.bar[index]);
+
+  void _drag(double dx) =>
+      _at.value = (dx / _tabWidth - .5).clamp(0, _count - 1).toDouble();
+
+  void _drop() {
+    // A drag taken back by the system (notification shade, back gesture) also
+    // ends here: it chooses nothing.
+    if (_cancelled) return _rest();
+    final index = _slot(_at.value.round());
+    _move(index);
+    _choose(index);
+    // Libraries opens a drawer and the page stays: come back to it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _indexOf(widget.selected) != index) _rest();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final brand = InkoraTheme.brandColorOf(context);
-    final background = Theme.of(context).scaffoldBackgroundColor;
-    final indicator = Color.alphaBlend(
-      brand.withValues(alpha: .17),
-      background,
+    final style = (Theme.of(context).textTheme.labelSmall ?? const TextStyle())
+        .copyWith(fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w500);
+    final labelStyle = style.copyWith(
+      fontSize: InkNavigationBar._sharedLabelSize(context, style),
     );
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : InkoraMotion.navigationIndicator;
-    final labelStyle =
-        (Theme.of(context).textTheme.labelSmall ?? const TextStyle()).copyWith(
-          fontSize: 12,
-          height: 16 / 12,
-          fontWeight: FontWeight.w500,
-        );
-    final labelSize = _sharedLabelSize(context, labelStyle);
-    return Material(
-      color: background,
-      surfaceTintColor: Colors.transparent,
-      shape: Border(top: BorderSide(color: scheme.outlineVariant)),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: InkBottomBarMetrics.maxWidth,
-              minHeight: minHeight,
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final destination in InkNavDestination.bar)
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: destination == selected,
-                        excludeSemantics: true,
-                        label: context.tr(destination.label),
-                        onTap: () => onSelect(destination),
-                        child: InkResponse(
-                          key: destination.key,
-                          onTap: () => onSelect(destination),
-                          containedInkWell: true,
-                          highlightShape: BoxShape.rectangle,
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(16),
+    final height = InkNavigationBar.heightOf(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        InkSpace.md,
+        0,
+        InkSpace.md,
+        InkNavigationBar._bottomMargin(context),
+      ),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: InkBottomBarMetrics.maxWidth,
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            height: height,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                _tabWidth = (constraints.maxWidth - 2 * _inset) / _count;
+                // Built once: only the drop and the colors move.
+                final glass = Positioned.fill(
+                  child: InkOverlaySurface(
+                    stadium: true,
+                    interactive: false,
+                    child: const SizedBox.expand(),
+                  ),
+                );
+                final detector = GestureDetector(
+                  excludeFromSemantics: true,
+                  onHorizontalDragStart: (details) =>
+                      _drag(details.localPosition.dx - _inset),
+                  onHorizontalDragUpdate: (details) =>
+                      _drag(details.localPosition.dx - _inset),
+                  onHorizontalDragCancel: _rest,
+                  onHorizontalDragEnd: (_) => _drop(),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      glass,
+                      AnimatedBuilder(
+                        animation: _at,
+                        builder: (context, _) => _lens(height),
+                      ),
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: _inset,
                           ),
-                          hoverColor: Colors.transparent,
-                          highlightColor: Colors.transparent,
-                          splashFactory: NoSplash.splashFactory,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(2, 10, 2, 4),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                SizedBox(
-                                  width: 64,
-                                  height: 28,
-                                  child: TweenAnimationBuilder<double>(
-                                    duration: duration,
-                                    curve: Curves.easeInOut,
-                                    tween: Tween(
-                                      end: destination == selected ? 1.0 : 0.0,
-                                    ),
-                                    builder: (context, progress, _) => Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        SizedBox(
-                                          width: 28 + 36 * progress,
-                                          height: 28,
-                                          child: DecoratedBox(
-                                            key: ValueKey(
-                                              'nav-indicator-${destination.name}',
-                                            ),
-                                            decoration: ShapeDecoration(
-                                              shape: const StadiumBorder(),
-                                              color: indicator.withValues(
-                                                alpha: progress,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Icon(
-                                          destination.icon,
-                                          size: 22,
-                                          color: Color.lerp(
-                                            scheme.onSurfaceVariant,
-                                            brand,
-                                            progress,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: AnimatedDefaultTextStyle(
-                                    duration: duration,
-                                    style: labelStyle.copyWith(
-                                      fontSize: labelSize,
-                                      color: destination == selected
-                                          ? brand
-                                          : scheme.onSurfaceVariant,
-                                    ),
-                                    child: Text(
-                                      context.tr(destination.label),
-                                      maxLines: 1,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
+                                for (var i = 0; i < _count; i++)
+                                  Expanded(child: _item(i, labelStyle)),
                               ],
                             ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
+                    ],
+                  ),
+                );
+                // Told before the recognizer, which reports a cancel as an end.
+                return Listener(
+                  onPointerDown: (_) => _cancelled = false,
+                  onPointerCancel: (_) => _cancelled = true,
+                  child: detector,
+                );
+              },
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The leading edge runs ahead of the trailing one, which makes the stretch.
+  Widget _lens(double height) {
+    final at = _at.value.clamp(0, _count - 1).toDouble();
+    final from = at.floor();
+    final part = at - from;
+    final left = (from + part * part) * _tabWidth;
+    final right = (from + 2 - (1 - part) * (1 - part)) * _tabWidth;
+    final theme = Theme.of(context);
+    final solid = theme.extension<InkoraAccessibility>()?.highContrast ?? false;
+    final ink = theme.brightness == Brightness.dark
+        ? Colors.white
+        : theme.colorScheme.onSurface;
+    return Positioned(
+      key: const Key('nav-lens'),
+      left: _inset + left,
+      top: _inset,
+      width: right - left,
+      height: height - 2 * _inset,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: ink.withValues(
+            alpha: theme.brightness == Brightness.dark ? .18 : .10,
+          ),
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: solid
+                  ? theme.colorScheme.outline
+                  : ink.withValues(alpha: .33),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(int index, TextStyle labelStyle) {
+    final destination = InkNavDestination.bar[index];
+    final scheme = Theme.of(context).colorScheme;
+    final brand = InkoraTheme.brandColorOf(context);
+    final selected = destination == widget.selected;
+    final color = selected ? brand : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: selected,
+      excludeSemantics: true,
+      label: context.tr(destination.label),
+      onTap: () => _choose(index),
+      child: InkResponse(
+        key: destination.key,
+        onTap: () => _choose(index),
+        containedInkWell: true,
+        highlightShape: BoxShape.rectangle,
+        borderRadius: InkRadius.round,
+        hoverColor: Colors.transparent,
+        highlightColor: scheme.onSurface.withValues(alpha: .08),
+        splashColor: scheme.onSurface.withValues(alpha: .08),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                destination.icon,
+                key: ValueKey('nav-icon-${destination.name}'),
+                size: 22,
+                color: color,
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  context.tr(destination.label),
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: labelStyle.copyWith(color: color),
+                ),
+              ),
+            ],
           ),
         ),
       ),

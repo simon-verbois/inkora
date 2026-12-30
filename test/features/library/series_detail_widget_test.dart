@@ -6,6 +6,7 @@ import 'package:inkora/app/icons/inkora_icons.dart';
 import 'package:inkora/app/l10n/app_strings.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/theme/inkora_theme.dart';
+import 'package:inkora/app/widgets/ink_surface.dart';
 import 'package:inkora/features/library/application/catalogue_providers.dart';
 import 'package:inkora/features/library/data/cover_repository.dart';
 import 'package:inkora/features/library/domain/catalogue.dart';
@@ -553,8 +554,15 @@ void main() {
       final before = position.pixels;
       final track = tester.getRect(find.byType(Scrollbar).first);
       final viewport = position.viewportDimension;
+      // The thumb's track stops short of the toolbar and the floating bars.
+      final padding = MediaQuery.paddingOf(
+        tester.element(find.byType(Scrollbar).first),
+      );
       final thumbTop =
-          before / (position.maxScrollExtent + viewport) * viewport;
+          padding.top +
+          before /
+              (position.maxScrollExtent + viewport) *
+              (viewport - padding.vertical);
       final gesture = await tester.startGesture(
         Offset(track.right - 4, track.top + thumbTop + 8),
       );
@@ -637,7 +645,15 @@ void main() {
         }
         expect(tops, hasLength(1));
         expect(
-          tester.getSize(find.byKey(const Key('selection-bar'))).height,
+          // The pane itself: the bar also clears the floating navigation.
+          tester
+              .getSize(
+                find.descendant(
+                  of: find.byKey(const Key('selection-bar')),
+                  matching: find.byType(InkOverlaySurface),
+                ),
+              )
+              .height,
           lessThanOrEqualTo(80),
         );
         await tester.tap(find.byKey(const Key('selection-all')));

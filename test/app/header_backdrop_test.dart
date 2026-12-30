@@ -76,14 +76,13 @@ void main() {
               image.dispose();
               return points;
             });
-            expect(rgba![0], theme.scaffoldBackgroundColor);
-            expect(rgba[1], theme.scaffoldBackgroundColor);
-            expect(
-              rgba[5],
-              const Color(0xffff0000),
-              reason: 'The fade ends with the topbar fill, not below it',
-            );
-            expect(rgba[6], const Color(0xffff0000));
+            // The pane's drop shadow may shade the gutter by a step or two.
+            expectCanvas(rgba![0], theme.scaffoldBackgroundColor);
+            expectCanvas(rgba[1], theme.scaffoldBackgroundColor);
+            // The fade ends with the topbar fill, not below it; only the
+            // pane's soft drop shadow reaches further.
+            expectCanvas(rgba[5], const Color(0xffff0000));
+            expectCanvas(rgba[6], const Color(0xffff0000));
             int distance(Color color) =>
                 (color.toARGB32() & 255) +
                 ((color.toARGB32() >> 8) & 255) +
@@ -95,5 +94,15 @@ void main() {
         );
       }
     }
+  }
+}
+
+void expectCanvas(Color actual, Color canvas) {
+  for (final channel in <double Function(Color)>[
+    (c) => c.r,
+    (c) => c.g,
+    (c) => c.b,
+  ]) {
+    expect(channel(actual), closeTo(channel(canvas), 10 / 255));
   }
 }

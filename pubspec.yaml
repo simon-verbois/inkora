@@ -59,6 +59,7 @@ dev_dependencies:
 
 flutter:
   shaders:
+    - assets/shaders/glass.frag
     - assets/shaders/image_enhancement.frag
     - assets/shaders/surface_enhancement.frag
 

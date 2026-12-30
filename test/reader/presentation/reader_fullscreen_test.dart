@@ -194,7 +194,7 @@ void main() {
           expect(find.byType(ReaderTopBar), findsOneWidget);
           final topSurface = find.descendant(
             of: find.byType(ReaderTopBar),
-            matching: find.byType(InkOverlaySurface),
+            matching: find.byType(InkSurface),
           );
           expect(tester.getTopLeft(topSurface).dy, 32);
 

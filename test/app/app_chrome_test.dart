@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkora/app/router.dart';
 import 'package:inkora/app/widgets/ink_segmented.dart';
-import 'package:inkora/app/widgets/ink_surface.dart';
 import 'package:inkora/features/library/presentation/catalogue_grid.dart';
 import 'package:inkora/features/library/presentation/catalogue_screen.dart';
 import 'package:inkora/features/settings/data/ui_preferences_store.dart';
@@ -112,56 +111,44 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Home counts save independently and opacity has a fixed surface',
-    (tester) async {
-      final harness = await UiHarness.create(tester);
-      addTearDown(() => harness.close(tester));
-      await harness.mount(tester);
-      harness.container.read(routerProvider).go('/settings/library-display');
-      await tester.pumpAndSettle();
-      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-      final store = UiPreferencesStore(harness.database);
-      InkSegmented<int> selector(String name) =>
-          tester.widget<InkSegmented<int>>(find.byKey(Key(name)));
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('home-portrait-columns')),
-        300,
-        scrollable: find
-            .descendant(
-              of: find.byKey(const Key('settings-page-content')),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
-      selector('home-portrait-columns').onChanged!(4);
-      await tester.pumpAndSettle();
-      var saved = (await tester.runAsync(() => store.watch().first))!;
-      expect(saved.homePortraitColumns, 4);
-      expect(saved.homeLandscapeColumns, 6);
-      selector('home-landscape-columns').onChanged!(7);
-      await tester.pumpAndSettle();
-      saved = (await tester.runAsync(() => store.watch().first))!;
-      expect(saved.homePortraitColumns, 4);
-      expect(saved.homeLandscapeColumns, 7);
-      expect(find.byKey(const Key('panel-opacity')), findsNothing);
-      for (final element in find.byType(InkOverlaySurface).evaluate()) {
-        final surface = tester.widget<InkSurface>(
-          find
-              .descendant(
-                of: find.byElementPredicate((e) => e == element),
-                matching: find.byType(InkSurface),
-              )
-              .first,
-        );
-        expect(surface.opacity, .96);
-      }
-      expect(tester.widget<MaterialApp>(find.byType(MaterialApp)), same(app));
-      expect(tester.takeException(), isNull);
-      await harness.close(tester);
-    },
-  );
+  testWidgets('Home counts save independently without an opacity control', (
+    tester,
+  ) async {
+    final harness = await UiHarness.create(tester);
+    addTearDown(() => harness.close(tester));
+    await harness.mount(tester);
+    harness.container.read(routerProvider).go('/settings/library-display');
+    await tester.pumpAndSettle();
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    final store = UiPreferencesStore(harness.database);
+    InkSegmented<int> selector(String name) =>
+        tester.widget<InkSegmented<int>>(find.byKey(Key(name)));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-portrait-columns')),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('settings-page-content')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    selector('home-portrait-columns').onChanged!(4);
+    await tester.pumpAndSettle();
+    var saved = (await tester.runAsync(() => store.watch().first))!;
+    expect(saved.homePortraitColumns, 4);
+    expect(saved.homeLandscapeColumns, 6);
+    selector('home-landscape-columns').onChanged!(7);
+    await tester.pumpAndSettle();
+    saved = (await tester.runAsync(() => store.watch().first))!;
+    expect(saved.homePortraitColumns, 4);
+    expect(saved.homeLandscapeColumns, 7);
+    expect(find.byKey(const Key('panel-opacity')), findsNothing);
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)), same(app));
+    expect(tester.takeException(), isNull);
+    await harness.close(tester);
+  });
 
   testWidgets(
     'reopened setup can exit without changing its completion or preferences',

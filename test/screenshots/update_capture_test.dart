@@ -84,7 +84,7 @@ void main() {
             notes: '### Added\n\n- A new reading mode for long strips.\n- Faster covers on slow connections.\n\n### Fixed\n\n- The download queue no longer stalls after a lost connection.',
             apkName: 'dev.inkora.inkora_2026500006.apk',
             apkUrl: Uri.parse(
-              'https://github.com/simon-verbois/inkora/releases/download/2026.50.6/a.apk',
+              'https://github.com/verboiserie/inkora/releases/download/2026.50.6/a.apk',
             ),
             size: 1,
             sha256: 'ab',

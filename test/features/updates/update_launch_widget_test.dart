@@ -30,7 +30,7 @@ final _newer = AppRelease(
   notes: '### Added\n\n- A new thing',
   apkName: 'dev.inkora.inkora_2026500006.apk',
   apkUrl: Uri.parse(
-    'https://github.com/simon-verbois/inkora/releases/download/2026.50.6/a.apk',
+    'https://github.com/verboiserie/inkora/releases/download/2026.50.6/a.apk',
   ),
   size: 1,
   sha256: 'ab',

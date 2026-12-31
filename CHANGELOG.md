@@ -10,6 +10,12 @@ remain in progress.
 
 ## [Unreleased]
 
+## [2026.53.6] - 2026-12-31
+
+### Changed
+
+- The project moved to a new GitHub address. Inkora 2026.53.5 and earlier cannot install this update by themselves: download it once from GitHub and install it.
+
 ## [2026.53.5] - 2026-12-30
 
 ### Changed

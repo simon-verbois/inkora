@@ -2,7 +2,7 @@
 
 The website uses the launcher icon's wine-black and gold foil, with the bundled Libre Baskerville.
 It includes current phone/tablet demonstration screens and introduces the
-independent [Komga Meta Manager](https://simon-verbois.github.io/komga-meta-manager/)
+independent [Komga Meta Manager](https://verboiserie.github.io/komga-meta-manager/)
 metadata companion. There are no runtime packages, analytics, remote fonts or
 remote image requests. Screenshot enlargement is an optional native dialog;
 content, language links and image links also work without JavaScript.
@@ -26,7 +26,7 @@ python3 scripts/build_site.py --check
 
 Do not edit generated `docs/index.html` or `docs/{locale}/index.html` directly.
 Metadata and accessible labels are localized too; canonical/hreflang links use
-`https://simon-verbois.github.io/inkora/`. Ordinary navigation and asset links
+`https://verboiserie.github.io/inkora/`. Ordinary navigation and asset links
 remain relative so the project prefix is preserved. Keep screenshots explicitly
 identified as English if their language is unchanged.
 

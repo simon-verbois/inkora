@@ -25,13 +25,13 @@ Map<String, dynamic> _release({
           'size': 1000,
           'digest': 'sha256:ABCDEF',
           'browser_download_url':
-              'https://github.com/simon-verbois/inkora/releases/download/$tag/dev.inkora.inkora_2026500006.apk',
+              'https://github.com/verboiserie/inkora/releases/download/$tag/dev.inkora.inkora_2026500006.apk',
         },
         {
           'name': 'SHA256SUMS',
           'size': 96,
           'browser_download_url':
-              'https://github.com/simon-verbois/inkora/releases/download/$tag/SHA256SUMS',
+              'https://github.com/verboiserie/inkora/releases/download/$tag/SHA256SUMS',
         },
       ],
 };
@@ -84,7 +84,7 @@ void main() {
           assets: [
             {
               'name': 'other.apk',
-              'browser_download_url': 'https://github.com/simon-verbois/inkora/releases/download/2026.50.6/other.apk',
+              'browser_download_url': 'https://github.com/verboiserie/inkora/releases/download/2026.50.6/other.apk',
             },
           ],
         ),

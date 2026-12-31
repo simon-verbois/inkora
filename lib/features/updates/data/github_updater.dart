@@ -60,7 +60,7 @@ final class AppRelease {
 class GithubUpdater {
   GithubUpdater({
     Dio? dio,
-    this.repository = 'simon-verbois/inkora',
+    this.repository = 'verboiserie/inkora',
     this._downloader,
   }) : _dio =
            dio ??

@@ -1,15 +1,15 @@
 <a id="readme-top"></a>
 
 <div align="center">
-  <a href="https://simon-verbois.github.io/inkora/">
+  <a href="https://verboiserie.github.io/inkora/">
     <img src="assets/branding/inkora-app-icon.svg" alt="Inkora logo" width="80" height="80">
   </a>
   <h1>Inkora</h1>
   <p>Your Komga library, wherever you read: manga, comics, webtoons and ebooks on your phone or tablet.</p>
   <p>
     <a href="#getting-started"><strong>Get started</strong></a>
-    · <a href="https://simon-verbois.github.io/inkora/">Website</a>
-    · <a href="https://github.com/simon-verbois/inkora/issues">Report an issue</a>
+    · <a href="https://verboiserie.github.io/inkora/">Website</a>
+    · <a href="https://github.com/verboiserie/inkora/issues">Report an issue</a>
   </p>
 </div>
 
@@ -34,7 +34,7 @@
 
 ## About the project
 
-[![Inkora Home with current reads above the library, ready to resume in one tap](docs/screenshots/phone-home.png)](https://simon-verbois.github.io/inkora/)
+[![Inkora Home with current reads above the library, ready to resume in one tap](docs/screenshots/phone-home.png)](https://verboiserie.github.io/inkora/)
 
 Inkora connects to your own [Komga](https://komga.org/) server. Find your next
 read, pick up where you left off and download a few volumes before you leave to
@@ -79,13 +79,13 @@ later APK.
 
 ### Installation
 
-Most people only need the APK: [download it from the releases page](https://github.com/simon-verbois/inkora/releases)
+Most people only need the APK: [download it from the releases page](https://github.com/verboiserie/inkora/releases)
 and install it on your device.
 
 To build it yourself:
 
 ```sh
-git clone https://github.com/simon-verbois/inkora.git
+git clone https://github.com/verboiserie/inkora.git
 cd inkora
 flutter pub get --enforce-lockfile
 
@@ -179,14 +179,14 @@ preview and host the presentation website locally, see [the Pages guide](docs/PA
 
 ## Roadmap
 
-See [open issues](https://github.com/simon-verbois/inkora/issues) and
+See [open issues](https://github.com/verboiserie/inkora/issues) and
 [CHANGELOG.md](CHANGELOG.md). Native iOS validation and official F-Droid
 inclusion are still pending; the [F-Droid packaging notes](fdroid/README.md)
 describe the build recipe and remaining gates.
 
 ## Contributing
 
-Found a bug or have an idea? [Open an issue](https://github.com/simon-verbois/inkora/issues)
+Found a bug or have an idea? [Open an issue](https://github.com/verboiserie/inkora/issues)
 with the app version, your platform and the steps to reproduce it. To propose a
 change, fork the repository, make it on a branch and open a pull request that
 describes it. Please add tests for new behavior and note user-visible changes
@@ -217,8 +217,8 @@ Reporting issues, sharing the project and contributing also help.
 
 ## Contact
 
-[Simon Verbois](https://github.com/simon-verbois) ·
-[Project issues](https://github.com/simon-verbois/inkora/issues)
+[Simon Verbois](https://github.com/verboiserie) ·
+[Project issues](https://github.com/verboiserie/inkora/issues)
 
 ## Acknowledgments
 
